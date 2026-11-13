@@ -5,6 +5,7 @@ changes. Between changes nothing runs, which matters on a 2 GB server."""
 
 from __future__ import annotations
 
+import datetime
 import hashlib
 import json
 import subprocess
@@ -29,13 +30,35 @@ READY_STAGES = ["none", "waiting", "bayan", "tasbih", "istighfar", "shahadah", "
                 "latifa-1", "latifa-2", "latifa-3", "latifa-4", "latifa-5", "latifa-6", "latifa-7", "raabta",
                 "ahadiyat", "maiyyat", "aqrabiyyat", "sair-kaaba", "rauza-athar", "masjid-nabawi", "shajra", "dua",
                 "bayan-after"]
-# The Shajra's lines rise through its card on the websites (3.5 s a line, 14
-# lines, after a second); a still picture showed only its first lines for
-# good (11 November: "Shajra didn't complete"). The stream steps through
-# these frames instead, the last held until the next stage.
+# The Shajra's lines rise through its card; a still picture showed only its
+# first lines for good (11 November: "Shajra didn't complete"). The stream
+# steps through these frames instead, the last held until the next stage.
+# 57 s is the Shajra as recited (its start to "...arham ar-rahimeen", or the
+# dua) in six of the eight recorded sessions, 9-13 November: 52.8, 57.1,
+# 57.4, 57.7, 59.5 and 77.5 s, median 57.5 (the other two were short
+# closings of 31-34 s). So a line every 4 s after a second; the apps' and
+# websites' Shajra card should rise at the same pace.
 SHAJRA_FRAMES = 8
-SHAJRA_SECONDS = 1 + 14 * 3.5
-READY_MAX_AGE = 12 * 3600  # a ready picture older than this is drawn again (Hazrat ji's picture changes daily)
+SHAJRA_LINES = 14
+SHAJRA_LINE_SECONDS = 4.0
+SHAJRA_SECONDS = 1 + SHAJRA_LINES * SHAJRA_LINE_SECONDS  # 57 s
+
+# A ready picture is drawn again when older than this, but only outside the
+# Zikr's hours. Drawing all 32 at the start of the Daily (the old 12 h limit
+# made them stale every morning) held the server at 82-86% for its first two
+# minutes on 13 November. They are now drawn on a schedule between sessions
+# (PREPARE_SLOTS: a fresh set shortly before each Zikr, for Hazrat ji's
+# picture of the day) and a session's start only draws what is missing.
+READY_MAX_AGE = 26 * 3600
+# New York time (the server's clock). No ready picture is drawn in these
+# hours except a missing one, and none starts SESSION_LEAD before them, so a
+# set never takes its two minutes as the room opens (the Tahajjud room
+# opened at 17:54 on 12 November).
+SESSION_WINDOWS = [((10, 0), (12, 30)), ((18, 15), (20, 0))]  # Daily, Tahajjud
+SESSION_LEAD = 45 * 60
+PREPARE_SLOTS = [((8, 15), (9, 15)), ((16, 30), (17, 30))]  # a fresh set before each
+SLOT_MAX_AGE = 4 * 3600  # in a slot, anything older than this is drawn again
+SCHEDULE_EVERY = 300  # seconds between looks by the schedule
 
 
 def commit_free_mb() -> int:
@@ -64,6 +87,38 @@ def log(message: str) -> None:
     print(f"{time.strftime('%H:%M:%S')} [stage] {message}", flush=True)
 
 
+def new_york(now: float | None = None) -> datetime.datetime:
+    """The time in New York, whatever this machine's own zone (US Eastern
+    by the US daylight-saving rule when Python has no zone database)."""
+    utc = datetime.datetime.fromtimestamp(time.time() if now is None else now, datetime.timezone.utc)
+    try:
+        from zoneinfo import ZoneInfo
+        return utc.astimezone(ZoneInfo("America/New_York"))
+    except Exception:  # noqa: BLE001 - no tzdata on this Python
+        march = datetime.datetime(utc.year, 3, 8, 7, tzinfo=datetime.timezone.utc)      # 2:00 EST, 2nd Sunday of March
+        november = datetime.datetime(utc.year, 11, 1, 6, tzinfo=datetime.timezone.utc)  # 2:00 EDT, 1st Sunday of November
+        start = march + datetime.timedelta(days=(6 - march.weekday()) % 7)
+        end = november + datetime.timedelta(days=(6 - november.weekday()) % 7)
+        hours = -4 if start <= utc < end else -5
+        return utc.astimezone(datetime.timezone(datetime.timedelta(hours=hours)))
+
+
+def _minutes(clock: datetime.datetime) -> float:
+    return clock.hour * 60 + clock.minute + clock.second / 60
+
+
+def in_session_hours(now: float | None = None) -> bool:
+    """Within a Zikr's hours (or SESSION_LEAD before them), New York time."""
+    minute = _minutes(new_york(now))
+    lead = SESSION_LEAD / 60
+    return any(h1 * 60 + m1 - lead <= minute < h2 * 60 + m2 for (h1, m1), (h2, m2) in SESSION_WINDOWS)
+
+
+def in_prepare_slot(now: float | None = None) -> bool:
+    minute = _minutes(new_york(now))
+    return any(h1 * 60 + m1 <= minute < h2 * 60 + m2 for (h1, m1), (h2, m2) in PREPARE_SLOTS)
+
+
 def stage_signature(platform: str, halqah: str) -> str | None:
     """A fingerprint of the Halqah's live state and stage, or None when the
     platform cannot be reached."""
@@ -78,8 +133,11 @@ def stage_signature(platform: str, halqah: str) -> str | None:
     return hashlib.sha1(json.dumps({"live": entry.get("live"), "stage": entry.get("stage")}, sort_keys=True).encode()).hexdigest()
 
 
-def capture(url: str, out: Path) -> bool:
-    """Renders the page at 1920x1080 into `out` (written atomically)."""
+def capture(url: str, out: Path, priority: str = "below") -> bool:
+    """Renders the page at 1920x1080 into `out` (written atomically). Edge
+    runs below the relay and Paltalk: "idle" for the pictures drawn ahead
+    (they can wait for a quiet processor), "below" (below normal) for the
+    live page during a session, which must still finish within 45 s."""
     if not EDGE.exists():
         log("Edge not found; keeping the previous picture")
         return False
@@ -99,7 +157,7 @@ def capture(url: str, out: Path) -> bool:
             "--disable-sync", "--no-default-browser-check", "--js-flags=--max-old-space-size=128",
             "--window-size=1920,1080", "--virtual-time-budget=8000", f"--screenshot={shot}", url,
         ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) | _priority_flag(priority))
         try:
             edge.wait(timeout=45)
         except subprocess.TimeoutExpired:
@@ -114,6 +172,12 @@ def capture(url: str, out: Path) -> bool:
         temp.write_bytes(shot.read_bytes())
         temp.replace(out)
     return True
+
+
+def _priority_flag(priority: str) -> int:
+    """Windows' priority class for Edge (its helper processes inherit it)."""
+    name = "IDLE_PRIORITY_CLASS" if priority == "idle" else "BELOW_NORMAL_PRIORITY_CLASS"
+    return getattr(subprocess, name, 0)
 
 
 def with_query(url: str, **params: str) -> str:
@@ -136,7 +200,10 @@ class StagePicture:
         self.busy = threading.Lock()
         self.ready_dir = out.parent / "stage_ready"
         self.ready_cache: dict[str, tuple[float, bytes]] = {}
-        self.preparing = False
+        self.preparing = threading.Lock()
+        self.live = lambda: False  # set by the relay: a Zikr is on (only missing pictures are drawn)
+        self.slot_done: str | None = None  # the prepare slot already drawn ("YYYY-MM-DD HH")
+        self.scheduled = False
 
     def _ready_items(self) -> list[tuple[str, dict]]:
         items = []
@@ -163,33 +230,73 @@ class StagePicture:
         self.ready_cache[name] = (mtime, png)
         return png
 
-    def prepare(self) -> None:
-        """Draws every stage's picture that is missing or old, one Edge at a
-        time, in the Zikr's order (the opening first). Run on its own thread
-        at the relay's start and as each session begins; a capture that
-        fails or finds too little memory leaves the rest to the next round."""
-        if self.preparing:
+    def prepare(self, max_age: float | None = None) -> None:
+        """Draws the stage pictures that are missing and, outside the Zikr's
+        hours, those older than `max_age` (READY_MAX_AGE), one Edge at a
+        time at idle priority, in the Zikr's order (the opening first). Run
+        on its own thread at the relay's start, as each session begins, and
+        by the schedule; in a session's hours or while a Zikr is on only the
+        missing ones are drawn. A capture that fails or finds too little
+        memory leaves the rest to the next round."""
+        if not self.preparing.acquire(blocking=False):
             return
-        self.preparing = True
         try:
             self.ready_dir.mkdir(exist_ok=True)
+            only_missing = in_session_hours() or self.live()
+            limit = READY_MAX_AGE if max_age is None else max_age
             drawn = 0
             for name, params in self._ready_items():
                 path = self.ready_dir / f"{name}.png"
-                if path.exists() and time.time() - path.stat().st_mtime < READY_MAX_AGE:
+                if path.exists() and (only_missing or time.time() - path.stat().st_mtime < limit):
                     continue
                 if commit_free_mb() < MIN_COMMIT_MB:
                     log("ready pictures: too little memory; the rest next time")
                     return
                 with self.busy:  # one Edge at a time, the live capture included
-                    if not capture(with_query(self.page_url, **params), path):
+                    if not capture(with_query(self.page_url, **params), path, priority="idle"):
                         log(f"ready picture {name} not drawn; the rest next time")
                         return
                 drawn += 1
             if drawn:
-                log(f"{drawn} ready stage pictures drawn")
+                log(f"{drawn} ready stage pictures drawn{' (only the missing: Zikr hours)' if only_missing else ''}")
         finally:
-            self.preparing = False
+            self.preparing.release()
+
+    def scheduled_round(self, now: float | None = None) -> float | None:
+        """One look by the schedule: in a prepare slot, a fresh set once
+        (anything older than SLOT_MAX_AGE); elsewhere outside the Zikr's
+        hours, anything older than READY_MAX_AGE (after a missed slot).
+        Returns the age limit drawn to, or None when nothing was due."""
+        if self.live() or in_session_hours(now):
+            return None
+        if in_prepare_slot(now):
+            slot = new_york(now).strftime("%Y-%m-%d %H")
+            if self.slot_done == slot:
+                return None
+            self.prepare(SLOT_MAX_AGE)
+            self.slot_done = slot
+            return SLOT_MAX_AGE
+        self.prepare(READY_MAX_AGE)
+        return READY_MAX_AGE
+
+    def schedule(self, live=None) -> None:  # noqa: ANN001 - () -> bool
+        """Starts the schedule's thread, once: a scheduled_round every
+        SCHEDULE_EVERY seconds."""
+        if live is not None:
+            self.live = live
+        if self.scheduled:
+            return
+        self.scheduled = True
+
+        def run() -> None:
+            while True:
+                time.sleep(SCHEDULE_EVERY)
+                try:
+                    self.scheduled_round()
+                except Exception as error:  # noqa: BLE001 - the next look tries again
+                    log(f"ready pictures (schedule) failed: {error!r}")
+
+        threading.Thread(target=run, name="stage-pictures", daemon=True).start()
 
     def refresh(self) -> bytes | None:
         """Captures a new picture when the stage changed; returns its PNG bytes, else None."""
