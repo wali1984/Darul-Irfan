@@ -21,11 +21,19 @@ $log = Join-Path $PSScriptRoot 'relay.log'
 if (-not (Test-Path $log)) { $log = 'C:\DarulIrfanRelay\relay.log' }
 if ($relays.Count -gt 0 -and -not $Force -and (Test-Path $log)) {
     # A health line is written every minute while the relay is in the room or
-    # a Zikr is live; one older than 10 minutes says nothing about now (the
-    # relay hung, or the Zikr ended and the room closed).
-    $fresh = (Get-Item $log).LastWriteTime -gt (Get-Date).AddMinutes(-10)
+    # a Zikr is live, and none after the room closes - so the last one of a
+    # session says platform=live for ever after. Only a health line of the
+    # last 3 minutes, by its own time stamp, says anything about now (the
+    # log's file time does not: join tries are logged all day).
     $health = Get-Content $log -Tail 2000 -Encoding UTF8 | Where-Object { $_ -match '\[health\]' } | Select-Object -Last 1
-    if ($fresh -and $health -and $health -match 'platform=live') {
+    $fresh = $false
+    if ($health -and $health -match '^(\d{2}):(\d{2}):(\d{2}) ') {
+        $now = Get-Date
+        $stamp = $now.Date.AddHours([int]$Matches[1]).AddMinutes([int]$Matches[2]).AddSeconds([int]$Matches[3])
+        if ($stamp -gt $now.AddMinutes(1)) { $stamp = $stamp.AddDays(-1) }  # written before midnight
+        $fresh = ($now - $stamp).TotalMinutes -le 3
+    }
+    if ($fresh -and $health -match 'platform=live') {
         Write-Output "refused: a Zikr is live (newest health line: $health)"
         Write-Output "restart between sessions, or run again with -Force"
         exit 1

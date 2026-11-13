@@ -74,7 +74,10 @@ def chant_over(levels: list[tuple[int, float]], cue_at: float, now: float) -> st
         return None
     background = float(np.percentile(recent, CHANT_PERCENTILE))
     loud = [s for s, db in levels if cue_at <= s < now and db >= background + CHANT_OVER]
-    if len(loud) < CHANT_LOUD:
+    # A chant is heard within CHANT_CAP of its cue or not at all: loud seconds
+    # that only pile up later are the next call's voice after a cue that came
+    # early by mistake (t9: a card 348 s after such a cue), not the Shajra.
+    if sum(1 for s in loud if s < cue_at + CHANT_CAP) < CHANT_LOUD:
         return None  # no chant heard since the cue (a cue in a silent Muraqaba): nothing to end
     quiet = now - (loud[-1] + 1)
     if quiet >= CHANT_QUIET:
