@@ -61,6 +61,13 @@ import relay_agent as ra  # noqa: E402
 pt = ra.pt
 
 
+def loud(clock):
+    """Room audio that has sound right now, whatever the clock says."""
+    class Loud(_Buffer):
+        last_sound = property(lambda self: clock.now, lambda self, value: None)
+    return Loud()
+
+
 class Clock:
     def __init__(self):
         self.now = 1_000_000.0
@@ -152,8 +159,9 @@ def build(statuses, speaker=None, chat=None, platform_live=False, stage=None, ro
         calls["start"] += 1
         return 201, "{}"
 
-    def dua():
+    def dua(reason=None):  # the relay says why it sent the dua (the room closed, the room fell silent)
         calls["dua"] += 1
+        calls.setdefault("dua_reasons", []).append(reason)
         return 200, "{}"
 
     def post(stage_id, cue_id=None):
@@ -244,13 +252,16 @@ run(relay)
 check("unconfirmed press is undone", calls["press"] % 2 == 0 and calls["press"] >= 2, f"presses={calls['press']}")
 
 # 7b. Two unconfirmed presses, then no more (6 November: twice a minute for an hour).
+# The room has sound here: a silent live room is rejoined sooner (7g).
 relay, calls, clock = build([IN] * 60, speaker=[False] * 2000)
+relay.room_audio = loud(clock)
 run(relay)
 check("unconfirmed presses stop after two tries", calls["press"] == 4 and relay.speaker_tries == 2 and "speaker" in (relay.problem or ""),
       f"presses={calls['press']} tries={relay.speaker_tries} problem={relay.problem}")
 
 # 7c. ...and after 10 minutes in that room the relay leaves it once to join again.
 relay, calls, clock = build([IN] * 400, speaker=[False] * 4000)
+relay.room_audio = loud(clock)
 run(relay)
 check("a room whose speaker cannot be switched on is rejoined once (then two fresh tries)",
       calls.get("leave", 0) == 1 and calls["press"] == 8 and relay.joined == "room open",
@@ -341,6 +352,501 @@ class Loud(_Buffer):
 relay.room_audio = Loud()
 run(relay)
 check("sound in the room changes nothing: still one start", calls["start"] == 1, f"starts={calls['start']}")
+
+
+# ---------------------------------------------------------------------------
+# 13 November audit: the room and session logic (relay/roomlogic).
+
+import time as _time  # noqa: E402
+
+import numpy as np  # noqa: E402
+
+said_lines: list[str] = []
+_real_log = ra.log
+
+
+def _capture(message):
+    said_lines.append(message)
+    _real_log(message)
+
+
+ra.log = _capture
+
+
+def said(fragment):
+    return sum(1 for line in said_lines if fragment in line)
+
+
+async def settle():
+    """Lets tasks scheduled on the loop run (the fake sleep never yields)."""
+    loop = asyncio.get_running_loop()
+    for _ in range(3):
+        turn = loop.create_future()
+        loop.call_soon(turn.set_result, None)
+        await turn
+    for task in [t for t in asyncio.all_tasks() if t is not asyncio.current_task()]:
+        try:
+            await task
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def level_block(db, frames=960):
+    """20 ms of 48 kHz stereo at about `db` (the relay's own level scale)."""
+    rms = max(10 ** (db / 20) - 1, 0.0)
+    wave = np.sin(np.arange(frames) * 0.3) * rms * np.sqrt(2)
+    return np.repeat(wave[:, None], 2, axis=1).astype(np.int16)
+
+
+def feed(levels, start, seconds, db):
+    """`seconds` whole seconds at `db`, 50 blocks a second, from `start`."""
+    block = level_block(db)
+    for second in range(int(seconds)):
+        for i in range(50):
+            levels.add(block, start + second + i / 50)
+
+
+def live_relay(stage):
+    relay, calls, clock2 = build([], platform_live=True, stage=stage)
+    relay.joined, relay.joined_at = "room open", clock2.now - 3600
+    relay.in_streak = 2
+    return relay, calls, clock2
+
+
+# 13. Lease blip (12 November: 68 failed lease calls, 4 broadcasts and 5 audio
+#     stop/starts in 7 minutes). The Worker not answering past the deadline:
+#     the room's sound keeps publishing, YouTube keeps its broadcast, new cues
+#     wait and go when the lease is renewed; another relay holding it stops
+#     everything at once; the broadcast is completed only after the platform
+#     has said "not live" for a minute.
+class _Programme:
+    def __init__(self):
+        self.started = self.stopped = 0
+        self.state = "idle"
+        self.buffer = types.SimpleNamespace(write=lambda *a: None)
+
+    def start(self):
+        self.started += 1
+
+    def stop(self):
+        self.stopped += 1
+
+    def set_picture(self, png):
+        pass
+
+
+class _YouTube:
+    def __init__(self):
+        self.made, self.completed = [], 0
+
+    def ensure(self, key, title=None):
+        self.made.append(key)
+
+    def go_live_if_ready(self):
+        return "live"
+
+    def complete(self):
+        self.completed += 1
+
+    def watch_url(self):
+        return "https://youtube/x"
+
+
+async def programme_rounds(relay, clock, platform, rounds):
+    """`rounds` rounds of run_programme (each one waits 10 x 0.5 s)."""
+    sleeps = {"n": 0}
+    fake = ra.asyncio.sleep
+
+    async def sleep(seconds):
+        sleeps["n"] += 1
+        await fake(seconds)
+        if sleeps["n"] >= rounds * 10:
+            raise Stop
+
+    ra.asyncio.sleep = sleep
+    real_get = ra._get_json
+    ra._get_json = lambda url: {"halqahs": [{"id": "our-sheikh", "live": platform["live"]}]}
+    try:
+        await relay.run_programme()
+    except Stop:
+        pass
+    finally:
+        ra.asyncio.sleep = fake
+        ra._get_json = real_get
+
+
+async def lease_blip():
+    relay, calls, clock = live_relay("latifa-3")
+    relay.programme, relay.youtube = _Programme(), _YouTube()
+    relay.picture = types.SimpleNamespace(ready=lambda stage, age: b"png", refresh=lambda: b"png", prepare=lambda: None)
+    platform = {"live": {"sessionID": "s-1", "title": "Tahajjud Zikr"}}
+    await programme_rounds(relay, clock, platform, 1)
+    made = list(relay.youtube.made)
+    # The Worker stops answering: the deadline passes, inside the grace.
+    relay.lease_deadline = _time.monotonic() - 5
+    stops_before = relay.programme.stopped
+    await programme_rounds(relay, clock, platform, 3)
+    check("lease lapsed (no answer): no lease for cues, but YouTube's encoder and broadcast carry on",
+          not relay.has_lease and relay.carrying and relay.programme.stopped == stops_before
+          and relay.youtube.completed == 0 and relay.youtube_for == "s-1" and relay.youtube.made == made == ["s-1"],
+          f"has={relay.has_lease} carrying={relay.carrying} stops={relay.programme.stopped - stops_before} "
+          f"completed={relay.youtube.completed} made={relay.youtube.made} for={relay.youtube_for}")
+
+    class _Pc:
+        connectionState = "connected"
+        closed = 0
+
+        async def close(self):
+            _Pc.closed += 1
+
+    relay.pub_pc, relay.pub_session = _Pc(), "pub-1"
+    fake = ra.asyncio.sleep
+
+    async def one_round(seconds):
+        raise Stop
+
+    ra.asyncio.sleep = one_round
+    try:
+        await relay.publish_room()
+    except Stop:
+        pass
+    check("lease lapsed (no answer): the room's sound is still published", relay.pub_pc is not None and _Pc.closed == 0,
+          f"pub={relay.pub_pc} closed={_Pc.closed}")
+
+    # A typed cue during the lapse waits, and goes when the lease is renewed.
+    waited = {"n": 0}
+
+    async def renew_after_three(seconds):
+        waited["n"] += 1
+        if waited["n"] == 3:
+            relay.lease_deadline = float("inf")
+        await fake(seconds)
+
+    ra.asyncio.sleep = renew_after_three
+    await relay._typed_cue("latifa-4", "4th")
+    ra.asyncio.sleep = fake
+    check("a cue during the lapse waits for the lease and is sent when it is renewed",
+          calls["cues"] == ["latifa-4"] and said("cue latifa-4 waits") == 1 and relay.platform_stage == "latifa-4",
+          f"cues={calls['cues']} stage={relay.platform_stage}")
+
+    # Another relay holds the lease: everything stops at once - but the
+    # broadcast is kept, so the lease coming back carries on in it.
+    async def other(*a, **k):
+        return {"granted": False, "holder": "relay-b"}
+
+    relay.worker.call = other
+    await relay._lease_round()
+    ra.asyncio.sleep = one_round
+    try:
+        await relay.publish_room()
+    except Stop:
+        pass
+    ra.asyncio.sleep = fake
+    await programme_rounds(relay, clock, platform, 1)
+    check("lease held by another relay: publishing and the encoder stop at once, the broadcast is not completed",
+          not relay.carrying and relay.pub_pc is None and relay.programme.stopped > stops_before
+          and relay.youtube.completed == 0 and relay.youtube_for == "s-1",
+          f"carrying={relay.carrying} pub={relay.pub_pc} completed={relay.youtube.completed} for={relay.youtube_for}")
+    relay.lease, relay.lease_deadline = True, float("inf")
+    await programme_rounds(relay, clock, platform, 1)
+    check("the lease back: the same broadcast, no new one", relay.youtube.made == ["s-1"] and relay.youtube.completed == 0,
+          f"made={relay.youtube.made} completed={relay.youtube.completed}")
+    platform["live"] = None
+    await programme_rounds(relay, clock, platform, 5)  # about 25 s
+    check("the platform not live for under a minute: the broadcast is not completed", relay.youtube.completed == 0,
+          f"completed={relay.youtube.completed}")
+    await programme_rounds(relay, clock, platform, 15)  # (run_programme starts its count again) 75 s
+    check("...and completed once it has said so for a minute", relay.youtube.completed == 1 and relay.youtube_for is None,
+          f"completed={relay.youtube.completed} for={relay.youtube_for}")
+
+    # keep_lease: renewed every 3 s, a failed call tried again after 1 s.
+    gaps, answers_ = [], [True, False, False, True]
+
+    async def lease_round():
+        return answers_.pop(0) if answers_ else True
+
+    async def record(seconds):
+        gaps.append(seconds)
+        if len(gaps) >= 4:
+            raise Stop
+
+    relay._lease_round = lease_round
+    ra.asyncio.sleep = record
+    try:
+        await relay.keep_lease()
+    except Stop:
+        pass
+    ra.asyncio.sleep = fake
+    check("the lease is renewed every 3 s, and tried again 1 s after a failure", gaps == [3.0, 1.0, 1.0, 3.0], f"gaps={gaps}")
+
+
+asyncio.run(lease_blip())
+check("a lease call has 4 s at most", ra.LEASE_TIMEOUT == 4.0 and ra.LEASE_GRACE == 90.0, f"{ra.LEASE_TIMEOUT} {ra.LEASE_GRACE}")
+
+
+# 14. A silent room left open after the Shajra (12 November: 'Shajra' for
+#     3 h 53 min): the Dua card after 5 minutes, and 10 minutes later the
+#     session is ended through the real dua path, once.
+async def silent_room():
+    relay, calls, clock = live_relay("shajra")
+    relay.session_tahajjud = False
+    relay.room_audio.last_sound = clock.now - ra.DUA_SILENCE - 1
+    await relay._session_end(clock.now)
+    await settle()
+    shown = relay.dua_shown and relay.dua_source == "silence" and calls["cues"] == ["dua"] and calls["dua"] == 0
+    clock.now += 300
+    await relay._session_end(clock.now)
+    early = calls["dua"]
+    clock.now += 301
+    await relay._session_end(clock.now)
+    await relay._session_end(clock.now + 60)
+    check("silent room after the Shajra: the Dua card at 5 min, the session ended 10 min later, once",
+          shown and early == 0 and calls["dua"] == 1 and calls["dua_reasons"] == ["silent"] and relay.dua_given
+          and not relay.platform_live, f"shown={shown} early={early} dua={calls['dua']} reasons={calls.get('dua_reasons')}")
+    # A relay restarted into the quiet room has heard nothing yet: that is not silence.
+    relay, calls, clock = live_relay("shajra")
+    relay.joined_at = clock.now - 10
+    await relay._session_end(clock.now)
+    await settle()
+    check("just joined, nothing heard yet: no Dua card", not relay.dua_shown and calls["cues"] == [], f"cues={calls['cues']}")
+
+
+asyncio.run(silent_room())
+
+
+# 15. Tahajjud: the Dua card when the Shajra's chant stops (it came only after
+#     the room closed, 1-2 min after the real dua). A chant of loud lines with
+#     2-3 s pauses, then the quiet dua: the card ~4 s after the last line,
+#     never in a pause, never without a chant, never in the Daily.
+async def tahajjud_dua():
+    relay, calls, clock = live_relay("shajra")
+    relay.session_tahajjud = True
+    levels = relay.room_audio.levels
+    t0 = int(clock.now)
+    feed(levels, t0 - 200, 200, 50)            # the Zikr's own sound
+    relay.stage_seen, relay.stage_seen_at = "shajra", float(t0)
+    t = t0
+    for line in range(8):                      # 8 lines of 6 s, 3 s apart: 72 s
+        feed(levels, t, 6, 72)
+        feed(levels, t + 6, 3, 50)
+        t += 9
+    chant_end = t - 3
+    feed(levels, t, 120, 51)                   # the quiet dua
+    shown_at = None
+    for now in range(t0 + 1, t0 + 200):
+        clock.now = float(now)
+        relay.room_audio.last_sound = clock.now  # the room has sound throughout (the dua is quiet, not silent)
+        await relay._session_end(clock.now)
+        await settle()
+        if relay.dua_shown:
+            shown_at = now
+            break
+    check("Tahajjud: the Dua card 4 s after the Shajra's chant stops, not in its pauses",
+          shown_at is not None and 0 < shown_at - chant_end <= 6 and relay.dua_source == "chant" and calls["dua"] == 0,
+          f"shown {None if shown_at is None else shown_at - chant_end} s after the chant, source={relay.dua_source}")
+
+    relay, calls, clock = live_relay("shajra")
+    relay.session_tahajjud = True
+    t0 = int(clock.now)
+    relay.room_audio.last_sound = clock.now
+    feed(relay.room_audio.levels, t0 - 200, 400, 0)   # a cue in a silent Muraqaba: no chant at all
+    relay.stage_seen, relay.stage_seen_at = "shajra", float(t0)
+    for now in range(t0 + 1, t0 + 200):
+        await relay._session_end(float(now))
+    await settle()
+    check("Tahajjud: no chant heard after the cue, no Dua card", not relay.dua_shown, f"cues={calls['cues']}")
+
+    relay, calls, clock = live_relay("shajra")
+    relay.session_tahajjud = False
+    relay.room_audio.last_sound = clock.now
+    t0 = int(clock.now)
+    feed(relay.room_audio.levels, t0 - 200, 200, 50)
+    feed(relay.room_audio.levels, t0, 60, 72)
+    feed(relay.room_audio.levels, t0 + 60, 60, 50)
+    relay.stage_seen, relay.stage_seen_at = "shajra", float(t0)
+    for now in range(t0 + 1, t0 + 120):
+        await relay._session_end(float(now))
+    await settle()
+    check("Daily: the chant stopping is not the dua (the Bayan after the Zikr follows)", not relay.dua_shown,
+          f"cues={calls['cues']}")
+
+
+asyncio.run(tahajjud_dua())
+
+
+# 16. Daily, 13 November: 3 aameen in the Bayan after the Zikr showed the Dua
+#     card five minutes early and froze the stage. A Dua card from aameen
+#     followed by a minute of steady sound, with the picker hearing talk and
+#     no aameen burst, goes back to bayan-after.
+class _Picker:
+    def __init__(self, talk):
+        self.clock = 5000.0
+        self.heard = [(self.clock - i, talk) for i in range(40)]
+
+
+async def dua_undo():
+    def setup(talk=True, ameens=0, picker=True):
+        relay, calls, clock = live_relay("bayan-after")
+        relay.session_tahajjud = False
+        relay.dua_shown, relay.dua_source, relay.dua_shown_at = True, "aameen", clock.now - 70
+        relay.room_audio.last_sound = clock.now
+        feed(relay.room_audio.levels, int(clock.now) - 70, 70, 60)
+        relay.picker = _Picker(talk) if picker else None
+        relay.ameens = [(clock.now - 5, f"m{i}") for i in range(ameens)]
+        return relay, calls, clock
+
+    relay, calls, clock = setup()
+    await relay._session_end(clock.now)
+    check("a minute of talk after an aameen Dua card: bayan-after again, the card gone",
+          calls["cues"] == ["bayan-after"] and not relay.dua_shown and relay.platform_stage == "bayan-after"
+          and relay.ameens == [] and calls["dua"] == 0, f"cues={calls['cues']} shown={relay.dua_shown}")
+    relay, calls, clock = setup(ameens=3)
+    await relay._session_end(clock.now)
+    check("...not while members keep answering aameen (a dua spoken at length)", calls["cues"] == [] and relay.dua_shown,
+          f"cues={calls['cues']}")
+    relay, calls, clock = setup(talk=False)
+    await relay._session_end(clock.now)
+    check("...not when the picker hears no talk", calls["cues"] == [] and relay.dua_shown, f"cues={calls['cues']}")
+    relay, calls, clock = setup(picker=False)
+    relay._from_picker("bayan-after", "talk in 30 of 40 readings after the Shajra")  # the picker's own phase callback
+    await relay._session_end(clock.now)
+    check("...and the picker's bayan-after callback during the card counts as talk", calls["cues"] == ["bayan-after"],
+          f"cues={calls['cues']}")
+    relay, calls, clock = setup()
+    relay.dua_source = "silence"
+    await relay._session_end(clock.now)
+    check("a Dua card from silence or the chant is never taken back this way", calls["cues"] == [], f"cues={calls['cues']}")
+
+
+asyncio.run(dua_undo())
+
+
+# 17. Joining: every 5 s in the session windows, every 2 min outside them;
+#     the first "in" read again after half a second, the speaker at once; the
+#     closed/out flip-flop is not logged, a count every 10 minutes is.
+real_window = ra.in_session_window
+ra.in_session_window = lambda now=None: True
+relay, calls, clock = build([OUT] * 60)
+run(relay)
+fast = calls["join"]
+ra.in_session_window = lambda now=None: False
+relay, calls, clock = build([OUT] * 60)
+run(relay)
+slow = calls["join"]
+check("join tries: every 5 s in a session window, every 2 min outside", 15 <= fast <= 25 and slow <= 2,
+      f"in the window {fast} tries in 120 s, outside {slow}")
+said_lines.clear()
+relay, calls, clock = build([CLOSED, OUT] * 200)
+run(relay)
+check("closed/out flip-flop: one line, then a count every 10 minutes",
+      said("[room] closed") + said("[room] out") == 1 and said("[room] not in the room for the last 10 min") >= 1,
+      f"status lines={said('[room] closed') + said('[room] out')} counts={said('not in the room for the last')}")
+ra.in_session_window = real_window
+
+relay, calls, clock = build([OUT, OUT, IN, IN], speaker=[True])
+started = clock.now
+run(relay)
+check("first 'in' read again in half a second and the speaker read at once",
+      relay.joined == "room open" and relay.speaker_state is True and clock.now - started < 7,
+      f"joined={relay.joined} speaker={relay.speaker_state} after {clock.now - started:.1f} s")
+
+import calendar  # noqa: E402
+
+instants = [calendar.timegm((2026, 11, 13, 15, 0, 0)), calendar.timegm((2026, 7, 1, 22, 15, 0)),
+            calendar.timegm((2026, 3, 8, 6, 59, 0)), calendar.timegm((2026, 3, 8, 7, 0, 0))]
+zoned = [ra.new_york_minutes(t) for t in instants]
+saved_zoneinfo = sys.modules.get("zoneinfo")
+sys.modules["zoneinfo"] = None  # as on a server without tzdata: the US rule on the UTC clock
+fallback = [ra.new_york_minutes(t) for t in instants]
+if saved_zoneinfo is not None:
+    sys.modules["zoneinfo"] = saved_zoneinfo
+else:
+    del sys.modules["zoneinfo"]
+check("New York minutes (zoneinfo, and the US rule without it): 10:00 EST, 18:15 EDT, 01:59 EST, 03:00 EDT",
+      zoned == fallback == [600, 1095, 119, 180], f"zoned={zoned} fallback={fallback}")
+check("session windows: Daily 10:00-12:30, Tahajjud 18:15-20:00",
+      ra.in_session_window(instants[0]) and ra.in_session_window(instants[1])
+      and not ra.in_session_window(calendar.timegm((2026, 11, 13, 20, 0, 0))), "")
+
+
+# 18. The speaker: never pressed unless the room read "in" twice in a row and
+#     Paltalk's "not open" notice is not up (4 closings: pressed as the room
+#     closed); a live, silent room whose speaker is not on is rejoined after
+#     90 s, not 10 minutes (T09: seven silent minutes).
+async def speaker_guard():
+    relay, calls, clock = build([], speaker=[False] * 50)
+    relay.joined, relay.joined_at = "room open", clock.now - 300
+    view = types.SimpleNamespace(ok=True, first=lambda **k: None)
+    relay.in_streak = 1
+    await relay._check_speaker(view)
+    once = calls["press"]
+    notice = types.SimpleNamespace(is_visible=lambda: True)
+    closing = types.SimpleNamespace(ok=True, first=lambda **k: notice if k.get("suffix") == "JoinRoomFailedMessageOverlayWidget" else None)
+    relay.in_streak = 5
+    relay.speaker_fixed_at = 0.0
+    await relay._check_speaker(closing)
+    twice = calls["press"]
+    relay.speaker_fixed_at = 0.0
+    await relay._check_speaker(view)
+    check("speaker: not pressed on one 'in' read or with the 'not open' notice up; pressed when steadily in",
+          once == 0 and twice == 0 and calls["press"] >= 1, f"one read={once} notice={twice} steady={calls['press']}")
+
+
+asyncio.run(speaker_guard())
+relay, calls, clock = build([IN] * 70, speaker=[False] * 2000, platform_live=True)
+run(relay)
+check("a live, silent room with the speaker not on: rejoined after 90 s, not 10 minutes",
+      calls.get("leave", 0) == 1 and said("[speaker] rejoining the room") >= 1, f"leaves={calls.get('leave', 0)}")
+
+
+# 19. The session id with every cue and dua (the platform's PR2 check did
+#     nothing: the relay never sent it); without one, the cue is as before.
+import cues as cue_module  # noqa: E402
+
+sent = []
+platform_cues = cue_module.PlatformCues("https://p", "our-sheikh", "t")
+platform_cues._send = lambda url, body: (sent.append(dict(body)), (201, "{}"))[1]
+platform_cues.post("latifa-1", "id-1")
+platform_cues.dua()
+platform_cues.session_id = "s-42"
+platform_cues.post("latifa-2", "id-2")
+platform_cues.dua("closed")
+platform_cues.dua("silent")
+check("no session yet: cues and the dua as before (no sessionID)", "sessionID" not in sent[0] and sent[1] == {"state": "dua"},
+      f"{sent[:2]}")
+check("with a session: sessionID in every cue and dua; the closed dua says so",
+      sent[2] == {"id": "id-2", "stageID": "latifa-2", "sessionID": "s-42"}
+      and sent[3] == {"state": "dua", "reason": "closed", "closed": True, "sessionID": "s-42"}
+      and sent[4] == {"state": "dua", "reason": "silent", "sessionID": "s-42"}, f"{sent[2:]}")
+
+
+async def session_traced():
+    relay, calls, clock = build([], platform_live=False)
+    real_get, fake = ra._get_json, ra.asyncio.sleep
+    ra._get_json = lambda url: {"halqahs": [{"id": "our-sheikh", "live": {"sessionID": "s-7"}, "stage": {"stageID": "latifa-1"}}]}
+
+    async def one_round(seconds):
+        raise Stop
+
+    ra.asyncio.sleep = one_round
+    try:
+        await relay.follow_platform()
+    except Stop:
+        pass
+    ra.asyncio.sleep, ra._get_json = fake, real_get
+    check("the session id read from the platform's live entry reaches the cue sender",
+          relay.session_id == "s-7" and relay.platform_cues.session_id == "s-7", f"{relay.session_id}")
+    relay.platform_cues.start = lambda title: (201, '{"state":"live","sessionID":"s-8","started":true}')
+    relay.platform_live, relay.last_start_try = False, 0.0
+    await relay._start_now("test")
+    check("...and from the start answer", relay.platform_cues.session_id == "s-8", f"{relay.platform_cues.session_id}")
+
+
+asyncio.run(session_traced())
+relay, calls, clock = build([IN] * 3 + [CLOSED] + [OUT] * 32 + [CLOSED] + [OUT] * 5 + [CLOSED], platform_live=True)
+run(relay)
+check("the room-closed dua goes with its reason", calls.get("dua_reasons") == ["closed"], f"{calls.get('dua_reasons')}")
+ra.log = _real_log
 
 ra.DUA_FILE.unlink(missing_ok=True)
 ra.PENDING_FILE.unlink(missing_ok=True)

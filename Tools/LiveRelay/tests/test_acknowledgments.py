@@ -362,12 +362,22 @@ async def lease():
     check("a failed lease call extends nothing and loses nothing yet",
           r.lease_deadline == deadline and r.has_lease and said("lease call failed") == 1,
           f"deadline_moved={r.lease_deadline != deadline} has={r.has_lease}")
+    # The deadline passes with no answer: no new cues (has_lease), but the
+    # sound, the encoder and YouTube carry on (carrying) for LEASE_GRACE,
+    # and nothing of this generation is cancelled yet (12 November: one
+    # slow call tore everything down). Changed on purpose from "expired at
+    # the deadline".
     r.lease_deadline = time.monotonic() - 0.01
     gone_at_once = not r.has_lease
     await r._lease_round()
-    check("the deadline passes: has_lease False at once, 'lease expired' said, one new generation",
-          gone_at_once and not r.lease and r.generation == 1 and said("lease expired") == 1,
-          f"gone_at_once={gone_at_once} lease={r.lease} generation={r.generation}")
+    check("the deadline passes with no answer: no lease for cues, still carrying, 'lease lapsed' said, same generation",
+          gone_at_once and r.carrying and r.lease and r.generation == 0 and said("lease lapsed") == 1 and said("lease expired") == 0,
+          f"gone_at_once={gone_at_once} carrying={r.carrying} generation={r.generation}")
+    r.lease_deadline = time.monotonic() - ra.LEASE_GRACE - 0.01
+    await r._lease_round()
+    check("past the grace: has_lease and carrying False, 'lease expired' said, one new generation",
+          not r.has_lease and not r.carrying and not r.lease and r.generation == 1 and said("lease expired") == 1,
+          f"carrying={r.carrying} lease={r.lease} generation={r.generation}")
     await r._lease_round()
     check("...and only once", r.generation == 1 and said("lease expired") == 1, f"generation={r.generation}")
     r.worker.call = grant
