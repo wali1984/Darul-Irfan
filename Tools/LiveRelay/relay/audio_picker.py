@@ -1,23 +1,38 @@
 """The relay's audio picker: names the Zikr's stage from the room's sound.
 
-The Zikr runs in one fixed order (owner, 2026-11-06): the opening Tasbih,
-the seven Latifas, Raabta, the Muraqabat, then the Shajra, which the leader
-reads - mostly hummed - after the last Muraqaba. Between stages the room is
-quiet; each stage is called out loud. So the picker:
+The Zikr runs in one fixed order (owner, 2026-11-06 and 11-11): the opening
+recitations (Tasbih, Istighfar, Shahadah, Ta'awwudh, Basmalah), the seven
+Latifas, the return to the 1st Latifa, the six Muraqabat, then the Shajra.
+Each stage after the opening is called out loud by the leader.
 
-  1. hears a call: a loud stretch of voice after a quiet spell (20 s; 5 s
-     during the opening recitations, which run straight into the 1st Latifa);
-  2. reads it with a small Whisper model 2, 3 and 4 seconds after it began
-     (a call is a word or two, so most read in the first 2 s), then once
-     more from a longer clip; the first reading that settles it wins;
-  3. a reading with the word Latifa (however garbled) takes the next stage
-     in the order; a Muraqaba's name, which comes through well, takes that
-     Muraqaba, forwards only;
-  4. after the last Muraqaba, takes the next long stretch of voice for the
-     Shajra.
+Until 13 November the picker read 5 s of the room every second with Whisper
+base and matched the text against spellings: every session brought new
+garbled spellings, the readings piled up behind each other on the server,
+and two reading paths raced each other (12 November: Ahadiyat, then the 1st
+Latifa, then Ahadiyat again). The audit of the 8 recorded Zikrs (9-13
+November) showed a better way, and this is it:
 
-The stage it starts from is the platform's current one, so a tap in the app
-or a host's typed cue keeps it in step. Typed cues are the backup.
+  1. WHEN: the room's loudness finds a call. A call is a shout 15-50 dB over
+     the room (the Zikr's sound in the Lataif, near-silence in the
+     Muraqabat), so a causal burst finder hears it at once; only the first
+     3 s of a burst are looked at, as that is all there is live.
+  2. WHICH: the order says which stage comes next, and no stage comes
+     sooner after the last than the shortest one measured.
+  3. CHECK: Whisper scores the burst against the 16 fixed call phrases (a
+     closed set - nothing is transcribed, no spellings). The next stage is
+     taken when its phrase is about as likely as the best; two or three
+     stages ahead only on a clear lead (a call was missed); never back.
+  4. The 1st Latifa is called inside the opening recitation, so it has no
+     burst of its own: the room's level drops by 15 dB once the opening ends
+     and the Zikr starts, and that drop is the 1st Latifa.
+  5. Before the Zikr and after the Shajra a cheap reading every 5 s tells
+     talk (a Bayan) from silence, and finds the opening recitations.
+
+Every stage, from whichever reading, goes through one place (_give) that
+checks it against the stage the picker last gave: two readings can never
+post a stage behind another. The return to the 1st Latifa is the picker's
+own "raabta" step (Raabta's place in the order) but is posted as
+"latifa-1": the apps show the 1st Latifa, never "Raabta".
 """
 
 from __future__ import annotations
@@ -34,165 +49,145 @@ FRAME = RATE // 10  # 100 ms
 ORDER = ["tasbih", "latifa-1", "latifa-2", "latifa-3", "latifa-4", "latifa-5", "latifa-6", "latifa-7",
          "raabta", "ahadiyat", "maiyyat", "aqrabiyyat", "sair-kaaba", "rauza-athar", "masjid-nabawi", "shajra"]
 LAST_MURAQABA = "masjid-nabawi"
-
-LOUD_DB = 40.0        # voice is at least this loud (100 ms RMS, 16-bit scale)...
-ABOVE_FLOOR_DB = 20.0  # ...and this far above the room's own quiet (a mic's hum)
-QUIET_BEFORE = 20.0   # seconds of quiet that make the next voice a call
-QUIET_IN_OPENING = 5.0  # ...while the opening recitations run (no long quiet before the 1st Latifa)
-CALL_SECONDS = 0.6    # voice within the first 4 s of a call (a call is a word or two)
-QUICK_CALL_SECONDS = 0.5  # ...or within its first 2 s, to read it at once
-QUICK_READS = (2.0, 3.0, 4.0)  # seconds after a call began: read what has been said so far
-SHAJRA_SECONDS = 20.0  # a stretch of voice this long after the last Muraqaba
-FIRST_QUIET = 12.0    # quiet after a 1st Latifa read before any stage (not a bayan's word)
-TASBIH_SECONDS = 5.0   # voice this long before any stage: maybe the opening Tasbih
-CLIP_SECONDS = 11.5  # the last reading: the call and the ayah after it
 OPENING = ("tasbih", "istighfar", "shahadah", "taawwudh", "basmalah")
-JOBS = 4              # readings waiting for the worker thread at most; the oldest goes when a fifth comes
-STALE_SECONDS = 30.0  # a reading whose clip is this old is skipped: the stage has moved on by then
+RETURN = "raabta"  # the return to the 1st Latifa after the 7th holds Raabta's place; posted as "latifa-1"
 
-# Words a call names, as Whisper writes them (seen in a recorded session) or
-# as the app's own matcher has them. Only names, never Latifa numbers alone:
-# Whisper garbles those, so the order carries the Latifas.
-NAMES = [
-    ("ahadiyat", r"احد[یي]ت|عدید|احضیت|ا?حدیت|[اآ] ?دیت|مر[اق]?[قک]ب?ہ? ?[اآ]?دیت"),  # "مراک میادیت", "مرقبہ دیت" 13 Nov
-    ("maiyyat", r"مع[یي]ت|مائ[یي]ت|ما[یي]ت|مائی ?ا[یي]ت|مائ[یي]?د"),  # "مائی ایت" 11 Nov, "مائد" 13 Nov
-    ("aqrabiyyat", r"اقرب|قرب[یيا]|[کق]ر[بم]ی?ت|نحن|نحب|حب.?ل.?ن?و.?ر[یي]د|وا?ر[یي]د"),  # "او کربیت" 10 Nov
-    ("sair-kaaba", r"سیر.?کعب|سرکب|سرکا|ارکا|کعبہ|کا بات|لب[یي]ک|لبار|سر[یي]? ?کا?ب"),  # "سری کابا" 10 Nov
-    ("rauza-athar", r"روض|روز[یاےہ]|اطہر|اثر|[رن]وزی?ں ا|اتر[اے]ر|روزہ? ?ا?[طت]ا?ہ?ر|وا?ز\S? ?[اآ][طت]"),  # "نوزیں اترار", "روز اطار" 10 Nov, "الوزہ اطر", "انوازی آتر" 13 Nov
-    ("masjid-nabawi", r"مسجد|مشک|ماشی|نبوی|مس\S{0,4} ?نب[یيو]|اُ?س [تجد]\S{0,2} (?:نا )?ن?بھ?[یيو]"),  # "مستین نبی" 10 Nov, "اس جن نا بھی" 13 Nov
-    ("raabta", r"رابط|رابطہ"),
+# What the room is doing outside the stages (owner, 11 November): nothing
+# playing, a Bayan before the Zikr, a Bayan after it. Stages on the platform
+# like any other; to the picker the first two are "no stage yet" and the
+# last is "after the Shajra".
+WAITING, BAYAN, BAYAN_AFTER = "waiting", "bayan", "bayan-after"
+
+# --- When: the burst finder ---------------------------------------------------
+# The room's background is the 90th percentile of the last 20 s of levels;
+# a burst starts BURST_OVER dB above it (and never below BURST_FLOOR, so
+# breaths over a digitally silent room are not bursts). Measured on the 8
+# recordings: calls peak at a median 80 dB, 54 dB over the room (13.5 dB at
+# the least), and 106 of 110 calls after the 1st make a burst.
+BACKGROUND_SECONDS = 20.0
+BURST_OVER = 8.0
+BURST_FLOOR = 45.0
+BURST_LONGEST = 12.0   # a burst is cut here (a call and its ayah)
+BURST_REST = 1.5       # seconds after a burst before the next can start
+BURST_RISE = 12.0      # inside a burst, this far over its last 2 s starts a new one
+FEATURE_SECONDS = 3.0  # live, only a burst's first seconds are there to judge
+# A burst is a call candidate only if it is loud, well over the room, voiced
+# for a while, and not much quieter than the calls already heard this
+# session (the leader's own voice through the same mic). Measured: calls
+# 64-88 dB; in the 11 November Daily the Muraqaba calls came 10 dB under its
+# Latifa calls, so the last check is loose. The leader's short words between
+# calls are as loud as calls, which is why the words are checked too.
+GATE_PEAK = 60.0
+GATE_OVER = 10.0
+GATE_VOICED = 0.3      # seconds above the room by 6 dB within FEATURE_SECONDS
+GATE_UNDER_CALLS = 15.0  # dB under the median of the last 3 calls' peaks
+
+# --- Which: the shortest stages -----------------------------------------------
+# Measured on the 8 recordings (ground truth, 9-13 November), the shortest
+# of each: a Latifa 116 s (13 Nov, 6th to 7th), the 7th to the return 146 s,
+# the return to Ahadiyat 28 s, a Muraqaba 88 s (12 Nov), the last Muraqaba
+# to the Shajra 110 s. The gaps sit 15-45% under those, so a short stage on
+# another day still gets through, while the leader's words a minute into a
+# stage cannot be taken for the next call.
+GAP_LATIFA = 100.0
+GAP_AHADIYAT = 20.0
+GAP_MURAQABA = 75.0
+GAP_SHAJRA = 60.0
+# A stage a host typed (or tapped in the app) is late: counted from this
+# long before it was seen (hosts type 30-120 s after the call).
+TYPED_LATE = 60.0
+
+# --- Check: the closed set ----------------------------------------------------
+# Each call is one of these phrases. A burst is scored against all of them
+# (mean token log-probability given the clip); "x-allah" and "x-music" are
+# what the Zikr's own sound and the room's noise score best as.
+PHRASES = [
+    ("latifa-1", "پہلا لطیفہ"), ("latifa-1q", "لطیفہ قلب"), ("latifa-2", "دوسرا لطیفہ"), ("latifa-3", "تیسرا لطیفہ"),
+    ("latifa-4", "چوتھا لطیفہ"), ("latifa-5", "پانچواں لطیفہ"), ("latifa-6", "چھٹا لطیفہ"), ("latifa-7", "ساتواں لطیفہ"),
+    ("ahadiyat", "مراقبہ احدیت"), ("maiyyat", "مراقبہ معیت"), ("aqrabiyyat", "مراقبہ اقربیت"),
+    ("sair-kaaba", "مراقبہ سیر کعبہ"), ("rauza-athar", "مراقبہ روضہ اطہر"), ("masjid-nabawi", "مراقبہ مسجد نبوی"),
+    ("shajra", "الحمد للہ رب العالمین"), ("x-allah", "اللہ اللہ"), ("x-music", "موسیقی"),
 ]
+CLIP_BEFORE = 0.3   # seconds of the clip before the burst began
+CLIP_AFTER = 5.0    # ...and after: the call's words (a lead-in "اللہ اللہ" comes first)
+# Measured on the 8 recordings (every gated burst scored with Whisper small):
+# a real call's phrase is the best stage phrase, or loses only to a stage
+# just behind it that sounds alike (by up to 0.28); the room's noise and
+# the leader's other words score their best as "x-music" by 1.07 or more
+# over the expected phrase. The margins sit in the middle of the ranges
+# that gave no wrong stage on any recording (tests/grade_truth.py).
+NEXT_MARGIN = 0.35  # the next stage: its phrase within this of the best other stage's...
+NOISE_MARGIN = 0.8  # ...and within this of "x-music" (not the room's noise)
+NOISE_MARGIN_BEST = 1.5  # the best stage phrase of all still needs to be within this of "x-music"
+JUMP_MARGIN = 0.2   # two or three ahead: that stage's phrase leads all others by this
+JUMP_MARGIN_LATIFA = 0.5  # ...a Latifa's by this (the numbers sound alike)
+JUMP_AHEAD = 3
+
+# --- Before the Zikr and after the Shajra: the talk reading -----------------
+LISTEN_EVERY = 5.0    # seconds between readings (only before the Zikr's 1st Latifa and after the Shajra)
+LISTEN_SECONDS = 5.0
+LISTEN_STALE = 10.0   # a talk reading this old when its turn comes is skipped
+SOUND_PEAK = 200      # the relay's own rule for "there is sound" (audio_io.PcmBuffer.last_sound)
+WAITING_QUIET = 20.0  # before the Zikr, this long without a sound: nothing is playing
+BAYAN_QUIET = 60.0    # a Bayan's pause is not its end
+BAYAN_READS = 7       # a Bayan: BAYAN_TALK of the last BAYAN_READS readings are talk...
+BAYAN_TALK = 6
+RECITED_RECENTLY = 60.0  # ...and no Tasbih, Istighfar or Shahadah was read in the last minute
+PHASE_GAP = 20.0      # a phase changes at most this often
+AFTER_SHAJRA = 60.0   # the Bayan after the Zikr: never in the Shajra's first minute
+AFTER_PAUSE = 8.0     # ...it comes after the mic changes hands (a pause this long)...
+AFTER_TALK = 2        # ...and this many readings in a row of talk
+AFTER_LONG = 150.0    # with no pause: 4 of the last 5 readings talk, this long after the Shajra
+
+# --- The 1st Latifa: the end of the opening ----------------------------------
+# The opening recitation runs at 64-76 dB (per-second loudest frame); when
+# the Zikr starts the room drops more than 15 dB. Measured on the 6
+# recordings with an opening: within 1.5 s of the 1st Latifa's call.
+OPENING_LEVEL = 10.0  # seconds of the opening that set its level
+OPENING_DROP = 15.0
+OPENING_DROP_SECONDS = (4, 5)  # 4 of 5 seconds that far under it
+OPENING_LATEST = 60.0  # no drop seen this long after the opening began: the 1st Latifa anyway
+
+# The opening recitations always come first, in this order (owner
+# 2026-11-06: "tasbih always goes in order when the Zikr starts, before the
+# 1st Latifa"). They are Arabic, so they are read as Arabic too.
+RECITATION_WORDS = [
+    # 2026-11-10: "سوحان الله و الحمد لله و لا ..." (و for ب); 12 November:
+    # "اوان اللہ والحندر اللہ" - the shape "…وان اللہ والح…" is the Tasbih's.
+    ("tasbih", r"س[بو]?ح[اـ]?ن|سبحن|سوان ال|[اجس]?وان ال\S* ?و ?ال?ح"),
+    ("istighfar", r"ستغفر|استغفار|استغف|اسقاف ال|صفلار|سفلار|استفن|[اأ]سف ل?ن?رب|رب[يی] من ك|رب[یي]م ا?ن ?کول"),
+    ("shahadah", r"[أا]شهد|شهد [أا]ن|[أا]?شاد[رن]? |اوشاد|شادن"),
+    ("taawwudh", r"[أا]عوذ|عوذ ب|[أا]وز بال|عوز بال"),
+    ("basmalah", r"بسم|مسم ال|ر[حخ]مان"),
+]
+# The Tasbih before any stage needs more than "سبحان اللہ" (a Bayan says it):
+# its next words too ("والحمد لله", "الله اكبر", the third Kalima).
+TASBIH_MORE = r"حمد|حند|حنل|[اأ]كبر|اکبر|لا ?[إا]له|ایلہ|لا ?حول|حول ب|قوات|قوة|عظيم|عظیم|مكب|مکب"
+OPENING_RUN = 3        # three different recitations in OPENING_WINDOW (one of the first three) are the opening
+OPENING_WINDOW = 45.0
+# The Tahajjud has no Bayan; when the room is joined after its opening
+# (11 November) the first sound is the Zikr itself: this much of it, read
+# as no talk, is the 1st Latifa.
+ZIKR_ALONE = 10.0
 
 
 def level_db(frame: np.ndarray) -> float:
     return float(20 * np.log10(np.sqrt(np.mean(frame.astype(np.float32) ** 2)) + 1))
 
 
-def named_stage(text: str) -> str | None:
-    """The stage a call's words clearly name, if any."""
-    for stage, pattern in NAMES:
-        if re.search(pattern, text):
-            return stage
-    return None
-
-
-# The word Latifa as Whisper writes it ("تک فا", "لدي فب", "لاتی فار", "اتیفا",
-# "تکتا", "لطيفا", "لیتیفتا", "نتیف", "تِفتا"): "فا"/"فب" ending a word, not "فی" ("خفی", "کافی"), not
-# "فائدہ", not "استغفار" (an opening recitation).
-LATIFA_WORD = r"(?<!غ)ف[اب]\S?(?=\s|$)|ل[یاِ]?[تط][یي]?ف|تیف|تِ?فتا|تکتا|تفا"
-# The opening recitations always come first, in this order (owner
-# 2026-11-06: "tasbih always goes in order when the Zikr starts, before the
-# 1st Latifa"). They are Arabic, so they are read as Arabic: "سبحان الله"
-# comes through there where the Urdu reading garbles it ("سوحانا اللہ").
-RECITATION_WORDS = [
-    # 2026-11-10 Daily Zikr: the Arabic reading of the opening Tasbih came as
-    # "سوحان الله و الحمد لله و لا ..." (و for ب) and the stage never moved.
-    # 12 November Daily Zikr: "اوان اللہ والحندر اللہ" / "اجوان اللہ والحنل اللہ" -
-    # the ب and the ح lost; the shape "…وان اللہ والح…" is the Tasbih's.
-    ("tasbih", r"س[بو]?ح[اـ]?ن|سبحن|سوان ال|[اجس]?وان ال\S* ?و ?ال?ح"),
-    # As read on 10 November: "اسقاف الله ربي", "اصفلار", "اشادر لا اللہ اوشاد",
-    # "اوز بالام", "مسم اللہ رخمان".
-    ("istighfar", r"ستغفر|استغفار|استغف|اسقاف ال|صفلار|سفلار|استفن|[اأ]سف ل?ن?رب|رب[يی] من ك|رب[یي]م ا?ن ?کول"),
-    ("shahadah", r"[أا]شهد|شهد [أا]ن|[أا]?شاد[رن]? |اوشاد|شادن"),
-    ("taawwudh", r"[أا]عوذ|عوذ ب|[أا]وز بال|عوز بال"),
-    ("basmalah", r"بسم|مسم ال|ر[حخ]مان"),
-]
-# The Tasbih before any stage needs more than "سبحان اللہ" (a bayan says it):
-# its next words too ("والحمد لله", "الله اكبر").
-TASBIH_MORE = r"حمد|حند|حنل|[اأ]كبر|اکبر|لا ?[إا]له|ایلہ|لا ?حول|حول ب|قوات|قوة|عظيم|عظیم|مكب|مکب"
-# (Tahajjud 10 November: "سبحان الله … لا إله … لا حول بنقوات" - the third
-# Kalima - with no "الحمد" read.)
-# The opening heard as a run: three different recitations within OPENING_WINDOW,
-# one of them the Tasbih, Istighfar or Shahadah, is the Zikr's opening even when
-# no single reading was clear and even though recitation reads as talk (the
-# Tahajjud's opening was refused as talk). A bayan quotes one at a time.
-OPENING_RUN = 3
-RECITE_EVERY = 8.0  # seconds between readings of the opening's voice
-# Listening (10 November 2026): the Daily Zikr's leader kept the mic open, the
-# room's Zikr was heard the whole time, no quiet ever came before a call, and
-# no call was read - every stage came from a host's typed cue, a minute or
-# more late. Now the last few seconds are read every LISTEN_EVERY whenever
-# there is voice, whoever leads and however loud the room is: a call shows
-# as its words, the Zikr itself reads as nothing or one word over and over.
-LISTEN_EVERY = 1.0  # a 5 s window every second: a call is read whole in several windows
-LISTEN_SECONDS = 5.0
-STAGE_GAP = 40.0  # a Latifa or Muraqaba lasts minutes: no new one this soon after the last stage
-RETURN_GAP = 10.0  # the return to the 1st Latifa lasts moments: the Ahadiyat call came 31 s after it (10 November)
-OPENING_WINDOW = 45.0  # the opening recitations follow each other within seconds
-# A bayan is talk without a break; the Zikr between its calls reads as nothing
-# or one word over and over. A stage heard is believed only when the
-# readings of the TALK_BEFORE seconds before it (up to TALK_SKIP before it:
-# the call itself is talk) were mostly not talk: a bayan about the Lataif
-# says "پہلا لطیفہ" and "بسم اللہ" (the 2nd bayan recording, 10 November).
-TALK_BEFORE = 30.0
-TALK_SKIP = 6.0
-TALK_MOST = 0.4
-# What the room is doing outside the stages (owner, 11 November: the room sat
-# silent for an hour while every screen said "Playing Bayan", and the Bayan
-# after the Zikr stayed on the Shajra): nothing playing, a Bayan before the
-# Zikr, a Bayan after it. Stages on the platform like any other; to the
-# picker the first two are "no stage yet" and the last is "the Shajra".
-WAITING, BAYAN, BAYAN_AFTER = "waiting", "bayan", "bayan-after"
-PHASE_WINDOW = 45.0      # the readings a phase is judged on: the last 45 s (12 November: the opening's 10 s of recitation was taken for a Bayan at 30 s / 10 readings)
-PHASE_TALK = 0.6         # a Bayan: most of them talk...
-WAITING_WINDOW = 30.0    # nothing read for this long (with no sound): nothing is playing
-PHASE_READINGS = 30      # ...and at least this many (a reading a second while there is sound)
-WAITING_QUIET = 20.0     # before the Zikr, this long without a sound: nothing is playing
-BAYAN_QUIET = 60.0       # a Bayan's pause is not its end
-AFTER_SHAJRA = 90.0      # the Bayan after the Zikr: talk 90 s after the Shajra began (its dua comes first)
-PHASE_GAP = 20.0         # a phase changes at most this often
-# "لطیفہ قلب" (the 1st) as read on 10 November: "لدی فائقان", "نتفعقال", "فيقال".
-LATIFA_ONE = r"ف[ائیي]{1,2}ق[اہ]?[لن]|فعقال|فقل|ف ?کان|تی ?فک"  # "ایتفقل", "اگتی فکان", "ایتی فک" 13 Nov
-
-
-# A Latifa's number, when it comes through ("شوطحنا" = چوتھا, "اوانچوان" =
-# پانچواں): it puts the order right if a call was missed or one too many
-# was taken. Only ever forwards, and never more than two past the step.
-NUMBERS = [(1, r"پہلا"), (2, r"دوسر|نسول"), (3, r"تیسر"), (4, r"چوتھ|[شجچ]و ?[تط]ح|جو ?تل"),
-           (5, r"پانچ|ن[چج]وا|بان ?جو|باہن ?جو|بانجر|[بپو]ان ?ت[وا]? ?ل"), (6, r"چھ[ٹڑ]|(?<!\S)ر[تٹ]ا ل"), (7, r"ساتو|سا ?تنل|تان?توا")]
-# (12 November: "ارنجواندی فو" = پانچواں, "رتا لاتی" = چھٹا, "تانتوانلتی" = ساتواں.)
-# (10 November: "نسولہ تیفا" = دوسرا, "جو تل دیفا" = چوتھا, "بان جو نا دیفا" =
-# پانچواں, "سا تنل دیفا" = ساتواں.)
-
-
-def latifa_number(text: str) -> int | None:
-    for number, pattern in NUMBERS:
-        if re.search(pattern, text):
-            return number
-    return None
-
-
-def is_call(text: str, step: str | None) -> bool:
-    """Whether the words read are the call for `step`. A Latifa call is
-    "<number> Latifa", and the word Latifa survives even when the number
-    does not; a cough or a passing word ("اتھا", "دیکھانا") has no such word.
-    A Muraqaba or the Shajra comes with an ayah or the chain of names:
-    several different words (a model stuck on one word is not a call)."""
-    if step and (step.startswith("latifa-") or step == "raabta"):
-        return bool(re.search(LATIFA_WORD, text))
-    words = text.split()
-    return len(words) >= 3 and len(set(words)) * 2 > len(words)
-
-
-def zikr_sound(text: str) -> bool:
-    """Whether a reading is the Zikr's own sound, not a call or a recitation:
-    one word over and over ("ایک ایک ایک ایک") or one drawn-out sound
-    ("اوووووو"), as the 1st Latifa read on 11 November."""
-    words = text.split()
-    if len(words) >= 4 and len(set(words)) == 1:
-        return True
-    return 0 < len(words) <= 2 and any(re.search(r"(.)\1{5,}", word) for word in words)
-
-
-ZIKR_SPAN = 8.0  # the Zikr's sound heard this far apart (within ZIKR_WINDOW) starts the 1st Latifa
-ZIKR_WINDOW = 40.0
-
-
 def is_talk(text: str) -> bool:
-    """Whether a reading is speech (a bayan, a call) rather than the Zikr's
-    sound, which reads as nothing or one or two words over and over."""
+    """Whether a reading is speech (a Bayan, a recitation) rather than the
+    Zikr's sound, which reads as nothing or one or two words over and over."""
     words = text.split()
     return len(words) >= 3 and len(set(words)) >= 3
+
+
+def recitation(text: str) -> int | None:
+    """The first opening recitation a reading names, as its index in OPENING."""
+    for index, (_, pattern) in enumerate(RECITATION_WORDS):
+        if re.search(pattern, text):
+            return index
+    return None
 
 
 def ahead(stage: str, current: str | None) -> bool:
@@ -207,171 +202,231 @@ def ahead(stage: str, current: str | None) -> bool:
 
 
 def next_stage(current: str | None) -> str | None:
-    if current is None:
+    """The stage after `current` in the picker's order (the return is "raabta")."""
+    if current is None or current in OPENING:
         return "latifa-1"
-    if current in ("istighfar", "shahadah", "taawwudh", "basmalah"):
-        return "latifa-1"  # the opening recitations, before the first Latifa
     if current not in ORDER:
         return None  # a custom stage or the dua: no step from there
-    if current == "latifa-7":
-        return "latifa-1"  # the return to the 1st Latifa, before the Muraqabat
     index = ORDER.index(current)
     return ORDER[index + 1] if index + 1 < len(ORDER) else None
 
 
-class Picker:
-    """Feed 16 kHz mono int16 audio; `on_stage(stage, why)` is called from
-    the feeding thread (steps) or the one worker thread (readings)."""
+def position(stage: str | None) -> int:
+    """Where a stage sits in ORDER: -1 before the Zikr, 0 for any opening recitation."""
+    if stage in OPENING:
+        return 0
+    return ORDER.index(stage) if stage in ORDER else -1
 
-    def __init__(self, on_stage, current_stage, model_name: str = "base", read_calls: bool = True,
-                 inline: bool = False) -> None:
+
+def min_gap(stage: str) -> float:
+    if stage.startswith("latifa-") or stage == RETURN:
+        return GAP_LATIFA
+    if stage == "ahadiyat":
+        return GAP_AHADIYAT
+    if stage == "shajra":
+        return GAP_SHAJRA
+    return GAP_MURAQABA
+
+
+def stage_scores(scores: dict[str, float], at: int) -> dict[str, float]:
+    """The phrase scores by stage, from position `at`: the 1st Latifa's two
+    phrases as one, and that one as the return once the Lataif are nearly done."""
+    out = {key: value for key, value in scores.items() if not key.startswith("x-") and key != "latifa-1q"}
+    first = max(scores["latifa-1"], scores.get("latifa-1q", -99.0))
+    del out["latifa-1"]
+    out[RETURN if at >= ORDER.index("latifa-6") else "latifa-1"] = first
+    return out
+
+
+def judge(scores: dict[str, float], at: int) -> tuple[str | None, str]:
+    """From position `at`, the stage a scored call moves to (or None), and why.
+    The next stage when its phrase is the best stage phrase, or near the
+    best and clearly not the room's noise; two or three ahead only when that
+    stage's phrase leads every other by a margin (a call was missed); never
+    back, never further."""
+    expected = next_stage(ORDER[at] if at >= 0 else None)
+    if expected is None:
+        return None, "no stage after this one"
+    by_stage = stage_scores(scores, at)
+    ranked = sorted(by_stage.items(), key=lambda kv: -kv[1])
+    (top, best), second = ranked[0], ranked[1][1]
+    own = by_stage[expected]
+    other = max(value for key, value in by_stage.items() if key != expected)
+    noise = scores["x-music"]
+    words = f"{top} {best:.2f}, {expected} {own:.2f}, noise {noise:.2f}"
+    jump_to = position(top)
+    margin = JUMP_MARGIN_LATIFA if top.startswith("latifa-") else JUMP_MARGIN
+    if (position(expected) < jump_to <= at + JUMP_AHEAD and best - second >= margin
+            and best >= noise - NOISE_MARGIN_BEST):
+        return top, f"its words, {jump_to - at} ahead ({words}; lead {best - second:.2f})"
+    if top == expected and own >= noise - NOISE_MARGIN_BEST:
+        return expected, f"a call, its words the best ({words})"
+    if own >= other - NEXT_MARGIN and own >= noise - NOISE_MARGIN:
+        return expected, f"a call, next in the order ({words})"
+    return None, f"not the next call ({words})"
+
+
+class Bursts:
+    """The causal burst finder: frame levels in, one burst at a time out. A
+    burst ends when the level stays within 6 dB of the background for half a
+    second (so its end is known half a second late), or at BURST_LONGEST."""
+
+    def __init__(self) -> None:
+        self.levels: deque = deque(maxlen=int(BACKGROUND_SECONDS * 10))
+        self.burst: dict | None = None
+        self.rest_until = -1.0
+
+    def push(self, t: float, db: float) -> dict | None:
+        """The level of the frame starting at `t`; returns a burst once its
+        first FEATURE_SECONDS are in (or it ended sooner)."""
+        out = None
+        burst = self.burst
+        if burst is None:
+            if t >= self.rest_until and len(self.levels) >= 20:
+                background = float(np.percentile(self.levels, 90))
+                if db > max(background + BURST_OVER, BURST_FLOOR):
+                    burst = self.burst = dict(t=round(t, 1), bg=background, levels=[db], told=False, done=False)
+        else:
+            levels = burst["levels"]
+            under = float(np.median(levels[-20:])) if len(levels) >= 20 else None
+            if under is not None and db > under + BURST_RISE:
+                # A shout over a burst already going (11 November Tahajjud: the
+                # Zikr's sound came back out of silence 8 s before the Rauza-e-
+                # Athar call, and the call was inside that burst): a burst of
+                # its own, over what the room was doing just before it.
+                burst["done"], burst["dur"] = True, len(levels) / 10
+                out = self._tell(burst)
+                burst = self.burst = dict(t=round(t, 1), bg=max(burst["bg"], under), levels=[db], told=False, done=False)
+            else:
+                levels.append(db)
+                background = burst["bg"]
+                tail = levels[-5:]
+                ended = len(levels) > 5 and tail[0] <= background + 3 and max(tail) <= background + 6
+                if ended or len(levels) >= BURST_LONGEST * 10:
+                    burst["done"] = True
+                    burst["dur"] = (len(levels) - (5 if ended else 0)) / 10
+                    self.burst = None
+                    self.rest_until = t + BURST_REST - (0.4 if ended else 0)
+        if out is None and burst is not None and (len(burst["levels"]) >= FEATURE_SECONDS * 10 or burst["done"]):
+            out = self._tell(burst)
+        self.levels.append(db)
+        return out
+
+    @staticmethod
+    def _tell(burst: dict) -> dict | None:
+        """A burst's features from its first seconds, once (None: told already, or a click)."""
+        if burst["told"]:
+            return None
+        burst["told"] = True
+        if burst["done"] and burst["dur"] < 0.3:
+            return None  # a click, not a burst
+        first = np.array(burst["levels"][:int(FEATURE_SECONDS * 10)])
+        burst["peak"] = float(first.max())
+        burst["voiced"] = float((first > burst["bg"] + 6).sum()) / 10
+        return burst
+
+
+class Picker:
+    """Feed 16 kHz mono int16 audio; `on_stage(stage, why)` is called with a
+    stage to post, or None and a line for the log, from the feeding thread
+    or the one worker thread."""
+
+    def __init__(self, on_stage, current_stage, model_name: str = "base", call_model: str = "small",
+                 read_calls: bool = True, inline: bool = False, threads: int = 2) -> None:
         self.on_stage = on_stage
         self.current_stage = current_stage  # () -> the platform's stage id or None
-        self.model_name = model_name
+        self.model_name = model_name  # the talk reading (before the Zikr, after the Shajra)
+        self.call_model = call_model  # the closed-set check of a call
         self.read_calls = read_calls
-        self.inline = inline  # tests: read calls on the feeding thread
-        self.reads: list[tuple[float, str | None, float, float, str]] = []  # (read at, step, voice, call began, how)
-        self.settled: set[float] = set()  # calls already settled (by when they began)
+        self.inline = inline  # tests and replays: every reading on the feeding thread, at once
+        self.threads = threads
         self.model = None
-        self.audio = deque(maxlen=int(40 * RATE / FRAME))  # 100 ms frames, last 40 s
-        self.levels = deque(maxlen=int(40 * 10))
-        self.history = deque(maxlen=1200)  # the last 2 minutes' levels, for the room's quiet
-        self.floor = 0.0
-        self.pending = np.zeros(0, dtype=np.int16)
-        self.clock = 0.0           # seconds of audio fed
-        self.quiet_since = 0.0     # start of the current quiet spell
-        self.voice_run = 0.0       # seconds of near-continuous voice
-        self.voice_start: float | None = None
-        self.last_voice = 0.0  # a call needs a quiet spell heard first, not a cold start
-        self.call_at: float | None = None  # a call being heard
-        self.call_quick = False  # whether its first 2 s were checked
-        self.last_call = -1e9  # when the last call that gave a stage began
-        self.shajra_given = False
-        self.tasbih_given = False
-        self.last_tasbih_try = -1e9
-        self.first_call: tuple[float, str] | None = None  # a Latifa call read before any stage, waiting for the quiet after it
-        self.last_listen = -1e9
-        self.seen_stage: str | None = None  # the stage as last seen, and since when (any source: heard, typed, tapped)
-        self.stage_at = -1e9
-        self.recited: list[tuple[float, int]] = []  # opening recitations heard before any stage: (clock, index)
-        self.zikr_heard: list[float] = []  # the Zikr's own sound heard before any Latifa (Tahajjud): clocks
-        self.lataif_done = False  # the 7th Latifa reached: a 1st Latifa after it is the return, not a new start
-        self.heard: deque = deque(maxlen=120)  # (clock, whether the reading was talk), the listener's last readings
-        # The Tahajjud Zikr has no bayan and no speech: it starts with the
-        # Tasbihat and runs Lataif to the end (owner, 2026-11-10). Set by the
-        # relay for each session; then nothing heard is refused as talk and
-        # the first recitation or Latifa call starts the stages.
-        self.tahajjud = False
-        self.phase_at = -1e9  # when a phase (waiting, a Bayan) was last given
-        self.last_sound = 0.0  # the last frame above LOUD_DB, whatever the room's floor
-        self.lock = threading.Lock()
-        # Readings run on one worker thread (the server has two cores; a
-        # thread per reading piled up behind one lock on 6 November), from a
-        # short queue: (generation, the clip's clock, what to run, its
-        # arguments). The generation steps on reset(), so a reading queued
-        # for the last session is skipped when its turn comes.
-        self.generation = 0
-        self.jobs: deque = deque(maxlen=JOBS)
+        self.scorer = None
+        self.load_lock = threading.Lock()
+        self.tahajjud = False  # set by the relay per session: no Bayan, and the Zikr may be joined after its opening
+        # Readings run on one worker thread (the server has two cores). Call
+        # checks wait in their own queue and are never pushed out; of the
+        # talk readings only the newest waits (an older one is superseded).
+        self.lock = threading.RLock()  # the picker's stage: one decision at a time
         self.jobs_ready = threading.Condition()
+        self.calls: deque = deque()
+        self.listen_job = None
         self.worker: threading.Thread | None = None
-        self.dropped = 0  # readings pushed out of the queue by newer ones
-        self.skipped = 0  # readings skipped as stale when their turn came
+        self.dropped = 0  # talk readings superseded by a newer one before their turn
+        self.skipped = 0  # readings skipped when their turn came (a new session, or too old)
+        self.generation = 0
+        self.clock = 0.0
+        self.pending = np.zeros(0, dtype=np.int16)
+        self.audio: deque = deque(maxlen=int(30 * 10))  # 100 ms frames, the last 30 s
+        self.seconds: deque = deque(maxlen=120)  # (second's start, its loudest frame), the last 2 minutes
+        self.second_max = 0.0
+        self.last_sound = 0.0  # the relay's rule: a sample of at least SOUND_PEAK (none yet: as if just before the start)
+        self._fresh()
 
-    def _current(self) -> str | None:
-        """The platform's stage as the order sees it: before the Zikr (nothing
-        yet, or a phase) no stage; the Bayan after it, the Shajra."""
-        stage = self.current_stage()
-        if stage in (WAITING, BAYAN):
-            return None
-        if stage == "latifa-7":
-            self.lataif_done = True
-        if stage == "latifa-1" and self.lataif_done:
-            # The return to the 1st Latifa after the 7th (heard, or typed
-            # "1st latifa"): it holds Raabta's place in the order, and the
-            # next call is the first Muraqaba's (Tahajjud 11 November: the
-            # Ahadiyat call was refused as the 2nd Latifa's).
-            return "raabta"
-        return "shajra" if stage == BAYAN_AFTER else stage
-
-    def _phase(self) -> None:
-        """Once a second: the room's phase outside the stages, from its sound
-        (silence) and the listener's readings (talk). Never a Bayan in the
-        Tahajjud, which has none."""
-        raw = self.current_stage()
-        if self.clock - self.phase_at < PHASE_GAP:
-            return
-        recent_at = [(t, talk) for t, talk in list(self.heard) if self.clock - t <= PHASE_WINDOW]  # a copy: the worker adds to it
-        recent = [talk for _, talk in recent_at]
-        talking = len(recent) >= PHASE_READINGS and sum(recent) / len(recent) >= PHASE_TALK
-        # Silence by the level alone: a long Bayan lifts the room's "quiet"
-        # floor until its own words stop counting as voice (bayan-2: it
-        # flipped between Bayan and waiting every 20 s while talk went on).
-        quiet = self.clock - self.last_sound
-        if raw in (None, WAITING, BAYAN):
-            if raw != BAYAN and talking and not self.tahajjud:
-                phase, why = BAYAN, f"talk in {sum(recent)} of {len(recent)} readings before the Zikr"
-            elif raw != WAITING and not [t for t, _ in recent_at if self.clock - t <= WAITING_WINDOW] and quiet >= (BAYAN_QUIET if raw == BAYAN else WAITING_QUIET):
-                phase, why = WAITING, f"no sound for {quiet:.0f} s before the Zikr"
-            else:
-                return
-        elif raw == "shajra" and talking and not self.tahajjud and self.clock - self.stage_at >= AFTER_SHAJRA:
-            phase, why = BAYAN_AFTER, f"talk in {sum(recent)} of {len(recent)} readings after the Shajra"
-        else:
-            return
-        self.phase_at = self.clock
-        self._give(phase, why)
+    def _fresh(self) -> None:
+        """A session's state."""
+        self.bursts = Bursts()
+        self.stage: str | None = None  # the picker's own stage (the return is "raabta")
+        self.stage_at = -1e9           # when it began (a call's burst, or a typed cue less TYPED_LATE)
+        self.lataif_done = False
+        self.phase: str | None = None
+        self.phase_at = -1e9
+        self.platform_seen: object = object()  # the platform's stage as last seen (nothing seen yet)
+        self.given: dict[str, float] = {}  # stage -> when the picker gave it (its own echoes come back from the platform)
+        self.call_peaks: list[float] = []
+        self.heard: deque = deque(maxlen=40)  # talk readings: (clip end, talk?, recitation index or None)
+        self.recited: list[tuple[float, int]] = []
+        self.opening_at: float | None = None  # when the opening began (from the reading that found it)
+        self.shajra_pause: float | None = None  # the last pause after the Shajra began (the mic changing hands)
+        self.quiet_from = None
+        self.zikr_from: float | None = None  # the Tahajjud's Zikr sound with no opening: since when
+        self.last_listen = -1e9
+        self.waiting: deque = deque()  # call candidates waiting for CLIP_AFTER of their sound: (due, burst)
 
     def reset(self) -> None:
-        """A new session: forget the last one's calls, and skip its readings."""
-        self.generation += 1
-        self.phase_at = -1e9
-        with self.jobs_ready:
-            self.jobs.clear()
-        self.reads.clear()
-        self.settled.clear()
-        self.call_at = None
-        self.last_call = -1e9
-        self.shajra_given = self.tasbih_given = False
-        self.last_tasbih_try = -1e9
-        self.first_call = None
-        self.last_listen = -1e9
-        self.seen_stage, self.stage_at = None, -1e9
-        self.recited = []
-        self.zikr_heard = []
-        self.lataif_done = False
-        self.heard.clear()
+        """A new session: forget the last one, and skip its readings."""
+        with self.lock:
+            self.generation += 1
+            with self.jobs_ready:
+                self.calls.clear()
+                self.listen_job = None
+            self._fresh()
 
-    def _queue(self, fn, *args) -> None:  # noqa: ANN001
-        """A reading for the worker thread (inline: run here, on the feeding
-        thread - the tests and replay_picker). JOBS wait at most: the oldest
-        goes when another comes, since a backlog that long means the machine
-        cannot keep up and the latest call is the one that matters."""
-        job = (self.generation, self.clock, fn, args)
+    # MARK: - The worker
+
+    def _queue(self, fn, *args, call: bool = False) -> None:  # noqa: ANN001
+        job = (self.generation, self.clock, fn, args, call)
         if self.inline:
             self._run(job)
             return
         with self.jobs_ready:
-            if len(self.jobs) == self.jobs.maxlen:
-                self.dropped += 1
-            self.jobs.append(job)
+            if call:
+                self.calls.append(job)
+            else:
+                if self.listen_job is not None:
+                    self.dropped += 1  # superseded by this newer window
+                self.listen_job = job
             self.jobs_ready.notify()
         if self.worker is None or not self.worker.is_alive():
             # A worker that died takes every later reading with it: start another.
-            self.worker = threading.Thread(target=self._work, daemon=True)
+            self.worker = threading.Thread(target=self._work, daemon=True, name="picker")
             self.worker.start()
 
     def _work(self) -> None:
         while True:
             with self.jobs_ready:
-                while not self.jobs:
+                while not self.calls and self.listen_job is None:
                     self.jobs_ready.wait()
-                job = self.jobs.popleft()
+                if self.calls:
+                    job = self.calls.popleft()
+                else:
+                    job, self.listen_job = self.listen_job, None
             self._run(job)
 
     def _run(self, job: tuple) -> None:
-        generation, at, fn, args = job
-        if generation != self.generation or self.clock - at > STALE_SECONDS:
-            self.skipped += 1  # a new session, or a call long over: a reading now would name a stage that has passed
+        generation, at, fn, args, call = job
+        if generation != self.generation or (not call and self.clock - at > LISTEN_STALE):
+            self.skipped += 1  # a new session, or a talk reading overtaken by the room
             return
         try:
             fn(*args)
@@ -381,6 +436,72 @@ class Picker:
             except Exception:  # noqa: BLE001
                 pass
 
+    # MARK: - The one place a stage is given
+
+    def _give(self, stage: str, why: str, began: float | None = None, generation: int | None = None) -> bool:
+        """Every stage the picker posts comes through here, under one lock:
+        a Zikr stage only if it is ahead of the picker's own (two readings
+        can never post one behind the other)."""
+        with self.lock:
+            if generation is not None and generation != self.generation:
+                return False  # read for a session that has ended
+            if stage in (WAITING, BAYAN, BAYAN_AFTER):
+                self.phase, self.phase_at = stage, self.clock
+            else:
+                if position(stage) <= position(self.stage) and not (stage in OPENING and self.stage in OPENING
+                                                                    and OPENING.index(stage) > OPENING.index(self.stage)):
+                    self.on_stage(None, f"not given: {stage} is not ahead of {self.stage} ({why})")
+                    return False
+                self.stage = stage
+                self.stage_at = self.clock if began is None else began
+                self.given[stage] = self.clock
+                if stage == "latifa-7":
+                    self.lataif_done = True
+            posted = "latifa-1" if stage == RETURN else stage
+            if stage == RETURN:
+                self.given["latifa-1"] = self.clock
+            self.on_stage(posted, f"{why} @{self.clock:.1f}")
+            return True
+
+    def _follow(self) -> None:
+        """The platform's stage, when it changes and is not the picker's own
+        stage coming back: a host's typed cue or a tap in the app. The picker
+        steps on from it, forwards or back."""
+        raw = self.current_stage()
+        if raw == self.platform_seen:
+            return
+        self.platform_seen = raw
+        if raw is None or raw == "dua":
+            return
+        with self.lock:
+            if raw in (WAITING, BAYAN):
+                if self.stage is None:
+                    self.phase = raw
+                return
+            if raw == BAYAN_AFTER:
+                self.phase = raw
+                if position(self.stage) < position("shajra"):
+                    self.stage, self.stage_at = "shajra", self.clock - TYPED_LATE
+                return
+            if raw == "latifa-1" and self.lataif_done:
+                raw = RETURN
+            if raw not in ORDER and raw not in OPENING:
+                return  # a stage of its own (the Shajra's own id, a custom stage): keep stepping from ours
+            if self.clock - self.given.get(raw if raw != RETURN else "latifa-1", -1e9) < 60:
+                return  # the picker's own stage, shown
+            if raw == self.stage:
+                return
+            if position(raw) < position(self.stage) and self.clock - max(self.given.values(), default=-1e9) < 10:
+                return  # moments after the picker gave its stage: the platform's last stage, read late
+            self.on_stage(None, f"following the platform: {raw} (was {self.stage}) @{self.clock:.1f}")
+            self.stage, self.stage_at = raw, self.clock - TYPED_LATE
+            if raw in OPENING and self.opening_at is None:
+                self.opening_at = self.clock
+            if position(raw) >= position("latifa-7"):
+                self.lataif_done = True
+
+    # MARK: - Feeding
+
     def feed(self, samples: np.ndarray) -> None:
         self.pending = np.concatenate([self.pending, samples])
         while len(self.pending) >= FRAME:
@@ -388,324 +509,234 @@ class Picker:
             self._frame(frame)
 
     def _frame(self, frame: np.ndarray) -> None:
-        self.clock += 0.1
+        start = self.clock
+        self.clock = round(self.clock + 0.1, 1)
         db = level_db(frame)
-        self.history.append(db)
-        if len(self.history) % 10 == 0:
-            self.floor = float(np.percentile(self.history, 20))
-        loud = db > max(LOUD_DB, self.floor + ABOVE_FLOOR_DB)
-        if db > LOUD_DB:
-            self.last_sound = self.clock
         self.audio.append(frame)
-        self.levels.append(loud)
-        stage = self._current()
-        if stage != self.seen_stage:
-            self.seen_stage, self.stage_at = stage, self.clock
+        if int(np.abs(frame).max()) >= SOUND_PEAK:
+            self.last_sound = self.clock
+        self.second_max = max(self.second_max, db)
+        self._follow()
+        burst = self.bursts.push(start, db)
+        if burst is not None:
+            self._burst(burst)
         if round(self.clock * 10) % 10 == 0:
-            self._phase()
-        if (self.read_calls and self.clock - self.last_listen >= LISTEN_EVERY - 1e-6
-                and len(self.audio) >= LISTEN_SECONDS * 10
-                and max(list(self.history)[-int(LISTEN_SECONDS * 10):]) > LOUD_DB):
-            self.last_listen = self.clock
-            self._queue(self._listen, np.concatenate(list(self.audio)[-int(LISTEN_SECONDS * 10):]), self.clock)
-        if loud:
-            if self.clock - self.last_voice > 1.5:
-                self.voice_start = self.clock
-                quiet = QUIET_IN_OPENING if stage is None or stage in OPENING else QUIET_BEFORE
-                if self.clock - self.last_voice > quiet and self.call_at is None:
-                    self.call_at, self.call_quick = self.clock, False  # voice after a quiet spell: maybe a call
-            self.last_voice = self.clock
-        elif self.clock - self.last_voice > 1.5:
-            self.voice_start = None
-        run = self.clock - self.voice_start if self.voice_start is not None else 0.0
+            self.seconds.append((self.clock - 1.0, self.second_max))
+            self.second_max = 0.0
+            self._each_second()
+        while self.waiting and self.clock >= self.waiting[0][0]:
+            self._check(self.waiting.popleft()[1])
 
-        opening = (stage is None and not self.tasbih_given) or (stage in OPENING and stage != "basmalah")
-        if opening and run >= TASBIH_SECONDS and self.clock - self.last_tasbih_try > RECITE_EVERY:
-            # Voice before any stage: the opening Tasbih, or a bayan before
-            # the Zikr (the 9:15 PST room opens with one); during the opening,
-            # the next recitation. Read it as Arabic; only the recitation's
-            # own words move the stage, and only forwards in their order.
-            self.last_tasbih_try = self.clock  # the listener reads the opening (10 November)
-        if self.first_call is not None and self.clock - self.first_call[0] >= FIRST_QUIET + 4:
-            # A Latifa call read before any stage counts once the room has
-            # gone quiet after it, as it does in the Zikr; a bayan before
-            # the Zikr talks on.
-            (at, first), self.first_call = self.first_call, None
-            if self._current() is None and self.read_calls:
-                # What was said after the call: the Zikr's quiet reads as
-                # nothing (or one word over and over), a bayan as sentences.
-                clip = np.concatenate(list(self.audio)[-int(FIRST_QUIET * 10):])
-                self._queue(self._after_first, clip, at, first)
-        if stage == LAST_MURAQABA and not self.shajra_given and run >= SHAJRA_SECONDS:
-            self.shajra_given = True
-            self._give("shajra", f"{run:.0f} s of voice after the last Muraqaba")
+    # MARK: - Calls
 
-        for read in [r for r in self.reads if self.clock >= r[0]]:
-            self.reads.remove(read)
-            if read[4] == "quick":  # what has been said since the call began
-                clip = np.concatenate(list(self.audio)[-int((self.clock - read[3] + 0.5) * 10):])
-            elif read[4] == "recite":  # the last few seconds of the opening
-                clip = np.concatenate(list(self.audio)[-int(RECITE_EVERY * 10):])
-            else:
-                clip = np.concatenate(list(self.audio)[-int((CLIP_SECONDS + 0.5) * 10):])
-            self._queue(self._read, clip, *read[1:])
-
-        if self.call_at is not None:
-            since = self.clock - self.call_at
-            if since >= 2.0 and not self.call_quick:
-                self.call_quick = True
-                heard = sum(1 for value in list(self.levels)[-20:] if value) / 10
-                if heard >= QUICK_CALL_SECONDS:  # a word or two already: read it now
-                    at, self.call_at = self.call_at, None
-                    self._call(at, heard, quick=True)
-            elif since >= 4.0:
-                heard = sum(1 for value in list(self.levels)[-40:] if value) / 10
-                at, self.call_at = self.call_at, None
-                if heard >= CALL_SECONDS:
-                    self._call(at, heard, quick=False)
-
-    def _call(self, at: float, heard: float, quick: bool) -> None:
-        if at - self.last_call <= (RETURN_GAP if self._current() == "raabta" else 45):
-            return  # a stage was given moments ago: this is the ayah after its call
-        step = next_stage(self._current())
-        if not self.read_calls:
-            if step:
-                self.last_call = at
-                self._give(step, "a call, next in the order")
+    def _burst(self, burst: dict) -> None:
+        """A burst's first seconds: a call candidate if it passes the gate,
+        checked once CLIP_AFTER of it is in."""
+        with self.lock:
+            at = position(self.stage)
+            expected = next_stage(self.stage)
+        if not self.read_calls or expected is None:
             return
-        for after in QUICK_READS if quick else (4.0,):
-            self.reads.append((at + after, step, heard, at, "quick"))
-        self.reads.append((at + CLIP_SECONDS, step, heard, at, "full"))  # once the ayah after it has been said too
+        if at < 1 and not (self.tahajjud and at < 0):
+            return  # before and during the opening the 1st Latifa comes from the opening's end, not a burst
+        reference = float(np.median(self.call_peaks[-3:])) - GATE_UNDER_CALLS if self.call_peaks else 0.0
+        why = f"burst {burst['peak']:.0f} dB, {burst['peak'] - burst['bg']:.0f} over the room, {burst['voiced']:.1f} s voiced"
+        if (burst["peak"] < GATE_PEAK or burst["peak"] - burst["bg"] < GATE_OVER or burst["voiced"] < GATE_VOICED
+                or burst["peak"] < reference):
+            return
+        if burst["t"] - self.stage_at < min_gap(expected):
+            return  # too soon after the last stage: the call's own ayah, or the leader's words
+        self.waiting.append((burst["t"] + CLIP_AFTER, dict(burst, why=why)))
 
-    def _read(self, clip: np.ndarray, step: str | None, heard: float, at: float, how: str) -> None:
-        """Reads a call: quickly, what has been said so far; last, from up to
-        three windows of a longer clip (a small model can read the same
-        words as nothing, or as something else, from half a second away).
-        The first reading that settles the call wins."""
-        # The last reading tries the clip as encoded quickly, then the way
-        # Whisper was trained (padded to 30 s: slower, and on some calls it
-        # reads a garbled word the quick way misses), from two places.
-        windows = ((clip, False), (clip, True), (clip[RATE // 2:], True)) if how == "full" else ((clip, False),)
-        texts = []
-        generation = self.generation
-        for window, padded in windows:
-            with self.lock:  # one reading at a time, whichever thread runs it
-                if at in self.settled:
-                    return
-                try:
-                    text = self.transcribe(window, padded, "ar" if how == "recite" else "ur")
-                except Exception as error:  # noqa: BLE001 - the typed cues still carry the stage
-                    self.on_stage(None, f"could not read the call: {error}")
-                    return
-                if generation != self.generation:
-                    return  # a new session while this was read: the last one's call
-                texts.append(text)
-                if self._settle(text, step, heard, at, how):
-                    self.settled.add(at)
-                    return
-        if how == "full":
-            self.on_stage(None, f"not a call ({' / '.join(t[:25] for t in texts if t) or 'no words'}; {heard:.1f} s)")
-        elif how == "recite":
-            # What the opening's Arabic reading heard: the evidence for tuning
-            # the Tasbihat (never once recognised by 8 November).
-            self.on_stage(None, f"recite read: {(texts[0] if texts else '')[:60] or 'no words'}")
+    def _check(self, burst: dict) -> None:
+        frames = int((self.clock - burst["t"] + CLIP_BEFORE) * 10 + 0.5)
+        clip = np.concatenate(list(self.audio)[-frames:])
+        self._queue(self._judge, clip, burst, self.generation, call=True)
 
-    def _listen(self, clip: np.ndarray, at: float) -> None:
-        """The last few seconds, read whatever the room sounds like: an opening
-        recitation, a Latifa's call, a Muraqaba's name. Only ever forwards in
-        the order, and never a new Latifa or Muraqaba within STAGE_GAP of the
-        last stage (whoever set it)."""
-        generation = self.generation
+    def _judge(self, clip: np.ndarray, burst: dict, generation: int) -> None:
+        scores = self.score(clip)
         with self.lock:
-            current = self._current()
-            opening = current is None or current in OPENING
-            try:
-                urdu = self.transcribe(clip)
-                arabic = self.transcribe(clip, language="ar") if opening else ""
-            except Exception as error:  # noqa: BLE001 - the typed cues still carry the stage
-                self.on_stage(None, f"could not listen: {error}")
+            if generation != self.generation:
                 return
-            if generation != self.generation or self._current() != current:
-                return  # a new session, or the stage moved while this was read
-            stage = self.decide(current, urdu, arabic, at)
-            if stage:
-                self.last_call = at
-                if stage in OPENING:
-                    self.tasbih_given = True
-                self._give(stage, f"heard ({(arabic or urdu)[:40]}{' / ' + urdu[:30] if arabic else ''})")
-
-    def decide(self, current: str | None, urdu: str, arabic: str, at: float) -> str | None:
-        """The stage a reading moves to, if any: its words (_listened), and
-        never in the middle of talk - except the opening's next recitation
-        or the 1st Latifa once the opening is on the stage (it is talk)."""
-        self.heard.append((at, is_talk(urdu)))
-        stage = self._listened(current, urdu, arabic, at)
-        opening = stage in OPENING + ("latifa-1",) and (current in OPENING or (current is None and self.opening_run(at, window=60.0)))
-        if stage and not opening and not self.tahajjud and self.talk_before(at) >= TALK_MOST:
-            self.on_stage(None, f"not taken: {stage} heard in the middle of talk ({urdu[:40]})")
-            return None
-        return stage
-
-    def opening_run(self, at: float, window: float = OPENING_WINDOW) -> bool:
-        heard = {i for t, i in self.recited if at - t <= window}
-        return len(heard) >= OPENING_RUN and min(heard) <= 2
-
-    def talk_before(self, at: float) -> float:
-        """The share of the listener's readings that were talk, from
-        TALK_BEFORE to TALK_SKIP seconds before `at` (0 when nothing was
-        heard: the quiet before the Zikr is not a bayan)."""
-        window = [talk for t, talk in self.heard if at - TALK_BEFORE <= t <= at - TALK_SKIP]
-        return sum(window) / len(window) if window else 0.0
-
-    def _listened(self, current: str | None, urdu: str, arabic: str, at: float) -> str | None:
-        both = f"{urdu} {arabic}"
-        since = at - self.stage_at
-        if current is None or current in OPENING:
-            after = -1 if current is None else OPENING.index(current)
-            for index, (recitation, pattern) in enumerate(RECITATION_WORDS):
-                if index <= after or not re.search(pattern, both):
-                    continue
-                if current is None and self.tahajjud:
-                    return recitation  # no bayan before the Tahajjud: its first recitation is the Zikr
-                if current is None:
-                    # Before any stage only the Zikr's own opening starts it: the
-                    # Tasbih with its next words, or the Istighfar or Shahadah
-                    # right after a Tasbih. A bayan opens with "اعوذ باللہ ...
-                    # بسم اللہ" and says "سبحان اللہ" (the 2nd bayan recording
-                    # read as the 1st Latifa that way), so those never start it.
-                    tasbih_before = any(i == 0 for t, i in self.recited if at - t <= OPENING_WINDOW)
-                    self.recited = [(t, i) for t, i in self.recited if at - t <= 60.0] + [(at, index)]
-                    if self.opening_run(at):
-                        return recitation
-                    if index == 0 and not re.search(TASBIH_MORE, both):
-                        continue
-                    if index > 0 and not (index <= 2 and tasbih_before):
-                        continue
-                return recitation
-            # The 1st Latifa's call ends the opening. Before any stage (the
-            # opening missed) only after a recitation in the minute before it,
-            # and - like every stage heard - not in the middle of talk.
-            # The call is a word or two ("پہلا لطیفہ"); a recitation reads as many
-            # words, one of which can look like Latifa ("افال" in "ولا حول ولا قوۃ",
-            # Tahajjud 10 November) - so never from a long reading.
-            # After the Basmalah the 1st's own name ("لطیفہ قلب") counts even in a
-            # long reading: the call comes in the Basmalah's breath (13 November,
-            # "اللہ اللہ بل ایتفقل").
-            if ((re.search(LATIFA_WORD, urdu) or re.search(LATIFA_ONE, both) or latifa_number(urdu)) and not is_talk(urdu)
-                    or current == "basmalah" and re.search(LATIFA_ONE, urdu)):
-                if current is not None or self.tahajjud or self.opening_run(at, window=60.0):
-                    # Its number, when it comes through, outranks the order:
-                    # the first call heard can be the 2nd's ("دوسرا لطیفہ",
-                    # Tahajjud 11 November, when the room was joined late).
-                    number = latifa_number(urdu)
-                    return f"latifa-{number}" if number and number <= 3 else "latifa-1"
-            if (self.tahajjud or current in OPENING) and zikr_sound(urdu) and not re.search(LATIFA_WORD, both):
-                # The Zikr's own sound, heard twice some seconds apart, means the
-                # 1st Latifa is on (its call missed): in the Tahajjud, which has
-                # no bayan (11 November: the room joined muted after the call),
-                # and once the opening is on the stage (13 November: the call
-                # came in the Basmalah's breath, "اللہ اللہ بل ایتی فک").
-                self.zikr_heard = [t for t in self.zikr_heard if at - t <= ZIKR_WINDOW] + [at]
-                if at - self.zikr_heard[0] >= ZIKR_SPAN:
-                    return "latifa-1"
-            return None
-        if since < (RETURN_GAP if current == "raabta" else STAGE_GAP):
-            return None
-        if current.startswith("latifa-") and current != "latifa-7":
-            if re.search(LATIFA_WORD, urdu) or latifa_number(urdu):
-                step = next_stage(current)
-                number = latifa_number(urdu)
-                if number and ahead(f"latifa-{number}", current) and number <= int(step[7:]) + 2:
-                    step = f"latifa-{number}"
-                return step
-            return None
-        if current == "latifa-7" and re.search(LATIFA_WORD, urdu) and latifa_number(urdu) in (None, 1):
-            return "latifa-1"  # the return to the 1st Latifa ("پہلا لطیفہ"), before the Muraqabat
-        if current in ORDER and ORDER.index(current) >= ORDER.index("latifa-6"):
-            named = named_stage(urdu)
-            if named and ahead(named, current) and ORDER.index(named) <= ORDER.index(current) + 2:
-                return named
-        return None
-
-    def _after_first(self, clip: np.ndarray, at: float, first: str) -> None:
-        generation = self.generation
-        with self.lock:
-            try:
-                words = self.transcribe(clip).split()
-            except Exception as error:  # noqa: BLE001 - the typed cues still carry the stage
-                self.on_stage(None, f"could not read after the call: {error}")
+            at = position(self.stage)
+            expected = next_stage(self.stage)
+            if expected is None:
                 return
-            if self._current() is not None or generation != self.generation:
-                return
-            if len(set(words)) <= 2:
-                self.last_call = at
-                self._give(first, f"a call, then quiet ({self.clock - at:.0f} s after it began)")
+            if burst["t"] - self.stage_at < min_gap(expected):
+                return  # another reading moved the stage meanwhile
+            if at < 0:
+                # The Tahajjud joined after its opening: a Latifa's call
+                # heard clearly enough, at most the 3rd.
+                by_stage = stage_scores(scores, 0)
+                top = max(by_stage, key=by_stage.get)
+                lead = by_stage[top] - sorted(by_stage.values())[-2]
+                stage, why = (top, f"its words, before any stage ({top} lead {lead:.2f})") \
+                    if top in ("latifa-1", "latifa-2", "latifa-3") and lead >= JUMP_MARGIN_LATIFA else (None, f"not a call ({top} lead {lead:.2f})")
             else:
-                self.on_stage(None, f"not a call: speech went on after it ({' '.join(words[:6])}; a bayan)")
+                stage, why = judge(scores, at)
+            if stage is None:
+                self.on_stage(None, f"{why}; {burst['why']} @{burst['t']:.1f}")
+                return
+            if self._give(stage, f"{why}; {burst['why']}", began=burst["t"], generation=generation):
+                self.call_peaks.append(burst["peak"])
 
-    def _settle(self, text: str, step: str | None, heard: float, at: float, how: str) -> bool:
-        if step == "recite":
-            current = self._current()
-            # Before any stage only the Tasbih can begin it; then each
-            # recitation in turn (one may be missed, never gone back to).
-            after = -1 if current is None else (OPENING.index(current) if current in OPENING else 99)
-            for index, (recitation, pattern) in enumerate(RECITATION_WORDS):
-                if after < index <= after + 2 and (current is not None or recitation == "tasbih") and re.search(pattern, text):
-                    self.tasbih_given = True
-                    self._give(recitation, f"the opening recitation ({text[:40]})")
-                    return True
-            return False
-        current = self._current()
-        returning = step == "latifa-1" and current == "latifa-7"
-        if step in ORDER and current in ORDER and ORDER.index(step) <= ORDER.index(current) and not returning:
-            return True  # the stage moved on meanwhile (a tap, a typed cue): nothing to do
-        when = f"{self.clock - at:.1f} s after it began, {heard:.1f} s of voice"
-        named = named_stage(text)
-        # A name is believed once the Latifas are nearly done, a stage or two
-        # ahead at most and never back: before that, "نحن" or "اثر" is just a
-        # word in a recitation.
-        if named and not (current in ORDER and ORDER.index(current) >= ORDER.index("latifa-6")
-                          and (step not in ORDER or ORDER.index(named) <= ORDER.index(step) + 1)):
-            named = None
-        if named and ahead(named, current):
-            self.last_call = at
-            self._give(named, f"the call named it ({text[:40]}; {when})")
-            return True
-        if (step == "raabta" or returning) and not is_call(text, step) and is_call(text, "ahadiyat"):
-            # Raabta passes in seconds and is often not called: a Muraqaba's
-            # call (an ayah, no "Latifa") after the 7th Latifa is the first
-            # Muraqaba's (11 November: missed, then every Muraqaba after it).
-            step = "ahadiyat"
-        if step and is_call(text, step):
-            number = latifa_number(text) if step.startswith("latifa-") else None
-            if number and ahead(f"latifa-{number}", current) and number <= int(step[7:]) + 2:
-                step = f"latifa-{number}"  # its number came through: it outranks the order
-            if current is None:
-                self.first_call = (at, step)  # before any stage: wait for the quiet that follows a call
-                return True
-            self.last_call = at
-            self._give(step, f"a call, next in the order ({text[:40]}; {when})")
-            return True
-        return False
+    def score(self, clip: np.ndarray) -> dict[str, float]:
+        """The clip's score against every phrase: the mean log-probability of
+        the phrase's tokens given the clip (CTranslate2 Whisper.align). Only
+        the clip's own length is encoded (a call is a few seconds; Whisper's
+        30 s window would cost 5 times as much)."""
+        import ctranslate2
+        with self.load_lock:
+            if self.scorer is None:
+                from faster_whisper import WhisperModel
+                model = WhisperModel(self.call_model, device="cpu", compute_type="int8", cpu_threads=self.threads)
+                tokenizer = model.hf_tokenizer
+                start = tokenizer.encode("<|startoftranscript|><|ur|><|transcribe|><|notimestamps|>", add_special_tokens=False).ids
+                phrases = [tokenizer.encode(" " + text, add_special_tokens=False).ids for _, text in PHRASES]
+                self.scorer = (model, start, phrases)
+        model, start, phrases = self.scorer
+        features = model.feature_extractor(clip.astype(np.float32) / 32768)
+        frames = min(3000, len(clip) // 160 + 100)
+        if features.shape[1] >= frames:
+            features = features[:, :frames]
+        else:
+            features = np.pad(features, ((0, 0), (0, frames - features.shape[1])), constant_values=float(features.min()))
+        encoded = model.model.encode(ctranslate2.StorageView.from_array(np.ascontiguousarray(features[None], dtype=np.float32)),
+                                     to_cpu=True)
+        batch = ctranslate2.StorageView.from_array(np.ascontiguousarray(np.repeat(np.array(encoded), len(phrases), 0)))
+        results = model.model.align(batch, start, phrases, [frames] * len(phrases))
+        return {PHRASES[i][0]: float(np.mean(np.log(np.maximum(np.array(r.text_token_probs), 1e-9))))
+                for i, r in enumerate(results)}
+
+    # MARK: - Once a second: the opening's end, the talk reading, the phases
+
+    def _each_second(self) -> None:
+        with self.lock:
+            stage = self.stage
+        if stage in OPENING and self.opening_at is not None:
+            self._opening_end()
+        talk_time = stage is None or stage in OPENING or (stage == "shajra" and self.phase != BAYAN_AFTER and not self.tahajjud)
+        if (self.read_calls and talk_time and self.clock - self.last_listen >= LISTEN_EVERY - 1e-6
+                and len(self.audio) >= LISTEN_SECONDS * 10 and self.clock - self.last_sound < LISTEN_SECONDS):
+            self.last_listen = self.clock
+            clip = np.concatenate(list(self.audio)[-int(LISTEN_SECONDS * 10):])
+            self._queue(self._listen, clip, self.clock, stage is None or stage in OPENING, self.generation)
+        self._phase()
+        if self.tahajjud and stage is None:
+            self._zikr_alone()
+
+    def _opening_end(self) -> None:
+        """The 1st Latifa: the room's level OPENING_DROP under the opening's
+        own for most of OPENING_DROP_SECONDS, or OPENING_LATEST after it began."""
+        began = self.opening_at
+        level = [m for t, m in self.seconds if began <= t < began + OPENING_LEVEL]
+        if self.clock < began + OPENING_LEVEL or not level:
+            return
+        line = float(np.median(level)) - OPENING_DROP
+        need, window = OPENING_DROP_SECONDS
+        recent = [(t, m) for t, m in self.seconds if t >= began + OPENING_LEVEL][-window:]
+        if len(recent) == window and sum(m < line for _, m in recent) >= need:
+            self._give("latifa-1", f"the opening ended (the room {OPENING_DROP:.0f} dB under its {line + OPENING_DROP:.0f} dB)",
+                       began=recent[0][0])
+        elif self.clock - began >= OPENING_LATEST:
+            self._give("latifa-1", f"{OPENING_LATEST:.0f} s after the opening began")
+
+    def _zikr_alone(self) -> None:
+        """The Tahajjud joined after its opening: the Zikr's own sound, no talk,
+        for ZIKR_ALONE seconds is the 1st Latifa."""
+        if self.clock - self.last_sound > 2.0:
+            self.zikr_from = None
+            return
+        if self.zikr_from is None:
+            self.zikr_from = self.clock
+        reads = [talk or index is not None for t, talk, index in self.heard if t > self.zikr_from]
+        if self.clock - self.zikr_from >= ZIKR_ALONE and len(reads) >= 2 and not any(reads):
+            self._give("latifa-1", f"the Zikr's sound for {self.clock - self.zikr_from:.0f} s with no opening",
+                       began=self.zikr_from)
+
+    def _listen(self, clip: np.ndarray, at: float, opening: bool, generation: int) -> None:
+        """The talk reading: talk or not (the phases), and before the Zikr
+        the opening recitations (read as Urdu and as Arabic)."""
+        urdu = self.transcribe(clip)
+        arabic = self.transcribe(clip, language="ar") if opening else ""
+        both = f"{urdu} {arabic}"
+        index = recitation(both) if opening else None
+        with self.lock:
+            if generation != self.generation:
+                return
+            self.heard.append((at, is_talk(urdu), index))
+            if index is not None:
+                self._recited(index, both, at)
+
+    def _recited(self, index: int, text: str, at: float) -> None:
+        """An opening recitation read: before any stage only the Zikr's own
+        opening starts it (the Tasbih with its next words, or a run of three
+        recitations); then each in turn, forwards only."""
+        stage = self.stage
+        self.recited = [(t, i) for t, i in self.recited if at - t <= 60.0] + [(at, index)]
+        name = OPENING[index]
+        if stage is None:
+            seen = {i for t, i in self.recited if at - t <= OPENING_WINDOW}
+            run = len(seen) >= OPENING_RUN and min(seen) <= 2
+            if not (self.tahajjud or run or (index == 0 and re.search(TASBIH_MORE, text))):
+                return
+        elif stage not in OPENING or OPENING.index(name) <= OPENING.index(stage):
+            return
+        if self.opening_at is None:
+            # The opening's own level is measured from its first reading's
+            # clip (13 November: found from a run of three readings, the
+            # last one in the Zikr already).
+            run_from = min((t for t, i in self.recited if at - t <= OPENING_WINDOW), default=at)
+            self.opening_at = max(0.0, run_from - LISTEN_SECONDS)
+        self._give(name, f"the opening recitation ({text[:40]})")
+
+    def _phase(self) -> None:
+        """The room's phase outside the stages: silence (the relay's own
+        sound rule), a Bayan before the Zikr, a Bayan after it. Never a Bayan
+        in the Tahajjud, which has none, and never in the Zikr."""
+        if self.clock - self.phase_at < PHASE_GAP:
+            return
+        with self.lock:
+            stage, phase = self.stage, self.phase
+            heard = list(self.heard)
+        quiet = self.clock - self.last_sound
+        if stage is None:
+            recent = [talk for t, talk, _ in heard[-BAYAN_READS:] if self.clock - t <= BAYAN_READS * LISTEN_EVERY + 5]
+            # The Zikr's opening starts with the Tasbih, Istighfar or
+            # Shahadah; a Bayan's khutba quotes the Ta'awwudh and Basmalah
+            # (13 November), which must not hold the Bayan back.
+            recited = any(index is not None and index <= 2 for t, _, index in heard if self.clock - t <= RECITED_RECENTLY)
+            if (phase != BAYAN and not self.tahajjud and len(recent) == BAYAN_READS and sum(recent) >= BAYAN_TALK
+                    and not recited):
+                self._give(BAYAN, f"talk in {sum(recent)} of the last {len(recent)} readings before the Zikr")
+            elif phase != WAITING and quiet >= (BAYAN_QUIET if phase == BAYAN else WAITING_QUIET):
+                self._give(WAITING, f"no sound for {quiet:.0f} s before the Zikr")
+            return
+        if stage != "shajra" or phase == BAYAN_AFTER or self.tahajjud:
+            return
+        since = self.clock - self.stage_at
+        if quiet >= AFTER_PAUSE and since > 0:
+            self.shajra_pause = self.clock  # the latest pause: only talk after it counts
+        talk = [talk for t, talk, _ in heard if t > self.stage_at + AFTER_SHAJRA]
+        if since < AFTER_SHAJRA or not talk:
+            return
+        after_pause = [talk for t, talk, _ in heard if self.shajra_pause and t > self.shajra_pause and t > self.stage_at + AFTER_SHAJRA]
+        if len(after_pause) >= AFTER_TALK and all(after_pause[-AFTER_TALK:]):
+            self._give(BAYAN_AFTER, f"talk after a pause, {since:.0f} s after the Shajra began")
+        elif since >= AFTER_LONG and len(talk) >= 5 and sum(talk[-5:]) >= 4:
+            self._give(BAYAN_AFTER, f"talk in {sum(talk[-5:])} of the last 5 readings after the Shajra")
 
     def transcribe(self, clip: np.ndarray, padded: bool = False, language: str = "ur") -> str:
-        """The words in a clip. Whisper's encoder is built for 30 s and costs
-        the same for any clip padded to it (about 5 s a reading on the relay
-        server); a call is a few seconds, so only the clip's own length (and
-        a second more) is encoded: 4-6 times faster, and it reads the calls
-        as well. Greedy at temperature 0: the same call always reads the
-        same way."""
-        if self.model is None:
-            from faster_whisper import WhisperModel
-            self.model = WhisperModel(self.model_name, device="cpu", compute_type="int8", cpu_threads=2)
-            tokenizer = self.model.hf_tokenizer
-            self.prompts = {code: tokenizer.encode(f"<|startoftranscript|><|{code}|><|transcribe|><|notimestamps|>",
-                                                   add_special_tokens=False).ids for code in ("ur", "ar")}
-            self.end_token = tokenizer.token_to_id("<|endoftext|>")
-        if padded:
-            segments, _ = self.model.transcribe(clip.astype(np.float32) / 32768, language=language, beam_size=1,
-                                                temperature=0.0, vad_filter=False, condition_on_previous_text=False)
-            return " ".join(segment.text.strip() for segment in segments).strip()
+        """The words in a clip (the talk reading). Only the clip's own length
+        (and a second more) is encoded; greedy at temperature 0."""
+        with self.load_lock:
+            if self.model is None:
+                from faster_whisper import WhisperModel
+                self.model = WhisperModel(self.model_name, device="cpu", compute_type="int8", cpu_threads=self.threads)
+                tokenizer = self.model.hf_tokenizer
+                self.prompts = {code: tokenizer.encode(f"<|startoftranscript|><|{code}|><|transcribe|><|notimestamps|>",
+                                                       add_special_tokens=False).ids for code in ("ur", "ar")}
+                self.end_token = tokenizer.token_to_id("<|endoftext|>")
         import ctranslate2
         features = self.model.feature_extractor(clip.astype(np.float32) / 32768)
         frames = min(3000, len(clip) // 160 + 100)
@@ -718,6 +749,3 @@ class Picker:
         result = self.model.model.generate(encoded, [self.prompts[language]], beam_size=1, max_length=48, suppress_blank=True)
         tokens = [token for token in result[0].sequences_ids[0] if token < self.end_token]
         return self.model.hf_tokenizer.decode(tokens).strip()
-
-    def _give(self, stage: str, why: str) -> None:
-        self.on_stage(stage, why)
