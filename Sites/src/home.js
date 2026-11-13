@@ -123,7 +123,7 @@ ${stageScreen("b-stage", "", { rail: false })}
       lines.style.transform = "translateY(" + (-Math.max(0, lines.scrollHeight - roll.clientHeight) * preview.roll) + "px)";
     }, 100);
   } else {
-    setInterval(async () => { try { const r = await fetch("/data.json", { cache: "no-store" }); if (r.ok) { data = { ...(await r.json()), halqahID: data.halqahID }; show(); } } catch {} }, 3000);
+    setInterval(async () => { try { const r = await fetch("/data.json", { cache: "no-store" }); const next = r.ok ? await r.json() : null; if (next && next.ok !== false) { data = { ...next, halqahID: data.halqahID }; show(); } } catch {} }, 3000);
   }
 })();
 </script></body></html>`;
@@ -344,8 +344,22 @@ const CLIENT = `
     const any = data.halqahs.some(h => h.live);
     const s = $("nav-status"); s.className = "chip " + (any ? "live" : "off"); s.textContent = any ? "Live now" : "Offline";
   }
+  // A Halqah shows as ended only after three not-live answers in a row: one
+  // answer can be a hiccup, and the platform's real end (after the dua) still
+  // shows within seconds. A failed answer (503, ok:false) changes nothing.
+  const misses = {};
+  function steady(next) {
+    if (!next || next.ok === false || !Array.isArray(next.halqahs)) return null;
+    for (const h of next.halqahs) {
+      if (h.live) { misses[h.id] = 0; continue; }
+      misses[h.id] = (misses[h.id] || 0) + 1;
+      const before = data.halqahs.find(x => x.id === h.id);
+      if (before && before.live && misses[h.id] < 3) { h.live = before.live; h.stage = before.stage; }
+    }
+    return next;
+  }
   async function refresh() {
-    try { const r = await fetch("/data.json", { cache: "no-store" }); if (r.ok) { data = await r.json(); render(); } } catch {}
+    try { const r = await fetch("/data.json", { cache: "no-store" }); const next = r.ok ? steady(await r.json()) : null; if (next) { data = next; render(); } } catch {}
   }
   render();
   // Every 5 seconds, so a stage called shows here within moments.
@@ -406,10 +420,12 @@ const CLIENT = `
     poll = setInterval(async () => {
       try {
         const r = await fetch("/data.json", { cache: "no-store" });
-        if (!r.ok) return;
-        data = await r.json();
+        const next = r.ok ? steady(await r.json()) : null;
+        if (!next) return;
+        data = next;
         const now = data.halqahs.find(x => x.id === h.id);
-        // The platform's end ends the player, whatever the feed still carries.
+        // The platform's end ends the player, whatever the feed still carries;
+        // steady() has already waited for three not-live answers in a row.
         if (!now || !now.live) return ended();
         apply(now);
       } catch {}

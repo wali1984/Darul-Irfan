@@ -52,7 +52,7 @@ async function open(base, path, { width = 1440, height = 900, reducedMotion = "n
 }
 // The home page asks for the stage every 5 s; a visibility change asks at once.
 const refresh = page => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-const said = (page, box, text) => page.waitForFunction(([b, t]) => document.querySelector(`#${b} .say`)?.textContent === t, [box, text], { timeout: 12000 });
+const said = (page, box, text, timeout = 12000) => page.waitForFunction(([b, t]) => document.querySelector(`#${b} .say`)?.textContent === t, [box, text], { timeout });
 const box = (page, selector) => page.locator(selector).boundingBox();
 // Joining: listening without a profile where the page offers it (the audit
 // branch's entry choice), otherwise with a name and a place.
@@ -178,7 +178,7 @@ try {
     assert.match(f.photoSrc, /maxresdefault/);
     const photo = await box(page, "#sheikh-stage .photo"), card = await box(page, "#sheikh-stage .card");
     assert.ok(photo.x + photo.width <= card.x + 1, "picture at the side of the card");
-    for (const [id, name] of [["latifa-3", "02-desktop-latifa-3"], ["latifa-7", null], ["latifa-1", "03-desktop-latifa-1-return"], ["raabta", null], ["maiyyat", "04-desktop-muraqaba-maiyyat"], ["shajra", "05-desktop-shajra"], ["dua", "06-desktop-dua"]]) {
+    for (const [id, name] of [["latifa-3", "02-desktop-latifa-3"], ["latifa-7", null], ["latifa-1", "03-desktop-latifa-1-return"], ["maiyyat", "04-desktop-muraqaba-maiyyat"], ["shajra", "05-desktop-shajra"], ["dua", "06-desktop-dua"]]) {
       go(id); await refresh(page); await said(page, "sheikh-stage", "Now: " + TITLES[id][0]);
       f = await stageFacts(page, "sheikh-stage");
       assert.equal(f.current, id); assert.equal(f.title, TITLES[id][0]); assert.equal(f.urdu, TITLES[id][1]);
@@ -187,7 +187,7 @@ try {
         for (const n of [2, 3, 4, 5, 6, 7]) assert.ok(f.done.includes("latifa-" + n), "latifa-" + n + " done");
         assert.ok(!f.done.includes("latifa-1"));
       }
-      if (id === "maiyyat") assert.deepEqual(f.groupNow, ["muraqabat"]), assert.ok(f.done.includes("ahadiyat") && f.done.includes("raabta"));
+      if (id === "maiyyat") assert.deepEqual(f.groupNow, ["muraqabat"]), assert.ok(f.done.includes("ahadiyat") && f.done.includes("latifa-7"));
       if (name) { await page.waitForTimeout(id === "shajra" ? 4000 : 1500); await shot(page, name, "#live"); }
     }
     // A Muraqaba the admins added themselves lights the Muraqabat without a dot of its own.
@@ -196,7 +196,10 @@ try {
     f = await stageFacts(page, "sheikh-stage");
     assert.equal(f.current, null); assert.deepEqual(f.groupNow, ["muraqabat"]);
     // The Zikr ends: the calm emblem again, and it is said once.
-    state.live = false; await refresh(page); await said(page, "sheikh-stage", "The Zikr has ended.");
+    // Three not-live answers in a row: one alone may be a hiccup (audit 2026-11-13).
+    state.live = false; await refresh(page);
+    assert.equal((await stageFacts(page, "sheikh-stage")).on, true, "one not-live answer keeps the stage");
+    await refresh(page); await refresh(page); await said(page, "sheikh-stage", "The Zikr has ended.");
     f = await stageFacts(page, "sheikh-stage");
     assert.ok(!f.on && !f.duo && !f.rail && f.waiting);
     assert.ok(f.overflow <= 0, "no sideways scroll");
@@ -255,7 +258,8 @@ try {
       if (width > 500) {
         go("sair-kaaba"); await said(page, "p-stage", "Now: Sair-e-Kaaba");
         assert.equal((await stageFacts(page, "p-stage")).current, "sair-kaaba");
-        state.live = false; await said(page, "p-stage", "The Zikr has ended.");
+        // The player polls every 3 s and ends on the third not-live answer.
+        state.live = false; await said(page, "p-stage", "The Zikr has ended.", 20000);
         assert.equal((await stageFacts(page, "p-stage")).on, false);
         state.live = true; go("ahadiyat");
       }

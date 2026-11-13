@@ -76,7 +76,11 @@ async function api(env, path, init) {
   }
 }
 
-/** What the page refreshes every 15 seconds: each Halqah, what is live in it and its stage. */
+/** What the page refreshes every few seconds: each Halqah, what is live in it
+ *  and its stage. ok:false when the platform could not be asked: one Worker or
+ *  D1 error mid-Zikr used to read as "not live" and ended every joined
+ *  visitor's listening for good (audit 2026-11-13). The pages keep what they
+ *  show on a failed answer; data.json answers it with a 503. */
 async function data(env, key) {
   const site = SITES[key];
   const [halqahs, room, sheikh] = await Promise.all([
@@ -84,8 +88,10 @@ async function data(env, key) {
     api(env, "/v1/live"),
     api(env, "/v1/public/sheikh-stage"),
   ]);
-  const found = new Map((halqahs.body?.halqahs ?? []).map(h => [h.id, h]));
+  const ok = halqahs.status === 200 && Array.isArray(halqahs.body?.halqahs);
+  const found = new Map((ok ? halqahs.body.halqahs : []).map(h => [h.id, h]));
   return {
+    ok,
     halqahs: site.halqahs.map(h => {
       const live = found.get(h.id);
       return { id: h.id, name: live?.name ?? h.name, description: h.description, live: live?.live ?? null, stage: live?.stage ?? null };
@@ -190,7 +196,10 @@ export default {
       return jsonResponse(result.status, result.body ?? { error: "Please try again." });
     }
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
-    if (url.pathname === "/data.json") return jsonResponse(200, await data(env, key));
+    if (url.pathname === "/data.json") {
+      const now = await data(env, key);
+      return jsonResponse(now.ok ? 200 : 503, now);
+    }
     if (url.pathname === "/logo.webp") {
       return new Response(LOGO, { headers: { "content-type": "image/webp", "cache-control": "public, max-age=604800" } });
     }

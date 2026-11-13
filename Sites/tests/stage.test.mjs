@@ -17,8 +17,8 @@ test("the order of the Zikr in its parts is exactly the app's stage order", asyn
   // The side list (resting) is built from the same STAGES; the client script orders by it too.
   const track = [...body.matchAll(/<li data-stage="([a-z0-9-]+)"><span class="dot">/g)].map(m => m[1]);
   const order = JSON.parse(/const STAGE_ORDER = (\[[^\]]*\]);/.exec(body)[1]);
-  assert.equal(rail.length, 21); assert.deepEqual(rail, track); assert.deepEqual(rail, order);
-  assert.deepEqual([...live.matchAll(/<span class="gname"><span class="en">([^<]+)</g)].map(m => m[1]), ["Tasbihat", "Lataif", "Raabta", "Muraqabat", "Shajra", "Dua"]);
+  assert.equal(rail.length, 20); assert.deepEqual(rail, track); assert.deepEqual(rail, order);
+  assert.deepEqual([...live.matchAll(/<span class="gname"><span class="en">([^<]+)</g)].map(m => m[1]), ["Tasbihat", "Lataif", "Muraqabat", "Shajra", "Dua"]);
 });
 
 test("every live site shows Our Sheikh's stage with the picture slot, the order of the Zikr and a polite announcement", async () => {
@@ -56,4 +56,35 @@ test("a stage title can never close the script it travels in, on /broadcast or t
     assert.doesNotMatch(body, /<script>alert\(1\)/, path);
     assert.match(body, /\\u003c\/script>\\u003cscript>alert/, path);
   }
+});
+
+test("data.json tells a platform failure from 'not live': a 503 with ok:false, never live:null as an answer", async () => {
+  const fetchOf = live => ({ ...platform.env, API: { fetch: async request => {
+    if (new URL(request.url).pathname === "/v1/public/live") return live();
+    return Response.json({});
+  } } });
+  const ask = async env => sites.worker.fetch(new Request("https://oursheikh.wajidali.us/data.json"), env);
+  for (const failing of [() => new Response("D1 error", { status: 500 }), () => { throw new Error("binding down"); }, () => Response.json({})]) {
+    const reply = await ask(fetchOf(failing));
+    assert.equal(reply.status, 503);
+    assert.equal((await reply.json()).ok, false);
+  }
+  const fine = await ask(platform.env);
+  assert.equal(fine.status, 200);
+  assert.equal((await fine.json()).ok, true);
+});
+
+test("the return to the 1st Latifa is the 1st Latifa on the stage, and the Shajra rolls at the measured pace", async () => {
+  const body = await get("oursheikh.wajidali.us");
+  assert.doesNotMatch(body, /data-stage="raabta"/);
+  assert.match(body, /const STAGE_ALIASES = \{"raabta":"latifa-1"\};/);
+  assert.match(body, /SHAJRA_LINES\.length \* 3\.8\)/);
+  // The relay's ready pictures still resolve an old "raabta" name, as the 1st Latifa.
+  const reply = await sites.worker.fetch(new Request("https://oursheikh.wajidali.us/broadcast?stage=raabta"), platform.env);
+  assert.equal(reply.status, 200);
+  assert.match(await reply.text(), /"stageID":"latifa-1"/);
+  // The room closed before a dua was shown: the platform's "ended" card.
+  const ended = await sites.worker.fetch(new Request("https://oursheikh.wajidali.us/broadcast?stage=ended"), platform.env);
+  assert.equal(ended.status, 200);
+  assert.match(await ended.text(), /"title":"The Zikr has ended"/);
 });

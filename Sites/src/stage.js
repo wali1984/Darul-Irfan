@@ -14,7 +14,7 @@ export const STAGES = [
   ["taawwudh", "Ta'awwudh", "تعوذ"], ["basmalah", "Bismillah", "تسمیہ"],
   ["latifa-1", "1st Latifa", "پہلا لطیفہ"], ["latifa-2", "2nd Latifa", "دوسرا لطیفہ"], ["latifa-3", "3rd Latifa", "تیسرا لطیفہ"],
   ["latifa-4", "4th Latifa", "چوتھا لطیفہ"], ["latifa-5", "5th Latifa", "پانچواں لطیفہ"], ["latifa-6", "6th Latifa", "چھٹا لطیفہ"],
-  ["latifa-7", "7th Latifa", "ساتواں لطیفہ"], ["raabta", "Raabta", "رابطہ"],
+  ["latifa-7", "7th Latifa", "ساتواں لطیفہ"],
   ["ahadiyat", "Muraqaba Ahadiyat", "مراقبہ احدیت"], ["maiyyat", "Muraqaba Ma'iyyat", "مراقبہ معیت"],
   ["aqrabiyyat", "Muraqaba Aqrabiyyat", "مراقبہ اقربیت"], ["sair-kaaba", "Sair-e-Kaaba", "سیرِ کعبہ"],
   ["rauza-athar", "Rauza-e-Athar", "روضۂ اطہر"], ["masjid-nabawi", "Masjid-e-Nabawi", "مسجدِ نبوی"],
@@ -22,11 +22,12 @@ export const STAGES = [
 ];
 
 // The order of the Zikr in its parts, as the owner names them: the Tasbihat,
-// the seven Lataif, Raabta, the Muraqabat, the Shajra and the Dua.
+// the seven Lataif, the Muraqabat, the Shajra and the Dua. The return to the
+// 1st Latifa after the 7th is the 1st Latifa again, not a part of its own
+// (viewers saw "Raabta" on 9 and 10 Nov 2026).
 export const STAGE_GROUPS = [
   ["opening", "Tasbihat", "تسبیحات", ["tasbih", "istighfar", "shahadah", "taawwudh", "basmalah"]],
   ["lataif", "Lataif", "لطائف", ["latifa-1", "latifa-2", "latifa-3", "latifa-4", "latifa-5", "latifa-6", "latifa-7"]],
-  ["raabta", "Raabta", "رابطہ", ["raabta"]],
   ["muraqabat", "Muraqabat", "مراقبات", ["ahadiyat", "maiyyat", "aqrabiyyat", "sair-kaaba", "rauza-athar", "masjid-nabawi"]],
   ["shajra", "Shajra", "شجرہ", ["shajra"]],
   ["dua", "Dua", "دعا", ["dua"]],
@@ -37,7 +38,17 @@ export const STAGE_GROUPS = [
 export const PHASES = [
   ["waiting", "Zikr will start soon", "ذکر جلد شروع ہوگا"], ["bayan", "Playing Bayan", "بیان جاری ہے"],
   ["bayan-after", "Playing Bayan", "بیان جاری ہے"],
+  // The room closed before a dua was shown (Server ENDED_STAGE).
+  ["ended", "The Zikr has ended", "ذکر ختم ہو گیا"],
 ];
+/** The relay's own name for the return to the 1st Latifa; an older platform may still send it. */
+const ALIASES = { raabta: "latifa-1" };
+/** Seconds each Shajra line takes to pass. Measured on the recordings of 10-13
+ *  Nov 2026: the Shajra runs 53-59 s (median about 58) from its first words to
+ *  its closing "برحمتک یا ارحم الراحمین", and the cue lands 2-4 s after it
+ *  starts; 14 lines at 3.8 s end with the leader (3.5 ran ahead of him). The
+ *  apps (ShajraStageScroll) use the same pace. */
+export const SHAJRA_PER_LINE = 3.8;
 // The opening recitations' words (Server RECITATIONS), for a stage drawn ahead
 // of time (/broadcast?stage=, the relay's ready pictures).
 export const RECITATION_ARABIC = {
@@ -51,6 +62,7 @@ export const RECITATION_ARABIC = {
  *  unknown id ("none" is the screen before anything is heard). */
 export function previewStage(id) {
   if (id === "none") return null;
+  id = ALIASES[id] || id;
   const found = [...STAGES, ...PHASES].find(([key]) => key === id);
   if (!found) return undefined;
   return { stageID: id, title: found[1], titleUr: found[2], at: "preview", arabic: RECITATION_ARABIC[id] };
@@ -66,9 +78,12 @@ const json = value => JSON.stringify(value).replace(/</g, "\\u003c");
 export const STAGE_SCRIPT = `
 const SHAJRA_LINES = ${json([...SHAJRA.entries.map(e => e.urdu), SHAJRA.closingArabic])};
 const STAGE_ORDER = ${json(STAGES.map(([id]) => id))};
+const STAGE_ALIASES = ${json(ALIASES)};
+function stageID(s) { return s ? STAGE_ALIASES[s.stageID] || s.stageID : null; }
 function stageKind(id) {
   if (!id || id === "waiting") return "awaiting";
   if (id === "bayan" || id === "bayan-after") return "bayan";
+  if (id === "ended") return "ended";
   if (/^latifa-[1-7]$/.test(id)) return "latifa";
   if (["tasbih", "istighfar", "shahadah", "taawwudh", "basmalah"].includes(id)) return "recite";
   if (id === "shajra" || id === "dua") return id;
@@ -76,11 +91,11 @@ function stageKind(id) {
 }
 function stageStill() { return matchMedia("(prefers-reduced-motion: reduce)").matches; }
 function fillStage(card, s, emptyTitle) {
-  const id = s ? s.stageID : null, kind = stageKind(id);
+  const id = stageID(s), kind = stageKind(id);
   card.className = card.className.replace(/\\bkind-\\w+/g, "").trim() + " kind-" + kind;
   // A recitation (the Tasbihat and the rest of the opening) is shown as its
   // own Arabic words, whole; its name is the small label (owner 2026-11-10).
-  card.querySelector(".label").textContent = kind === "recite" && s ? s.title : { latifa: "Latifa", muraqaba: "Muraqaba", shajra: "Shajra", dua: "Dua", awaiting: "Live", bayan: "Bayan" }[kind] || "Now";
+  card.querySelector(".label").textContent = kind === "recite" && s ? s.title : { latifa: "Latifa", muraqaba: "Muraqaba", shajra: "Shajra", dua: "Dua", awaiting: "Live", bayan: "Bayan", ended: "JazakAllahu khairan" }[kind] || "Now";
   const medal = card.querySelector(".medal");
   medal.hidden = kind !== "latifa";
   medal.querySelector("b").textContent = kind === "latifa" ? id.slice(7) : "";
@@ -110,7 +125,7 @@ function fillStage(card, s, emptyTitle) {
     requestAnimationFrame(() => {
       const dist = Math.max(0, lines.scrollHeight - roll.clientHeight);
       lines.style.setProperty("--dist", -dist + "px");
-      lines.style.setProperty("--dur", Math.round(SHAJRA_LINES.length * 3.5) + "s");
+      lines.style.setProperty("--dur", Math.round(SHAJRA_LINES.length * ${SHAJRA_PER_LINE}) + "s");
       if (dist && !stageStill()) lines.classList.add("run");
     });
   }
@@ -123,7 +138,7 @@ function stageRail(box, s, live) {
   if (!rail) return;
   const session = live ? String(live.sessionID || live.startedAt || "live") : "";
   if (rail.dataset.session !== session) { rail.dataset.session = session; rail.dataset.reached = "-1"; }
-  const at = s ? STAGE_ORDER.indexOf(s.stageID) : -1;
+  const at = s ? STAGE_ORDER.indexOf(stageID(s)) : -1;
   const reached = Math.max(Number(rail.dataset.reached), at);
   rail.dataset.reached = String(reached);
   rail.querySelectorAll("li[data-stage]").forEach(li => {
@@ -132,9 +147,9 @@ function stageRail(box, s, live) {
     li.classList.toggle("past", i !== at && i <= reached);
     if (i === at) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
   });
-  const custom = at < 0 && s && stageKind(s.stageID) === "muraqaba";
-  // The Bayan after the Zikr: every stage is done.
-  if (s && s.stageID === "bayan-after") rail.querySelectorAll("li[data-stage]").forEach(li => li.classList.add("past"));
+  const custom = at < 0 && s && stageKind(stageID(s)) === "muraqaba";
+  // The Bayan after the Zikr, or its end: every stage is done.
+  if (s && (s.stageID === "bayan-after" || s.stageID === "ended")) rail.querySelectorAll("li[data-stage]").forEach(li => li.classList.add("past"));
   rail.querySelectorAll(".grp").forEach(g => {
     const dots = [...g.querySelectorAll("li[data-stage]")];
     g.classList.toggle("here", dots.some(li => li.classList.contains("here")) || (custom && g.dataset.group === "muraqabat"));
