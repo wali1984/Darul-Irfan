@@ -132,6 +132,41 @@ relay.capture.lost = 0.2
 relay._health(1122.0)
 check("lost=0.2s(total 0.2s)" in lines[-1], "a reopened capture counts from zero")
 
+# Picker jobs are per-minute changes too; the loop's lag and the recording's
+# position are on the line.
+relay.picker = types.SimpleNamespace(dropped=5, skipped=2)
+relay._health(1183.0)
+relay.picker.dropped, relay.picker.skipped = 7, 2
+relay.loop_lag_max = 1.25
+relay.recorder = types.SimpleNamespace(file=object(), frames=16000 * 90)
+relay._health(1244.0)
+check("picker-jobs=2/0" in lines[-1], f"picker-jobs is the change since the last line ({lines[-1].split('picker-jobs=')[1].split()[0]})")
+check("loop-lag=1.25s" in lines[-1] and relay.loop_lag_max == 0.0, "loop-lag= is the worst since the last line, then starts again")
+check(" rec=90.0s" in lines[-1], "rec= gives the recording's position against the line's time")
+
+# The loop probe measures a blocked event loop.
+import asyncio  # noqa: E402
+
+
+async def blocked() -> None:
+    probe = asyncio.ensure_future(relay.watch_loop(every=0.05))
+    await asyncio.sleep(0.1)
+    time.sleep(0.4)  # something holding the loop
+    await asyncio.sleep(0.1)
+    probe.cancel()
+
+relay.loop_lag_max = 0.0
+asyncio.run(blocked())
+check(0.3 < relay.loop_lag_max < 1.0, f"a 0.4 s block is seen as loop lag ({relay.loop_lag_max:.2f}s)")
+
+# The real recorder counts what it wrote.
+import tempfile  # noqa: E402
+recorder = ra.SessionRecorder(Path(tempfile.mkdtemp(prefix="rec-test-")))
+recorder.start()
+recorder.write(np.zeros(16000, dtype=np.int16))
+check(recorder.frames == 16000 and recorder.started_at > 0, "SessionRecorder counts its frames from its stamped start")
+recorder.stop()
+
 # The garbage-collection watch notes collections over GC_SLOW_MS.
 ra.GC_SLOW.clear()
 ra.GC_SLOW_MS = -1  # every collection, for the test

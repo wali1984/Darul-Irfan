@@ -82,6 +82,11 @@ class SessionRecorder:
         self.folder = folder
         self.file = None
         self.lock = threading.Lock()
+        # Where the recording is against the clock: the health line prints
+        # rec= (seconds written so far) next to its own time, so an offset
+        # in the WAV maps to the wall clock even after dropped blocks.
+        self.frames = 0
+        self.started_at = 0.0
 
     def start(self) -> None:
         import wave
@@ -98,7 +103,9 @@ class SessionRecorder:
                 self.file.setnchannels(1)
                 self.file.setsampwidth(2)
                 self.file.setframerate(16000)
-                log(f"recording the session's sound to {path.name}")
+                self.frames, self.started_at = 0, time.time()
+                log(f"recording the session's sound to {path.name} "
+                    f"(starts {time.strftime('%H:%M:%S', time.localtime(self.started_at))}.{int(self.started_at % 1 * 1000):03d})")
             except OSError as error:
                 log(f"session not recorded: {error}")
                 self.file = None
@@ -108,6 +115,7 @@ class SessionRecorder:
             if self.file:
                 try:
                     self.file.writeframes(samples.tobytes())
+                    self.frames += len(samples)
                 except OSError:
                     self.file = None
 
@@ -327,6 +335,7 @@ class Relay:
         self.health_prev: dict[str, float] = {}
         self.round_seconds = 0.0  # the last watch_room round, start to end (the walk is only part of it)
         self.round_max = 0.0      # the longest since the last health line
+        self.loop_lag_max = 0.0   # the event loop's longest late wake-up since the last health line
         # Ready stage pictures drawn between sessions, never at their start.
         if self.programme and hasattr(self.picture, "schedule"):
             self.picture.schedule(lambda: self.platform_is_live or self.programme_live)
@@ -754,7 +763,9 @@ class Relay:
         if self.platform_is_live and now - self.room_audio.last_sound < 60:
             return  # listeners are hearing the room: leave it alone
         self.rejoined_at = now
-        left = await asyncio.to_thread(pt.leave_room, pt.look(), self.room)
+        # The walk inside the thread too: on the event loop it held up the
+        # listeners' sound for as long as it took.
+        left = await asyncio.to_thread(lambda: pt.leave_room(pt.look(), self.room))
         log(f"[speaker] rejoining the room ({'left it' if left else 'could not find its close button'})")
         if left:
             self._left("rejoining: the speaker could not be switched on")
@@ -997,6 +1008,8 @@ class Relay:
             "yt": getattr(getattr(self.programme, "buffer", None), "gap_frames", 0) / 48_000,
             "record": self.record_drops,
             "picker": self.picker_drops,
+            "jobs-dropped": getattr(self.picker, "dropped", 0),
+            "jobs-skipped": getattr(self.picker, "skipped", 0),
         }
         change = {}
         for key, value in counts.items():
@@ -1010,6 +1023,9 @@ class Relay:
         gc_slow = (f"{len(slow)}/{max(ms for _, _, ms in slow):.0f}ms({','.join(sorted({name for name, _, _ in slow}))[:40]})"
                    if slow else "0")
         pub = getattr(self.pub_pc, "connectionState", None) if self.pub_pc is not None else None
+        recorder = self.recorder
+        recording = (f" rec={recorder.frames / 16000:.1f}s" if recorder is not None and getattr(recorder, "file", None)
+                     and hasattr(recorder, "frames") else "")
         line = (f"[health] room={self.room_status} speaker={speaker} last-sound={'never' if sound > 1e8 else f'{sound:.0f}s'} "
                 f"publishing={pub or 'no'} platform={'live' if self.platform_is_live else 'off'} "
                 f"lease={'held' if self.has_lease else 'no'} gen={self.generation} pending={len(self.pending)} "
@@ -1020,9 +1036,11 @@ class Relay:
                 f"lost={change['lost']:.1f}s(total {lost:.1f}s) overflows={change['overflows']} "
                 f"listener-gaps={change['listener']:.1f}s/{change['listener-n']} yt-gaps={change['yt']:.1f}s "
                 f"record-drops={change['record']} picker-drops={change['picker']} "
-                f"picker-jobs={getattr(self.picker, 'dropped', 0)}/{getattr(self.picker, 'skipped', 0)} gc-slow={gc_slow} "
+                f"picker-jobs={change['jobs-dropped']}/{change['jobs-skipped']} gc-slow={gc_slow} "
+                f"loop-lag={self.loop_lag_max:.2f}s{recording} "
                 f"problem={self.problem or '-'}")
         self.round_max = 0.0
+        self.loop_lag_max = 0.0
         # Reading every process costs ~50 ms: off the event loop, which
         # paces the listeners' sound.
         if self.loop is not None and self.loop.is_running():
@@ -1549,7 +1567,16 @@ class Relay:
         await asyncio.gather(*(self._forever(job) for job in (
             self.follow_platform, self.open_devices, self.keep_lease, self.follow_state, self.report,
             self.watch_room, self.publish_room, self.carry_app,
-            self.post_cues, self.mirror_platform_stage, self.run_programme)))
+            self.post_cues, self.mirror_platform_stage, self.run_programme, self.watch_loop)))
+
+    async def watch_loop(self, every: float = 0.5) -> None:
+        """How late the event loop wakes: it also paces the listeners' sound,
+        so anything that blocks it (a UI walk, a picture) is heard as a gap.
+        The health line's loop-lag= is the worst since its last line."""
+        while True:
+            started = time.perf_counter()
+            await asyncio.sleep(every)
+            self.loop_lag_max = max(self.loop_lag_max, time.perf_counter() - started - every)
 
     async def _forever(self, job) -> None:
         """One of the relay's loops, started again if it fails: on 9 November
