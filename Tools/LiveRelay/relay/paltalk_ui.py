@@ -49,8 +49,11 @@ def main_window():
     if len(windows) > 1:
         for window in windows:
             try:
-                if any((g.element_info.automation_id or "").endswith("ui::MainWidget")
-                       for g in window.descendants(control_type="Group")):
+                try:
+                    groups = [n for n in walk(window.element_info.element) if n.kind == "Group"]
+                except Exception:  # noqa: BLE001 - the quick walk failed: the old one
+                    groups = window.descendants(control_type="Group")
+                if any(_aid(g).endswith("ui::MainWidget") for g in groups):
                     return window
             except Exception:  # noqa: BLE001
                 continue
@@ -467,6 +470,8 @@ class RoomWriter:
 
 
 def _aid(element) -> str:
+    if type(element) is Node:
+        return element.aid
     try:
         return element.element_info.automation_id or ""
     except Exception:  # noqa: BLE001 - a control that just went away
@@ -474,6 +479,8 @@ def _aid(element) -> str:
 
 
 def _name(element) -> str:
+    if type(element) is Node:
+        return element.name
     try:
         return element.element_info.name or ""
     except Exception:  # noqa: BLE001
@@ -481,10 +488,148 @@ def _name(element) -> str:
 
 
 def _kind(element) -> str:
+    if type(element) is Node:
+        return element.kind
     try:
         return element.element_info.control_type or ""
     except Exception:  # noqa: BLE001
         return ""
+
+
+# MARK: - The cached raw walk (since 2026-11-13)
+#
+# pywinauto's descendants() wraps every control in objects that point at each
+# other, so a walk of Paltalk's window left tens of thousands of objects only
+# Python's full garbage collection could free - 100-160 ms with every thread
+# stopped, the sound callback included (52 s of the 13 November Zikr lost).
+# And it fetched each control's automation id from Paltalk again on every
+# filter: nine trips into Paltalk per control per round, a 50-90 s round in a
+# full room. Now one UI Automation call fetches every control with the five
+# properties the relay reads, and all the filtering is plain Python. Any
+# trouble with it (a window that went away under the walk) falls back to the
+# old walk, so a round is never lost to it.
+
+_uia = None
+
+
+def _uia_parts():
+    """pywinauto's UI Automation object, its ids, and the request that fetches
+    every property the relay reads in the walk itself."""
+    global _uia
+    if _uia is None:
+        from pywinauto.uia_defines import IUIA
+        uia = IUIA()
+        ids = uia.UIA_dll
+        request = uia.iuia.CreateCacheRequest()
+        for prop in (ids.UIA_AutomationIdPropertyId, ids.UIA_NamePropertyId, ids.UIA_ControlTypePropertyId,
+                     ids.UIA_ClassNamePropertyId, ids.UIA_BoundingRectanglePropertyId, ids.UIA_RuntimeIdPropertyId):
+            request.AddProperty(prop)
+        # The request's own filter (UI Automation's control view) is kept: it
+        # is what pywinauto's FindAll walk returned, control for control
+        # (tests/test_uia_walk.py); the raw view adds a third more.
+        _uia = (uia, ids, request)
+    return _uia
+
+
+class Node:
+    """One control as fetched in the walk: plain values, no links to other
+    objects, so it is freed the moment the view is dropped. It answers the
+    few pywinauto calls the relay makes (invoke, is_visible, rectangle,
+    descendants, window_text, element_info), so the helpers below take it
+    or a pywinauto wrapper alike."""
+
+    __slots__ = ("aid", "name", "kind", "cls", "rect", "rid", "el")
+
+    def __init__(self, element) -> None:  # noqa: ANN001 - IUIAutomationElement
+        uia, ids, _ = _uia_parts()
+        self.el = element
+        self.aid = element.CachedAutomationId or ""
+        self.name = element.CachedName or ""
+        self.kind = uia.known_control_type_ids.get(element.CachedControlType, "")
+        self.cls = element.CachedClassName or ""
+        box = element.CachedBoundingRectangle
+        self.rect = (box.left, box.top, box.right, box.bottom)
+        try:
+            rid = element.GetCachedPropertyValue(ids.UIA_RuntimeIdPropertyId)
+            self.rid = tuple(rid) if rid else ()
+        except Exception:  # noqa: BLE001 - a control without one
+            self.rid = ()
+
+    # pywinauto's element_info, for code written against wrappers.
+    @property
+    def element_info(self) -> "Node":
+        return self
+
+    @property
+    def automation_id(self) -> str:
+        return self.aid
+
+    @property
+    def control_type(self) -> str:
+        return self.kind
+
+    @property
+    def class_name(self) -> str:
+        return self.cls
+
+    @property
+    def runtime_id(self) -> tuple:
+        return self.rid
+
+    def key(self) -> str:
+        """The control's identity while Paltalk keeps it (its runtime id)."""
+        return ".".join(str(n) for n in self.rid)
+
+    def wrapper(self):
+        """A pywinauto wrapper of this control, made only to act on it."""
+        from pywinauto.controls.uiawrapper import UIAWrapper
+        from pywinauto.uia_element_info import UIAElementInfo
+        return UIAWrapper(UIAElementInfo(self.el))
+
+    def invoke(self):
+        return self.wrapper().invoke()
+
+    def is_visible(self) -> bool:
+        return self.wrapper().is_visible()
+
+    def rectangle(self):
+        """Where the control is now (as pywinauto reads it), else where it was
+        in the walk: the speaker icon is read from the screen at this box."""
+        from pywinauto.win32structures import RECT
+        box = RECT()
+        try:
+            now = self.el.CurrentBoundingRectangle
+            box.left, box.top, box.right, box.bottom = now.left, now.top, now.right, now.bottom
+        except Exception:  # noqa: BLE001 - gone since the walk
+            box.left, box.top, box.right, box.bottom = self.rect
+        return box
+
+    def descendants(self, control_type: str | None = None) -> list["Node"]:
+        return [n for n in walk(self.el) if not control_type or n.kind == control_type]
+
+    def text(self) -> str:
+        """The control's text through its Text pattern (raises without one)."""
+        from pywinauto.uia_defines import get_elem_interface
+        return get_elem_interface(self.el, "Text").DocumentRange.GetText(-1) or ""
+
+    def window_text(self) -> str:
+        """pywinauto's window_text(): the Text pattern's words when the
+        control has a class and the pattern, else its name."""
+        if not self.cls:
+            return self.name
+        try:
+            return self.text()
+        except Exception:  # noqa: BLE001
+            return self.name
+
+
+def walk(element) -> list[Node]:  # noqa: ANN001 - IUIAutomationElement
+    """Every control under `element`, fetched in one call with its properties."""
+    uia, _, request = _uia_parts()
+    found = element.FindAllBuildCache(uia.tree_scope["descendants"], uia.true_condition, request)
+    if not found:
+        return []
+    return [Node(found.GetElement(i)) for i in range(found.Length)]
 
 
 class View:
@@ -496,6 +641,8 @@ class View:
         self.ok = False
         self.error = ""
         self.seconds = 0.0
+        self.raw = False   # read by the cached raw walk (Nodes), not pywinauto's
+        self.scope = ""    # "" the whole window; "chat" or "rooms" for look_part()
 
     def first(self, suffix: str = "", name: str = "", kind: str = "", contains: str = ""):
         for element in self.elements:
@@ -517,7 +664,7 @@ class View:
 
 
 def look() -> View:
-    """One walk of Paltalk's main window, its properties cached in the walk."""
+    """One walk of Paltalk's main window, its properties fetched in the walk."""
     view = View()
     started = time.time()
     try:
@@ -529,15 +676,75 @@ def look() -> View:
         view.error = "no Paltalk window"
         return view
     try:
+        view.elements = walk(view.window.element_info.element)
+        view.raw = view.ok = True
+    except Exception as raw_error:  # noqa: BLE001 - COM error or a window gone stale: the old walk
         try:
-            view.elements = view.window.descendants(cache_enable=True)
-        except TypeError:
-            view.elements = view.window.descendants()
-        view.ok = True
-    except Exception as error:  # noqa: BLE001 - the UI changed under the walk
-        view.error = f"walk: {error!r}"[:120]
+            try:
+                view.elements = view.window.descendants(cache_enable=True)
+            except TypeError:
+                view.elements = view.window.descendants()
+            view.ok = True
+            log(f"the quick walk failed ({str(raw_error)[:80]}); read the slow way")
+        except Exception as error:  # noqa: BLE001 - the UI changed under the walk
+            view.error = f"walk: {error!r}"[:120]
     view.seconds = time.time() - started
     return view
+
+
+# The chat log and Active Rooms can be read again on their own between full
+# walks: a walk of only that part of the window costs a fraction of the whole.
+# The part is the nearest container holding everything the full walk found
+# for it, remembered until a read of it fails.
+PARTS = {
+    "chat": lambda n: _aid(n).endswith("ui::chatlog::TextMessageWidget"),
+    "rooms": lambda n: ".RoomItem_" in _aid(n) or (_kind(n) == "Button" and _name(n).startswith("RoomItem_")),
+}
+_containers: dict[str, object] = {}
+
+
+def _container(view: View, part: str):
+    """The nearest ancestor holding every control of `part` the full walk
+    saw, or None."""
+    select = PARTS[part]
+    mine = [n for n in view.elements if type(n) is Node and select(n)]
+    if not mine:
+        return None
+    wanted = {n.key() for n in mine}
+    uia, _, _ = _uia_parts()
+    climb = uia.iuia.RawViewWalker
+    element = mine[0].el
+    for _ in range(4):
+        element = climb.GetParentElement(element)
+        if not element:
+            return None
+        if wanted <= {n.key() for n in walk(element) if select(n)}:
+            return element
+    return None
+
+
+def look_part(part: str, last: View | None = None) -> View:
+    """Only the chat log ("chat") or Active Rooms ("rooms"), found from the
+    last full walk `last`; the full walk itself whenever the part cannot be
+    read on its own (not found yet, gone, or a COM error)."""
+    started = time.time()
+    element = _containers.get(part)
+    try:
+        if element is None and last is not None and last.ok and last.raw:
+            element = _container(last, part)
+        if element is not None:
+            nodes = walk(element)
+            if any(PARTS[part](n) for n in nodes):
+                _containers[part] = element
+                view = View()
+                view.window = last.window if last is not None else None
+                view.elements, view.ok, view.raw, view.scope = nodes, True, True, part
+                view.seconds = time.time() - started
+                return view
+    except Exception:  # noqa: BLE001 - Paltalk rebuilt that part: find it again
+        pass
+    _containers.pop(part, None)
+    return look()
 
 
 def room_status(view: View, markers: list[str], room: str = "") -> tuple[str, str]:
@@ -712,36 +919,55 @@ def signed_in_view(view: View) -> bool:
                            for e in view.elements)
 
 
-def messages_in(view: View) -> list[tuple[str, str, str]]:
+def _read_message(item) -> tuple[str, str]:  # noqa: ANN001
+    """(sender as shown, text) of one TextMessageWidget; the sender is blank
+    on a message that continues the previous sender's."""
+    sender = text = ""
+    for part in item.descendants():
+        kind = _aid(part).rsplit(".", 1)[-1]
+        if kind == "QLabel" and not sender:
+            sender = part.window_text() or ""
+        elif kind == "QTextBrowser":
+            try:
+                text = part.text() if type(part) is Node else (part.iface_text.DocumentRange.GetText(-1) or "")
+            except Exception:  # noqa: BLE001
+                text = part.window_text() or ""
+    return sender, text
+
+
+def messages_in(view: View, known: dict[str, tuple[str, str]] | None = None) -> list[tuple[str, str, str]]:
     """(key, sender, text) for each chat message on screen, top to bottom.
     The key is the message's own accessibility id while Paltalk keeps it, so
-    a redraw that shows the same messages again is not read as new ones."""
+    a redraw that shows the same messages again is not read as new ones.
+    `known` (key -> what was read) spares opening a message twice: the walk
+    already gives every message's place and key, so only new ones cost a
+    trip into Paltalk (before, every message on screen did, every round)."""
     items = view.all(suffix="ui::chatlog::TextMessageWidget")
     found = []
     try:
-        items.sort(key=lambda i: i.rectangle().top)
+        items.sort(key=lambda i: i.rect[1] if type(i) is Node else i.rectangle().top)
     except Exception:  # noqa: BLE001
         pass
     previous = ""
+    seen: dict[str, tuple[str, str]] = {}
     for item in items:
-        sender = text = ""
         try:
-            for part in item.descendants():
-                kind = _aid(part).rsplit(".", 1)[-1]
-                if kind == "QLabel" and not sender:
-                    sender = part.window_text() or ""
-                elif kind == "QTextBrowser":
-                    try:
-                        text = part.iface_text.DocumentRange.GetText(-1) or ""
-                    except Exception:  # noqa: BLE001
-                        text = part.window_text() or ""
-            key = ".".join(str(n) for n in (item.element_info.runtime_id or ()))
+            key = item.key() if type(item) is Node else ".".join(str(n) for n in (item.element_info.runtime_id or ()))
+            if known is not None and key and key in known:
+                sender, text = known[key]
+            else:
+                sender, text = _read_message(item)
         except Exception:  # noqa: BLE001 - scrolled away while being read
             continue
+        seen[key] = (sender, text)
         sender = sender.strip() or previous
         previous = sender
         if sender and text.strip():
             found.append((key, sender, text.strip()))
+    if known is not None:
+        # Only what is on screen now: the cache never outgrows the chat.
+        known.clear()
+        known.update(seen)
     return found
 
 
@@ -754,10 +980,14 @@ class MessageFollower:
         self.keys: set[str] = set()
         self.words: dict[tuple[str, str], float] = {}
         self.primed = False
+        self.read: dict[str, tuple[str, str]] = {}  # key -> (sender, text) of the messages on screen
+        self.seconds = 0.0  # how long the last read took (the health line's chat=)
 
     def new(self, view: View) -> list[tuple[str, str]]:
         now = time.time()
-        current = messages_in(view)
+        started = time.perf_counter()
+        current = messages_in(view, self.read)
+        self.seconds = time.perf_counter() - started
         if self.primed and len(current) >= 5 and not any(key in self.keys for key, _, _ in current):
             # 12 November: ameer_imam's "1st Latifa" was never read while 190
             # people joined - the chat scrolled past it between two reads.
