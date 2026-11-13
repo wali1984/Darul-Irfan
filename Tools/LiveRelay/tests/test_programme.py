@@ -71,6 +71,29 @@ programme.fit = lambda png: fitted.append(png) or png
 one.set_picture(b"new")
 check(fitted == [] and one.current_picture() == b"new" and fitted == [b"new"], "set_picture is instant; the picture thread scales it")
 check(one.current_picture() == b"new" and fitted == [b"new"], "a picture is scaled once")
+
+# The handover is atomic: a picture set while the picture thread takes the
+# previous one is kept for the next frame, never wiped. A slow "take" widens
+# the window the race needed; the last picture set must always be shown.
+racer = programme.Programme(["out.ts"], frame)
+lost = 0
+for round_ in range(200):
+    racer.next_picture = b"old"
+    done = threading.Event()
+
+    def setter() -> None:
+        racer.set_picture(b"new%d" % round_)
+        done.set()
+
+    t = threading.Thread(target=setter)
+    t.start()
+    racer.current_picture()
+    t.join()
+    shown = racer.current_picture()
+    if shown != b"new%d" % round_:
+        lost += 1
+check(lost == 0, f"no picture lost across 200 racing handovers ({lost} lost)")
+check(isinstance(racer._picture_lock, type(threading.Lock())), "the handover holds a lock")
 programme.fit = real_fit
 
 check(one.buffer.max_frames == 3 * RATE and one.buffer.cushion == int(0.4 * RATE), "programme buffer: 3 s, 0.4 s cushion")

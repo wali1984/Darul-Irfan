@@ -75,6 +75,11 @@ class Programme:
         self.buffer = PcmBuffer(max_seconds=3, cushion=0.4)
         self.picture = fit(picture.read_bytes())
         self.next_picture: bytes | None = None  # set by set_picture, scaled by the picture thread
+        # set_picture runs on the event loop and current_picture on the
+        # picture thread: without the lock a new stage's picture handed over
+        # just as the thread took the old one was wiped, and YouTube kept
+        # showing the previous stage.
+        self._picture_lock = threading.Lock()
         self.process: subprocess.Popen | None = None
         self.running = False
         self.state = "off"
@@ -83,10 +88,12 @@ class Programme:
         """Takes the new picture at once; it is scaled on the picture thread.
         Scaling here ran Pillow on the relay's event loop, which also paces
         the listeners' sound (every Shajra frame on 13 November)."""
-        self.next_picture = png
+        with self._picture_lock:
+            self.next_picture = png
 
     def current_picture(self) -> bytes:
-        png, self.next_picture = self.next_picture, None
+        with self._picture_lock:
+            png, self.next_picture = self.next_picture, None
         if png is not None:
             self.picture = fit(png)
         return self.picture
