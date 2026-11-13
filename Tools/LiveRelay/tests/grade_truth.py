@@ -239,7 +239,10 @@ def grade(key: str, events: list, recordings: Path) -> dict:
     extra = []
     for i, (p, stage, why) in enumerate(given):
         index = SEQUENCE.index(stage) if stage in SEQUENCE else None
-        if index is not None and index < position:
+        if i > 0 and given[i - 1][1] == stage and i not in used:
+            # The stage just given, again: the relay drops it (its cue is on its way, or on).
+            extra.append(dict(stage=stage, truth_t=None, picker_t=p, delta=None, verdict="repeat", why=why[:60]))
+        elif index is not None and index < position:
             extra.append(dict(stage=stage, truth_t=None, picker_t=p, delta=None, verdict="backward", why=why[:60]))
         elif i not in used and stage in PHASES:
             # A phase the truth does not list (it lists calls): shown, not counted.

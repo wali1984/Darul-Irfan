@@ -535,6 +535,13 @@ async def picker_order():
     check("after the 7th the return to the 1st is ahead; after Ahadiyat it is behind",
           c["cues"] == ["latifa-7", "latifa-1", "ahadiyat"] and said("dropped: behind the stage (ahadiyat)") == 1,
           f"cues={c['cues']}")
+    post = r.platform_cues.post
+    r.platform_cues.post = lambda *a: (503, "unavailable")
+    r._picked("shajra", "a call")  # the platform never takes it...
+    await settle()
+    check("a stage the platform never took is not held against the next",
+          r.picked is None and r.platform_stage == "ahadiyat", f"picked={r.picked} stage={r.platform_stage}")
+    r.platform_cues.post = post
     r._picked("bayan-after", "talk")  # a phase is never behind
     await settle()
     check("a phase is not held to the order", c["cues"][-1] == "bayan-after", f"cues={c['cues']}")

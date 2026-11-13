@@ -301,7 +301,7 @@ class Relay:
         self.picker_drops_logged = 0
         self.picker_drops_logged_at = 0.0
         if self.platform_cues and cfg.get("AUDIO_PICKER", "1") != "0":
-            from audio_picker import Picker  # loads Whisper on the first call
+            from audio_picker import Picker  # loads its Whisper models when a session begins
             # PICKER_MODEL reads talk before the Zikr and after the Shajra;
             # PICKER_CALL_MODEL checks each call against the call phrases.
             self.picker = Picker(self._picked, lambda: self.platform_stage, model_name=cfg.get("PICKER_MODEL", "base"),
@@ -1393,7 +1393,7 @@ class Relay:
         if await self._send_cue(cue_stage, f"heard: {stage}", generation):
             self.platform_stage, self.stage_set_at = stage, time.time()
             self.heard_at[stage] = time.time()
-        elif getattr(self, "picked", (None,))[0] == stage:
+        elif (getattr(self, "picked", None) or (None,))[0] == stage:
             self.picked = None  # never on the platform: the order is checked against the platform's stage again
 
     async def follow_platform(self) -> None:
