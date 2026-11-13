@@ -964,7 +964,12 @@ def messages_in(view: View, known: dict[str, tuple[str, str]] | None = None) -> 
                 sender, text = _read_message(item)
         except Exception:  # noqa: BLE001 - scrolled away while being read
             continue
-        seen[key] = (sender, text)
+        if text.strip():
+            # A blank read is not remembered: with 190 people in the room
+            # Paltalk can answer before the words are filled in, and keeping
+            # the blank would hide that message's cue for as long as it stays
+            # on screen. It is read again next round, as before the cache.
+            seen[key] = (sender, text)
         sender = sender.strip() or previous
         previous = sender
         if sender and text.strip():
