@@ -91,9 +91,13 @@ class Cache:
             self.new = 0
 
 
-def wrap_readings(picker, cache: Cache, threaded: bool, speed: float, slow: float, stats: dict) -> None:
+def wrap_readings(picker, cache: Cache, threaded: bool, speed: float, slow: float, stats: dict,
+                  computing: threading.Event | None = None) -> None:
     """Every model reading through the cache; threaded, a cached reading still
-    takes its measured time (times `slow`) over `speed`."""
+    takes its measured time (times `slow`) over `speed`. A reading not in the
+    cache is made with the sound held (`computing` set: the feed waits), then
+    takes its scaled time like any other - else one reading made on a busy
+    machine would stall the worker for `speed` times as long in the room."""
     for name in ("transcribe", "score"):
         original = getattr(picker, name, None)
         if original is None:
@@ -104,15 +108,21 @@ def wrap_readings(picker, cache: Cache, threaded: bool, speed: float, slow: floa
             with cache.lock:
                 hit = cache.data.get(key)
             if hit is None:
+                if computing is not None:
+                    computing.set()
                 wall, cpu = time.perf_counter(), time.process_time()
-                value = _original(clip, *args, **kwargs)
+                try:
+                    value = _original(clip, *args, **kwargs)
+                finally:
+                    if computing is not None:
+                        computing.clear()
                 hit = (value, time.perf_counter() - wall, time.process_time() - cpu)
                 with cache.lock:
                     cache.data[key] = hit
                     cache.new += 1
                 if cache.new >= 50:
                     cache.save()
-            elif threaded:
+            if threaded:
                 time.sleep(hit[1] * slow / speed)
             stats.setdefault(_name, []).append((hit[1], hit[2]))
             return hit[0]
@@ -150,11 +160,16 @@ def replay(module, key: str, mode: str, speed: float, slow: float, ack: float, c
     if setup:
         setup(picker)
     stats: dict = {}
-    wrap_readings(picker, cache, threaded, speed, slow, stats)
+    computing = threading.Event()
+    wrap_readings(picker, cache, threaded, speed, slow, stats, computing)
     block = 8000 if threaded else 4800
     start = time.perf_counter()
     for i in range(0, len(x), block):
         if threaded:
+            held = time.perf_counter()
+            while computing.is_set():
+                time.sleep(0.005)
+            start += time.perf_counter() - held  # the sound held while a reading was made
             due = start + (i / module.RATE) / speed
             pause = due - time.perf_counter()
             if pause > 0:
@@ -204,7 +219,8 @@ def grade(key: str, events: list, recordings: Path) -> dict:
     rows = []
     used = set()
     for stage, t in calls:
-        hit = next(((i, p) for i, (p, s, _) in enumerate(given) if s == stage and i not in used), None)
+        same = [(abs(p - t), i, p) for i, (p, s, _) in enumerate(given) if s == stage and i not in used]
+        hit = min(same)[1:] if same else None
         if hit is None:
             rows.append(dict(stage=stage, truth_t=t, picker_t=None, delta=None, verdict="missed"))
             continue

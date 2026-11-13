@@ -25,8 +25,10 @@ November) showed a better way, and this is it:
   4. The 1st Latifa is called inside the opening recitation, so it has no
      burst of its own: the room's level drops by 15 dB once the opening ends
      and the Zikr starts, and that drop is the 1st Latifa.
-  5. Before the Zikr and after the Shajra a cheap reading every 5 s tells
-     talk (a Bayan) from silence, and finds the opening recitations.
+  5. Before the Zikr and after the Shajra a cheap reading every 5 s (2.5 s
+     when voice starts after a silence: maybe the opening) tells talk (a
+     Bayan) from silence and finds the opening recitations. Never during
+     the Lataif and Muraqabat.
 
 Every stage, from whichever reading, goes through one place (_give) that
 checks it against the stage the picker last gave: two readings can never
@@ -48,7 +50,6 @@ FRAME = RATE // 10  # 100 ms
 
 ORDER = ["tasbih", "latifa-1", "latifa-2", "latifa-3", "latifa-4", "latifa-5", "latifa-6", "latifa-7",
          "raabta", "ahadiyat", "maiyyat", "aqrabiyyat", "sair-kaaba", "rauza-athar", "masjid-nabawi", "shajra"]
-LAST_MURAQABA = "masjid-nabawi"
 OPENING = ("tasbih", "istighfar", "shahadah", "taawwudh", "basmalah")
 RETURN = "raabta"  # the return to the 1st Latifa after the 7th holds Raabta's place; posted as "latifa-1"
 
@@ -126,12 +127,19 @@ JUMP_AHEAD = 3
 # --- Before the Zikr and after the Shajra: the talk reading -----------------
 LISTEN_EVERY = 5.0    # seconds between readings (only before the Zikr's 1st Latifa and after the Shajra)
 LISTEN_SECONDS = 5.0
+LISTEN_CLOSE = 2.5    # ...this often in the first CLOSE_SECONDS of voice after a silence, before the Zikr
+CLOSE_SECONDS = 45.0
 LISTEN_STALE = 10.0   # a talk reading this old when its turn comes is skipped
 SOUND_PEAK = 200      # the relay's own rule for "there is sound" (audio_io.PcmBuffer.last_sound)
 WAITING_QUIET = 20.0  # before the Zikr, this long without a sound: nothing is playing
 BAYAN_QUIET = 60.0    # a Bayan's pause is not its end
-BAYAN_READS = 7       # a Bayan: BAYAN_TALK of the last BAYAN_READS readings are talk...
-BAYAN_TALK = 6
+# A Bayan: talk for BAYAN_SPAN, in BAYAN_TALK of the readings (at least
+# BAYAN_READS of them). Longer than any opening recitation measured (22-33 s
+# from the Tasbih to the 1st Latifa), so an opening read as talk is never a
+# Bayan even when its words were not recognised (12 November).
+BAYAN_SPAN = 35.0
+BAYAN_READS = 7
+BAYAN_TALK = 0.85
 RECITED_RECENTLY = 60.0  # ...and no Tasbih, Istighfar or Shahadah was read in the last minute
 PHASE_GAP = 20.0      # a phase changes at most this often
 AFTER_SHAJRA = 60.0   # the Bayan after the Zikr: never in the Shajra's first minute
@@ -378,19 +386,46 @@ class Picker:
         self.recited: list[tuple[float, int]] = []
         self.opening_at: float | None = None  # when the opening began (from the reading that found it)
         self.shajra_pause: float | None = None  # the last pause after the Shajra began (the mic changing hands)
-        self.quiet_from = None
         self.zikr_from: float | None = None  # the Tahajjud's Zikr sound with no opening: since when
         self.last_listen = -1e9
+        self.close_until = -1e9  # reading closely until then (voice after a silence, before the Zikr)
         self.waiting: deque = deque()  # call candidates waiting for CLIP_AFTER of their sound: (due, burst)
 
     def reset(self) -> None:
-        """A new session: forget the last one, and skip its readings."""
+        """A new session: forget the last one, and skip its readings. The
+        models load now, off the feeding thread, not at the first call (the
+        call model is 480 MB: the 2nd Latifa would be late by its loading)."""
         with self.lock:
             self.generation += 1
             with self.jobs_ready:
                 self.calls.clear()
                 self.listen_job = None
             self._fresh()
+        if not self.inline and self.read_calls and "score" not in vars(self) and self.scorer is None:
+            threading.Thread(target=self.warm, daemon=True, name="picker-load").start()
+
+    def warm(self) -> None:
+        try:
+            self._models()
+        except Exception as error:  # noqa: BLE001 - the first reading tries again and says why
+            self.on_stage(None, f"could not load the models: {error!r}")
+
+    def _models(self) -> None:
+        with self.load_lock:
+            if self.model is None:
+                from faster_whisper import WhisperModel
+                self.model = WhisperModel(self.model_name, device="cpu", compute_type="int8", cpu_threads=self.threads)
+                tokenizer = self.model.hf_tokenizer
+                self.prompts = {code: tokenizer.encode(f"<|startoftranscript|><|{code}|><|transcribe|><|notimestamps|>",
+                                                       add_special_tokens=False).ids for code in ("ur", "ar")}
+                self.end_token = tokenizer.token_to_id("<|endoftext|>")
+            if self.scorer is None:
+                from faster_whisper import WhisperModel
+                model = WhisperModel(self.call_model, device="cpu", compute_type="int8", cpu_threads=self.threads)
+                tokenizer = model.hf_tokenizer
+                start = tokenizer.encode("<|startoftranscript|><|ur|><|transcribe|><|notimestamps|>", add_special_tokens=False).ids
+                phrases = [tokenizer.encode(" " + text, add_special_tokens=False).ids for _, text in PHRASES]
+                self.scorer = (model, start, phrases)
 
     # MARK: - The worker
 
@@ -514,12 +549,18 @@ class Picker:
         db = level_db(frame)
         self.audio.append(frame)
         if int(np.abs(frame).max()) >= SOUND_PEAK:
+            if self.clock - self.last_sound >= WAITING_QUIET:
+                # Voice after a silence, before the Zikr: maybe its opening
+                # (every recorded opening followed one); read it closely.
+                self.close_until = self.clock + CLOSE_SECONDS
             self.last_sound = self.clock
         self.second_max = max(self.second_max, db)
         self._follow()
         burst = self.bursts.push(start, db)
         if burst is not None:
             self._burst(burst)
+        if round(self.clock * 10) % 5 == 0:
+            self._listen_due()
         if round(self.clock * 10) % 10 == 0:
             self.seconds.append((self.clock - 1.0, self.second_max))
             self.second_max = 0.0
@@ -537,8 +578,10 @@ class Picker:
             expected = next_stage(self.stage)
         if not self.read_calls or expected is None:
             return
-        if at < 1 and not (self.tahajjud and at < 0):
-            return  # before and during the opening the 1st Latifa comes from the opening's end, not a burst
+        if at == 0:
+            return  # in the opening the 1st Latifa comes from the opening's end, not a burst
+        if at < 0 and (self.clock < self.close_until or (not self.tahajjud and (self.phase == BAYAN or self._talking()))):
+            return  # the opening is being read, or a Bayan's loud words: not calls
         reference = float(np.median(self.call_peaks[-3:])) - GATE_UNDER_CALLS if self.call_peaks else 0.0
         why = f"burst {burst['peak']:.0f} dB, {burst['peak'] - burst['bg']:.0f} over the room, {burst['voiced']:.1f} s voiced"
         if (burst["peak"] < GATE_PEAK or burst["peak"] - burst["bg"] < GATE_OVER or burst["voiced"] < GATE_VOICED
@@ -565,8 +608,9 @@ class Picker:
             if burst["t"] - self.stage_at < min_gap(expected):
                 return  # another reading moved the stage meanwhile
             if at < 0:
-                # The Tahajjud joined after its opening: a Latifa's call
-                # heard clearly enough, at most the 3rd.
+                # The opening never found (12 November: garbled), or the
+                # Tahajjud joined after it: a Latifa's call heard clearly
+                # enough, at most the 3rd, outside talk.
                 by_stage = stage_scores(scores, 0)
                 top = max(by_stage, key=by_stage.get)
                 lead = by_stage[top] - sorted(by_stage.values())[-2]
@@ -586,14 +630,8 @@ class Picker:
         the clip's own length is encoded (a call is a few seconds; Whisper's
         30 s window would cost 5 times as much)."""
         import ctranslate2
-        with self.load_lock:
-            if self.scorer is None:
-                from faster_whisper import WhisperModel
-                model = WhisperModel(self.call_model, device="cpu", compute_type="int8", cpu_threads=self.threads)
-                tokenizer = model.hf_tokenizer
-                start = tokenizer.encode("<|startoftranscript|><|ur|><|transcribe|><|notimestamps|>", add_special_tokens=False).ids
-                phrases = [tokenizer.encode(" " + text, add_special_tokens=False).ids for _, text in PHRASES]
-                self.scorer = (model, start, phrases)
+        if self.scorer is None:
+            self._models()
         model, start, phrases = self.scorer
         features = model.feature_extractor(clip.astype(np.float32) / 32768)
         frames = min(3000, len(clip) // 160 + 100)
@@ -615,15 +653,25 @@ class Picker:
             stage = self.stage
         if stage in OPENING and self.opening_at is not None:
             self._opening_end()
-        talk_time = stage is None or stage in OPENING or (stage == "shajra" and self.phase != BAYAN_AFTER and not self.tahajjud)
-        if (self.read_calls and talk_time and self.clock - self.last_listen >= LISTEN_EVERY - 1e-6
-                and len(self.audio) >= LISTEN_SECONDS * 10 and self.clock - self.last_sound < LISTEN_SECONDS):
-            self.last_listen = self.clock
-            clip = np.concatenate(list(self.audio)[-int(LISTEN_SECONDS * 10):])
-            self._queue(self._listen, clip, self.clock, stage is None or stage in OPENING, self.generation)
         self._phase()
         if self.tahajjud and stage is None:
             self._zikr_alone()
+
+    def _listen_due(self) -> None:
+        """The talk reading, every LISTEN_EVERY while there is sound before
+        the 1st Latifa and after the Shajra; every LISTEN_CLOSE in the first
+        CLOSE_SECONDS of voice after a silence before the Zikr (12 November:
+        readings 5 s apart caught one garbled recitation of the opening and
+        no Tasbih)."""
+        stage = self.stage
+        opening = stage is None or stage in OPENING
+        talk_time = opening or (stage == "shajra" and self.phase != BAYAN_AFTER and not self.tahajjud)
+        every = LISTEN_CLOSE if opening and self.clock < self.close_until else LISTEN_EVERY
+        if (self.read_calls and talk_time and self.clock - self.last_listen >= every - 1e-6
+                and len(self.audio) >= LISTEN_SECONDS * 10 and self.clock - self.last_sound < LISTEN_SECONDS):
+            self.last_listen = self.clock
+            clip = np.concatenate(list(self.audio)[-int(LISTEN_SECONDS * 10):])
+            self._queue(self._listen, clip, self.clock, opening, self.generation)
 
     def _opening_end(self) -> None:
         """The 1st Latifa: the room's level OPENING_DROP under the opening's
@@ -641,6 +689,12 @@ class Picker:
         elif self.clock - began >= OPENING_LATEST:
             self._give("latifa-1", f"{OPENING_LATEST:.0f} s after the opening began")
 
+    def _talking(self) -> bool:
+        """Whether the talk readings of the last 30 s were talk (a Bayan), or
+        too few to say it was not (the readings may be behind)."""
+        recent = [talk for t, talk, _ in list(self.heard) if self.clock - t <= 30.0]  # a copy: the worker adds to it
+        return len(recent) < 3 or sum(recent) >= 0.4 * len(recent)
+
     def _zikr_alone(self) -> None:
         """The Tahajjud joined after its opening: the Zikr's own sound, no talk,
         for ZIKR_ALONE seconds is the 1st Latifa."""
@@ -649,7 +703,7 @@ class Picker:
             return
         if self.zikr_from is None:
             self.zikr_from = self.clock
-        reads = [talk or index is not None for t, talk, index in self.heard if t > self.zikr_from]
+        reads = [talk or index is not None for t, talk, index in list(self.heard) if t > self.zikr_from]
         if self.clock - self.zikr_from >= ZIKR_ALONE and len(reads) >= 2 and not any(reads):
             self._give("latifa-1", f"the Zikr's sound for {self.clock - self.zikr_from:.0f} s with no opening",
                        began=self.zikr_from)
@@ -701,14 +755,15 @@ class Picker:
             heard = list(self.heard)
         quiet = self.clock - self.last_sound
         if stage is None:
-            recent = [talk for t, talk, _ in heard[-BAYAN_READS:] if self.clock - t <= BAYAN_READS * LISTEN_EVERY + 5]
+            within = [(t, talk) for t, talk, _ in heard if self.clock - t <= BAYAN_SPAN + LISTEN_EVERY]
+            recent = [talk for _, talk in within] if within and self.clock - within[0][0] >= BAYAN_SPAN else []
             # The Zikr's opening starts with the Tasbih, Istighfar or
             # Shahadah; a Bayan's khutba quotes the Ta'awwudh and Basmalah
             # (13 November), which must not hold the Bayan back.
             recited = any(index is not None and index <= 2 for t, _, index in heard if self.clock - t <= RECITED_RECENTLY)
-            if (phase != BAYAN and not self.tahajjud and len(recent) == BAYAN_READS and sum(recent) >= BAYAN_TALK
-                    and not recited):
-                self._give(BAYAN, f"talk in {sum(recent)} of the last {len(recent)} readings before the Zikr")
+            if (phase != BAYAN and not self.tahajjud and len(recent) >= BAYAN_READS
+                    and sum(recent) >= BAYAN_TALK * len(recent) and not recited):
+                self._give(BAYAN, f"talk in {sum(recent)} of {len(recent)} readings over {BAYAN_SPAN:.0f} s before the Zikr")
             elif phase != WAITING and quiet >= (BAYAN_QUIET if phase == BAYAN else WAITING_QUIET):
                 self._give(WAITING, f"no sound for {quiet:.0f} s before the Zikr")
             return
@@ -729,14 +784,8 @@ class Picker:
     def transcribe(self, clip: np.ndarray, padded: bool = False, language: str = "ur") -> str:
         """The words in a clip (the talk reading). Only the clip's own length
         (and a second more) is encoded; greedy at temperature 0."""
-        with self.load_lock:
-            if self.model is None:
-                from faster_whisper import WhisperModel
-                self.model = WhisperModel(self.model_name, device="cpu", compute_type="int8", cpu_threads=self.threads)
-                tokenizer = self.model.hf_tokenizer
-                self.prompts = {code: tokenizer.encode(f"<|startoftranscript|><|{code}|><|transcribe|><|notimestamps|>",
-                                                       add_special_tokens=False).ids for code in ("ur", "ar")}
-                self.end_token = tokenizer.token_to_id("<|endoftext|>")
+        if self.model is None:
+            self._models()
         import ctranslate2
         features = self.model.feature_extractor(clip.astype(np.float32) / 32768)
         frames = min(3000, len(clip) // 160 + 100)

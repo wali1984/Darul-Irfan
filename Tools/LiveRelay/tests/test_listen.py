@@ -291,3 +291,33 @@ def test_no_burst_is_checked_in_the_opening():
 
 def frame_count(seconds):
     return int(seconds * RATE / FRAME)
+
+
+def test_a_daily_whose_opening_was_missed_starts_on_a_clear_latifa_call():
+    # 12 November: the opening too garbled to read; the Zikr's sound reads as
+    # no talk, and the 2nd Latifa's call, clearly its words, starts the stages.
+    room = Room(None)
+    room.play(30, 0)
+    room.text = "ایسا ایسا ایسا ایسا"
+    room.play(120, 50)
+    room.call(scores("latifa-2", -1.0, rest=-2.0))
+    assert room.given[-1] == "latifa-2"
+
+
+def test_a_bayans_loud_words_are_never_checked_as_calls():
+    room = Room(None)
+    room.play(30, 0)
+    room.text = "آج ہم بات کریں گے اس کے بارے میں"
+    room.play(120, 55)
+    room.call(scores("latifa-2", -1.0, rest=-2.0), room_db=55)
+    assert "latifa-2" not in room.given and room.checked == []
+
+
+def test_the_opening_is_read_not_checked_as_calls():
+    # Voice after a silence: the first 45 s are read for the opening; a loud
+    # word in it is not a call even before any reading has come back.
+    room = Room(None)
+    room.play(30, 0)
+    room.play(10, 55)
+    room.call(scores("latifa-2", -1.0, rest=-2.0), room_db=55)
+    assert room.checked == []

@@ -105,6 +105,16 @@ def test_the_opening_recitations_are_never_a_bayan():
     assert BAYAN not in room.given
 
 
+def test_a_garbled_opening_is_never_a_bayan():
+    # 12 November: the opening's words were never recognised, it read as
+    # talk, and "Bayan" was shown over it. An opening is shorter than BAYAN_SPAN.
+    room = Room()
+    room.play(25, 0)
+    room.play(30, 72, "و رکوے تانلاس لائر لرے لزیم اسفل م")
+    room.play(60, 50, "ایسا ایسا ایسا")
+    assert BAYAN not in room.given
+
+
 def test_a_bayans_khutba_does_not_hold_the_bayan_back():
     # 13 November: the Bayan opened "... بسم اللہ ..." and was shown 72 s late.
     room = Room()
