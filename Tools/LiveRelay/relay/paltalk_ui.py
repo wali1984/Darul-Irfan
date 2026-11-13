@@ -663,8 +663,12 @@ class View:
                 and (not kind or _kind(e) == kind)]
 
 
+looked = (0.0, 0)  # the last full walk: (seconds, controls), for the health line
+
+
 def look() -> View:
     """One walk of Paltalk's main window, its properties fetched in the walk."""
+    global looked
     view = View()
     started = time.time()
     try:
@@ -689,6 +693,7 @@ def look() -> View:
         except Exception as error:  # noqa: BLE001 - the UI changed under the walk
             view.error = f"walk: {error!r}"[:120]
     view.seconds = time.time() - started
+    looked = (view.seconds, len(view.elements))
     return view
 
 
