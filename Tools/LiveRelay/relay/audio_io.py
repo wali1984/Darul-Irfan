@@ -182,14 +182,19 @@ class DeviceInput:
         import sounddevice as sd
         self.buffers, self.tap = buffers, tap
         self.overflows = 0  # sound the device had and PortAudio lost before this callback ran
-        # "high" latency: a larger device buffer, so a busy machine (13 November:
-        # 52 s of the 100-minute recording missing, CPU at 86% in the Zikr)
-        # loses no sound before the callback runs. It adds a fraction of a second.
+        self.frames, self.t0 = 0, None  # samples delivered since the first callback, for lost_seconds()
+        # A full second of device buffering. The MME callback needs Python's GIL every
+        # 20 ms; "high" gave only 40 ms, so any longer stall (garbage collection of a
+        # Paltalk window walk) threw the sound away: 52 s of the 13 November Zikr.
+        # Tested on the same cable path: 250-900 ms stalls lose 0.01-0.1 s at 1.0 s.
         self.stream = sd.InputStream(device=find_device(name, False), samplerate=RATE, channels=CHANNELS,
-                                     dtype="int16", blocksize=FRAME, latency="high", callback=self._callback)
+                                     dtype="int16", blocksize=FRAME, latency=1.0, callback=self._callback)
         self.stream.start()
 
     def _callback(self, indata, frames, info, status) -> None:  # noqa: ANN001 - PortAudio signature
+        if self.t0 is None:
+            self.t0 = time.monotonic()
+        self.frames += frames
         if status and status.input_overflow:
             self.overflows += 1
         samples = indata.copy()
@@ -197,6 +202,13 @@ class DeviceInput:
             buffer.write(samples)
         if self.tap:
             self.tap(samples)
+
+    def lost_seconds(self) -> float:
+        """Wall time since the first callback that never arrived as samples."""
+        if self.t0 is None:
+            return 0.0
+        late = getattr(self.stream, "latency", 0.0) or 0.0
+        return max(0.0, time.monotonic() - self.t0 - self.frames / RATE - late)
 
     def close(self) -> None:
         self.stream.stop()

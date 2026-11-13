@@ -15,6 +15,7 @@ Settings: relay.env beside this file (see relay.env.example).
 from __future__ import annotations
 
 import asyncio
+import gc
 import concurrent.futures
 import json
 import os
@@ -954,7 +955,7 @@ class Relay:
             f"lease={'held' if self.has_lease else 'no'} gen={self.generation} pending={len(self.pending)} "
             f"stage={self.platform_stage} dua={'shown' if self.dua_shown else 'no'} "
             f"youtube={self.programme.state if self.programme else '-'}/{self.youtube_life} cpu={psutil.cpu_percent():.0f}% "
-            f"read={self.walk_seconds:.1f}s overflows={getattr(self.capture, 'overflows', 0)} picker-drops={self.picker_drops} "
+            f"read={self.walk_seconds:.1f}s overflows={getattr(self.capture, 'overflows', 0)} lost={self.capture.lost_seconds() if hasattr(self.capture, 'lost_seconds') else 0:.1f}s picker-drops={self.picker_drops} picker-jobs={getattr(self.picker, 'dropped', 0)}/{getattr(self.picker, 'skipped', 0)} "
             f"problem={self.problem or '-'}")
 
     async def _send_cue(self, stage: str, text: str, generation: int | None = None,
@@ -1483,6 +1484,10 @@ def main() -> int:
         pt.dump_controls(HERE / "paltalk_controls.txt")
         log("wrote paltalk_controls.txt")
         return 0
+    # Everything loaded so far (aiortc, av, numpy, pywinauto) is never garbage:
+    # keep it out of the full collections that stall the sound callback.
+    gc.collect()
+    gc.freeze()
     asyncio.run(Relay(cfg).run())
     return 0
 
