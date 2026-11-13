@@ -50,13 +50,16 @@ SHAJRA_SECONDS = 1 + SHAJRA_LINES * SHAJRA_LINE_SECONDS  # 57 s
 # (PREPARE_SLOTS: a fresh set shortly before each Zikr, for Hazrat ji's
 # picture of the day) and a session's start only draws what is missing.
 READY_MAX_AGE = 26 * 3600
-# New York time (the server's clock). No ready picture is drawn in these
-# hours except a missing one, and none starts SESSION_LEAD before them, so a
-# set never takes its two minutes as the room opens (the Tahajjud room
-# opened at 17:54 on 12 November).
-SESSION_WINDOWS = [((10, 0), (12, 30)), ((18, 15), (20, 0))]  # Daily, Tahajjud
+# Pakistan time (UTC+5 all year), because both Zikrs follow Pakistan's day:
+# the Daily after its evening (20:06-20:49 there, 10-13 November), the
+# Tahajjud before its dawn (03:54-04:53 there). New York hours would drift by
+# an hour at each US clock change and the Tahajjud moves earlier with the
+# summer dawn, so the windows are wide. No ready picture is drawn in them
+# except a missing one, and none starts SESSION_LEAD before them, so a set
+# never takes its two minutes as the room opens.
+SESSION_WINDOWS = [((19, 45), (23, 30)), ((1, 30), (6, 30))]  # Daily, Tahajjud (Pakistan)
 SESSION_LEAD = 45 * 60
-PREPARE_SLOTS = [((8, 15), (9, 15)), ((16, 30), (17, 30))]  # a fresh set before each
+PREPARE_SLOTS = [((17, 0), (18, 15)), ((23, 30), (0, 30))]  # a fresh set before each (Pakistan)
 SLOT_MAX_AGE = 4 * 3600  # in a slot, anything older than this is drawn again
 SCHEDULE_EVERY = 300  # seconds between looks by the schedule
 
@@ -87,36 +90,44 @@ def log(message: str) -> None:
     print(f"{time.strftime('%H:%M:%S')} [stage] {message}", flush=True)
 
 
-def new_york(now: float | None = None) -> datetime.datetime:
-    """The time in New York, whatever this machine's own zone (US Eastern
-    by the US daylight-saving rule when Python has no zone database)."""
-    utc = datetime.datetime.fromtimestamp(time.time() if now is None else now, datetime.timezone.utc)
-    try:
-        from zoneinfo import ZoneInfo
-        return utc.astimezone(ZoneInfo("America/New_York"))
-    except Exception:  # noqa: BLE001 - no tzdata on this Python
-        march = datetime.datetime(utc.year, 3, 8, 7, tzinfo=datetime.timezone.utc)      # 2:00 EST, 2nd Sunday of March
-        november = datetime.datetime(utc.year, 11, 1, 6, tzinfo=datetime.timezone.utc)  # 2:00 EDT, 1st Sunday of November
-        start = march + datetime.timedelta(days=(6 - march.weekday()) % 7)
-        end = november + datetime.timedelta(days=(6 - november.weekday()) % 7)
-        hours = -4 if start <= utc < end else -5
-        return utc.astimezone(datetime.timezone(datetime.timedelta(hours=hours)))
+def pakistan(now: float | None = None) -> datetime.datetime:
+    """The time in Pakistan (UTC+5, no daylight saving), whatever this
+    machine's own zone."""
+    return datetime.datetime.fromtimestamp(time.time() if now is None else now,
+                                           datetime.timezone(datetime.timedelta(hours=5)))
 
 
 def _minutes(clock: datetime.datetime) -> float:
     return clock.hour * 60 + clock.minute + clock.second / 60
 
 
+def _within(minute: float, start: float, end: float) -> bool:
+    """start <= minute < end on a 24-hour clock, across midnight too."""
+    start, end = start % 1440, end % 1440
+    return start <= minute < end if start <= end else minute >= start or minute < end
+
+
 def in_session_hours(now: float | None = None) -> bool:
-    """Within a Zikr's hours (or SESSION_LEAD before them), New York time."""
-    minute = _minutes(new_york(now))
+    """Within a Zikr's hours (or SESSION_LEAD before them), Pakistan time."""
+    minute = _minutes(pakistan(now))
     lead = SESSION_LEAD / 60
-    return any(h1 * 60 + m1 - lead <= minute < h2 * 60 + m2 for (h1, m1), (h2, m2) in SESSION_WINDOWS)
+    return any(_within(minute, h1 * 60 + m1 - lead, h2 * 60 + m2) for (h1, m1), (h2, m2) in SESSION_WINDOWS)
+
+
+def prepare_slot(now: float | None = None) -> str | None:
+    """The prepare slot `now` falls in, named by its number and the day it
+    started (a slot across midnight keeps one name), or None."""
+    clock = pakistan(now)
+    minute = _minutes(clock)
+    for index, ((h1, m1), (h2, m2)) in enumerate(PREPARE_SLOTS):
+        if _within(minute, h1 * 60 + m1, h2 * 60 + m2):
+            started = clock - datetime.timedelta(minutes=h1 * 60 + m1)
+            return f"{index} {started:%Y-%m-%d}"
+    return None
 
 
 def in_prepare_slot(now: float | None = None) -> bool:
-    minute = _minutes(new_york(now))
-    return any(h1 * 60 + m1 <= minute < h2 * 60 + m2 for (h1, m1), (h2, m2) in PREPARE_SLOTS)
+    return prepare_slot(now) is not None
 
 
 def stage_signature(platform: str, halqah: str) -> str | None:
@@ -249,6 +260,12 @@ class StagePicture:
                 path = self.ready_dir / f"{name}.png"
                 if path.exists() and (only_missing or time.time() - path.stat().st_mtime < limit):
                     continue
+                if not only_missing and (in_session_hours() or self.live()):
+                    # A Zikr began while a fresh set was being drawn: the
+                    # old pictures will do; drawing on would take the
+                    # processor and the capture lock the session needs.
+                    log(f"ready pictures: a Zikr began; {drawn} drawn, the rest after it")
+                    return
                 if commit_free_mb() < MIN_COMMIT_MB:
                     log("ready pictures: too little memory; the rest next time")
                     return
@@ -269,8 +286,8 @@ class StagePicture:
         Returns the age limit drawn to, or None when nothing was due."""
         if self.live() or in_session_hours(now):
             return None
-        if in_prepare_slot(now):
-            slot = new_york(now).strftime("%Y-%m-%d %H")
+        slot = prepare_slot(now)
+        if slot is not None:
             if self.slot_done == slot:
                 return None
             self.prepare(SLOT_MAX_AGE)

@@ -1,5 +1,5 @@
 """Ready stage pictures drawn between sessions, not at their start
-(stage_picture.py): New York hours, the schedule, Edge's priority, the
+(stage_picture.py): the Zikr's hours in Pakistan time, the schedule, Edge's priority, the
 Shajra's length.
 
     python tests/test_stage_schedule.py      (prints "0 failure(s)")"""
@@ -28,39 +28,34 @@ def check(ok: bool, what: str) -> None:
 
 
 def ny(year, month, day, hour, minute) -> float:
-    """A New York wall-clock time as a timestamp."""
+    """A New York wall-clock time as a timestamp (the server's clock)."""
     from zoneinfo import ZoneInfo
     return datetime.datetime(year, month, day, hour, minute, tzinfo=ZoneInfo("America/New_York")).timestamp()
 
 
-# New York time without a zone database: the US rule gives the same clock.
-real_import = builtins.__import__
+# Pakistan time is UTC+5 all year, whatever this machine's zone.
+check(sp.pakistan(ny(2026, 11, 13, 17, 54)).strftime("%H:%M") == "03:54"
+      and sp.pakistan(ny(2026, 7, 1, 17, 54)).strftime("%H:%M") == "02:54", "Pakistan time on both sides of US DST")
 
-
-def no_zoneinfo(name, *args, **kwargs):  # noqa: ANN001, ANN002, ANN003
-    if name == "zoneinfo":
-        raise ImportError("no tzdata")
-    return real_import(name, *args, **kwargs)
-
-
-moments = [ny(2026, m, d, h, 30) for m, d in ((1, 15), (3, 7), (3, 9), (6, 1), (10, 31), (11, 2), (11, 13), (12, 31)) for h in (0, 3, 9, 18)]
-with_db = [sp.new_york(t).strftime("%Y-%m-%d %H:%M %z") for t in moments]
-builtins.__import__ = no_zoneinfo
-try:
-    without_db = [sp.new_york(t).strftime("%Y-%m-%d %H:%M %z") for t in moments]
-finally:
-    builtins.__import__ = real_import
-check(with_db == without_db, f"New York time the same without a zone database ({len(moments)} moments, both sides of DST)")
-
-# The Zikr's hours (New York): the Daily from 10:00, the Tahajjud room as early as 17:54.
-hours = {(9, 0): False, (9, 20): True, (10, 40): True, (12, 20): True, (12, 40): False, (15, 50): False,
-         (17, 0): False, (17, 35): True, (17, 54): True, (19, 30): True, (20, 5): False, (23, 0): False, (3, 0): False}
+# The Zikr's hours. November (EST): the Daily from 10:00 New York, the
+# Tahajjud room as early as 17:54 (and once at 15:50).
+hours = {(8, 0): False, (9, 5): True, (10, 40): True, (13, 20): True, (13, 45): False, (14, 30): False,
+         (15, 0): True, (15, 50): True, (17, 54): True, (20, 20): True, (20, 40): False, (23, 0): False, (3, 0): False}
 got = {hm: sp.in_session_hours(ny(2026, 11, 13, *hm)) for hm in hours}
-check(got == hours, f"Zikr hours with the lead before each: {[hm for hm in hours if got[hm] != hours[hm]] or 'all right'}")
-check(sp.in_prepare_slot(ny(2026, 11, 13, 8, 30)) and sp.in_prepare_slot(ny(2026, 11, 13, 16, 45))
-      and not sp.in_prepare_slot(ny(2026, 11, 13, 12, 45)), "prepare slots before the Daily and the Tahajjud")
-check(not any(sp.in_session_hours(ny(2026, 11, 13, *start)) for start, _ in sp.PREPARE_SLOTS),
-      "no prepare slot starts inside the Zikr's hours")
+check(got == hours, f"Zikr hours with the lead before each (November): {[hm for hm in hours if got[hm] != hours[hm]] or 'all right'}")
+# Summer (EDT, an hour nearer Pakistan, and an earlier dawn): a Tahajjud room
+# opening at 17:00 New York is inside the hours, not in a prepare slot.
+check(sp.in_session_hours(ny(2026, 6, 20, 17, 0)) and not sp.in_prepare_slot(ny(2026, 6, 20, 17, 0)),
+      "a summer Tahajjud at 17:00 New York is in the Zikr's hours")
+check(sp.in_session_hours(ny(2026, 6, 20, 11, 30)) and sp.in_session_hours(ny(2026, 6, 20, 14, 0)),
+      "a summer Daily an hour later in New York is in the Zikr's hours")
+check(sp.in_prepare_slot(ny(2026, 11, 13, 7, 30)) and sp.in_prepare_slot(ny(2026, 11, 13, 13, 50))
+      and not sp.in_prepare_slot(ny(2026, 11, 13, 12, 0)), "prepare slots before the Daily and the Tahajjud")
+check(sp.prepare_slot(ny(2026, 11, 13, 13, 40)) == sp.prepare_slot(ny(2026, 11, 13, 14, 20)) is not None,
+      "a slot across Pakistan's midnight keeps one name (one set, not two)")
+minutes_in_day = [ny(2026, m, 13, 0, 0) + 60 * i for m in (1, 6, 11) for i in range(0, 1440, 5)]
+check(not any(sp.in_session_hours(t) and sp.in_prepare_slot(t) for t in minutes_in_day),
+      "no prepare slot overlaps the Zikr's hours, all year")
 
 # prepare(): what is drawn, at which priority.
 folder = Path(tempfile.mkdtemp(prefix="stage-test-"))
@@ -106,7 +101,7 @@ check(drawn == [], "and nothing fresh drawn twice")
 
 # The schedule: a fresh set once per slot, the 26 h limit elsewhere, nothing in Zikr hours.
 sp.in_session_hours = lambda now=None: False
-sp.in_prepare_slot = lambda now=None: True
+sp.prepare_slot = lambda now=None: "0 2026-11-13"
 four_h = time.time() - 5 * 3600
 for name in names:
     os.utime(folder / "stage_ready" / f"{name}.png", (four_h, four_h))
@@ -116,10 +111,30 @@ for name in names:
     os.utime(folder / "stage_ready" / f"{name}.png", (four_h, four_h))
 drawn.clear()
 check(picture.scheduled_round() is None and drawn == [], "the same slot: not again")
-sp.in_prepare_slot = lambda now=None: False
+sp.prepare_slot = lambda now=None: None
 check(picture.scheduled_round() == sp.READY_MAX_AGE and drawn == [], "outside a slot: only past 26 h (none are)")
 sp.in_session_hours = lambda now=None: True
 check(picture.scheduled_round() is None, "Zikr hours: the schedule draws nothing")
+
+# A Zikr that begins while a fresh set is drawn stops it after the picture in hand.
+sp.in_session_hours = lambda now=None: False
+for name in names:
+    os.utime(folder / "stage_ready" / f"{name}.png", (old, old))
+drawn.clear()
+real_fake = sp.capture
+
+
+def capture_then_live(url: str, out: Path, priority: str = "below") -> bool:
+    if len(drawn) == 2:
+        picture.live = lambda: True
+    return real_fake(url, out, priority)
+
+
+sp.capture = capture_then_live
+picture.prepare()
+check(len(drawn) == 3, f"a Zikr began mid-set: drawing stopped ({len(drawn)} drawn, not 32)")
+picture.live = lambda: False
+sp.capture = real_fake
 check(sp.READY_MAX_AGE == 26 * 3600, "READY_MAX_AGE is 26 h")
 
 # Edge's priority class on the real capture (Edge itself is not started).
