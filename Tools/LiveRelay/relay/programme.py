@@ -9,8 +9,8 @@ a second. The stream runs at 5 frames a second with a keyframe every 2 s: a
 still picture needs no more, and the relay server's processor is small
 (15 fps with a 1920x1080 PNG decoded five times a second cost a fifth of it).
 The audio arrives on stdin as 48 kHz stereo PCM; silence fills any gap.
-Both outputs go through one encode (tee), and one failing platform does not
-stop the other.
+Two outputs go through one encode (tee), and one failing platform does not
+stop the other; a single output is plain FLV (see _command).
 """
 
 from __future__ import annotations
@@ -70,14 +70,26 @@ def redact(url: str) -> str:
 class Programme:
     def __init__(self, outputs: list[str], picture: Path) -> None:
         self.outputs = [o for o in outputs if o]
-        self.buffer = PcmBuffer(max_seconds=2)
+        # Three seconds of room, and 0.4 s banked after a hiccup before the
+        # sound resumes: YouTube hears one short gap, not a stutter.
+        self.buffer = PcmBuffer(max_seconds=3, cushion=0.4)
         self.picture = fit(picture.read_bytes())
+        self.next_picture: bytes | None = None  # set by set_picture, scaled by the picture thread
         self.process: subprocess.Popen | None = None
         self.running = False
         self.state = "off"
 
     def set_picture(self, png: bytes) -> None:
-        self.picture = fit(png)
+        """Takes the new picture at once; it is scaled on the picture thread.
+        Scaling here ran Pillow on the relay's event loop, which also paces
+        the listeners' sound (every Shajra frame on 13 November)."""
+        self.next_picture = png
+
+    def current_picture(self) -> bytes:
+        png, self.next_picture = self.next_picture, None
+        if png is not None:
+            self.picture = fit(png)
+        return self.picture
 
     def start(self) -> None:
         if self.running or not self.outputs:
@@ -101,16 +113,31 @@ class Programme:
         ffmpeg = shutil.which("ffmpeg") or r"C:\ffmpeg\bin\ffmpeg.exe"
         if len(self.outputs) == 1 and "://" not in self.outputs[0]:
             sink = ["-f", "mpegts", self.outputs[0]]  # a file, for tests
+        elif len(self.outputs) == 1:
+            # One platform: plain FLV. Through tee, a single output's failure
+            # ended the encoder ("All tee outputs failed", 11 November 11:42,
+            # 12 November 12:32); now ffmpeg reports the error itself and the
+            # restart loop below reconnects, as it did then.
+            sink = ["-f", "flv", self.outputs[0]]
         else:
             targets = "|".join(f"[f=flv:onfail=ignore]{url}" for url in self.outputs)
             sink = ["-f", "tee", targets]
         return [
             ffmpeg, "-hide_banner", "-loglevel", "warning", "-nostats", "-y",
-            "-f", "image2pipe", "-framerate", str(PICTURE_FPS), "-i", f"tcp://127.0.0.1:{port}?listen=1",
-            "-f", "s16le", "-ar", str(RATE), "-ac", "2", "-i", "pipe:0",
+            # The picture input is our own PNG: no need to read ahead to work
+            # out what it is, so the stream starts on the first picture.
+            "-thread_queue_size", "16", "-f", "image2pipe", "-c:v", "png", "-probesize", "32", "-analyzeduration", "0",
+            "-framerate", str(PICTURE_FPS), "-i", f"tcp://127.0.0.1:{port}?listen=1",
+            # A deep queue on the sound: a moment's delay in the encoder never
+            # pushes back on the relay's feed thread.
+            "-thread_queue_size", "1024", "-f", "s16le", "-ar", str(RATE), "-ac", "2", "-i", "pipe:0",
             "-map", "0:v", "-map", "1:a",
             "-vf", f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=decrease,pad={WIDTH}:{HEIGHT}:(ow-iw)/2:(oh-ih)/2,fps={OUTPUT_FPS}",
-            "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage", "-pix_fmt", "yuv420p",
+            # Two encoder threads and the cheapest preset: libx264 otherwise
+            # starts 1.5 threads per core for a still picture, competing with
+            # the sound and Paltalk on the server's processors.
+            "-threads", "2",
+            "-c:v", "libx264", "-preset", "ultrafast", "-tune", "stillimage", "-pix_fmt", "yuv420p",
             # Constant 1.5 Mbps with filler: a still picture would otherwise
             # send ~130 kbps and YouTube never finishes "preparing the stream"
             # (6 November). Filler bits cost no CPU.
@@ -138,7 +165,7 @@ class Programme:
                 wait = due - time.time()
                 if wait > 0:
                     time.sleep(wait)
-                sock.sendall(self.picture)
+                sock.sendall(self.current_picture())
                 sent += 1
         except OSError:
             pass
