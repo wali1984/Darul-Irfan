@@ -486,7 +486,9 @@ class Relay:
             # PICKER_MODEL reads talk before the Zikr and after the Shajra;
             # PICKER_CALL_MODEL checks each call against the call phrases.
             self.picker = Picker(self._from_picker, lambda: self.platform_stage, model_name=cfg.get("PICKER_MODEL", "base"),
-                                 call_model=cfg.get("PICKER_CALL_MODEL", "small"))
+                                 call_model=cfg.get("PICKER_CALL_MODEL", "small"),
+                                 # Four of the server's eight processors: a call check takes 3.6 s there, 5 s with two.
+                                 threads=int(cfg.get("PICKER_THREADS", "4")))
             # PICKER_SHADOW=1: the picker hears and logs what it would post,
             # and posts nothing (a trial alongside the hosts' typed cues).
             self.picker_shadow = cfg.get("PICKER_SHADOW", "0") == "1"
