@@ -1571,6 +1571,12 @@ class Relay:
                 self._forget_stage(stage)
                 self._platform_answered()
                 return True
+            if status == 409 and why in ("behind", "stale session"):
+                # A Zikr is live and the platform would not take this cue:
+                # never the "no Zikr: start one" path below.
+                log(f"cue {stage} refused by the platform: {why}")
+                self._forget_cue(cue_id)
+                return False
             if status == 409 and stage == "dua":
                 log("dua cue: no Zikr live on the platform")
                 self._forget_cue(cue_id)

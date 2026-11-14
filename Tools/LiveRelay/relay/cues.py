@@ -78,7 +78,18 @@ class PlatformCues:
             with urllib.request.urlopen(request, timeout=10) as response:
                 return response.status, response.read().decode("utf-8", "replace")[:200]
         except urllib.error.HTTPError as error:
-            return error.code, {401: "bad token", 409: "no live Zikr on the platform"}.get(error.code, "refused")
+            why = {401: "bad token", 409: "no live Zikr on the platform"}.get(error.code, "refused")
+            if error.code == 409:
+                # The platform also refuses (409) a stage behind the one on
+                # the stage, and a cue meant for another session: neither
+                # means that no Zikr is live, so say which it was.
+                try:
+                    said = str(json.loads(error.read().decode("utf-8", "replace")).get("error", ""))
+                except Exception:  # noqa: BLE001 - no body to read: the old meaning
+                    said = ""
+                if said in ("behind", "stale session"):
+                    why = said
+            return error.code, why
         except Exception as error:  # noqa: BLE001
             return 0, type(error).__name__
 

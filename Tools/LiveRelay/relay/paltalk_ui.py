@@ -665,6 +665,50 @@ class View:
 
 looked = (0.0, 0)  # the last full walk: (seconds, controls), for the health line
 
+# The quick walk was proven on other windows, never on Paltalk's own before
+# it went live. So the relay proves it as it runs: the first three walks, and
+# then every 40th, are read the old way too, and the two must name the same
+# controls. Paltalk draws between the two reads (a chat line, a member), so a
+# few may differ; two checks in a row far apart mean the quick walk is wrong
+# for this Paltalk, and the relay goes back to the old walk until restarted.
+CHECK_FIRST, CHECK_EVERY = 3, 40
+_looks = 0
+_disagreed = 0
+_slow_only = False
+
+
+def _cross_check(view: View, quick_seconds: float) -> None:
+    global _looks, _disagreed, _slow_only
+    _looks += 1
+    if _looks > CHECK_FIRST and _looks % CHECK_EVERY:
+        return
+    from collections import Counter
+    started = time.time()
+    try:
+        try:
+            old = view.window.descendants(cache_enable=True)
+        except TypeError:
+            old = view.window.descendants()
+        slow = Counter((_aid(e), _kind(e)) for e in old)
+    except Exception as error:  # noqa: BLE001 - the window changed under the old walk: no verdict
+        log(f"walk check skipped ({str(error)[:60]})")
+        return
+    quick = Counter((_aid(e), _kind(e)) for e in view.elements)
+    apart = sum(((slow - quick) + (quick - slow)).values())
+    allowed = max(12, len(old) // 20)
+    if apart <= allowed:
+        _disagreed = 0
+        log(f"walk check: the quick walk agrees with the old one ({len(view.elements)} controls, {apart} apart; "
+            f"quick {quick_seconds:.1f} s, old {time.time() - started:.1f} s)")
+        return
+    _disagreed += 1
+    log(f"walk check: the walks DISAGREE ({len(view.elements)} quick, {len(old)} old, {apart} apart)")
+    if _disagreed >= 2:
+        _slow_only = True
+        log("walk check: twice in a row: reading Paltalk the old way from now on")
+    else:
+        _looks = 0  # check the next walk as well
+
 
 def look() -> View:
     """One walk of Paltalk's main window, its properties fetched in the walk."""
@@ -680,16 +724,20 @@ def look() -> View:
         view.error = "no Paltalk window"
         return view
     try:
+        if _slow_only:
+            raise RuntimeError("the two walks disagreed earlier")
         view.elements = walk(view.window.element_info.element)
         view.raw = view.ok = True
+        _cross_check(view, time.time() - started)
     except Exception as raw_error:  # noqa: BLE001 - COM error or a window gone stale: the old walk
         try:
             try:
                 view.elements = view.window.descendants(cache_enable=True)
             except TypeError:
                 view.elements = view.window.descendants()
-            view.ok = True
-            log(f"the quick walk failed ({str(raw_error)[:80]}); read the slow way")
+            view.ok, view.raw = True, False
+            if not _slow_only:
+                log(f"the quick walk failed ({str(raw_error)[:80]}); read the slow way")
         except Exception as error:  # noqa: BLE001 - the UI changed under the walk
             view.error = f"walk: {error!r}"[:120]
     view.seconds = time.time() - started
