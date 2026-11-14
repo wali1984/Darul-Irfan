@@ -31,14 +31,14 @@ export const SITES = {
     region: "Our Sheikh",
     title: "Our Sheikh · Naqshbandia Owaisiah",
     tagline: "Live Zikr with Hazrat Ameer Abdul Qadeer Awan (MZA)",
-    intro: "Sit in Zikr with Our Sheikh live from anywhere: follow each Latifa and Muraqaba as it is called.",
+    intro: "Join Daily Zikr live from anywhere: follow each Latifa and Muraqaba as it is called.",
     halqahs: [{ id: "our-sheikh", name: "Our Sheikh", description: "Hazrat Ameer Abdul Qadeer Awan (MZA)" }],
   },
   namerica: {
     region: "North America",
     title: "North America · Naqshbandia Owaisiah",
     tagline: "The Halqahs of the United States and Canada",
-    intro: "Sit in Zikr with Our Sheikh live, and join the Zikr of the Halqahs across the United States and Canada.",
+    intro: "Join Daily Zikr live, and join the Zikr of the Halqahs across the United States and Canada.",
     halqahs: [
       { id: "our-sheikh", name: "Our Sheikh", description: "Hazrat Ameer Abdul Qadeer Awan (MZA)" },
       { id: "north-america", name: "North America", description: "Naqshbandia Owaisiah | North America" },
@@ -52,7 +52,7 @@ export const SITES = {
     region: "United Kingdom",
     title: "United Kingdom · Naqshbandia Owaisiah",
     tagline: "The Halqahs of the United Kingdom",
-    intro: "Sit in Zikr with Our Sheikh live, and join the Zikr of the Halqahs in the United Kingdom.",
+    intro: "Join Daily Zikr live, and join the Zikr of the Halqahs in the United Kingdom.",
     halqahs: [
       { id: "our-sheikh", name: "Our Sheikh", description: "Hazrat Ameer Abdul Qadeer Awan (MZA)" },
       { id: "united-kingdom", name: "United Kingdom", description: "Naqshbandia Owaisiah | United Kingdom" },

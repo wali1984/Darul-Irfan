@@ -157,7 +157,7 @@ export function homePage(site, others, initial, feed) {
 
   <section id="live"><div class="wrap">
     <div class="eyebrow reveal">Our Sheikh · Live Zikr</div>
-    <h2 class="reveal">Sit in Zikr with Hazrat ji</h2>
+    <h2 class="reveal">Join Daily Zikr</h2>
     <p class="lead reveal">When Our Sheikh's Zikr is live, its stage shows here as it happens: the opening Tasbihat, each Latifa, each Muraqaba, the Shajra and the Dua.</p>
     <div class="stage-grid">
       <div class="panel reveal">${stageScreen("sheikh-stage", "The stage appears here when Our Sheikh's Zikr is live.")}</div>
