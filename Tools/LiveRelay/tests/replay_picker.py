@@ -20,7 +20,7 @@ state = {"stage": (sys.argv[3] if sys.argv[3] != "none" else None) if len(sys.ar
 def on_stage(stage, why):
     t = picker.clock
     print(f"{int(t//60):02d}:{t%60:04.1f}  -> {stage}   ({why})", flush=True)
-    if stage: state["stage"] = stage
+    if stage: state["stage"] = getattr(ap, "platform_id", lambda s: s)(stage)  # as the relay posts it
 picker = ap.Picker(on_stage, lambda: state["stage"], inline=True)
 picker.tahajjud = len(sys.argv) > 4 and sys.argv[4] == "tahajjud"  # the Tahajjud has no bayan
 t0 = time.time()

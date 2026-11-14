@@ -57,6 +57,8 @@ audio_picker.ORDER = ["tasbih", "latifa-1", "latifa-2", "latifa-3", "latifa-4", 
 audio_picker.ahead = lambda a, b: (b not in audio_picker.ORDER or (b == "latifa-7" and a == "latifa-1")
                                    or (a in audio_picker.ORDER and audio_picker.ORDER.index(a) > audio_picker.ORDER.index(b)))
 audio_picker.WAITING, audio_picker.BAYAN, audio_picker.BAYAN_AFTER = "waiting", "bayan", "bayan-after"
+audio_picker.RETURN = "raabta"  # the picker's return to the 1st Latifa, posted as "latifa-1"
+audio_picker.platform_id = lambda stage: "latifa-1" if stage == audio_picker.RETURN else stage
 sys.modules["audio_picker"] = audio_picker
 
 import relay_agent as ra  # noqa: E402

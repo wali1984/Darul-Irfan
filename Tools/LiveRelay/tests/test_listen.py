@@ -58,7 +58,7 @@ class Room:
         self.why.append(why)
         if stage:
             self.given.append(stage)
-            self.stage = stage
+            self.stage = ap.platform_id(stage)  # the relay posts the return as the 1st Latifa
 
     def play(self, seconds, db):
         self.p.feed(sound(seconds, db))
@@ -170,16 +170,66 @@ def test_quiet_bursts_after_loud_calls_are_not_checked():
 
 
 def test_the_return_is_posted_as_the_1st_latifa():
+    # The picker hands the relay "raabta" (so the relay's order check knows
+    # it is the return); the relay posts it as the 1st Latifa.
     room = Room("latifa-6")
     room.play(120, 50)
     room.call(scores("latifa-7"))
     room.play(150, 50)
     room.call(scores("latifa-1"))
-    assert room.given == ["latifa-7", "latifa-1"]  # never "raabta" on the platform
-    assert room.p.stage == "raabta"
+    assert room.given == ["latifa-7", "raabta"]
+    assert room.stage == "latifa-1"  # never "raabta" on the platform
+    room.play(5, 50)
+    assert room.p.stage == "raabta"  # the platform's "latifa-1" is the picker's own return coming back
     room.play(20, 20)
     room.call(scores("ahadiyat"), room_db=20)  # Ahadiyat comes 28 s after the return at the least
-    assert room.given == ["latifa-7", "latifa-1", "ahadiyat"]
+    assert room.given == ["latifa-7", "raabta", "ahadiyat"]
+
+
+def test_the_return_after_a_missed_7th_is_still_the_return():
+    # 11 November Daily and 9 November Tahajjud: the 7th's call read as an
+    # earlier Latifa; the return's call jumps over it and is the return.
+    room = Room("latifa-6")
+    room.play(120, 50)
+    room.call(scores("latifa-1", -1.0, rest=-3.0))
+    assert room.given == ["raabta"] and room.stage == "latifa-1"
+    assert room.p.lataif_done
+    room.play(5, 50)
+    assert room.p.stage == "raabta"
+    room.stage = "latifa-1"  # a host's late typed return: the same stage, nothing moves
+    room.play(70, 50)
+    assert room.p.stage == "raabta"
+
+
+def test_a_stage_the_relay_refused_is_not_the_pickers_echo():
+    room = Room("latifa-3")
+    room.give = lambda stage, why: False if stage else None  # the relay: behind the platform
+    room.p.on_stage = room.give
+    room.play(120, 50)
+    room.next = scores("latifa-4")
+    room.play(1, 80)
+    room.play(10, 50)
+    # Not its own stage, and the platform's stage read again: the relay
+    # refuses only what is not ahead of the platform, so the platform leads.
+    assert "latifa-4" not in room.p.given and room.p.stage == "latifa-3"
+
+
+def test_a_stale_platform_read_does_not_keep_the_picker_back():
+    room = Room("latifa-3")
+    room.play(120, 50)
+    room.call(scores("latifa-4"), then=12)
+    assert room.p.stage == "latifa-4"
+    room.stage = "latifa-3"  # a read that began before the cue, returned 12 s on
+    room.play(10, 50)
+    assert room.p.stage == "latifa-4"  # within STALE_READ of its own stage: the old stage read late
+    room.stage = "latifa-4"
+    room.play(1, 50)
+    room.p.stage = "latifa-3"  # had it followed the stale read back...
+    room.stage = "latifa-3"
+    room.play(1, 50)
+    room.stage = "latifa-4"  # ...the platform showing its own stage again puts it right
+    room.play(1, 50)
+    assert room.p.stage == "latifa-4" and room.p.stage_at < room.p.clock - 15
 
 
 def test_the_shajra_is_an_ordinary_next_stage():
@@ -275,11 +325,85 @@ def test_the_tahajjud_joined_after_its_opening_starts_on_the_zikrs_sound():
     room.text = "ایک ایک ایک ایک"
     room.play(16, 52)
     assert room.given[-1] == "latifa-1"
+    assert room.p.guessed
+    # A guessed 1st Latifa: the next call may be any later Latifa, on a clear lead.
+    room.play(100, 52)
+    room.call(scores("latifa-6", -1.0, rest=-3.0), room_db=52)
+    assert room.given[-1] == "latifa-6" and not room.p.guessed
     # The Daily never starts on it (a Bayan may come first).
     room = Room(None)
     room.text = "ایک ایک ایک ایک"
     room.play(40, 52)
     assert "latifa-1" not in room.given
+
+
+def test_the_tahajjud_joined_in_its_zikr_never_guesses_the_1st_latifa():
+    # 9 November: the relay restarted with the 4th Latifa sounding. No
+    # silence at the start: the Latifa is unknown, so nothing is guessed;
+    # a call clear enough names it (or a host's typed stage does).
+    room = Room(None, tahajjud=True)
+    room.text = "ایک ایک ایک ایک"
+    room.play(150, 52)
+    assert room.given == []
+    room.call(scores("latifa-5", -1.0, rest=-3.0), room_db=52)
+    assert room.given == ["latifa-5"]
+
+
+def test_the_tahajjud_joined_in_its_zikr_calls_out_of_silence_are_checked():
+    # 9 November: Paltalk sent digital silence between calls, so each call
+    # came after a silence. Not an opening to read closely: the call is checked,
+    # and the silence is never "waiting".
+    room = Room(None, tahajjud=True)
+    room.text = "ایک ایک ایک ایک"
+    room.play(30, 52)
+    room.play(60, 0)
+    assert room.given == []
+    room.next = scores("latifa-6", -1.0, rest=-3.0)
+    room.play(1, 85)
+    room.play(8, 0)
+    assert room.given == ["latifa-6"]
+
+
+def test_the_tahajjud_typed_stage_while_joined_in_its_zikr():
+    room = Room(None, tahajjud=True)
+    room.text = "ایک ایک ایک ایک"
+    room.play(150, 52)
+    room.stage = "latifa-4"  # a host typed it (9 November, 189 s in)
+    room.play(60, 52)
+    room.call(scores("latifa-5", -1.0, rest=-3.0, latifa_4=-1.2), room_db=52)
+    assert room.given == ["latifa-5"]
+
+
+def test_reset_renews_the_state_at_the_next_frame():
+    room = Room("latifa-3")
+    room.play(2, 50)
+    room.p.reset()
+    assert room.p.reset_due
+    room.stage = None
+    room.play(0.1, 50)
+    assert room.p.stage is None and not room.p.reset_due and room.p.session_start == room.p.clock - 0.1
+
+
+def test_a_call_no_longer_due_is_not_read():
+    room = Room("latifa-3")
+    room.play(120, 50)
+    burst = dict(t=room.p.clock - 3, why="a burst", peak=80.0)
+    room.p.stage_at = room.p.clock - 1  # another reading moved the stage meanwhile
+    room.p._judge(np.zeros(RATE, dtype=np.int16), burst, room.p.generation)
+    assert room.checked == []
+
+
+def test_without_the_call_model_no_call_is_read_and_nothing_is_downloaded_on_the_worker():
+    given = []
+    p = Picker(lambda stage, why: given.append((stage, why)), lambda: "latifa-3", inline=False)
+    p.load_failed_at = __import__("time").monotonic()  # it failed a moment ago
+    p.load_problem = "call model small not loaded: no network"
+    p.warm_in_background = lambda: None
+    p._follow()
+    p.clock = 500.0
+    p._judge(np.zeros(RATE, dtype=np.int16), dict(t=495.0, why="a burst", peak=80.0), p.generation)
+    assert p.stage == "latifa-3" and given and "call not checked: call model small not loaded" in given[-1][1]
+    assert not p._load_call()  # inside LOAD_RETRY: not tried again
 
 
 def test_no_burst_is_checked_in_the_opening():

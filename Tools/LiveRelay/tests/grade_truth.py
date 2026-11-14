@@ -18,6 +18,13 @@ Readings are cached by the clip's bytes (--cache), so a second run - the
 other mode, or a tuning run - costs no model time, and the threaded mode
 waits exactly as long as the reading took when it was made.
 
+Each stage the picker gives goes through the relay's own order check
+(relay_agent._picked: never behind the stage last given or shown, the
+picker's "raabta" checked as the return and shown as "latifa-1"), as live;
+a stage the relay drops is listed as "dropped by the relay" and is not
+given. A picker without platform_id (before the 13 November rebuild) ran
+under a relay with no such check, so none is applied to it.
+
 Grading, per stage of the truth: truth_t, picker_t, delta and a verdict -
 ok (within 15 s either way), late, early, missed; and for any other stage the
 picker gave: wrong (another stage's call was being made), spurious (no such
@@ -46,9 +53,11 @@ RECORDINGS = {
     "d13": "daily-20261113.wav", "t9": "tahajjud-20261109.wav", "t10": "tahajjud-20261110.wav",
     "t11": "tahajjud-20261111.wav", "t12": "tahajjud-20261112.wav",
 }
-# 9 November's recording starts at the 4th Latifa: live, a host's typed cue
-# had put the platform there, so the replay starts from it too.
+# 9 November's recording starts in the 4th Latifa: live, a host's typed cue
+# put the platform there 189 s in (relay log 18:53:32 -> 18:56:41), so the
+# replay's platform shows nothing until then, as live.
 START = {"t9": "latifa-4"}
+START_AT = {"t9": 189.0}
 TOLERANCE = 15.0
 LATIFAS = [f"latifa-{n}" for n in range(1, 8)]
 MURAQABAT = ["ahadiyat", "maiyyat", "aqrabiyyat", "sair-kaaba", "rauza-athar", "masjid-nabawi"]
@@ -134,7 +143,10 @@ def replay(module, key: str, mode: str, speed: float, slow: float, ack: float, c
            recordings: Path, quiet: bool = False, setup=None) -> tuple[list, dict]:
     wf = wave.open(str(recordings / RECORDINGS[key]), "rb")
     x = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16)
-    state = {"stage": START.get(key)}
+    start_at = START_AT.get(key, 0.0)
+    state = {"stage": START.get(key) if start_at <= 0 else None, "picked": None}
+    guard = hasattr(module, "platform_id")  # the relay's order check came with it
+    shown = getattr(module, "platform_id", lambda stage: stage)
     events: list[tuple[float, str | None, str]] = []
     acks: list[tuple[float, str]] = []
     lock = threading.Lock()
@@ -145,12 +157,24 @@ def replay(module, key: str, mode: str, speed: float, slow: float, ack: float, c
         picker = holder["p"]
         t = round(picker.clock, 1)
         with lock:
+            if stage and guard and stage in module.ORDER:
+                # relay_agent._picked: the stage last given (for 60 s), else the platform's.
+                last = state["picked"] if state["picked"] and t - state["picked"][1] <= 60 else None
+                behind_of = last[0] if last else state["stage"]
+                if behind_of and not module.ahead(stage, behind_of):
+                    events.append((t, None, f"dropped by the relay: {stage} behind {behind_of} ({why})"))
+                    return False
+                if stage == getattr(module, "RETURN", None) and state["stage"] == shown(stage):
+                    events.append((t, None, f"the return already shown ({why})"))
+                    return None
+                state["picked"] = (stage, t)
             events.append((t, stage, why))
             if stage:
                 if threaded and ack > 0:
-                    acks.append((t + ack, stage))
+                    acks.append((t + ack, shown(stage)))
                 else:
-                    state["stage"] = stage
+                    state["stage"] = shown(stage)
+        return None
         if not quiet and stage:
             print(f"  {key} {int(t // 60):02d}:{t % 60:04.1f} ({t:7.1f}) -> {stage}   ({why})", flush=True)
 
@@ -178,6 +202,9 @@ def replay(module, key: str, mode: str, speed: float, slow: float, ack: float, c
                 for due_at, stage in [a for a in acks if a[0] <= picker.clock]:
                     acks.remove((due_at, stage))
                     state["stage"] = stage
+        if start_at > 0 and picker.clock >= start_at:
+            with lock:
+                state["stage"], start_at = START[key], 0.0  # the host's typed cue reaches the platform
         picker.feed(x[i:i + block])
     if threaded:
         time.sleep(10 / speed + 2)  # the last readings finish
@@ -262,6 +289,10 @@ def grade(key: str, events: list, recordings: Path) -> dict:
             longest = max(longest, run)
         else:
             run = 0
+    for t, stage, why in events:
+        if stage is None and why.startswith("dropped by the relay"):
+            extra.append(dict(stage=why.split(": ")[1].split(" ")[0], truth_t=None, picker_t=t, delta=None,
+                              verdict="dropped by the relay", why=why[:60]))
     target = [r for r in rows if r["stage"] in TARGET and (key, r["stage"]) not in INAUDIBLE]
     first = [r for r in rows if r["stage"] == "latifa-1"]
     return dict(key=key, rows=rows, extra=extra, cascade=longest >= 2,
@@ -299,8 +330,13 @@ def main() -> None:
     parser.add_argument("--cache", default=None, help="folder for the readings cache")
     parser.add_argument("--out", default=None, help="write the graded results here (JSON)")
     parser.add_argument("--quiet", action="store_true")
+    parser.add_argument("--cold", action="store_true",
+                        help="no host's typed cue at all (9 November: the picker alone from the 4th Latifa)")
     args = parser.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # the readings are Urdu, the console may not be
     recordings = Path(args.recordings)
+    if args.cold:
+        START_AT.update({key: 1e9 for key in START})
     module = load_picker(Path(args.relay), args.tag)
     results = []
     for key in args.keys.split(","):
@@ -311,7 +347,7 @@ def main() -> None:
                                dict(n=len(v), wall=round(sum(w for w, _ in v), 1), cpu=round(sum(c for _, c in v), 1),
                                     cpu_max=round(max((c for _, c in v), default=0), 2)))
                            for k, v in stats.items()}
-        result["events"] = [(t, s, w) for t, s, w in events if s]
+        result["events"] = [(t, s, w) for t, s, w in events if s or w.startswith("dropped by the relay")]
         results.append(result)
         print(show(result), flush=True)
         print(f"   readings: {result['stats']}", flush=True)

@@ -33,14 +33,17 @@ November) showed a better way, and this is it:
 Every stage, from whichever reading, goes through one place (_give) that
 checks it against the stage the picker last gave: two readings can never
 post a stage behind another. The return to the 1st Latifa is the picker's
-own "raabta" step (Raabta's place in the order) but is posted as
-"latifa-1": the apps show the 1st Latifa, never "Raabta".
+own "raabta" step (Raabta's place in the order). The picker hands the relay
+"raabta" so the relay's own order check knows it is the return (a 1st Latifa
+after the 6th is otherwise behind); the relay posts it as "latifa-1"
+(platform_id): the apps show the 1st Latifa, never "Raabta".
 """
 
 from __future__ import annotations
 
 import re
 import threading
+import time
 from collections import deque
 
 import numpy as np
@@ -97,6 +100,9 @@ GAP_SHAJRA = 60.0
 # A stage a host typed (or tapped in the app) is late: counted from this
 # long before it was seen (hosts type 30-120 s after the call).
 TYPED_LATE = 60.0
+# A platform stage behind the picker's, this soon after the picker gave
+# its own, is the platform's old stage read late, not a host's correction.
+STALE_READ = 20.0
 
 # --- Check: the closed set ----------------------------------------------------
 # Each call is one of these phrases. A burst is scored against all of them
@@ -123,6 +129,7 @@ NOISE_MARGIN_BEST = 1.5  # the best stage phrase of all still needs to be within
 JUMP_MARGIN = 0.2   # two or three ahead: that stage's phrase leads all others by this
 JUMP_MARGIN_LATIFA = 0.5  # ...a Latifa's by this (the numbers sound alike)
 JUMP_AHEAD = 3
+JUMP_GUESSED = 6  # after a 1st Latifa only guessed from the Zikr's sound: any later Latifa, on a clear lead
 
 # --- Before the Zikr and after the Shajra: the talk reading -----------------
 LISTEN_EVERY = 5.0    # seconds between readings (only before the Zikr's 1st Latifa and after the Shajra)
@@ -175,8 +182,20 @@ OPENING_RUN = 3        # three different recitations in OPENING_WINDOW (one of t
 OPENING_WINDOW = 45.0
 # The Tahajjud has no Bayan; when the room is joined after its opening
 # (11 November) the first sound is the Zikr itself: this much of it, read
-# as no talk, is the 1st Latifa.
+# as no talk, is the 1st Latifa. Only when the session began in silence and
+# the Zikr's sound came after it (11 November: 20 s of nothing, then the
+# Zikr): a relay that joins with the Zikr already sounding has come in at
+# some unknown Latifa (9 November: the 4th), and waits for a call it can
+# read or a host's typed stage instead of guessing the 1st.
 ZIKR_ALONE = 10.0
+ZIKR_ALONE_WITHIN = 120.0  # ...and only this long after the session's first sound
+BEGAN_QUIET = 5.0  # "began in silence": this long with no sound from the session's start
+# The call model is 480 MB: if it cannot be loaded (not downloaded, no
+# network) the picker tries again this often, off the worker thread, and
+# meanwhile checks no calls (the base model, measured as the call model,
+# gave 12 wrong stages over the 8 recordings: no stage is better than a
+# wrong one, and the hosts' typed cues still carry the stages).
+LOAD_RETRY = 300.0
 
 
 def level_db(frame: np.ndarray) -> float:
@@ -196,6 +215,12 @@ def recitation(text: str) -> int | None:
         if re.search(pattern, text):
             return index
     return None
+
+
+def platform_id(stage: str) -> str:
+    """The stage id the platform is given: the return to the 1st Latifa is
+    posted as the 1st Latifa (owner, 9 and 11 November)."""
+    return "latifa-1" if stage == RETURN else stage
 
 
 def ahead(stage: str, current: str | None) -> bool:
@@ -246,7 +271,7 @@ def stage_scores(scores: dict[str, float], at: int) -> dict[str, float]:
     return out
 
 
-def judge(scores: dict[str, float], at: int) -> tuple[str | None, str]:
+def judge(scores: dict[str, float], at: int, reach: int = JUMP_AHEAD) -> tuple[str | None, str]:
     """From position `at`, the stage a scored call moves to (or None), and why.
     The next stage when its phrase is the best stage phrase, or near the
     best and clearly not the room's noise; two or three ahead only when that
@@ -264,7 +289,7 @@ def judge(scores: dict[str, float], at: int) -> tuple[str | None, str]:
     words = f"{top} {best:.2f}, {expected} {own:.2f}, noise {noise:.2f}"
     jump_to = position(top)
     margin = JUMP_MARGIN_LATIFA if top.startswith("latifa-") else JUMP_MARGIN
-    if (position(expected) < jump_to <= at + JUMP_AHEAD and best - second >= margin
+    if (position(expected) < jump_to <= at + reach and best - second >= margin
             and best >= noise - NOISE_MARGIN_BEST):
         return top, f"its words, {jump_to - at} ahead ({words}; lead {best - second:.2f})"
     if top == expected and own >= noise - NOISE_MARGIN_BEST:
@@ -350,7 +375,12 @@ class Picker:
         self.threads = threads
         self.model = None
         self.scorer = None
-        self.load_lock = threading.Lock()
+        self.load_lock = threading.Lock()  # the talk model
+        self.score_lock = threading.Lock()  # the call model (its download must not hold up the talk readings)
+        self.load_problem: str | None = None  # why the call model is not loaded, for the relay's health line
+        self.load_failed_at = -1e9  # time.monotonic() of the last failed load
+        self.loading: threading.Thread | None = None
+        self.check_seconds: deque = deque(maxlen=20)  # wall seconds of the last call checks, for the health line
         self.tahajjud = False  # set by the relay per session: no Bayan, and the Zikr may be joined after its opening
         # Readings run on one worker thread (the server has two cores). Call
         # checks wait in their own queue and are never pushed out; of the
@@ -366,6 +396,7 @@ class Picker:
         self.clock = 0.0
         self.pending = np.zeros(0, dtype=np.int16)
         self.audio: deque = deque(maxlen=int(30 * 10))  # 100 ms frames, the last 30 s
+        self.reset_due = False
         self.seconds: deque = deque(maxlen=120)  # (second's start, its loudest frame), the last 2 minutes
         self.second_max = 0.0
         self.last_sound = 0.0  # the relay's rule: a sample of at least SOUND_PEAK (none yet: as if just before the start)
@@ -387,12 +418,19 @@ class Picker:
         self.opening_at: float | None = None  # when the opening began (from the reading that found it)
         self.shajra_pause: float | None = None  # the last pause after the Shajra began (the mic changing hands)
         self.zikr_from: float | None = None  # the Tahajjud's Zikr sound with no opening: since when
+        self.session_start = getattr(self, "clock", 0.0)
+        self.first_sound: float | None = None  # the session's first sound (None: none yet)
+        self.began_quiet = False  # the session began in silence (ZIKR_ALONE may start the Zikr)
+        self.guessed = False  # the stage came from ZIKR_ALONE, not a call: the next call may be further on
+        self.began: dict[str, float] = {}  # stage -> when it began, as given (to restore it from its echo)
         self.last_listen = -1e9
         self.close_until = -1e9  # reading closely until then (voice after a silence, before the Zikr)
         self.waiting: deque = deque()  # call candidates waiting for CLIP_AFTER of their sound: (due, burst)
 
     def reset(self) -> None:
         """A new session: forget the last one, and skip its readings. The
+        state is renewed by the feeding thread at its next frame (this runs
+        on the relay's event loop, maybe while a frame is half done). The
         models load now, off the feeding thread, not at the first call (the
         call model is 480 MB: the 2nd Latifa would be late by its loading)."""
         with self.lock:
@@ -400,32 +438,75 @@ class Picker:
             with self.jobs_ready:
                 self.calls.clear()
                 self.listen_job = None
-            self._fresh()
-        if not self.inline and self.read_calls and "score" not in vars(self) and self.scorer is None:
-            threading.Thread(target=self.warm, daemon=True, name="picker-load").start()
+            self.reset_due = True
+        self.warm_in_background()
+
+    def warm_in_background(self) -> None:
+        """Loads the models on a thread of their own (the relay calls this at
+        start-up too, so a missing model shows in its log before a session)."""
+        if self.inline or not self.read_calls or "score" in vars(self):
+            return  # a replay or a test: its readings are its own
+        if self.model is not None and self.scorer is not None:
+            return
+        if self.loading is not None and self.loading.is_alive():
+            return
+        self.loading = threading.Thread(target=self.warm, daemon=True, name="picker-load")
+        self.loading.start()
 
     def warm(self) -> None:
         try:
-            self._models()
-        except Exception as error:  # noqa: BLE001 - the first reading tries again and says why
-            self.on_stage(None, f"could not load the models: {error!r}")
+            self._load_talk()
+        except Exception as error:  # noqa: BLE001 - the next session tries again and says why
+            self.on_stage(None, f"could not load the talk model ({self.model_name}): {error!r}")
+        self._load_call()
 
-    def _models(self) -> None:
+    def _load_talk(self) -> None:
         with self.load_lock:
             if self.model is None:
                 from faster_whisper import WhisperModel
-                self.model = WhisperModel(self.model_name, device="cpu", compute_type="int8", cpu_threads=self.threads)
-                tokenizer = self.model.hf_tokenizer
+                model = WhisperModel(self.model_name, device="cpu", compute_type="int8", cpu_threads=self.threads)
+                tokenizer = model.hf_tokenizer
                 self.prompts = {code: tokenizer.encode(f"<|startoftranscript|><|{code}|><|transcribe|><|notimestamps|>",
                                                        add_special_tokens=False).ids for code in ("ur", "ar")}
                 self.end_token = tokenizer.token_to_id("<|endoftext|>")
-            if self.scorer is None:
+                self.model = model
+
+    def _load_call(self) -> bool:
+        """The call model, from this machine's cache first (it should have
+        been put there before the session); downloaded only when it is not
+        there, and said so. A failure is remembered, said, and tried again
+        only after LOAD_RETRY."""
+        with self.score_lock:
+            if self.scorer is not None:
+                return True
+            if time.monotonic() - self.load_failed_at < LOAD_RETRY:
+                return False
+            try:
                 from faster_whisper import WhisperModel
-                model = WhisperModel(self.call_model, device="cpu", compute_type="int8", cpu_threads=self.threads)
-                tokenizer = model.hf_tokenizer
-                start = tokenizer.encode("<|startoftranscript|><|ur|><|transcribe|><|notimestamps|>", add_special_tokens=False).ids
-                phrases = [tokenizer.encode(" " + text, add_special_tokens=False).ids for _, text in PHRASES]
-                self.scorer = (model, start, phrases)
+                try:
+                    model = WhisperModel(self.call_model, device="cpu", compute_type="int8", cpu_threads=self.threads,
+                                         local_files_only=True)
+                except Exception:  # noqa: BLE001 - not in the cache: fetch it, and say so
+                    self.on_stage(None, f"the call model ({self.call_model}) is not on this machine: downloading it now")
+                    model = WhisperModel(self.call_model, device="cpu", compute_type="int8", cpu_threads=self.threads)
+            except Exception as error:  # noqa: BLE001
+                self.load_failed_at = time.monotonic()
+                self.load_problem = f"call model {self.call_model} not loaded: {error!r}"[:200]
+                self.on_stage(None, f"{self.load_problem}; no calls are checked (typed cues only); "
+                                    f"trying again in {LOAD_RETRY / 60:.0f} min")
+                return False
+            tokenizer = model.hf_tokenizer
+            start = tokenizer.encode("<|startoftranscript|><|ur|><|transcribe|><|notimestamps|>", add_special_tokens=False).ids
+            phrases = [tokenizer.encode(" " + text, add_special_tokens=False).ids for _, text in PHRASES]
+            self.scorer = (model, start, phrases)
+            self.load_problem = None
+            return True
+
+    def _models(self) -> None:
+        """Both models, here and now (a replay loads them on its own thread)."""
+        self._load_talk()
+        if not self._load_call():
+            raise RuntimeError(self.load_problem or "the call model is not loaded")
 
     # MARK: - The worker
 
@@ -490,12 +571,17 @@ class Picker:
                 self.stage = stage
                 self.stage_at = self.clock if began is None else began
                 self.given[stage] = self.clock
-                if stage == "latifa-7":
-                    self.lataif_done = True
-            posted = "latifa-1" if stage == RETURN else stage
-            if stage == RETURN:
-                self.given["latifa-1"] = self.clock
-            self.on_stage(posted, f"{why} @{self.clock:.1f}")
+                self.began[stage] = self.stage_at
+                self.guessed = False
+                if position(stage) >= position("latifa-7"):
+                    self.lataif_done = True  # the 7th, or the return reached over a missed 7th
+            took = self.on_stage(stage, f"{why} @{self.clock:.1f}")
+            if took is False and stage not in (WAITING, BAYAN, BAYAN_AFTER):
+                # The relay refused it (behind what the platform shows): it is
+                # not the picker's own stage when the platform's comes back,
+                # and the platform's stage is looked at again next frame.
+                self.given.pop(stage, None)
+                self.platform_seen = object()
             return True
 
     def _follow(self) -> None:
@@ -518,18 +604,27 @@ class Picker:
                 if position(self.stage) < position("shajra"):
                     self.stage, self.stage_at = "shajra", self.clock - TYPED_LATE
                 return
-            if raw == "latifa-1" and self.lataif_done:
-                raw = RETURN
+            if raw == "latifa-1" and (self.lataif_done or position(self.stage) >= position("latifa-6")):
+                raw = RETURN  # after the 6th the 1st Latifa can only be the return
             if raw not in ORDER and raw not in OPENING:
                 return  # a stage of its own (the Shajra's own id, a custom stage): keep stepping from ours
-            if self.clock - self.given.get(raw if raw != RETURN else "latifa-1", -1e9) < 60:
-                return  # the picker's own stage, shown
+            if self.clock - self.given.get(raw, -1e9) < 60:
+                # The picker's own stage, shown. If the picker went back to an
+                # older stage meanwhile (a stale read of the platform), this
+                # is the platform right again: the picker's own stage again.
+                if position(raw) > position(self.stage):
+                    self.stage, self.stage_at = raw, self.began.get(raw, self.clock - TYPED_LATE)
+                return
             if raw == self.stage:
                 return
-            if position(raw) < position(self.stage) and self.clock - max(self.given.values(), default=-1e9) < 10:
-                return  # moments after the picker gave its stage: the platform's last stage, read late
+            if position(raw) < position(self.stage) and self.clock - max(self.given.values(), default=-1e9) < STALE_READ:
+                # Moments after the picker gave its stage: the platform's last
+                # stage, read late (the relay's read of the platform can take
+                # 10 s, and is trusted 8 s after its own cue).
+                return
             self.on_stage(None, f"following the platform: {raw} (was {self.stage}) @{self.clock:.1f}")
             self.stage, self.stage_at = raw, self.clock - TYPED_LATE
+            self.guessed = False
             if raw in OPENING and self.opening_at is None:
                 self.opening_at = self.clock
             if position(raw) >= position("latifa-7"):
@@ -544,11 +639,23 @@ class Picker:
             self._frame(frame)
 
     def _frame(self, frame: np.ndarray) -> None:
+        # One frame at a time under the picker's lock: reset() and the
+        # worker's decisions never see a frame half done.
+        with self.lock:
+            if self.reset_due:
+                self.reset_due = False
+                self._fresh()
+            self._one_frame(frame)
+
+    def _one_frame(self, frame: np.ndarray) -> None:
         start = self.clock
         self.clock = round(self.clock + 0.1, 1)
         db = level_db(frame)
         self.audio.append(frame)
         if int(np.abs(frame).max()) >= SOUND_PEAK:
+            if self.first_sound is None:
+                self.first_sound = self.clock
+                self.began_quiet = self.clock - self.session_start >= BEGAN_QUIET
             if self.clock - self.last_sound >= WAITING_QUIET:
                 # Voice after a silence, before the Zikr: maybe its opening
                 # (every recorded opening followed one); read it closely.
@@ -580,7 +687,8 @@ class Picker:
             return
         if at == 0:
             return  # in the opening the 1st Latifa comes from the opening's end, not a burst
-        if at < 0 and (self.clock < self.close_until or (not self.tahajjud and (self.phase == BAYAN or self._talking()))):
+        if at < 0 and not self._joined_in_zikr() and (
+                self.clock < self.close_until or (not self.tahajjud and (self.phase == BAYAN or self._talking()))):
             return  # the opening is being read, or a Bayan's loud words: not calls
         reference = float(np.median(self.call_peaks[-3:])) - GATE_UNDER_CALLS if self.call_peaks else 0.0
         why = f"burst {burst['peak']:.0f} dB, {burst['peak'] - burst['bg']:.0f} over the room, {burst['voiced']:.1f} s voiced"
@@ -596,28 +704,44 @@ class Picker:
         clip = np.concatenate(list(self.audio)[-frames:])
         self._queue(self._judge, clip, burst, self.generation, call=True)
 
+    def _still_due(self, burst: dict, generation: int) -> bool:
+        """Whether a call check still matters: the same session, and the
+        stage has not moved on meanwhile (a call and the Muraqaba's name a
+        few seconds later both queue; once the first is taken the second is
+        not worth a reading)."""
+        expected = next_stage(self.stage)
+        return generation == self.generation and expected is not None and burst["t"] - self.stage_at >= min_gap(expected)
+
     def _judge(self, clip: np.ndarray, burst: dict, generation: int) -> None:
-        scores = self.score(clip)
         with self.lock:
-            if generation != self.generation:
+            if not self._still_due(burst, generation):
                 return
-            at = position(self.stage)
-            expected = next_stage(self.stage)
-            if expected is None:
-                return
-            if burst["t"] - self.stage_at < min_gap(expected):
+        if self.scorer is None and not self.inline and "score" not in vars(self):
+            # Never loaded on this thread: a download here would hold up
+            # every reading behind it. The loading thread tries again.
+            self.warm_in_background()
+            self.on_stage(None, f"call not checked: {self.load_problem or 'the call model is still loading'} @{burst['t']:.1f}")
+            return
+        wall = time.perf_counter()
+        scores = self.score(clip)
+        self.check_seconds.append(time.perf_counter() - wall)
+        with self.lock:
+            if not self._still_due(burst, generation):
                 return  # another reading moved the stage meanwhile
+            at = position(self.stage)
             if at < 0:
-                # The opening never found (12 November: garbled), or the
-                # Tahajjud joined after it: a Latifa's call heard clearly
-                # enough, at most the 3rd, outside talk.
+                # The opening never found (12 November: garbled): a Latifa's
+                # call heard clearly enough, at most the 3rd, outside talk.
+                # The Tahajjud joined with its Zikr already sounding (9
+                # November, in the 4th Latifa): any Latifa's call that clear.
                 by_stage = stage_scores(scores, 0)
                 top = max(by_stage, key=by_stage.get)
                 lead = by_stage[top] - sorted(by_stage.values())[-2]
+                first = ("latifa-1", "latifa-2", "latifa-3") if not self.tahajjud else tuple(f"latifa-{n}" for n in range(1, 8))
                 stage, why = (top, f"its words, before any stage ({top} lead {lead:.2f})") \
-                    if top in ("latifa-1", "latifa-2", "latifa-3") and lead >= JUMP_MARGIN_LATIFA else (None, f"not a call ({top} lead {lead:.2f})")
+                    if top in first and lead >= JUMP_MARGIN_LATIFA else (None, f"not a call ({top} lead {lead:.2f})")
             else:
-                stage, why = judge(scores, at)
+                stage, why = judge(scores, at, reach=JUMP_GUESSED if self.guessed else JUMP_AHEAD)
             if stage is None:
                 self.on_stage(None, f"{why}; {burst['why']} @{burst['t']:.1f}")
                 return
@@ -654,7 +778,8 @@ class Picker:
         if stage in OPENING and self.opening_at is not None:
             self._opening_end()
         self._phase()
-        if self.tahajjud and stage is None:
+        if (self.tahajjud and stage is None and self.began_quiet
+                and self.clock - self.first_sound <= ZIKR_ALONE_WITHIN):
             self._zikr_alone()
 
     def _listen_due(self) -> None:
@@ -689,6 +814,17 @@ class Picker:
         elif self.clock - began >= OPENING_LATEST:
             self._give("latifa-1", f"{OPENING_LATEST:.0f} s after the opening began")
 
+    def _joined_in_zikr(self) -> bool:
+        """The Tahajjud joined with its Zikr already sounding (9 November: the
+        relay restarted in the 4th Latifa). It has no Bayan and its opening
+        is over: there is no opening to read, and a silence is Paltalk
+        sending nothing between calls, not the room waiting. The Zikr's
+        sound reads as no talk; a room that talks is something else."""
+        if not (self.tahajjud and self.first_sound is not None and not self.began_quiet):
+            return False
+        talk = [talk for _, talk, _ in list(self.heard)]  # a copy: the worker adds to it
+        return len(talk) < 3 or sum(talk) < 0.4 * len(talk)
+
     def _talking(self) -> bool:
         """Whether the talk readings of the last 30 s were talk (a Bayan), or
         too few to say it was not (the readings may be behind)."""
@@ -705,8 +841,9 @@ class Picker:
             self.zikr_from = self.clock
         reads = [talk or index is not None for t, talk, index in list(self.heard) if t > self.zikr_from]
         if self.clock - self.zikr_from >= ZIKR_ALONE and len(reads) >= 2 and not any(reads):
-            self._give("latifa-1", f"the Zikr's sound for {self.clock - self.zikr_from:.0f} s with no opening",
-                       began=self.zikr_from)
+            if self._give("latifa-1", f"the Zikr's sound for {self.clock - self.zikr_from:.0f} s with no opening",
+                          began=self.zikr_from):
+                self.guessed = True
 
     def _listen(self, clip: np.ndarray, at: float, opening: bool, generation: int) -> None:
         """The talk reading: talk or not (the phases), and before the Zikr
@@ -764,6 +901,8 @@ class Picker:
             if (phase != BAYAN and not self.tahajjud and len(recent) >= BAYAN_READS
                     and sum(recent) >= BAYAN_TALK * len(recent) and not recited):
                 self._give(BAYAN, f"talk in {sum(recent)} of {len(recent)} readings over {BAYAN_SPAN:.0f} s before the Zikr")
+            elif self._joined_in_zikr():
+                return  # the Tahajjud joined with its Zikr sounding (9 November): a silence is Paltalk's, not the room waiting
             elif phase != WAITING and quiet >= (BAYAN_QUIET if phase == BAYAN else WAITING_QUIET):
                 self._give(WAITING, f"no sound for {quiet:.0f} s before the Zikr")
             return

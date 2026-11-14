@@ -20,6 +20,7 @@ import json
 import sys
 import threading
 import time
+import types
 from pathlib import Path
 
 import numpy as np
@@ -547,8 +548,61 @@ async def picker_order():
     check("a phase is not held to the order", c["cues"][-1] == "bayan-after", f"cues={c['cues']}")
 
 
+# 11. The return to the 1st Latifa after a missed 7th (11 November Daily, 9
+#     November Tahajjud): the picker hands "raabta", the relay checks it in
+#     the order as the return and posts "latifa-1"; a host's late typed 1st
+#     Latifa after the 6th is the return too.
+async def picker_return():
+    r, c, clock = build([], platform_live=True, stage="latifa-6")
+    r.joined = "room open"
+    r.loop = asyncio.get_running_loop()
+    took = r._picked("raabta", "its words, 2 ahead")
+    await settle()
+    check("the return after the 6th is posted as the 1st Latifa",
+          took is None and c["cues"] == ["latifa-1"] and r.platform_stage == "latifa-1" and r.picked[0] == "raabta"
+          and "latifa-1" in r.heard_at, f"took={took} cues={c['cues']} stage={r.platform_stage} picked={r.picked}")
+    r._picked("raabta", "the other reading")
+    await settle()
+    check("the return again: on the platform already, not posted twice", c["cues"] == ["latifa-1"], f"cues={c['cues']}")
+    r._picked("ahadiyat", "a call")
+    await settle()
+    check("Ahadiyat after the return", c["cues"] == ["latifa-1", "ahadiyat"], f"cues={c['cues']}")
+    took = r._picked("latifa-5", "a stale reading")
+    check("a stage behind is refused to the picker (it then follows the platform)", took is False, f"took={took}")
+
+    r, c, clock = build([], platform_live=True, stage="latifa-6")
+    r.joined = "room open"
+    r.loop = asyncio.get_running_loop()
+    await r._typed_cue("latifa-1", "1st")
+    check("a typed 1st Latifa after the 6th is the return: posted", c["cues"] == ["latifa-1"] and r.picked[0] == "raabta",
+          f"cues={c['cues']} picked={getattr(r, 'picked', None)}")
+    r._picked("latifa-7", "a late reading of the 7th")
+    await settle()
+    check("after the return a late 7th is behind", c["cues"] == ["latifa-1"], f"cues={c['cues']}")
+
+    r, c, clock = build([], platform_live=True, stage="latifa-3")
+    r.joined = "room open"
+    r.loop = asyncio.get_running_loop()
+    await r._typed_cue("latifa-1", "1st")
+    check("a typed 1st Latifa during the 3rd is still behind", c["cues"] == [], f"cues={c['cues']}")
+
+    r.picker_shadow = True
+    r._picked("latifa-4", "a call")
+    await settle()
+    check("shadow: the picker's stage is logged, never posted",
+          c["cues"] == [] and said("shadow: would post latifa-4") == 1, f"cues={c['cues']}")
+
+
+def picker_health():
+    r, c, clock = build([], platform_live=True)
+    r.picker = types.SimpleNamespace(check_seconds=[1.5, 2.0, 9.0], scorer=None, load_problem="call model small not loaded")
+    line = r._picker_health()
+    check("the health line says the call model is missing and how long checks take",
+          "call-model=MISSING" in line and "call-check=2.0/9.0s" in line, line)
+
+
 for case in (close_dua, dua_cue, stale_work, stage_on_acknowledgment, refused, lease, pending_across_restart, dua_result,
-             picker_order):
+             picker_order, picker_return):
     asyncio.run(case())
 
 # Through watch_room: a closed room's dua the platform failed twice goes on the
@@ -567,6 +621,7 @@ m.run(relay)
 check("watch_room keeps the platform's problem on show", relay.problem == ra.TOKEN_REFUSED, f"problem={relay.problem}")
 
 picker_jobs()
+picker_health()
 
 ra.DUA_FILE.unlink(missing_ok=True)
 ra.PENDING_FILE.unlink(missing_ok=True)
