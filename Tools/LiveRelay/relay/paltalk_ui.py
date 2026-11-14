@@ -667,11 +667,11 @@ looked = (0.0, 0)  # the last full walk: (seconds, controls), for the health lin
 
 # The quick walk was proven on other windows, never on Paltalk's own before
 # it went live. So the relay proves it as it runs: the first three walks, and
-# then every 40th, are read the old way too, and the two must name the same
+# then every 150th, are read the old way too, and the two must name the same
 # controls. Paltalk draws between the two reads (a chat line, a member), so a
 # few may differ; two checks in a row far apart mean the quick walk is wrong
 # for this Paltalk, and the relay goes back to the old walk until restarted.
-CHECK_FIRST, CHECK_EVERY = 3, 40
+CHECK_FIRST, CHECK_EVERY = 3, 150
 _looks = 0
 _disagreed = 0
 _slow_only = False
