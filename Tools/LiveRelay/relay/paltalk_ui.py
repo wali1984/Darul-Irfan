@@ -726,7 +726,17 @@ def look() -> View:
     try:
         if _slow_only:
             raise RuntimeError("the two walks disagreed earlier")
-        view.elements = walk(view.window.element_info.element)
+        # Paltalk redrawing under the walk (a tab opening, a chat line) fails
+        # it with "an event was unable to invoke any of the subscribers";
+        # the same walk a moment later reads it.
+        for again in range(3):
+            try:
+                view.elements = walk(view.window.element_info.element)
+                break
+            except Exception:  # noqa: BLE001
+                if again == 2:
+                    raise
+                time.sleep(0.2)
         view.raw = view.ok = True
         _cross_check(view, time.time() - started)
     except Exception as raw_error:  # noqa: BLE001 - COM error or a window gone stale: the old walk
