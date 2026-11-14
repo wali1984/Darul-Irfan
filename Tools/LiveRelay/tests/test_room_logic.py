@@ -52,8 +52,13 @@ sys.modules["stage_picture"] = stage_picture
 audio_picker = types.ModuleType("audio_picker")
 audio_picker.ORDER = ["tasbih", "latifa-1", "latifa-2", "latifa-3", "latifa-4", "latifa-5", "latifa-6", "latifa-7",
                       "raabta", "ahadiyat", "maiyyat", "aqrabiyyat", "sair-kaaba", "rauza-athar", "masjid-nabawi", "shajra"]
-audio_picker.ahead = lambda a, b: b is None or audio_picker.ORDER.index(a) > audio_picker.ORDER.index(b)
+# As the real one: anything is ahead of no stage (or a phase), and after the
+# 7th Latifa the return to the 1st is ahead.
+audio_picker.ahead = lambda a, b: (b not in audio_picker.ORDER or (b == "latifa-7" and a == "latifa-1")
+                                   or (a in audio_picker.ORDER and audio_picker.ORDER.index(a) > audio_picker.ORDER.index(b)))
 audio_picker.WAITING, audio_picker.BAYAN, audio_picker.BAYAN_AFTER = "waiting", "bayan", "bayan-after"
+audio_picker.RETURN = "raabta"  # the picker's return to the 1st Latifa, posted as "latifa-1"
+audio_picker.platform_id = lambda stage: "latifa-1" if stage == audio_picker.RETURN else stage
 sys.modules["audio_picker"] = audio_picker
 
 import relay_agent as ra  # noqa: E402

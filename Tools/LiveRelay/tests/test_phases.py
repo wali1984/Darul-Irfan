@@ -2,164 +2,178 @@
 silent for an hour while every screen said "Playing Bayan", and the Bayan
 after the Zikr stayed on the Shajra. The picker says what the room is doing:
 nothing playing ("waiting"), a Bayan before the Zikr ("bayan"), a Bayan after
-it ("bayan-after") - never a Bayan in the Tahajjud, and never in the Zikr."""
+it ("bayan-after") - never a Bayan in the Tahajjud, never in the Zikr, and
+never during the opening recitations (12 November: "Bayan", then "Waiting",
+over the opening Tasbih for 3.5 minutes).
+
+Since 13 November it reads 5 s of talk every 5 s, and only before the Zikr
+and after the Shajra; "waiting" is the relay's own sound rule (a sample of
+200 or more), not a level of its own.
+
+    python -m pytest tests/test_phases.py"""
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "relay"))
-from audio_picker import AFTER_SHAJRA, BAYAN, BAYAN_AFTER, WAITING, Picker  # noqa: E402
+import numpy as np
 
-TALK = ["آج ہم بات کریں گے اس کے بارے میں", "کسی اور تحقیق کی ضرورت نہیں ہے", "دین کی بات جاتی ہے کرنے کی"]
-ZIKR = ["ایک ایک ایک ایک", "اووووووووو", ""]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "relay"))
+import audio_picker as ap  # noqa: E402
+from audio_picker import BAYAN, BAYAN_AFTER, RATE, WAITING, Picker  # noqa: E402
+
+TALK = "آج ہم بات کریں گے اس کے بارے میں"
+ZIKR = "ایک ایک ایک ایک"
+RNG = np.random.default_rng(3)
 
 
 class Room:
     def __init__(self, stage=None, tahajjud=False):
         self.stage, self.given = stage, []
+        self.text = ""
+        self.reads = 0
         self.p = Picker(self.give, lambda: self.stage, inline=True)
         self.p.tahajjud = tahajjud
+        self.p.score = lambda clip: {key: -3.0 for key, _ in ap.PHRASES}
+        self.p.transcribe = self.read
+        self.p._follow()
+        self.p.stage_at = 0.0  # as if the picker itself heard the stage's call as the room began
+
+    def read(self, clip, padded=False, language="ur"):
+        self.reads += 1
+        return self.text
 
     def give(self, stage, why):
         if stage:
             self.given.append(stage)
             self.stage = stage
 
-    def second(self, words=None):
-        """One second of the room: sound read as `words`, or silence (None)."""
-        p = self.p
-        p.clock += 1.0
-        if words is not None:
-            p.last_voice = p.last_sound = p.clock
-            p.decide(p._current(), words, "", p.clock)
-        if self.stage != p.seen_stage:
-            p.seen_stage, p.stage_at = self.stage, p.clock
-        p._phase()
+    def play(self, seconds, db, text=None):
+        if text is not None:
+            self.text = text
+        n = int(seconds * RATE)
+        samples = np.zeros(n, dtype=np.int16) if db <= 0 else \
+            np.clip(RNG.normal(0, 10 ** (db / 20), n), -32000, 32000).astype(np.int16)
+        self.p.feed(samples)
 
 
 def test_silence_before_the_zikr_is_waiting_not_a_bayan():
     room = Room()
-    for _ in range(25):
-        room.second()
+    room.play(25, 0)
     assert room.given == [WAITING]
+    assert room.reads == 0  # nothing is read in silence
 
 
 def test_a_bayan_before_the_zikr_then_its_end():
     room = Room()
-    for i in range(30):
-        room.second(TALK[i % 3])
-    assert room.given == [BAYAN]
-    for _ in range(45):  # a pause in the Bayan is not its end
-        room.second()
-    assert room.given == [BAYAN]
-    for _ in range(20):
-        room.second()
-    assert room.given == [BAYAN, WAITING]
+    room.play(25, 0)
+    room.play(45, 60, TALK)
+    assert room.given == [WAITING, BAYAN]
+    room.play(45, 0)  # a pause in the Bayan is not its end
+    assert room.given == [WAITING, BAYAN]
+    room.play(20, 0)
+    assert room.given == [WAITING, BAYAN, WAITING]
+
+
+def test_a_bayan_is_heard_within_40_seconds():
+    room = Room()
+    room.play(25, 0)
+    room.play(30, 60, TALK)
+    assert BAYAN not in room.given  # 6 readings: not yet
+    room.play(10, 60)
+    assert room.given[-1] == BAYAN
 
 
 def test_a_long_bayan_never_flips_to_waiting():
-    # bayan-2: its words read as talk while the room's floor rose under them.
     room = Room()
-    for i in range(300):
-        room.p.clock += 1.0
-        room.p.decide(None, TALK[i % 3], "", room.p.clock)  # read as talk, never "voice" over the floor
-        room.p.last_sound = room.p.clock
-        room.p._phase()
+    room.play(300, 55, TALK)
     assert room.given == [BAYAN]
 
 
-def test_the_zikr_sound_is_never_a_bayan():
+def test_a_soft_sound_is_sound_to_the_waiting_rule_as_to_the_relay():
+    # 12 November: "waiting: no sound for 61 s" while the relay itself
+    # heard sound (its rule is a sample of 200 or more; the picker's was a
+    # 40 dB level).
+    room = Room()
+    room.play(60, 38, "")
+    assert WAITING not in room.given
+
+
+def test_the_opening_recitations_are_never_a_bayan():
+    room = Room()
+    room.play(25, 0)
+    room.play(5, 70, "بیم انگولزم ان ماتوبل ہے اشادر لا اللہ ا")  # the Shahadah, as base read it on 10 November
+    room.play(45, 70, TALK)
+    assert BAYAN not in room.given
+
+
+def test_a_garbled_opening_is_never_a_bayan():
+    # 12 November: the opening's words were never recognised, it read as
+    # talk, and "Bayan" was shown over it. An opening is shorter than BAYAN_SPAN.
+    room = Room()
+    room.play(25, 0)
+    room.play(30, 72, "و رکوے تانلاس لائر لرے لزیم اسفل م")
+    room.play(60, 50, "ایسا ایسا ایسا")
+    assert BAYAN not in room.given
+
+
+def test_a_bayans_khutba_does_not_hold_the_bayan_back():
+    # 13 November: the Bayan opened "... بسم اللہ ..." and was shown 72 s late.
+    room = Room()
+    room.play(25, 0)
+    room.play(5, 60, "فالذو بلدائه من شهد فانه بلده من بسم الله")
+    room.play(35, 60, TALK)
+    assert room.given[-1] == BAYAN
+
+
+def test_the_zikr_is_never_read_and_never_a_bayan():
     room = Room("latifa-3")
-    for i in range(120):
-        room.second(ZIKR[i % 3])
-    assert room.given == []
+    room.play(120, 55, TALK)
+    assert room.given == [] and room.reads == 0
 
 
-def test_the_bayan_after_the_zikr_follows_the_shajra():
+def test_the_bayan_after_the_zikr_follows_the_shajra_once_the_mic_changes_hands():
     room = Room("shajra")
-    room.second()
-    for i in range(int(AFTER_SHAJRA) + 5):
-        room.second(TALK[i % 3])
+    room.play(55, 60, TALK)  # the Shajra and its dua read as talk
+    room.play(30, 0)  # nobody on the mic (13 November: 30 s)
+    assert room.given == []
+    room.play(12, 60, TALK)
     assert room.given == [BAYAN_AFTER]
-    # The picker's order sees the Bayan after the Zikr as the Shajra: no stage after it.
-    assert room.p._current() == "shajra"
+    # The picker's order sees the Bayan after the Zikr as after the Shajra: no stage after it.
+    assert ap.next_stage(room.p.stage) is None
 
 
 def test_the_shajra_itself_is_not_the_bayan_after():
     room = Room("shajra")
-    for i in range(int(AFTER_SHAJRA) - 5):
-        room.second(TALK[i % 3])
+    room.play(ap.AFTER_SHAJRA - 5, 60, TALK)
     assert room.given == []
+
+
+def test_a_shajra_and_dua_then_silence_has_no_bayan_after():
+    # 12 November Daily: the Shajra ran into the closing dua, then silence.
+    room = Room("shajra")
+    room.play(70, 60, TALK)
+    room.play(300, 0)
+    assert room.given == []
+
+
+def test_the_bayan_after_without_a_pause_comes_later():
+    room = Room("shajra")
+    room.play(ap.AFTER_LONG + 10, 60, TALK)
+    assert room.given == [BAYAN_AFTER]
 
 
 def test_the_tahajjud_has_no_bayan():
     room = Room(tahajjud=True)
-    for i in range(40):
-        room.second(TALK[i % 3])
+    room.play(60, 60, TALK)
     assert BAYAN not in room.given
-    for _ in range(35):  # quiet, and nothing read for 30 s
-        room.second()
+    room.play(25, 0)
     assert room.given == [WAITING]
+    room = Room("shajra", tahajjud=True)
+    room.play(200, 60, TALK)
+    assert room.given == []
 
 
 def test_a_phase_is_no_stage_to_the_order():
     for stage in (WAITING, BAYAN):
         room = Room(stage)
-        assert room.p._current() is None
-        assert room.p._listened(None, "سوانا اللہ وال حمد", "سوحان الله الحمد اکبر", 10.0) == "tasbih"
-
-
-def test_a_muraqaba_call_after_the_7th_latifa_is_the_first_muraqaba():
-    # 11 November: Raabta went uncalled, the Ahadiyat call was refused as
-    # Raabta's, and every Muraqaba after it with it.
-    room = Room("latifa-7")
-    assert room.p._settle("اللہ اللہ وقت وقت یہ دیلت", "latifa-1", 1.2, 10.0, "full")
-    assert room.given == ["ahadiyat"]
-    # A Latifa's call there is the return to the 1st Latifa (owner: "7th
-    # Latifa, 1st Latifa, Muraqabat"), heard by the listener too.
-    room = Room("latifa-7")
-    assert room.p._settle("پہلا لطیفہ", "latifa-1", 1.0, 10.0, "full")
-    assert room.given == ["latifa-1"]
-    assert Room("latifa-7").p._listened("latifa-7", "بلو لطیفہ", "", 1e6) == "latifa-1"
-    assert Room("latifa-7").p._listened("latifa-7", "ساتوال لطیفہ", "", 1e6) is None
-
-
-def test_the_tahajjud_joined_late_starts_from_the_zikr_sound():
-    # 11 November: joined muted after the 1st Latifa's call; the first thing
-    # heard was the Zikr's own sound, then the 2nd Latifa's call, posted as
-    # the 1st until a host typed "2nd".
-    p = Room(WAITING, tahajjud=True).p
-    assert [p.decide(None, ZIKR[i % 2], "", 100.0 + i) for i in range(10)] == [None] * 8 + ["latifa-1"] * 2
-    assert p._listened(None, "دوسرا لطیفہ", "", 10.0) == "latifa-2"
-    # The Zikr's sound never starts the Daily Zikr (a bayan may come first).
-    p = Room(WAITING).p
-    assert {p.decide(None, ZIKR[i % 2], "", 100.0 + i) for i in range(10)} == {None}
-
-
-def test_the_return_to_the_1st_latifa_keeps_the_order_past_the_lataif():
-    # 11 November Tahajjud: a host typed "1st latifa" after the 7th; the
-    # Ahadiyat call was then refused as the 2nd Latifa's.
-    room = Room("latifa-7")
-    assert room.p._current() == "latifa-7"
-    room.stage = "latifa-1"
-    assert room.p._current() == "raabta"  # the return holds Raabta's place: next, the Muraqabat
-    assert room.p._settle("انا انا مراک ویادیات", "ahadiyat", 1.7, 10.0, "full")
-    assert room.given == ["ahadiyat"]
-    room = Room("latifa-1")  # the Zikr's first 1st Latifa is just that
-    assert room.p._current() == "latifa-1"
-
-
-def test_the_stream_picture_drawn_ahead(tmp_path):
-    from stage_picture import SHAJRA_FRAMES, StagePicture
-    picture = StagePicture("https://example.invalid/broadcast", "https://platform.invalid", "our-sheikh", tmp_path / "stage.png")
-    picture.ready_dir.mkdir()
-    assert picture.ready("latifa-3") is None  # not drawn: the live page is captured instead
-    (picture.ready_dir / "latifa-3.png").write_bytes(b"three")
-    (picture.ready_dir / "none.png").write_bytes(b"none")
-    for k in range(SHAJRA_FRAMES):
-        (picture.ready_dir / f"shajra-{k}.png").write_bytes(f"shajra {k}".encode())
-    assert picture.ready("latifa-3") == b"three"
-    assert picture.ready(None) == b"none"
-    assert picture.ready("shajra", 0.0) == b"shajra 0"
-    assert picture.ready("shajra", 600.0) == f"shajra {SHAJRA_FRAMES - 1}".encode()  # the last lines, held
-    names = [name for name, _ in picture._ready_items()]
-    assert names[:4] == ["none", "waiting", "bayan", "tasbih"] and f"shajra-{SHAJRA_FRAMES - 1}" in names
+        room.play(1, 0)
+        assert room.p.stage is None and ap.next_stage(room.p.stage) == "latifa-1"

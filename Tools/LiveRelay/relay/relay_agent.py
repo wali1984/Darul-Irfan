@@ -36,7 +36,7 @@ PENDING_FILE = HERE / "pending_cues.json"  # cues the platform has not acknowled
 sys.path.insert(0, str(HERE))
 
 import paltalk_ui as pt  # noqa: E402
-from audio_picker import BAYAN, BAYAN_AFTER, ORDER, WAITING, ahead  # noqa: E402
+from audio_picker import BAYAN, BAYAN_AFTER, ORDER, RETURN, WAITING, ahead, platform_id  # noqa: E402
 PHASES = (WAITING, BAYAN, BAYAN_AFTER)  # the room outside the stages (11 November)
 from audio_io import BufferTrack, DeviceInput, DeviceOutput, PcmBuffer, drain  # noqa: E402
 from cues import PlatformCues, is_dua, stage_id  # noqa: E402
@@ -301,8 +301,15 @@ class Relay:
         self.picker_drops_logged = 0
         self.picker_drops_logged_at = 0.0
         if self.platform_cues and cfg.get("AUDIO_PICKER", "1") != "0":
-            from audio_picker import Picker  # loads Whisper on the first call
-            self.picker = Picker(self._picked, lambda: self.platform_stage, model_name=cfg.get("PICKER_MODEL", "base"))
+            from audio_picker import Picker  # loads its Whisper models when a session begins
+            # PICKER_MODEL reads talk before the Zikr and after the Shajra;
+            # PICKER_CALL_MODEL checks each call against the call phrases.
+            self.picker = Picker(self._picked, lambda: self.platform_stage, model_name=cfg.get("PICKER_MODEL", "base"),
+                                 call_model=cfg.get("PICKER_CALL_MODEL", "small"))
+            # PICKER_SHADOW=1: the picker hears and logs what it would post,
+            # and posts nothing (a trial alongside the hosts' typed cues).
+            self.picker_shadow = cfg.get("PICKER_SHADOW", "0") == "1"
+            self.picker.warm_in_background()  # at start-up: a model missing on this machine shows in the log now
             threading.Thread(target=self._feed_picker, daemon=True).start()
 
     # MARK: - Worker
@@ -956,6 +963,7 @@ class Relay:
             f"stage={self.platform_stage} dua={'shown' if self.dua_shown else 'no'} "
             f"youtube={self.programme.state if self.programme else '-'}/{self.youtube_life} cpu={psutil.cpu_percent():.0f}% "
             f"read={self.walk_seconds:.1f}s overflows={getattr(self.capture, 'overflows', 0)} lost={self.capture.lost_seconds() if hasattr(self.capture, 'lost_seconds') else 0:.1f}s picker-drops={self.picker_drops} picker-jobs={getattr(self.picker, 'dropped', 0)}/{getattr(self.picker, 'skipped', 0)} "
+            f"{self._picker_health()}"
             f"problem={self.problem or '-'}")
 
     async def _send_cue(self, stage: str, text: str, generation: int | None = None,
@@ -1348,34 +1356,72 @@ class Relay:
             except Exception as error:  # noqa: BLE001 - the typed cues still carry the stage
                 log(f"[picker] {error}")
 
-    def _picked(self, stage: str | None, why: str) -> None:
+    def _picker_health(self) -> str:
+        """The picker's part of the health line: its call model, and how long
+        its last call checks took (the 15 s target holds while a check takes
+        under about 8 s)."""
+        picker = self.picker
+        if not picker:
+            return ""
+        times = sorted(getattr(picker, "check_seconds", []) or [])
+        checks = f"{times[len(times) // 2]:.1f}/{times[-1]:.1f}s" if times else "-"
+        model = "ok" if getattr(picker, "scorer", None) is not None else ("MISSING" if getattr(picker, "load_problem", None) else "loading")
+        return f"call-model={model} call-check={checks}{' picker=shadow' if getattr(self, 'picker_shadow', False) else ''} "
+
+    def _picked(self, stage: str | None, why: str) -> bool | None:
         """From the picker's thread: a stage it heard, or why it gave none.
         The cue goes to the platform on the event loop, fenced by this
         moment's generation; the stage is this relay's own once the
-        platform has the cue (_heard), not before."""
+        platform has the cue (_heard), not before. Returns False when the
+        stage is refused as behind (the picker then follows the platform).
+        The picker's "raabta" is the return to the 1st Latifa: checked in
+        the order as the return, posted as "latifa-1"."""
         if stage is None:
             log(f"[picker] {why}")
-            return
+            return None
         if not (self.has_lease and self.joined and self.platform_is_live) or self.mode == "app":
             if stage not in PHASES:  # the room's silence between sessions says nothing
                 log(f"[picker] heard {stage} ({why}) but no Zikr is being relayed")
-            return
+            return None
         if self.dua_shown:
             log(f"[picker] heard {stage} ({why}) during the dua: ignored")
-            return
-        cue_stage = self.cfg.get("SHAJRA_STAGE_ID", "shajra") if stage == "shajra" else stage
+            return None
+        cue_stage = self.cfg.get("SHAJRA_STAGE_ID", "shajra") if stage == "shajra" else platform_id(stage)
         if self._being_sent(cue_stage):
             log(f"[picker] heard {stage} ({why}): its cue is on its way already")
-            return
-        log(f"[picker] {stage}: {why}")
+            return None
+        if stage == RETURN and self.platform_stage == cue_stage:
+            log(f"[picker] heard the return ({why}): {cue_stage} is on the platform already")
+            return None
+        # Never a stage behind the last one: the platform's stage changes
+        # only once the platform has the cue (about a second), so the stage
+        # the picker gave is kept here at once and checked too (12 November
+        # Tahajjud: Ahadiyat, then the 1st Latifa a second later from a
+        # second reading, then Ahadiyat again 96 s on).
+        last = getattr(self, "picked", None)  # (stage, when, generation)
+        if last and (last[2] != self.generation or time.time() - last[1] > 60):
+            last = None
+        behind_of = last[0] if last else self.platform_stage
+        if stage in ORDER and behind_of and not ahead(stage, behind_of):
+            log(f"[picker] {stage} dropped: behind the stage ({behind_of}) ({why})")
+            return False
+        if getattr(self, "picker_shadow", False):
+            log(f"[picker] shadow: would post {cue_stage} ({stage}): {why}")
+            return None
+        if stage in ORDER:
+            self.picked = (stage, time.time(), self.generation)
+        log(f"[picker] {stage}{f' (posted as {cue_stage})' if cue_stage != stage else ''}: {why}")
         generation = self.generation
         if self.loop:
             self.loop.call_soon_threadsafe(lambda: asyncio.ensure_future(self._heard(stage, cue_stage, generation)))
+        return None
 
     async def _heard(self, stage: str, cue_stage: str, generation: int) -> None:
         if await self._send_cue(cue_stage, f"heard: {stage}", generation):
-            self.platform_stage, self.stage_set_at = stage, time.time()
-            self.heard_at[stage] = time.time()
+            self.platform_stage, self.stage_set_at = platform_id(stage), time.time()
+            self.heard_at[stage] = self.heard_at[cue_stage] = time.time()
+        elif (getattr(self, "picked", None) or (None,))[0] == stage:
+            self.picked = None  # never on the platform: the order is checked against the platform's stage again
 
     async def follow_platform(self) -> None:
         """The platform's live state and current stage: where the picker
@@ -1414,11 +1460,16 @@ class Relay:
         if self.platform_stage == stage or time.time() - self.heard_at.get(stage, 0) < 300 or self._being_sent(stage):
             log(f"typed cue {stage}: already heard")
             return
-        if self.platform_stage and stage in ORDER and not ahead(stage, self.platform_stage):
+        # A typed 1st Latifa after the 6th or the 7th is the return (the
+        # picker may have missed the 7th's call; 11 November Daily).
+        order_stage = RETURN if stage == "latifa-1" and self.platform_stage in ("latifa-6", "latifa-7") else stage
+        if self.platform_stage and order_stage in ORDER and not ahead(order_stage, self.platform_stage):
             log(f"typed cue {stage}: behind the stage ({self.platform_stage})")
             return
         if await self._send_cue(stage, text, generation):
             self.platform_stage, self.stage_set_at = stage, time.time()
+            if order_stage in ORDER:
+                self.picked = (order_stage, time.time(), self.generation)  # the picker's next stage is checked against it
 
     async def run(self) -> None:
         log(f"relay {self.id} starting ({'listen-only' if self.listen_only else 'two-way'}; room {self.room!r})")

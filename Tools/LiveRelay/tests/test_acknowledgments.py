@@ -20,6 +20,7 @@ import json
 import sys
 import threading
 import time
+import types
 from pathlib import Path
 
 import numpy as np
@@ -452,54 +453,156 @@ async def dua_result():
     check("_dua: 200/201/409 are done, the network and a 5xx are not", all(results), f"results={results}")
 
 
-# 9. The audio picker: one worker thread, a short queue, stale readings skipped.
+# 9. The audio picker: one worker thread; a call's check is never pushed out
+#    by the talk readings (13 November audit: four readings deep, the oldest
+#    dropped - a call's reading among them); of the talk readings only the
+#    newest waits; a new session's reset skips the last one's.
 def picker_jobs():
     picker_spec = importlib.util.spec_from_file_location("audio_picker_real", HERE.parent / "relay" / "audio_picker.py")
     ap = importlib.util.module_from_spec(picker_spec)
     picker_spec.loader.exec_module(ap)
     heard = []
-    picker = ap.Picker(lambda stage, why: heard.append(stage), lambda: "latifa-1")
+    picker = ap.Picker(lambda stage, why: stage and heard.append(stage), lambda: "latifa-2")
+    picker._follow()  # the platform's 2nd Latifa: the picker steps on from it
     gate = threading.Event()
+    third = {key: -3.0 for key, _ in ap.PHRASES} | {"latifa-3": -1.0}
 
-    def transcribe(clip, padded=False, language="ur"):
+    def score(clip):
         gate.wait(5)
-        return "دوسرا لطیفہ"
+        return third
 
-    picker.transcribe = transcribe
-    clip = np.zeros(ap.RATE * 2, dtype=np.int16)
-    picker.clock = 100.0
-    picker._queue(picker._read, clip, "latifa-2", 1.0, 100.0, "quick")
-    for _ in range(300):  # the worker takes the first reading and waits in transcribe
-        if not picker.jobs:
+    picker.score = score
+    picker.transcribe = lambda clip, padded=False, language="ur": ""
+    clip = np.zeros(ap.RATE * 5, dtype=np.int16)
+    burst = dict(t=100.0, peak=80.0, bg=50.0, voiced=1.0, why="test")
+    picker.clock = 105.0
+    picker._queue(picker._judge, clip, burst, picker.generation, call=True)
+    for _ in range(300):  # the worker takes the first check and waits in score()
+        if not picker.calls:
             break
         time.sleep(0.01)
     for _ in range(6):
-        picker._queue(picker._read, clip, "latifa-2", 1.0, 100.0, "quick")
-    check("one worker thread; four readings wait at most, the oldest two dropped",
-          picker.worker is not None and picker.worker.is_alive() and len(picker.jobs) == 4 and picker.dropped == 2,
-          f"waiting={len(picker.jobs)} dropped={picker.dropped}")
-    picker.reset()  # a new session while the first reading is in progress
+        picker._queue(picker._listen, clip, picker.clock, False, picker.generation)
+    picker._queue(picker._judge, clip, dict(burst, t=101.0), picker.generation, call=True)
+    check("one worker thread; the call check waits whatever the talk readings do, one talk reading waits",
+          picker.worker is not None and picker.worker.is_alive() and len(picker.calls) == 1
+          and picker.listen_job is not None and picker.dropped == 5,
+          f"calls={len(picker.calls)} listen={picker.listen_job is not None} dropped={picker.dropped}")
+    gate.set()
+    for _ in range(300):
+        if not picker.calls and picker.listen_job is None and heard:
+            break
+        time.sleep(0.01)
+    time.sleep(0.2)
+    check("the call checked first gives its stage; the second, 1 s on, is inside the 3rd's own gap",
+          heard == ["latifa-3"] and picker.stage == "latifa-3", f"heard={heard} stage={picker.stage}")
+
+    gate.clear()
+    heard.clear()
+    picker.clock = 400.0
+    picker._queue(picker._judge, clip, dict(burst, t=394.0), picker.generation, call=True)
+    time.sleep(0.2)
+    picker.reset()  # a new session while the check is in progress
     gate.set()
     time.sleep(0.5)
-    check("a reading in progress at reset() gives no stage; the queued ones are gone", heard == [] and not picker.jobs,
-          f"heard={heard} waiting={len(picker.jobs)}")
-    stale = (picker.generation - 1, picker.clock, picker._read, (clip, "latifa-2", 1.0, picker.clock, "quick"))
-    picker._run(stale)
-    old = (picker.generation, picker.clock - 31, picker._read, (clip, "latifa-2", 1.0, picker.clock - 31, "quick"))
-    picker._run(old)
-    check("an old generation's reading and a clip over 30 s old are skipped", heard == [] and picker.skipped == 2,
-          f"heard={heard} skipped={picker.skipped}")
-    fresh = (picker.generation, picker.clock, picker._read, (clip, "latifa-2", 1.0, picker.clock, "quick"))
-    picker._run(fresh)
-    check("a reading of this generation gives its stage", heard == ["latifa-2"], f"heard={heard}")
+    check("a check in progress at reset() gives no stage", heard == [], f"heard={heard}")
+    picker._run((picker.generation - 1, picker.clock, picker._judge, (clip, burst, picker.generation - 1), True))
+    picker._run((picker.generation, picker.clock - ap.LISTEN_STALE - 1, picker._listen,
+                 (clip, picker.clock, False, picker.generation), False))
+    check("an old generation's check and a talk reading overtaken by the room are skipped",
+          heard == [] and picker.skipped == 2, f"heard={heard} skipped={picker.skipped}")
 
     inline = ap.Picker(lambda stage, why: None, lambda: None, inline=True)
     inline.transcribe = lambda clip, padded=False, language="ur": ""
-    inline._queue(inline._read, clip, "latifa-2", 1.0, 0.0, "quick")
+    inline._queue(inline._listen, clip, 0.0, False, inline.generation)
     check("inline readings run on the feeding thread, no worker", inline.worker is None, f"worker={inline.worker}")
 
 
-for case in (close_dua, dua_cue, stale_work, stage_on_acknowledgment, refused, lease, pending_across_restart, dua_result):
+# 10. The picker's stages never go back on the platform, even when two
+#     readings give them within the second the platform takes to show one.
+async def picker_order():
+    r, c, clock = build([], platform_live=True, stage="latifa-6")
+    r.joined = "room open"
+    r.loop = asyncio.get_running_loop()
+    r._picked("latifa-7", "a call")
+    r._picked("latifa-5", "a late reading")  # before the platform has the 7th
+    await settle()
+    check("a stage behind the one just given is dropped before the platform shows it",
+          c["cues"] == ["latifa-7"] and said("dropped: behind the stage (latifa-7)") == 1, f"cues={c['cues']}")
+    r._picked("latifa-1", "the return")
+    r._picked("ahadiyat", "a call")
+    r._picked("latifa-1", "the other reading")  # 12 November Tahajjud
+    await settle()
+    check("after the 7th the return to the 1st is ahead; after Ahadiyat it is behind",
+          c["cues"] == ["latifa-7", "latifa-1", "ahadiyat"] and said("dropped: behind the stage (ahadiyat)") == 1,
+          f"cues={c['cues']}")
+    post = r.platform_cues.post
+    r.platform_cues.post = lambda *a: (503, "unavailable")
+    r._picked("shajra", "a call")  # the platform never takes it...
+    await settle()
+    check("a stage the platform never took is not held against the next",
+          r.picked is None and r.platform_stage == "ahadiyat", f"picked={r.picked} stage={r.platform_stage}")
+    r.platform_cues.post = post
+    r._picked("bayan-after", "talk")  # a phase is never behind
+    await settle()
+    check("a phase is not held to the order", c["cues"][-1] == "bayan-after", f"cues={c['cues']}")
+
+
+# 11. The return to the 1st Latifa after a missed 7th (11 November Daily, 9
+#     November Tahajjud): the picker hands "raabta", the relay checks it in
+#     the order as the return and posts "latifa-1"; a host's late typed 1st
+#     Latifa after the 6th is the return too.
+async def picker_return():
+    r, c, clock = build([], platform_live=True, stage="latifa-6")
+    r.joined = "room open"
+    r.loop = asyncio.get_running_loop()
+    took = r._picked("raabta", "its words, 2 ahead")
+    await settle()
+    check("the return after the 6th is posted as the 1st Latifa",
+          took is None and c["cues"] == ["latifa-1"] and r.platform_stage == "latifa-1" and r.picked[0] == "raabta"
+          and "latifa-1" in r.heard_at, f"took={took} cues={c['cues']} stage={r.platform_stage} picked={r.picked}")
+    r._picked("raabta", "the other reading")
+    await settle()
+    check("the return again: on the platform already, not posted twice", c["cues"] == ["latifa-1"], f"cues={c['cues']}")
+    r._picked("ahadiyat", "a call")
+    await settle()
+    check("Ahadiyat after the return", c["cues"] == ["latifa-1", "ahadiyat"], f"cues={c['cues']}")
+    took = r._picked("latifa-5", "a stale reading")
+    check("a stage behind is refused to the picker (it then follows the platform)", took is False, f"took={took}")
+
+    r, c, clock = build([], platform_live=True, stage="latifa-6")
+    r.joined = "room open"
+    r.loop = asyncio.get_running_loop()
+    await r._typed_cue("latifa-1", "1st")
+    check("a typed 1st Latifa after the 6th is the return: posted", c["cues"] == ["latifa-1"] and r.picked[0] == "raabta",
+          f"cues={c['cues']} picked={getattr(r, 'picked', None)}")
+    r._picked("latifa-7", "a late reading of the 7th")
+    await settle()
+    check("after the return a late 7th is behind", c["cues"] == ["latifa-1"], f"cues={c['cues']}")
+
+    r, c, clock = build([], platform_live=True, stage="latifa-3")
+    r.joined = "room open"
+    r.loop = asyncio.get_running_loop()
+    await r._typed_cue("latifa-1", "1st")
+    check("a typed 1st Latifa during the 3rd is still behind", c["cues"] == [], f"cues={c['cues']}")
+
+    r.picker_shadow = True
+    r._picked("latifa-4", "a call")
+    await settle()
+    check("shadow: the picker's stage is logged, never posted",
+          c["cues"] == [] and said("shadow: would post latifa-4") == 1, f"cues={c['cues']}")
+
+
+def picker_health():
+    r, c, clock = build([], platform_live=True)
+    r.picker = types.SimpleNamespace(check_seconds=[1.5, 2.0, 9.0], scorer=None, load_problem="call model small not loaded")
+    line = r._picker_health()
+    check("the health line says the call model is missing and how long checks take",
+          "call-model=MISSING" in line and "call-check=2.0/9.0s" in line, line)
+
+
+for case in (close_dua, dua_cue, stale_work, stage_on_acknowledgment, refused, lease, pending_across_restart, dua_result,
+             picker_order, picker_return):
     asyncio.run(case())
 
 # Through watch_room: a closed room's dua the platform failed twice goes on the
@@ -518,6 +621,7 @@ m.run(relay)
 check("watch_room keeps the platform's problem on show", relay.problem == ra.TOKEN_REFUSED, f"problem={relay.problem}")
 
 picker_jobs()
+picker_health()
 
 ra.DUA_FILE.unlink(missing_ok=True)
 ra.PENDING_FILE.unlink(missing_ok=True)
