@@ -43,6 +43,7 @@ from audio_io import BufferTrack, DeviceInput, DeviceOutput, PcmBuffer, drain  #
 from cues import PlatformCues, is_dua, stage_id  # noqa: E402
 from live_client import ApiError, Worker, publish, pull  # noqa: E402
 from programme import Programme  # noqa: E402
+from room_levels import CHANT_BACKGROUND, RoomLevels, chant_over  # noqa: E402
 from stage_picture import StagePicture  # noqa: E402
 from youtube_live import YouTube  # noqa: E402
 
@@ -53,8 +54,33 @@ REJOIN_AFTER = 600.0  # seconds in a room whose speaker cannot be switched on be
 REJOIN_EVERY = 1200.0  # at most one such rejoin this often
 RECONNECT_RESTART = 240.0  # seconds of Paltalk's "Reconnecting" dialog before the relay starts Paltalk over
 PALTALK_RESTART_EVERY = 900.0  # and not again this soon
+REJOIN_QUIET = 90.0  # ...but only this long when a live Zikr's room is silent and its speaker not on (T09: 7 silent minutes)
+# A speaker seen on during this join that reads off again is most likely the
+# room closing: Paltalk greys the icon some 26 s before its "not open" notice
+# (D10, D11, D13 closings, each pressed into). It is pressed only if still off
+# this long after.
+SPEAKER_OFF_WAIT = 45.0
+# Starting the platform's Zikr ("the room is open") needs the room read "in"
+# for ROOM_OPEN_STEADY s, or for ROOM_OPEN_HEARD s with sound heard in it:
+# joining a closed room shows it for 2-26 s before Paltalk's "not open" notice
+# (24 times in 5 days), and a start pushes a notice to every member. A closed
+# room has no sound, so sound proves it is open sooner.
+ROOM_OPEN_STEADY = 30.0
+ROOM_OPEN_HEARD = 2.0
 LEASE_MARGIN = 3.0   # seconds taken off the Worker's lease deadline: the network, and the two clocks
 LEASE_FALLBACK = 20.0  # the Worker's lease length, for a reply that does not say when it ends
+# The lease is renewed every LEASE_EVERY s, and a failed call is tried again
+# after LEASE_RETRY s, each call LEASE_TIMEOUT s at most: one slow call used to
+# lose a 17 s lease (6 s timeout + 5 s sleep), and with it YouTube's broadcast
+# and the app's sound (68 failed calls, 4 broadcasts in 7 minutes on 12 Nov).
+LEASE_EVERY = 3.0
+LEASE_RETRY = 1.0
+LEASE_TIMEOUT = 4.0
+# A lease that lapses because the Worker does not answer (not because another
+# relay holds it) keeps the room's sound, the encoder and YouTube going this
+# long; only new cues wait. Past it, everything stops as before.
+LEASE_GRACE = 90.0
+YOUTUBE_END_AFTER = 60.0  # seconds the platform must say "not live" before the broadcast is completed
 CUE_BACKOFF = (2, 4, 8, 16, 30)  # seconds between the six tries of a cue the platform did not take
 PENDING_FOR = 600.0  # seconds an unacknowledged cue is kept for a restart to send again
 CLOSE_DUA_EVERY = 10.0  # seconds between tries of the dua after the room closed...
@@ -62,6 +88,19 @@ CLOSE_DUA_FOR = 600.0   # ...and how long before giving up on it
 TOKEN_REFUSED = "the platform refused the relay token"
 START_VOICE = 5.0    # (kept for tests) seconds of sound; the Zikr now starts on joining the open room
 DUA_SILENCE = 300  # seconds of silence after the last Muraqaba that mean the Zikr is over
+SILENT_END = 600   # seconds more of silence after the Dua card before the session is ended (12 Nov: 'Shajra' for 3 h 53 min)
+UNDO_TALK = 60     # seconds of talk after an aameen Dua card that mean the Bayan goes on (13 Nov: the card 5 min early)
+UNDO_WINDOW = 240  # ...looked for only this long after the card: a real dua can go on for minutes and reads as talk too
+UNDO_AMEENS = 6    # ...and never once members have answered this many aameen since the card (they answer a real dua)
+# The Tahajjud's chant rule is armed only when the Shajra follows Masjid-e-
+# Nabawi after at least CHANT_AFTER_FOR s of it (or the relay has not seen
+# what came before, after a restart). A Shajra cue that came early by mistake
+# would otherwise bring the Dua card up mid-Muraqaba, and the picker is
+# ignored while it shows: replayed on t9-t12, a false Shajra cue at any call
+# from Sair-e-Kaaba on showed the card 100-230 s before the real Shajra. Live,
+# Masjid-e-Nabawi lasted 65-123 s before the Shajra's cue (9-12 Nov).
+CHANT_AFTER = "masjid-nabawi"
+CHANT_AFTER_FOR = 45.0
 DUA_AFTER = {"masjid-nabawi", "shajra", "bayan-after"}  # stages after which members' "aameen" means the dua
 DUA_AMEENS = {"bayan-after": (8, 5)}  # aameen in 2 minutes, and from how many members (else 3 from 2)
 AMEEN = re.compile(r"\b(aa?mee?n|ameen|amin|aameen)\b|آمین|آمِین|امین", re.IGNORECASE)
@@ -70,6 +109,20 @@ AMEEN = re.compile(r"\b(aa?mee?n|ameen|amin|aameen)\b|آمین|آمِین|امی
 OPENING_STAGES = {"tasbih", "istighfar", "shahadah", "taawwudh", "basmalah"}
 GC_SLOW_MS = 50  # a garbage collection longer than this is logged in [health]
 HEALTH_PROCESSES = ("paltalk.exe", "ffmpeg.exe", "msedge.exe", "audiodg.exe", "python.exe", "pythonw.exe")
+# Joining: every JOIN_FAST s in the session windows (New York time, minutes
+# from midnight: Daily 09:45-13:00, Tahajjud 18:15-20:00) or while a Zikr is
+# live; every JOIN_MID s (the old pace) in wider margins on Pakistan time,
+# where the sessions really follow the prayer times and may drift with the
+# season; every JOIN_SLOW s otherwise - a closed room's link every 20 s
+# around the clock was 75% of the log (10,056 tab open/close cycles in 5 days).
+JOIN_FAST = 5.0
+JOIN_MID = 20.0
+JOIN_SLOW = 120.0
+SESSION_WINDOWS = ((9 * 60 + 45, 13 * 60), (18 * 60 + 15, 20 * 60))
+# Pakistan time (UTC+5, no daylight time): today's sessions are 20:00-22:30
+# and 04:15-05:30 there; these margins cover a season's drift either way.
+PAKISTAN_MARGINS = ((19 * 60, 24 * 60), (0, 30), (1 * 60 + 30, 6 * 60 + 30))
+ROOM_COUNT_EVERY = 600.0  # seconds between the counts of the room's reads while not in it
 
 
 class SessionRecorder:
@@ -139,6 +192,101 @@ def tahajjud_hours() -> bool:
     """The Tahajjud Zikr's time: before 07:00 in Pakistan (UTC+5)."""
     return (time.gmtime().tm_hour + 5) % 24 < 7
 
+
+def new_york_minutes(now: float | None = None) -> int:
+    """Minutes since midnight in New York, where the session windows are set.
+    zoneinfo needs the tzdata package on Windows; without it, the US rule
+    (daylight time from the second Sunday of March to the first Sunday of
+    November, at 2:00) on the UTC clock."""
+    now = time.time() if now is None else now
+    try:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        local = datetime.fromtimestamp(now, ZoneInfo("America/New_York"))
+        return local.hour * 60 + local.minute
+    except Exception:  # noqa: BLE001 - no time zone data on this machine
+        pass
+    import calendar
+    utc = time.gmtime(now)
+
+    def sunday(month: int, nth: int) -> int:
+        first = calendar.weekday(utc.tm_year, month, 1)  # Monday is 0
+        return 1 + (6 - first) % 7 + 7 * (nth - 1)
+
+    starts = calendar.timegm((utc.tm_year, 3, sunday(3, 2), 7, 0, 0))   # 2:00 EST
+    ends = calendar.timegm((utc.tm_year, 11, sunday(11, 1), 6, 0, 0))   # 2:00 EDT
+    offset = -4 if starts <= now < ends else -5
+    local = time.gmtime(now + offset * 3600)
+    return local.tm_hour * 60 + local.tm_min
+
+
+def in_session_window(now: float | None = None) -> bool:
+    minutes = new_york_minutes(now)
+    return any(start <= minutes < end for start, end in SESSION_WINDOWS)
+
+
+def in_pakistan_margin(now: float | None = None) -> bool:
+    utc = time.gmtime(time.time() if now is None else now)
+    minutes = (utc.tm_hour * 60 + utc.tm_min + 5 * 60) % (24 * 60)
+    return any(start <= minutes < end for start, end in PAKISTAN_MARGINS)
+
+
+class RoomBuffer(PcmBuffer):
+    """The room's sound, as before, plus how loud it has been each second
+    (room_levels): the Tahajjud's Dua card and the talk after a Dua card
+    are read from it."""
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.levels = RoomLevels()
+
+    def write(self, samples, *args, **kwargs) -> None:  # noqa: ANN001
+        super().write(samples, *args, **kwargs)
+        if getattr(samples, "size", 0):
+            self.levels.add(samples)
+
+
+PYWIN32_STARTS = 5  # fresh processes started for a pywin32 that will not load, before giving up
+
+
+def check_pywin32(tries: int = 3, wait: float = 5.0, settle: float = 30.0, sleep=time.sleep, spawn=None) -> None:  # noqa: ANN001
+    """9 November: pywin32's win32ui DLL did not load at the first start, and
+    watch_room failed every 5 s for a minute ("DLL load failed while
+    importing win32ui") until a restart mended it - a new process, not a
+    loop. So: a few quick tries here, then a fresh relay process started
+    from this one (PYWIN32_STARTS at most, counted in its environment), and
+    this one exits. Not left to the scheduled task: its only trigger is the
+    sign-in, and its "restart on failure" does not cover a program that ran
+    and exited with an error code."""
+    error: ImportError | None = None
+    for attempt in range(tries):
+        try:
+            import win32gui  # noqa: F401
+            import win32ui  # noqa: F401
+            return
+        except ImportError as failed:
+            error = failed
+            if attempt == 0:
+                log(f"pywin32 cannot load ({error}); trying {tries - 1} more times, {wait:.0f} s apart")
+            if attempt < tries - 1:
+                sleep(wait)
+    starts = int(os.environ.get("RELAY_PYWIN32_STARTS", "0") or 0)
+    if starts >= PYWIN32_STARTS:
+        log(f"pywin32 still cannot load after {starts} fresh starts ({error}); giving up -"
+            " on the server: python -m pywin32_postinstall -install, then restart.ps1")
+        raise SystemExit(3) from error
+    log(f"pywin32 cannot load ({error}): starting a fresh relay process in {settle:.0f} s ({starts + 1} of {PYWIN32_STARTS})")
+    sleep(settle)
+    env = dict(os.environ, RELAY_PYWIN32_STARTS=str(starts + 1))
+    if spawn is None:
+        import subprocess
+        spawn = subprocess.Popen
+    # A list, so a path with spaces (C:\Program Files\Python312) is quoted;
+    # os.execv on Windows does not quote it.
+    spawn([sys.executable, *sys.argv], env=env, cwd=str(HERE), close_fds=True)
+    raise SystemExit(3) from error
+
+
 def log(message: str) -> None:
     print(f"{time.strftime('%H:%M:%S')} {message}", flush=True)
 
@@ -182,6 +330,8 @@ class Relay:
         self.lease_until = 0.0      # when it ends, ms epoch on the Worker's clock
         self.lease_deadline = 0.0   # the same on this machine's monotonic clock, less LEASE_MARGIN
         self.lease_error = ""
+        self.lease_failed_at: float | None = None  # monotonic: the first unanswered call of a run of them
+        self.lease_lapsed = False   # past the deadline with no answer, inside LEASE_GRACE (said once)
         # Steps when the lease, the room or the platform's session is lost:
         # work queued before (a typed cue waiting, a retry asleep, a picker
         # reading) belongs to that generation and must not reach the platform.
@@ -195,7 +345,7 @@ class Relay:
         # What the room sounds like, for app listeners: 2 s deep (PortAudio
         # hands over a backlog at once after a stall), and 0.4 s banked
         # after any underrun so a hiccup is one short gap, not a stutter.
-        self.room_audio = PcmBuffer(max_seconds=2.0, cushion=0.4)
+        self.room_audio = RoomBuffer(max_seconds=2.0, cushion=0.4)  # ...and how loud each second (room_levels)
         self.app_audio = PcmBuffer()   # the app broadcast, into Paltalk's mic
         self.capture: DeviceInput | None = None
         self.mic_out: DeviceOutput | None = None
@@ -215,6 +365,9 @@ class Relay:
         # The room as last read: in / out / closed / unknown (paltalk_ui.room_status).
         self.room_status = ""  # so the first read is logged, whatever it says
         self.in_streak = 0
+        self.in_since: float | None = None  # the first of this run of "in" reads (unread rounds do not break it)
+        self.room_reads: dict[str, int] = {}  # reads of the room while not in it, counted for one line every 10 minutes
+        self.room_reads_at = 0.0
         self.walk_seconds = 0.0
         self.joined_at = 0.0
         self.out_since: float | None = None
@@ -232,6 +385,8 @@ class Relay:
         self.speaker_due = 0.0
         self.speaker_fixed_at = 0.0
         self.speaker_tries = 0      # unconfirmed presses in a row
+        self.speaker_was_on = False  # seen on during this join (an "off" after it is most likely the room closing)
+        self.speaker_off_at: float | None = None
         self.rejoined_at = 0.0
         self.reconnecting_since: float | None = None  # Paltalk's own "Reconnecting" dialog
         self.paltalk_restarted_at = 0.0
@@ -239,6 +394,18 @@ class Relay:
         self.cues_done: set[str] = set()
         self.ameens: list[tuple[float, str]] = []
         self.dua_shown = False
+        self.dua_shown_at = 0.0
+        self.dua_source = ""        # what showed the Dua card: aameen, silence, chant, a host, the room closing
+        self.dua_undone = 0         # Dua cards taken back this session because the Bayan went on
+        self.silent_end_sent = False
+        self.stage_seen: str | None = None  # the stage as last seen, and since when (the Shajra's chant is timed from it)
+        self.stage_before: str | None = None  # the stage seen before it, and for how long (the chant rule needs the Shajra after Masjid-e-Nabawi)
+        self.stage_before_for = 0.0
+        self.ameens_after_card = 0  # members' aameen since the Dua card: they answer a real dua, which is never taken back
+        self.stage_seen_at = 0.0
+        self.session_tahajjud = tahajjud_hours()
+        self.session_id: str | None = None  # the platform's live session, sent with every cue and dua
+        self.picker_phase_at: dict[str, float] = {}  # phase -> when the picker last gave it
         self.health_at = 0.0
         self.prompt_checked_at = 0.0
         # A refused token, a dua the platform never took: shown as the
@@ -318,7 +485,7 @@ class Relay:
             from audio_picker import Picker  # loads its Whisper models when a session begins
             # PICKER_MODEL reads talk before the Zikr and after the Shajra;
             # PICKER_CALL_MODEL checks each call against the call phrases.
-            self.picker = Picker(self._picked, lambda: self.platform_stage, model_name=cfg.get("PICKER_MODEL", "base"),
+            self.picker = Picker(self._from_picker, lambda: self.platform_stage, model_name=cfg.get("PICKER_MODEL", "base"),
                                  call_model=cfg.get("PICKER_CALL_MODEL", "small"))
             # PICKER_SHADOW=1: the picker hears and logs what it would post,
             # and posts nothing (a trial alongside the hosts' typed cues).
@@ -355,21 +522,34 @@ class Relay:
         by the Worker's own deadline, it has not run out."""
         return self.lease and time.monotonic() < self.lease_deadline
 
+    @property
+    def carrying(self) -> bool:
+        """Whether the room's sound, the encoder and YouTube keep going: the
+        lease is held, or it lapsed only because the Worker has not answered
+        for less than LEASE_GRACE. Lost to another relay, or past the grace,
+        _lease_lost clears `lease` and this is False at once."""
+        return self.lease and time.monotonic() < self.lease_deadline + LEASE_GRACE
+
     async def keep_lease(self) -> None:
         """The Worker's lease (20 s) says which relay acts, and the Worker's
         clock says how long it lasts: a failed call extends nothing. Past
-        the deadline (less a margin) has_lease is False and every side
-        effect stops, since another relay may hold the lease by then."""
+        the deadline (less a margin) has_lease is False and new cues wait;
+        the sound and YouTube carry on through LEASE_GRACE of no answer."""
         while True:
-            await self._lease_round()
-            await asyncio.sleep(5)
+            answered = await self._lease_round()
+            # Quick retries only while there is a lease to save: a standby
+            # relay, or one whose lease has gone, asks at the usual pace.
+            await asyncio.sleep(LEASE_RETRY if not answered and self.lease else LEASE_EVERY)
 
-    async def _lease_round(self) -> None:
+    async def _lease_round(self) -> bool:
+        """One renewal. True when the Worker answered (granted or not)."""
+        answered = False
         try:
-            # 6 s at most: a call slower than that is a failed round (the
-            # deadline from the last good round still decides has_lease),
+            # LEASE_TIMEOUT at most: a call slower than that is a failed round
+            # (the deadline from the last good round still decides has_lease),
             # never a hang past the deadline that drops the lease unseen.
-            result = await asyncio.wait_for(self.worker.call("POST", "/api/lease", {"relayId": self.id}), 6)
+            result = await asyncio.wait_for(self.worker.call("POST", "/api/lease", {"relayId": self.id}), LEASE_TIMEOUT)
+            answered = True
             if result["granted"]:
                 until = float(result.get("until") or 0)
                 worker_now = (result.get("state") or {}).get("now")
@@ -382,20 +562,37 @@ class Relay:
                 self.lease_deadline = time.monotonic() + left - LEASE_MARGIN
                 if not self.lease:
                     log("holding the lease")
+                elif self.lease_lapsed:
+                    log(f"lease renewed after {time.monotonic() - (self.lease_failed_at or time.monotonic()):.0f} s"
+                        " without an answer: nothing was stopped, the waiting cues go now")
                 self.lease = True
+                self.lease_lapsed = False
             elif self.lease:
+                # Another relay has it: two relays must never act at once, so
+                # everything stops now, grace or not.
                 self._lease_lost(f"lease held by {result.get('holder')}")
             self.lease_error = ""
+            self.lease_failed_at = None
         except Exception as error:  # noqa: BLE001 - the network; next round
-            self.lease_error = str(error)
-            if self.lease:
-                log(f"lease call failed (it holds until its deadline): {error}")
-        if self.lease and time.monotonic() >= self.lease_deadline:
-            self._lease_lost(f"lease expired: the Worker has not renewed it ({self.lease_error or 'no answer'})")
+            self.lease_error = str(error) or type(error).__name__
+            if self.lease and self.lease_failed_at is None:
+                # Once a run of failures, not once a second while it lasts.
+                log(f"lease call failed (it holds until its deadline; trying every {LEASE_RETRY:.0f} s): {self.lease_error}")
+            self.lease_failed_at = self.lease_failed_at or time.monotonic()
+        now = time.monotonic()
+        if self.lease and now >= self.lease_deadline + LEASE_GRACE:
+            self._lease_lost(f"lease expired: the Worker has not answered for {LEASE_GRACE:.0f} s past its deadline"
+                             f" ({self.lease_error or 'no answer'})")
+        elif self.lease and now >= self.lease_deadline and not self.lease_lapsed:
+            self.lease_lapsed = True
+            log(f"lease lapsed: no answer from the Worker ({self.lease_error or 'no answer'}); the room's sound, the encoder"
+                f" and YouTube carry on for {LEASE_GRACE:.0f} s, new cues wait for the lease")
+        return answered
 
     def _lease_lost(self, why: str) -> None:
         log(f"standby: {why}")
         self.lease = False
+        self.lease_lapsed = False
         self.generation += 1
 
     # MARK: - Cues the platform has not acknowledged yet
@@ -561,8 +758,22 @@ class Relay:
                 status, detail = "unknown", problem or "Paltalk is not running"
             else:
                 status, detail = await asyncio.to_thread(pt.room_status, view, self.markers, self.room)
-            if status != self.room_status:
-                log(f"[room] {status}: {detail}")
+            if status == "in" and not self.joined and self.in_streak == 0:
+                # The room's first "in": read it again in half a second rather
+                # than a whole round later (rounds took 3-76 s; 32-58 s went
+                # from the room opening to its sound). Two reads in a row are
+                # still needed - a closed room flashes "in" once.
+                await asyncio.sleep(0.5)
+                again = await asyncio.to_thread(pt.look)
+                if again is not None and again.ok:
+                    second = await asyncio.to_thread(pt.room_status, again, self.markers, self.room)
+                else:
+                    second = ("unknown", getattr(again, "error", "") or "window not read")
+                if second[0] == "in":
+                    self.in_streak = 1  # the first read; the line below makes it two
+                    view = again
+                status, detail = second
+            self._log_room(status, detail, now)
             self.room_status = status
             if detail.startswith("Paltalk is reconnecting"):
                 # Paltalk lost its servers: nothing can be read or heard until
@@ -584,6 +795,10 @@ class Relay:
                 self.reconnecting_since = None
 
             self.in_streak = self.in_streak + 1 if status == "in" else 0
+            if status == "in":
+                self.in_since = self.in_since or now
+            elif status in ("out", "closed"):
+                self.in_since = None
             if status == "in":
                 self.out_since = self.unknown_since = None
                 # Two reads in a row: joining a closed room shows the room for
@@ -626,13 +841,11 @@ class Relay:
                     if now - self.prompt_checked_at > 30:  # its own walk: not every round
                         self.prompt_checked_at = now
                         await asyncio.to_thread(pt.dismiss_prompt)
-                    # A closed room's link opens nothing: after three tries,
-                    # look every two minutes (a Zikr's first minutes matter more
-                    # than the moment it takes to close Paltalk's notice).
-                    # Every 20 s: the Tahajjud room opens a minute or two
-                    # before the Zikr (8 November: joined 2 minutes in, the
-                    # opening missed). A closed room's link costs nothing.
-                    wait = 20
+                    # Every JOIN_FAST s when the room may open: the Tahajjud room
+                    # opens a minute or two before the Zikr (8 November: joined
+                    # 2 minutes in, the opening missed). Every JOIN_SLOW s
+                    # otherwise: each try opens and closes a tab in Paltalk.
+                    wait = self._join_wait(now)
                     if self.has_lease and self.room and now - self.last_join_try > wait:
                         self.last_join_try = now
                         self.join_tries += 1
@@ -669,18 +882,15 @@ class Relay:
             if self.joined and view is not None and view.ok:
                 if now >= self.speaker_due:
                     await self._check_speaker(view)
-                if self.has_lease:
+                if self.carrying:  # a lapsed lease: typed cues are read and wait for it in _post_cue
                     await self._read_chat(view)
             if self.joined and self.speaker_tries >= SPEAKER_TRIES and self.speaker_state is not True:
                 problem = problem or "the room's speaker could not be switched on (Paltalk may not have drawn the room)"
+            if self.joined and self.speaker_state is not True and (self.speaker_tries >= SPEAKER_TRIES or self._unheard(now)):
                 await self._recover_room(now)
-            if (self.joined and not self.dua_shown and self.platform_is_live and self.platform_stage in DUA_AFTER
-                    and now - self.room_audio.last_sound > DUA_SILENCE):
-                # 12 November: after Masjid-e-Nabawi the room fell silent, the
-                # admins left, and the room stayed open for over an hour while
-                # every screen said "Shajra". The Dua card only (the session
-                # still ends when the room closes).
-                await self._show_dua(f"{DUA_SILENCE // 60:.0f} min without a sound after {self.platform_stage}")
+            # The session's end (_session_end) is watch_session's alone, once
+            # a second: this round's `now` can be a minute old by here, and a
+            # cue sent from it would hold up the room, chat and speaker.
             await self._track_on_air()
             self.problem = problem or self.platform_problem
             self.round_seconds = time.monotonic() - round_began
@@ -701,9 +911,13 @@ class Relay:
         self.join_tries = 0
         self.out_since = None
         self.chat = pt.MessageFollower()
-        self.speaker_due = time.time() + 4  # Paltalk joins rooms muted: look at once
+        # Paltalk joins rooms muted: look this very round (an icon not drawn
+        # yet is looked at again 2 s later, in _check_speaker).
+        self.speaker_due = 0.0
         self.speaker_state = None
         self.speaker_tries = 0
+        self.speaker_was_on = False
+        self.speaker_off_at = None
         if view is not None:
             hide = view.first(name="Hide Video Area", kind="Button")
             if hide is not None:
@@ -712,6 +926,50 @@ class Relay:
                     log("video area hidden")
                 except Exception:  # noqa: BLE001
                     pass
+
+    def _log_room(self, status: str, detail: str, now: float) -> None:
+        """The room's status in the log only when it changes between in,
+        not in (closed or out) and unread: a closed room reads "closed" and
+        "out" in turn, and each was a line (18,200 lines in 5 days). While
+        not in, a count every ROOM_COUNT_EVERY seconds instead."""
+        def kind(value: str) -> str:
+            return value if value in ("in", "unknown", "") else "not in"  # "": the first read is always said
+
+        if kind(status) != kind(self.room_status):
+            log(f"[room] {status}: {detail}")
+        if status == "in" or self.joined:
+            self.room_reads, self.room_reads_at = {}, now
+            return
+        self.room_reads[status] = self.room_reads.get(status, 0) + 1
+        if not self.room_reads_at:
+            self.room_reads_at = now
+        elif now - self.room_reads_at >= ROOM_COUNT_EVERY:
+            reads = ", ".join(f"{n} {s}" for s, n in sorted(self.room_reads.items()))
+            log(f"[room] not in the room for the last {ROOM_COUNT_EVERY / 60:.0f} min: {reads}; {self.join_tries} join tries so far"
+                f" (every {self._join_wait(now):.0f} s now)")
+            self.room_reads, self.room_reads_at = {}, now
+
+    def _join_wait(self, now: float) -> float:
+        """Seconds between tries of the room's link: JOIN_FAST inside a
+        session window, while a Zikr is live, or within 10 minutes of leaving
+        the room (a drop mid-Zikr, or a Daily that runs past its window);
+        JOIN_MID in the Pakistan-time margins; JOIN_SLOW otherwise."""
+        if (in_session_window(now) or self.platform_is_live or self.platform_live
+                or (self.left_room_at is not None and now - self.left_room_at < 600)):
+            return JOIN_FAST
+        return JOIN_MID if in_pakistan_margin(now) else JOIN_SLOW
+
+    def _unheard(self, now: float) -> bool:
+        """A live Zikr's room that has been silent for a minute: with its
+        speaker not on, listeners hear nothing, and a rejoin is the cure
+        (T09 18:23-18:30: seven silent minutes until a manual restart)."""
+        if not (self.platform_is_live or self.platform_live) or now - self.room_audio.last_sound < 60:
+            return False
+        # The Tahajjud's Muraqabat are minutes of silence: only a speaker seen
+        # off, one pressed without success, or a room never heard since the
+        # join says the silence is the relay's, not the room's.
+        return (self.speaker_state is False or self.speaker_tries > 0
+                or self.room_audio.last_sound < self.joined_at)
 
     def _left(self, why: str) -> None:
         log(f"not in the room ({why})")
@@ -739,9 +997,25 @@ class Relay:
         self.speaker_state = on
         if on is True:
             self.speaker_tries = 0
+            self.speaker_was_on = True
+            self.speaker_off_at = None
             return
         if on is None or now - self.speaker_fixed_at < 90 or self.speaker_tries >= SPEAKER_TRIES:
             return
+        if self.in_streak < 2:
+            log("[speaker] off, not pressed: the room is not steadily in")
+            return
+        if self.speaker_was_on:
+            # On earlier in this join and off now: a closing room greys the
+            # icon about 26 s before Paltalk's "not open" (D10, D11, D13: each
+            # pressed into the closing, and Paltalk's prompts came up). Look
+            # again later; the room closing in between ends this join.
+            if self.speaker_off_at is None:
+                self.speaker_off_at = now
+                log(f"[speaker] went off: not pressed for {SPEAKER_OFF_WAIT:.0f} s (a closing room greys it)")
+            if now - self.speaker_off_at < SPEAKER_OFF_WAIT:
+                self.speaker_due = min(self.speaker_due, self.speaker_off_at + SPEAKER_OFF_WAIT)
+                return
         self.speaker_tries += 1
         self.speaker_fixed_at = now
         icon = pt.speaker_icon(view)
@@ -750,7 +1024,7 @@ class Relay:
             return
         # A slow server can take seconds to redraw: watch the icon for 15 s.
         if await self._icon_becomes(icon, True, 15):
-            self.speaker_state = True
+            self.speaker_state, self.speaker_was_on, self.speaker_off_at = True, True, None
             log("[speaker] switched on (Paltalk had the room muted)")
             return
         await asyncio.to_thread(pt.press_speaker, view)
@@ -764,8 +1038,11 @@ class Relay:
         """The speaker could not be switched on after SPEAKER_TRIES presses:
         after REJOIN_AFTER seconds in the room, leave it and join again (a
         half-drawn room comes back whole), at most once in REJOIN_EVERY
-        seconds - and never while a Zikr is live and the room is heard."""
-        if now - self.joined_at < REJOIN_AFTER or now - self.rejoined_at < REJOIN_EVERY:
+        seconds - and never while a Zikr is live and the room is heard. A
+        live Zikr's room with its speaker not on and a silent minute waits
+        only REJOIN_QUIET: listeners are hearing nothing meanwhile."""
+        wait = REJOIN_QUIET if self._unheard(now) else REJOIN_AFTER
+        if now - self.joined_at < wait or now - self.rejoined_at < REJOIN_EVERY:
             return
         if self.platform_is_live and now - self.room_audio.last_sound < 60:
             return  # listeners are hearing the room: leave it alone
@@ -795,6 +1072,8 @@ class Relay:
         for sender, text in fresh:
             if AMEEN.search(text):
                 self.ameens.append((now, sender.lower()))
+                if self.dua_shown:
+                    self.ameens_after_card += 1
         self.ameens = [(t, s) for t, s in self.ameens if now - t < 120]
         cues = [(s, t) for s, t in fresh if s.lower() in self.cue_hosts and (is_dua(t) or typed_stage(t))]
         if len(cues) > 2:
@@ -804,7 +1083,7 @@ class Relay:
             cues = cues[-1:]
         for sender, text in cues:
             if is_dua(text):
-                await self._show_dua(f"{sender} wrote it")
+                await self._show_dua(f"{sender} wrote it", "host")
                 continue
             stage = typed_stage(text)
             if stage in self.cues_done:
@@ -824,9 +1103,9 @@ class Relay:
             log(f"aameen: {len(self.ameens)} from {len(senders)} members in 2 min (the dua at {need} from {members})")
         if (not self.dua_shown and self.platform_is_live and self.platform_stage in DUA_AFTER
                 and len(self.ameens) >= need and len(senders) >= members):
-            await self._show_dua(f"{len(self.ameens)} aameen from {len(senders)} members after {self.platform_stage}")
+            await self._show_dua(f"{len(self.ameens)} aameen from {len(senders)} members after {self.platform_stage}", "aameen")
 
-    async def _show_dua(self, why: str) -> None:
+    async def _show_dua(self, why: str, source: str = "") -> None:
         """The dua has begun: the stage shows it (a "dua" cue), and dua_shown
         says so only once the platform has the cue - not on the try (on
         6 November a flag set on the try hid the dua from the apps for good
@@ -838,11 +1117,124 @@ class Relay:
         if self.dua_task and not self.dua_task.done():
             return  # on its way already (more aameen while the platform is slow)
         log(f"dua begins ({why})")
-        self.dua_task = asyncio.ensure_future(self._dua_cue(self.generation))
+        self.dua_task = asyncio.ensure_future(self._dua_cue(self.generation, source))
 
-    async def _dua_cue(self, generation: int) -> None:
+    async def _dua_cue(self, generation: int, source: str = "") -> None:
         if await self._send_cue("dua", "dua", generation):
             self.dua_shown = True
+            self.dua_shown_at = time.time()
+            self.dua_source = source
+            self.ameens_after_card = 0
+
+    async def watch_session(self) -> None:
+        """The session's end, looked at every second rather than once a
+        Paltalk round (15-76 s during the Zikr): the Tahajjud's Dua card is
+        timed to the second from the Shajra's chant."""
+        while True:
+            await self._session_end(time.time())
+            await asyncio.sleep(1)
+
+    async def _session_end(self, now: float) -> None:
+        """How a session ends besides the room closing:
+        - the Tahajjud's Dua card when the Shajra's chant stops (it has no
+          Bayan after it and nobody types aameen: the card came only after
+          the room closed, over silence);
+        - a Dua card from aameen taken back when the Bayan goes on
+          (13 November: the card five minutes early, and the stage frozen);
+        - the Dua card after DUA_SILENCE of silence after the last Muraqaba,
+          and the session ended SILENT_END later (12 November: 'Shajra' on
+          every screen for 3 h 53 min, until the platform's 5-hour cap)."""
+        if self.platform_stage != self.stage_seen:
+            self.stage_before, self.stage_before_for = self.stage_seen, now - self.stage_seen_at
+            self.stage_seen, self.stage_seen_at = self.platform_stage, now
+        if not (self.joined and self.platform_is_live) or self.mode == "app":
+            return
+        # Silence counts from the join at the earliest: a relay restarted into
+        # a quiet room has heard nothing yet, which is not ten minutes of it.
+        quiet = now - max(self.room_audio.last_sound, self.joined_at)
+        shajra = self.platform_stage in {"shajra", self.cfg.get("SHAJRA_STAGE_ID", "shajra")}
+        armed = self.stage_before is None or (self.stage_before == CHANT_AFTER and self.stage_before_for >= CHANT_AFTER_FOR)
+        if not self.dua_shown and self.session_tahajjud and shajra and self.stage_seen_at and armed:
+            levels = getattr(self.room_audio, "levels", None)
+            if levels is not None:
+                why = chant_over(levels.since(now - CHANT_BACKGROUND), self.stage_seen_at, now)
+                if why:
+                    await self._show_dua(why, "chant")
+        if self.dua_shown and self.dua_source == "aameen" and not self.session_tahajjud:
+            await self._undo_dua(now)
+        if not self.dua_shown and self.platform_stage in DUA_AFTER and quiet > DUA_SILENCE:
+            # 12 November: after Masjid-e-Nabawi the room fell silent, the
+            # admins left, and the room stayed open for over an hour while
+            # every screen said "Shajra". The Dua card first...
+            await self._show_dua(f"{DUA_SILENCE // 60:.0f} min without a sound after {self.platform_stage}", "silence")
+        if (self.dua_shown and not self.silent_end_sent and quiet > SILENT_END and now - self.dua_shown_at > SILENT_END
+                and self.platform_cues and self.has_lease):  # as _room_closed: a standby relay ends nothing
+            # ...then, ten more silent minutes on, the end, as if the room had
+            # closed: the platform ends the session five minutes later, and a
+            # new Zikr in this open room needs 20 minutes and sound.
+            self.silent_end_sent = True
+            if not await self._dua(f"the room fell silent after the dua: no sound for {quiet / 60:.0f} min", "silent"):
+                self.silent_end_sent = False  # the network or the platform failed: the next look tries again
+
+    async def _undo_dua(self, now: float) -> None:
+        """A Dua card shown from members' aameen while the Bayan after the
+        Zikr goes on: UNDO_TALK seconds of steady sound after it, the picker
+        hearing talk, and no burst of aameen meanwhile - the Bayan's short
+        prayers, not the dua. Bayan-after goes back on the stage (which hides
+        the card) and the aameen count starts again. Twice a session at most."""
+        if now - self.dua_shown_at < UNDO_TALK or self.dua_undone >= 2 or (self.dua_task and not self.dua_task.done()):
+            return
+        if now - self.dua_shown_at > UNDO_WINDOW or self.ameens_after_card >= UNDO_AMEENS:
+            # Past the first minutes, or answered by many aameen: a real dua,
+            # which can go on for minutes and reads as talk just like a Bayan.
+            return
+        levels = getattr(self.room_audio, "levels", None)
+        if levels is None:
+            return
+        heard = [db for s, db in levels.since(now - UNDO_TALK) if s < now]
+        sounding = sum(1 for db in heard if db >= 35)  # the Daily room is digital silence when nobody is on the mic
+        if sounding < 0.75 * UNDO_TALK:
+            return
+        if sum(1 for t, _ in self.ameens if now - t < UNDO_TALK) >= 3:
+            return  # members still answering: a dua spoken at length
+        talk = self._picker_hears_talk(now)
+        if not talk:
+            return
+        log(f"the dua was not the end: {sounding} s of sound in the last {UNDO_TALK} s and {talk}; bayan-after again")
+        self.dua_shown = False
+        self.ameens.clear()
+        self.dua_undone += 1
+        if await self._send_cue(BAYAN_AFTER, "talk after the dua", self.generation):
+            self.platform_stage, self.stage_set_at = BAYAN_AFTER, time.time()
+        else:
+            self.dua_shown = True  # the platform still shows the dua
+
+    def _picker_hears_talk(self, now: float) -> str | None:
+        """Whether the picker hears talk now: it gave bayan-after since the
+        Dua card, or most of its readings in the last minute were talk."""
+        if self.picker_phase_at.get(BAYAN_AFTER, 0) > self.dua_shown_at:
+            return "the picker heard the Bayan after the Zikr"
+        picker = self.picker
+        if picker is None:
+            return None
+        try:
+            clock = picker.clock
+            recent = [talk for t, talk in list(picker.heard) if clock - t <= UNDO_TALK]
+        except Exception:  # noqa: BLE001 - the picker's readings are its own; without them, no undo
+            return None
+        if len(recent) >= UNDO_TALK // 2 and sum(recent) / len(recent) >= 0.6:
+            return f"talk in {sum(recent)} of the picker's {len(recent)} readings"
+        return None
+
+    def _from_picker(self, stage: str | None, why: str) -> bool | None:
+        """The picker's callback: phases are noted for _undo_dua (the picker
+        may hear the Bayan go on while the Dua card is up, and _picked then
+        ignores it), and everything goes on to _picked as before."""
+        if stage in PHASES:
+            self.picker_phase_at[stage] = time.time()
+        # _picked's answer goes back: False (refused as behind) makes the
+        # picker drop that stage and follow the platform.
+        return self._picked(stage, why)
 
     async def _room_closed(self, now: float) -> None:
         """Paltalk says the room is not open. Seen twice, a join attempt
@@ -872,7 +1264,7 @@ class Relay:
             self._forget_close()
             return
         self.close_dua_first = self.close_dua_first or now
-        if await self._dua("the room closed"):
+        if await self._dua("the room closed", "closed"):
             self.close_dua_sent = True
             return
         self.close_dua_tries += 1
@@ -921,7 +1313,15 @@ class Relay:
             self._clear_dua()
             await self._start_now(f"{heard:.0f} s of sound in the open room after the dua")
             return
-        await self._start_now("the room is open")
+        # Joined after two reads half a second apart, but a closed room shows
+        # itself for 2-26 s before Paltalk's "not open": the start (a notice
+        # to every member) waits until the room has stayed in, or is heard.
+        since = self.in_since or time.time()
+        steady = time.time() - since
+        heard_in_it = self.room_audio.last_sound > since
+        if steady < ROOM_OPEN_STEADY and not (heard_in_it and steady >= ROOM_OPEN_HEARD):
+            return
+        await self._start_now("the room is open" + ("" if steady >= ROOM_OPEN_STEADY else ", and heard"))
 
     async def _start_now(self, why: str) -> None:
         """Starts the Halqah's Zikr on the platform (or finds it live)."""
@@ -932,19 +1332,28 @@ class Relay:
         status, body = await asyncio.to_thread(self.platform_cues.start, title)
         if status in (200, 201):
             self.platform_live = True
+            try:
+                self._set_session(json.loads(body).get("sessionID"))
+            except (ValueError, AttributeError):
+                pass  # an answer without it: follow_platform reads it from the live entry
             log(f"platform Zikr {'started' if status == 201 else 'already live'} ({why}): {title}"
                 f"{' (test)' if self.platform_cues.test else ''}")
         else:
             log(f"platform Zikr not started ({status}): {body}")
 
-    async def _dua(self, why: str) -> bool:
+    async def _dua(self, why: str, reason: str = "") -> bool:
         """Tells the platform the dua has begun (it ends the session five
         minutes later). True when the platform has it - or has no live Zikr
         to end (409), which for a closing is the same thing; False when the
         network or the platform failed, for the caller to try again."""
         if not self.platform_cues:
             return False
-        status, body = await asyncio.to_thread(self.platform_cues.dua)
+        # The reason (closed, silent) lets the platform end a closed room's
+        # session sooner; a call without one is the dua as before.
+        if reason:
+            status, body = await asyncio.to_thread(self.platform_cues.dua, reason)
+        else:
+            status, body = await asyncio.to_thread(self.platform_cues.dua)
         log(f"dua on the platform ({why}): {status} {body}")
         self.dua_status = status
         if status in (200, 201, 409):
@@ -962,6 +1371,19 @@ class Relay:
             self._token_refused("the dua")
         return False
 
+    def _set_session(self, session_id) -> None:  # noqa: ANN001
+        """The platform's live session, sent with every cue and dua so the
+        platform can refuse what was meant for another session (its PR2
+        check did nothing: the relay never sent it). None between sessions;
+        the platform takes cues without it as before."""
+        session_id = str(session_id) if session_id else None
+        if session_id != self.session_id:
+            self.session_id = session_id
+            if session_id:
+                log(f"[platform] session {session_id}")
+        if self.platform_cues is not None:
+            self.platform_cues.session_id = session_id
+
     def _clear_dua(self) -> None:
         self.dua_given = False
         self.dua_at = 0.0
@@ -974,6 +1396,13 @@ class Relay:
         self.cues_done.clear()
         self.ameens.clear()
         self.dua_shown = False
+        self.dua_shown_at = 0.0
+        self.dua_source = ""
+        self.dua_undone = 0
+        self.ameens_after_card = 0
+        self.silent_end_sent = False
+        self.session_tahajjud = tahajjud_hours()
+        self.picker_phase_at.clear()
         self.close_dua_sent = False
         self.first_closed_at = None
         self.was_in_session = bool(self.joined) and live
@@ -1035,7 +1464,7 @@ class Relay:
                      and hasattr(recorder, "frames") else "")
         line = (f"[health] room={self.room_status} speaker={speaker} last-sound={'never' if sound > 1e8 else f'{sound:.0f}s'} "
                 f"publishing={pub or 'no'} platform={'live' if self.platform_is_live else 'off'} "
-                f"lease={'held' if self.has_lease else 'no'} gen={self.generation} pending={len(self.pending)} "
+                f"lease={'held' if self.has_lease else 'lapsed' if self.carrying else 'no'} gen={self.generation} pending={len(self.pending)} "
                 f"stage={self.platform_stage} dua={'shown' if self.dua_shown else 'no'} "
                 f"youtube={self.programme.state if self.programme else '-'}/{self.youtube_life} cpu={cpu:.0f}% "
                 f"round={self.round_seconds:.1f}s(max {self.round_max:.1f}s) walk={self.walk_seconds:.1f}s "
@@ -1129,6 +1558,8 @@ class Relay:
         why = ""
         for attempt in range(len(CUE_BACKOFF) + 1):
             stale = self._stale(generation)
+            if stale == "no lease" and self.carrying:
+                stale = await self._wait_for_lease(stage, generation)
             if stale:
                 log(f"cue {stage} dropped (stale: {stale})")
                 self._forget_cue(cue_id)
@@ -1171,6 +1602,18 @@ class Relay:
         log(f"cue {stage} not delivered in {len(CUE_BACKOFF) + 1} tries ({why}); kept for a restart to send")
         return False
 
+    async def _wait_for_lease(self, stage: str, generation: int) -> str | None:
+        """The lease lapsed because the Worker did not answer: the cue waits
+        for it (LEASE_GRACE at most) rather than being lost or sent by a
+        relay that may no longer hold it. Why it is stale after, or None."""
+        log(f"cue {stage} waits: the lease has not been renewed (no answer from the Worker)")
+        for _ in range(int(LEASE_GRACE) + 5):
+            await asyncio.sleep(1)
+            stale = self._stale(generation)
+            if stale != "no lease" or not self.carrying:
+                return stale
+        return self._stale(generation)
+
     # MARK: - Room audio -> SFU
 
     async def publish_room(self) -> None:
@@ -1180,7 +1623,9 @@ class Relay:
         while True:
             # Without the platform (sound-only tests) the room is sent whenever the relay is in it.
             live = (self.platform_is_live or self.platform_live) if self.platform_cues else True
-            want = self.publish_audio and self.has_lease and bool(self.joined) and self.mode != "app" and live
+            # `carrying`, not has_lease: a lease the Worker has not answered for
+            # a few seconds is no reason to cut the listeners off (12 Nov).
+            want = self.publish_audio and self.carrying and bool(self.joined) and self.mode != "app" and live
             if want and self.pub_pc is None:
                 try:
                     self.pub_pc, self.pub_session = await publish(self.worker, BufferTrack(self.room_audio), self.track_name)
@@ -1300,6 +1745,11 @@ class Relay:
         url = f"{self.platform.rstrip('/')}/v1/public/live?ids={self.halqah}"
         platform_live = False
         session_key, title = "", ""
+        # When the platform first said "not live" since it last said live:
+        # YouTube's broadcast is completed only YOUTUBE_END_AFTER later
+        # (12 Nov: a lease blip completed the broadcast and a new one was
+        # made seconds later - 4 broadcasts in 7 minutes).
+        off_since: float | None = None
         # Every stage's picture drawn ahead, between sessions, so the first
         # session after a start has them all.
         threading.Thread(target=self._prepare_pictures, daemon=True).start()
@@ -1312,10 +1762,22 @@ class Relay:
                     live_entry = entry.get("live") or {}
                     session_key = str(live_entry.get("sessionID") or live_entry.get("startedAt") or "session")
                     title = str(live_entry.get("title") or "")
+                    off_since = None
+                elif off_since is None:
+                    off_since = time.time()
             except Exception:  # noqa: BLE001 - a network blip keeps the stream as it is
                 pass
             on_air_app = (self.state.get("active") or {}).get("source") == "app"
-            live = self.has_lease and (platform_live or on_air_app)
+            # A lease the Worker has not answered keeps the stream through
+            # LEASE_GRACE; lost to another relay or past it, the encoder stops
+            # but the broadcast is kept (youtube_for), so the lease coming back
+            # carries on in the same broadcast.
+            live = self.carrying and (platform_live or on_air_app)
+            if live and self.youtube and self.youtube_for not in (None, "app", session_key or "app"):
+                # A new session while the last one's broadcast was never
+                # completed (its end fell inside a lease outage): end it first.
+                log("[youtube] a new session: completing the last session's broadcast")
+                await self._youtube_done()
             if live and not self.programme_live:
                 # A session begins: any stage picture missing or old is drawn now.
                 threading.Thread(target=self._prepare_pictures, daemon=True).start()
@@ -1342,7 +1804,8 @@ class Relay:
                 self.programme.start()
             else:
                 self.programme.stop()
-                if self.youtube and self.youtube_for:
+                ended = not (platform_live or on_air_app) and off_since is not None and time.time() - off_since >= YOUTUBE_END_AFTER
+                if self.youtube and self.youtube_for and ended:
                     await self._youtube_done()
                 if self.camera:  # between sessions: the Silsila's resting frame, never an old stage
                     await asyncio.to_thread(self.camera.set_picture, (HERE / "daily_zikr_frame.png").read_bytes())
@@ -1513,7 +1976,9 @@ class Relay:
         if stage is None:
             log(f"[picker] {why}")
             return None
-        if not (self.has_lease and self.joined and self.platform_is_live) or self.mode == "app":
+        # `carrying`: during a lease lapse the cue waits for the lease in
+        # _send_cue, like a typed one, rather than being lost.
+        if not (self.carrying and self.joined and self.platform_is_live) or self.mode == "app":
             if stage not in PHASES:  # the room's silence between sessions says nothing
                 log(f"[picker] heard {stage} ({why}) but no Zikr is being relayed")
             return None
@@ -1566,6 +2031,8 @@ class Relay:
                 data = await asyncio.to_thread(_get_json, url)
                 entry = next((h for h in data.get("halqahs", []) if h.get("id") == self.halqah), {})
                 live = bool(entry.get("live"))
+                live_entry = entry.get("live")
+                self._set_session(live_entry.get("sessionID") if live and isinstance(live_entry, dict) else None)
                 if live != self.platform_is_live:
                     log(f"[platform] Zikr {'live' if live else 'not live'}")
                     if not live and self.platform_is_live and self.joined and not self.dua_given:
@@ -1607,6 +2074,7 @@ class Relay:
 
     async def run(self) -> None:
         log(f"relay {self.id} starting ({'listen-only' if self.listen_only else 'two-way'}; room {self.room!r})")
+        check_pywin32()
         self.loop = asyncio.get_running_loop()
         # Platform calls wait up to 10 s each; with the default six threads on
         # this two-core server an outage could queue the lease call behind them.
@@ -1617,7 +2085,7 @@ class Relay:
             await asyncio.to_thread(self.camera.start)
         await asyncio.gather(*(self._forever(job) for job in (
             self.follow_platform, self.open_devices, self.keep_lease, self.follow_state, self.report,
-            self.watch_room, self.publish_room, self.carry_app,
+            self.watch_room, self.watch_session, self.publish_room, self.carry_app,
             self.post_cues, self.mirror_platform_stage, self.run_programme, self.watch_loop)))
 
     async def watch_loop(self, every: float = 0.5) -> None:

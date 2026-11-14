@@ -66,6 +66,10 @@ class PlatformCues:
         self.url, self.live_url = f"{base}/zikr-cues", f"{base}/live"
         self.token = token
         self.test = test
+        # The platform's live session as the relay last read it (None between
+        # sessions). Sent with every cue and dua, so the platform can refuse
+        # one meant for another session; a cue without it is taken as before.
+        self.session_id: str | None = None
 
     def _send(self, url: str, body: dict) -> tuple[int, str]:
         request = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST", headers={
@@ -78,8 +82,13 @@ class PlatformCues:
         except Exception as error:  # noqa: BLE001
             return 0, type(error).__name__
 
+    def _session(self, body: dict) -> dict:
+        if self.session_id:
+            body["sessionID"] = self.session_id
+        return body
+
     def post(self, stage: str, cue_id: str | None = None) -> tuple[int, str]:
-        return self._send(self.url, {"id": cue_id or str(uuid.uuid4()), "stageID": stage})
+        return self._send(self.url, self._session({"id": cue_id or str(uuid.uuid4()), "stageID": stage}))
 
     def start(self, title: str) -> tuple[int, str]:
         """Starts the Halqah's Zikr (201), or finds it already live (200)."""
@@ -88,6 +97,14 @@ class PlatformCues:
             body["test"] = True  # the platform's Test Zikr: admins only, no push
         return self._send(self.live_url, body)
 
-    def dua(self) -> tuple[int, str]:
-        """The dua has begun: the platform ends the session 5 minutes later."""
-        return self._send(self.live_url, {"state": "dua"})
+    def dua(self, reason: str | None = None) -> tuple[int, str]:
+        """The dua has begun: the platform ends the session 5 minutes later.
+        `reason` says why the relay sent it: "closed" (the room closed, so
+        the dua is over and the session can end sooner - also sent as
+        closed: true) or "silent" (the room fell silent after it)."""
+        body: dict = {"state": "dua"}
+        if reason:
+            body["reason"] = reason
+            if reason == "closed":
+                body["closed"] = True
+        return self._send(self.live_url, self._session(body))
