@@ -15,6 +15,7 @@ Settings: relay.env beside this file (see relay.env.example).
 from __future__ import annotations
 
 import asyncio
+import collections
 import gc
 import concurrent.futures
 import json
@@ -67,6 +68,8 @@ AMEEN = re.compile(r"\b(aa?mee?n|ameen|amin|aameen)\b|آمین|آمِین|امی
 # Opening recitations come from the room's sound only: a host's "Astaghfirullah"
 # during the dua is devotion, not a cue (6 November).
 OPENING_STAGES = {"tasbih", "istighfar", "shahadah", "taawwudh", "basmalah"}
+GC_SLOW_MS = 50  # a garbage collection longer than this is logged in [health]
+HEALTH_PROCESSES = ("paltalk.exe", "ffmpeg.exe", "msedge.exe", "audiodg.exe", "python.exe", "pythonw.exe")
 
 
 class SessionRecorder:
@@ -79,6 +82,11 @@ class SessionRecorder:
         self.folder = folder
         self.file = None
         self.lock = threading.Lock()
+        # Where the recording is against the clock: the health line prints
+        # rec= (seconds written so far) next to its own time, so an offset
+        # in the WAV maps to the wall clock even after dropped blocks.
+        self.frames = 0
+        self.started_at = 0.0
 
     def start(self) -> None:
         import wave
@@ -95,7 +103,9 @@ class SessionRecorder:
                 self.file.setnchannels(1)
                 self.file.setsampwidth(2)
                 self.file.setframerate(16000)
-                log(f"recording the session's sound to {path.name}")
+                self.frames, self.started_at = 0, time.time()
+                log(f"recording the session's sound to {path.name} "
+                    f"(starts {time.strftime('%H:%M:%S', time.localtime(self.started_at))}.{int(self.started_at % 1 * 1000):03d})")
             except OSError as error:
                 log(f"session not recorded: {error}")
                 self.file = None
@@ -105,6 +115,7 @@ class SessionRecorder:
             if self.file:
                 try:
                     self.file.writeframes(samples.tobytes())
+                    self.frames += len(samples)
                 except OSError:
                     self.file = None
 
@@ -181,7 +192,10 @@ class Relay:
         self.mode = "idle"
         self.mic_held = False
 
-        self.room_audio = PcmBuffer()  # what the room sounds like
+        # What the room sounds like, for app listeners: 2 s deep (PortAudio
+        # hands over a backlog at once after a stall), and 0.4 s banked
+        # after any underrun so a hiccup is one short gap, not a stutter.
+        self.room_audio = PcmBuffer(max_seconds=2.0, cushion=0.4)
         self.app_audio = PcmBuffer()   # the app broadcast, into Paltalk's mic
         self.capture: DeviceInput | None = None
         self.mic_out: DeviceOutput | None = None
@@ -311,6 +325,27 @@ class Relay:
             self.picker_shadow = cfg.get("PICKER_SHADOW", "0") == "1"
             self.picker.warm_in_background()  # at start-up: a model missing on this machine shows in the log now
             threading.Thread(target=self._feed_picker, daemon=True).start()
+        # The session recording has its own queue and thread (10 s deep): it
+        # used to be written by the picker's feed thread, after the picker's
+        # one-second queue, so a picker that fell behind cut holes in the
+        # recording too, and the two could not be told apart.
+        self.record_audio: queue.Queue = queue.Queue(maxsize=500)
+        self.record_drops = 0
+        if self.recorder:
+            threading.Thread(target=self._record, name="recorder", daemon=True).start()
+        # The health line's per-minute figures: each is the change since the
+        # last line (psutil.cpu_percent() was shared with report() and only
+        # covered its last three seconds).
+        self.cpu_prev = psutil.cpu_times()
+        self.proc_prev: dict[int, tuple[float, float]] = {}  # pid -> (processor seconds used, when read)
+        self.proc_read_at = 0.0
+        self.health_prev: dict[str, float] = {}
+        self.round_seconds = 0.0  # the last watch_room round, start to end (the walk is only part of it)
+        self.round_max = 0.0      # the longest since the last health line
+        self.loop_lag_max = 0.0   # the event loop's longest late wake-up since the last health line
+        # Ready stage pictures drawn between sessions, never at their start.
+        if self.programme and hasattr(self.picture, "schedule"):
+            self.picture.schedule(lambda: self.platform_is_live or self.programme_live)
 
     # MARK: - Worker
 
@@ -514,6 +549,7 @@ class Relay:
         room closing. The room's speaker is read from its icon and switched
         on only when it is seen off, and kept only when seen on after."""
         while True:
+            round_began = time.monotonic()
             problem = await asyncio.to_thread(pt.ensure_running)
             view = await asyncio.to_thread(pt.look) if not problem else None
             now = time.time()
@@ -647,6 +683,8 @@ class Relay:
                 await self._show_dua(f"{DUA_SILENCE // 60:.0f} min without a sound after {self.platform_stage}")
             await self._track_on_air()
             self.problem = problem or self.platform_problem
+            self.round_seconds = time.monotonic() - round_began
+            self.round_max = max(self.round_max, self.round_seconds)
             self._health(now)
             await asyncio.sleep(2)
 
@@ -732,7 +770,9 @@ class Relay:
         if self.platform_is_live and now - self.room_audio.last_sound < 60:
             return  # listeners are hearing the room: leave it alone
         self.rejoined_at = now
-        left = await asyncio.to_thread(pt.leave_room, pt.look(), self.room)
+        # The walk inside the thread too: on the event loop it held up the
+        # listeners' sound for as long as it took.
+        left = await asyncio.to_thread(lambda: pt.leave_room(pt.look(), self.room))
         log(f"[speaker] rejoining the room ({'left it' if left else 'could not find its close button'})")
         if left:
             self._left("rejoining: the speaker could not be switched on")
@@ -951,20 +991,105 @@ class Relay:
 
     def _health(self, now: float) -> None:
         """One line a minute while in the room or while a Zikr is live: what
-        a post-mortem needs."""
+        a post-mortem needs. Counts are the change since the last line:
+        round= the last watch_room round (and the longest), walk= its
+        Paltalk walk, chat= its chat read, lost= sound the capture never
+        delivered, listener-gaps / yt-gaps= silence the app listeners and
+        YouTube were given, gc-slow= long garbage collections."""
         if now - self.health_at < 60 or not (self.joined or self.platform_is_live):
             return
         self.health_at = now
         sound = time.time() - self.room_audio.last_sound  # `now` is from before this round's slow UI walk
         speaker = {True: "on", False: "OFF", None: "unknown"}[self.speaker_state]
-        log(f"[health] room={self.room_status} speaker={speaker} last-sound={'never' if sound > 1e8 else f'{sound:.0f}s'} "
-            f"publishing={'yes' if self.pub_pc is not None else 'no'} platform={'live' if self.platform_is_live else 'off'} "
-            f"lease={'held' if self.has_lease else 'no'} gen={self.generation} pending={len(self.pending)} "
-            f"stage={self.platform_stage} dua={'shown' if self.dua_shown else 'no'} "
-            f"youtube={self.programme.state if self.programme else '-'}/{self.youtube_life} cpu={psutil.cpu_percent():.0f}% "
-            f"read={self.walk_seconds:.1f}s overflows={getattr(self.capture, 'overflows', 0)} lost={self.capture.lost_seconds() if hasattr(self.capture, 'lost_seconds') else 0:.1f}s picker-drops={self.picker_drops} picker-jobs={getattr(self.picker, 'dropped', 0)}/{getattr(self.picker, 'skipped', 0)} "
-            f"{self._picker_health()}"
-            f"problem={self.problem or '-'}")
+        cpu_now = psutil.cpu_times()
+        busy = sum(cpu_now) - cpu_now.idle - (sum(self.cpu_prev) - self.cpu_prev.idle)
+        cpu = 100 * busy / max(1e-6, sum(cpu_now) - sum(self.cpu_prev))
+        self.cpu_prev = cpu_now
+        capture = self.capture
+        lost = capture.lost_seconds() if hasattr(capture, "lost_seconds") else 0.0
+        counts = {
+            "lost": lost,
+            "overflows": getattr(capture, "overflows", 0),
+            "listener": getattr(self.room_audio, "gap_frames", 0) / 48_000,
+            "listener-n": getattr(self.room_audio, "underruns", 0),
+            "yt": getattr(getattr(self.programme, "buffer", None), "gap_frames", 0) / 48_000,
+            "record": self.record_drops,
+            "picker": self.picker_drops,
+            "jobs-dropped": getattr(self.picker, "dropped", 0),
+            "jobs-skipped": getattr(self.picker, "skipped", 0),
+        }
+        change = {}
+        for key, value in counts.items():
+            before = self.health_prev.get(key, 0)
+            # A reopened capture (or buffer) starts its counts from zero.
+            change[key] = value - before if value >= before else value
+        self.health_prev = counts
+        slow = []
+        while GC_SLOW:
+            slow.append(GC_SLOW.popleft())
+        gc_slow = (f"{len(slow)}/{max(ms for _, _, ms in slow):.0f}ms({','.join(sorted({name for name, _, _ in slow}))[:40]})"
+                   if slow else "0")
+        pub = getattr(self.pub_pc, "connectionState", None) if self.pub_pc is not None else None
+        recorder = self.recorder
+        recording = (f" rec={recorder.frames / 16000:.1f}s" if recorder is not None and getattr(recorder, "file", None)
+                     and hasattr(recorder, "frames") else "")
+        line = (f"[health] room={self.room_status} speaker={speaker} last-sound={'never' if sound > 1e8 else f'{sound:.0f}s'} "
+                f"publishing={pub or 'no'} platform={'live' if self.platform_is_live else 'off'} "
+                f"lease={'held' if self.has_lease else 'no'} gen={self.generation} pending={len(self.pending)} "
+                f"stage={self.platform_stage} dua={'shown' if self.dua_shown else 'no'} "
+                f"youtube={self.programme.state if self.programme else '-'}/{self.youtube_life} cpu={cpu:.0f}% "
+                f"round={self.round_seconds:.1f}s(max {self.round_max:.1f}s) walk={self.walk_seconds:.1f}s "
+                f"elements={pt.looked[1]} chat={getattr(self.chat, 'seconds', 0.0):.2f}s "
+                f"lost={change['lost']:.1f}s(total {lost:.1f}s) overflows={change['overflows']} "
+                f"listener-gaps={change['listener']:.1f}s/{change['listener-n']} yt-gaps={change['yt']:.1f}s "
+                f"record-drops={change['record']} picker-drops={change['picker']} "
+                f"picker-jobs={change['jobs-dropped']}/{change['jobs-skipped']} gc-slow={gc_slow} "
+                f"loop-lag={self.loop_lag_max:.2f}s{recording} "
+                f"{self._picker_health()}"
+                f"problem={self.problem or '-'}")
+        self.round_max = 0.0
+        self.loop_lag_max = 0.0
+        # Reading every process costs ~50 ms: off the event loop, which
+        # paces the listeners' sound.
+        if self.loop is not None and self.loop.is_running():
+            self.loop.run_in_executor(None, self._health_log, line)
+        else:
+            self._health_log(line)
+
+    def _health_log(self, line: str) -> None:
+        try:
+            procs = self._process_cpu()
+        except Exception as error:  # noqa: BLE001 - the line matters more than this part of it
+            procs = f"? ({type(error).__name__})"
+        log(f"{line} procs={procs or '-'}")
+
+    def _process_cpu(self) -> str:
+        """Each watched program's share of the whole machine since the last
+        line ("paltalk:12%"), from its processor time; a program started
+        since then counts from its start."""
+        now, wall = time.monotonic(), time.time()
+        totals: dict[str, float] = {}
+        seen: dict[int, tuple[float, float]] = {}
+        # Names first (cheap); processor times only for the few watched.
+        for proc in psutil.process_iter(["name"]):
+            name = (proc.info.get("name") or "").lower()
+            if name not in HEALTH_PROCESSES:
+                continue
+            try:
+                times = proc.cpu_times()
+                created = proc.create_time()
+            except psutil.Error:
+                continue
+            used = times.user + times.system
+            seen[proc.pid] = (used, now)
+            before = self.proc_prev.get(proc.pid)
+            if before is not None:
+                totals[name] = totals.get(name, 0.0) + (used - before[0]) / max(1e-6, now - before[1])
+            elif self.proc_read_at and created > self.proc_read_at:
+                totals[name] = totals.get(name, 0.0) + used / max(1e-6, wall - created)
+        self.proc_prev, self.proc_read_at = seen, wall
+        cores = psutil.cpu_count() or 1
+        return ",".join(f"{name.removesuffix('.exe')}:{100 * share / cores:.0f}%" for name, share in sorted(totals.items()))
 
     async def _send_cue(self, stage: str, text: str, generation: int | None = None,
                         cue_id: str | None = None, created_at: float | None = None) -> bool:
@@ -1349,12 +1474,21 @@ class Relay:
             mono = block.astype(np.float32).mean(axis=1)
             mono = mono[: len(mono) // 3 * 3].reshape(-1, 3).mean(axis=1)
             samples16 = mono.astype(np.int16)
-            if self.recorder:
-                self.recorder.write(samples16)
             try:
                 self.picker.feed(samples16)
             except Exception as error:  # noqa: BLE001 - the typed cues still carry the stage
                 log(f"[picker] {error}")
+
+    def _record(self) -> None:
+        """The session recording's own thread: 48 kHz stereo -> 16 kHz mono
+        WAV, whatever the picker is doing."""
+        while True:
+            block = self.record_audio.get()
+            if self.recorder.file is None:
+                continue  # between sessions: nothing is being recorded
+            mono = block.astype(np.float32).mean(axis=1)
+            mono = mono[: len(mono) // 3 * 3].reshape(-1, 3).mean(axis=1)
+            self.recorder.write(mono.astype(np.int16))
 
     def _picker_health(self) -> str:
         """The picker's part of the health line: its call model, and how long
@@ -1484,7 +1618,16 @@ class Relay:
         await asyncio.gather(*(self._forever(job) for job in (
             self.follow_platform, self.open_devices, self.keep_lease, self.follow_state, self.report,
             self.watch_room, self.publish_room, self.carry_app,
-            self.post_cues, self.mirror_platform_stage, self.run_programme)))
+            self.post_cues, self.mirror_platform_stage, self.run_programme, self.watch_loop)))
+
+    async def watch_loop(self, every: float = 0.5) -> None:
+        """How late the event loop wakes: it also paces the listeners' sound,
+        so anything that blocks it (a UI walk, a picture) is heard as a gap.
+        The health line's loop-lag= is the worst since its last line."""
+        while True:
+            started = time.perf_counter()
+            await asyncio.sleep(every)
+            self.loop_lag_max = max(self.loop_lag_max, time.perf_counter() - started - every)
 
     async def _forever(self, job) -> None:
         """One of the relay's loops, started again if it fails: on 9 November
@@ -1501,7 +1644,13 @@ class Relay:
         """While Paltalk is on air, the room is the programme's sound and
         what the audio picker listens to. The picker's queue is a second
         deep: when it falls behind, the oldest block goes (a stage read a
-        minute late is no use; the sound itself goes on, untouched)."""
+        minute late is no use; the sound itself goes on, untouched). The
+        recording has its own queue: it never waits on the picker."""
+        if self.recorder:
+            try:
+                self.record_audio.put_nowait(samples)
+            except queue.Full:
+                self.record_drops += 1
         if self.picker and self.mode != "app":
             block = samples.copy()
             try:
@@ -1518,6 +1667,26 @@ class Relay:
                     pass
         if self.programme and self.mode != "app":
             self.programme.buffer.write(samples)
+
+
+GC_SLOW: collections.deque = collections.deque(maxlen=1000)  # (thread, generation, ms) of long collections
+_gc_started: dict[int, float] = {}
+
+
+def _gc_watch(phase: str, info: dict) -> None:
+    """Notes each garbage collection over GC_SLOW_MS and the thread that
+    paid for it: a collection holds every thread, the sound callback's
+    included (on 13 November up to 157 ms, in the callback itself too)."""
+    thread = threading.get_ident()
+    if phase == "start":
+        _gc_started[thread] = time.perf_counter()
+        return
+    began = _gc_started.pop(thread, None)
+    if began is None:
+        return
+    ms = (time.perf_counter() - began) * 1000
+    if ms > GC_SLOW_MS:
+        GC_SLOW.append((threading.current_thread().name, info.get("generation"), ms))
 
 
 def main() -> int:
@@ -1539,6 +1708,7 @@ def main() -> int:
     # keep it out of the full collections that stall the sound callback.
     gc.collect()
     gc.freeze()
+    gc.callbacks.append(_gc_watch)
     asyncio.run(Relay(cfg).run())
     return 0
 

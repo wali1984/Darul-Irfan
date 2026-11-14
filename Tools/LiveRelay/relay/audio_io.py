@@ -27,15 +27,28 @@ FRAME = 960  # 20 ms
 class PcmBuffer:
     """A bounded FIFO of int16 stereo samples. Readers get silence when it
     runs dry; writers drop the oldest audio when it overfills, so delay never
-    builds up on a live stream."""
+    builds up on a live stream.
 
-    def __init__(self, max_seconds: float = 1.0) -> None:
+    With a cushion, a buffer that ran dry stays silent until it holds that
+    much again. A listener then hears one short gap after a hiccup in the
+    capture, not a stutter of twenty-millisecond holes while the sound
+    trickles back, and the next hiccup up to the cushion's length is not
+    heard at all (the audit of 13 November: every late block was a gap)."""
+
+    def __init__(self, max_seconds: float = 1.0, cushion: float = 0.0) -> None:
         self.max_frames = int(RATE * max_seconds)
+        self.cushion = int(RATE * cushion)
         self.chunks: deque[np.ndarray] = deque()
         self.frames = 0
         self.lock = threading.Lock()
         self.peak = 0
         self.last_sound = 0.0
+        self.started = False    # it has played sound: silence it gives from now on is a gap
+        self.playing = False    # the last read was filled: a dry read now is an underrun
+        self.refilling = True   # waiting for the cushion (from the start, and after an underrun)
+        self.underruns = 0      # times the reader found it dry while playing
+        self.gap_frames = 0     # silence given to the reader since it first played (the health line's gaps)
+        self.trimmed_frames = 0  # oldest sound thrown away because the reader fell behind
 
     def write(self, samples: np.ndarray) -> None:
         if samples.size == 0:
@@ -48,12 +61,19 @@ class PcmBuffer:
             self.chunks.append(samples)
             self.frames += len(samples)
             while self.frames > self.max_frames and self.chunks:
-                self.frames -= len(self.chunks.popleft())
+                dropped = len(self.chunks.popleft())
+                self.frames -= dropped
+                self.trimmed_frames += dropped
 
     def read(self, frames: int) -> np.ndarray:
         out = np.zeros((frames, CHANNELS), dtype=np.int16)
         filled = 0
         with self.lock:
+            if self.cushion and self.refilling and self.frames < self.cushion:
+                if self.started:
+                    self.gap_frames += frames
+                return out
+            self.refilling = False
             while filled < frames and self.chunks:
                 chunk = self.chunks[0]
                 take = min(frames - filled, len(chunk))
@@ -64,12 +84,23 @@ class PcmBuffer:
                 else:
                     self.chunks[0] = chunk[take:]
                 self.frames -= take
+            if filled < frames:
+                if self.started:
+                    self.gap_frames += frames - filled
+                if self.playing:
+                    self.underruns += 1
+                self.playing = False
+                self.refilling = True
+            else:
+                self.playing = True
+            self.started = self.started or filled > 0
         return out
 
     def clear(self) -> None:
         with self.lock:
             self.chunks.clear()
             self.frames = 0
+            self.playing, self.refilling = False, True
 
     def take_peak(self) -> int:
         with self.lock:
