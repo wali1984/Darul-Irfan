@@ -64,6 +64,26 @@ sys.modules["audio_picker"] = audio_picker
 import relay_agent as ra  # noqa: E402
 
 pt = ra.pt
+REAL_FOLLOWER = pt.MessageFollower  # build() puts a fake in its place
+import atexit  # noqa: E402
+import shutil  # noqa: E402
+import tempfile  # noqa: E402
+
+RECORDINGS = Path(tempfile.mkdtemp(prefix="relay-test-recordings-"))  # the scenarios' recordings, removed at the end
+RECORDERS: list = []
+
+
+def _remove_recordings() -> None:
+    for recorder in RECORDERS:
+        try:
+            if recorder.file:
+                recorder.file.close()
+        except Exception:  # noqa: BLE001
+            pass
+    shutil.rmtree(RECORDINGS, ignore_errors=True)
+
+
+atexit.register(_remove_recordings)
 
 
 def loud(clock):
@@ -82,10 +102,11 @@ class Stop(Exception):
     pass
 
 
-def build(statuses, speaker=None, chat=None, platform_live=False, stage=None, rounds=None):
-    """A Relay whose Paltalk shows `statuses` (one per round)."""
+def build(statuses, speaker=None, chat=None, platform_live=False, stage=None, rounds=None, unmute=("absent", 0.0)):
+    """A Relay whose Paltalk shows `statuses` (one per round); the speaker
+    probe after each join try (paltalk_ui.unmute_room) answers `unmute`."""
     clock = Clock()
-    calls = {"join": 0, "press": 0, "dua": 0, "start": 0, "cues": []}
+    calls = {"join": 0, "press": 0, "dua": 0, "start": 0, "cues": [], "unmute": 0}
     script = list(statuses)
     speaker_script = list(speaker or [])
     chat_script = list(chat or [])
@@ -127,6 +148,18 @@ def build(statuses, speaker=None, chat=None, platform_live=False, stage=None, ro
         return True
 
     pt.try_join = try_join
+
+    answers = list(unmute) if isinstance(unmute, list) else [unmute]  # a list: one answer per try, the last kept
+    calls["holds"] = []
+
+    def unmute_room(room, budget=None, hold=None):
+        calls["unmute"] += 1
+        calls["holds"].append(hold)
+        return answers.pop(0) if len(answers) > 1 else answers[0]
+
+    pt.unmute_room = unmute_room  # never the real one: it would look at this PC's windows
+    pt.unmute_switch = lambda: ""  # the probe's switch is the tests' (never this PC's flags or environment)
+    pt.probe_saw = {}
     def read_icon(*_):
         return speaker_script.pop(0) if speaker_script else (speaker_script_default[0])
 
@@ -155,6 +188,9 @@ def build(statuses, speaker=None, chat=None, platform_live=False, stage=None, ro
     cfg = {"WORKER_URL": "http://x", "RELAY_KEY": "k", "PLATFORM_CUE_TOKEN": "t", "AUDIO_PICKER": "0",
            "CUE_HOSTS": "ameer_imam,ghazi_faiz", "PALTALK_ROOM": "Our Sheikh", "PALTALK_USER": "Our Shiekh TEST"}
     relay = ra.Relay(cfg)
+    if relay.recorder is not None:
+        relay.recorder.folder = RECORDINGS / f"relay-{len(RECORDERS)}"  # never the relay's own recordings/
+        RECORDERS.append(relay.recorder)
     relay.lease = True
     relay.lease_deadline = float("inf")  # the lease holds for the whole scenario (the monotonic clock is real here)
     relay.platform_is_live = platform_live
@@ -284,6 +320,25 @@ run(relay)
 check("Paltalk stuck reconnecting is started over once", calls.get("restart", 0) == 1 and calls["dua"] == 0 and relay.joined is None,
       f"restarts={calls.get('restart', 0)} dua={calls['dua']} joined={relay.joined}")
 
+# 7d2. 15 November review: the dialog read only by the old walk (its place unreadable to the quick walks:
+#      one read in eight), and paltalk_ui holding "reconnecting" on the blind reads between (they read "in"
+#      before, and the 4-minute count never got there): started over once, as when every read shows it.
+HELD = ("unknown", f"{pt.RECONNECTING} (read 4 s ago; this read cannot show it gone)")
+relay, calls, clock = build([IN] * 3 + ([RECONNECTING] + [HELD] * 7) * 25)
+pt.restart = restart
+run(relay)
+check("the dialog read one look in eight, held between: Paltalk started over once",
+      calls.get("restart", 0) == 1 and calls["dua"] == 0 and relay.joined is None,
+      f"restarts={calls.get('restart', 0)} dua={calls['dua']} joined={relay.joined}")
+# 7d3. ...but only with the dialog itself read in the last RECONNECT_SEEN s: held readings alone (a reconnect
+#      that ended while paltalk_ui still held it, its old walk failing) start nothing over.
+relay, calls, clock = build([IN] * 3 + [RECONNECTING] * 87 + [HELD] * 44 + [IN] * 5)
+pt.restart = restart
+run(relay)
+check(f"held readings past 4 minutes, the dialog itself last read over {ra.RECONNECT_SEEN:.0f} s before: no restart;"
+      " the count ends with the hold", calls.get("restart", 0) == 0 and relay.reconnecting_since is None and relay.joined,
+      f"restarts={calls.get('restart', 0)} since={relay.reconnecting_since} joined={relay.joined}")
+
 # 7e. 7-8 November: after a session's dua the room closed, and the NEXT opening waited for
 # "20 minutes and sound after the dua". A closed room ends that state: the next opening starts
 # at once (once the room has stayed open ROOM_OPEN_STEADY s: 13 November, see 20).
@@ -324,18 +379,29 @@ relay, calls, _ = build([IN] * 8, platform_live=True, stage="latifa-3",
 run(relay)
 check("aameen mid-Zikr is not the dua", "dua" not in calls["cues"], f"cues={calls['cues']}")
 
-# 11b. In the Bayan after the Zikr a few aameen answer its short prayers (13 November): not the dua;
-# the dua's many aameen are.
+# 11b. In the Bayan after a Daily Zikr members' aameen answer the Bayan's own sentences (13 November:
+# the card 4 minutes early) and no dua follows it (10-14 November). Owner, 14 November: no Dua card
+# after a Daily's Bayan, however many aameen; a host's typed "Dua" still shows it.
 silence, ra.DUA_SILENCE = ra.DUA_SILENCE, 10 ** 9  # the room is talking: only the aameen count here
+MANY_AMEEN = [[], [("a", "aameen"), ("b", "Ameen"), ("c", "آمین")],
+              [("d", "ameen"), ("e", "aameen"), ("a", "Aameen")], [("f", "آمین"), ("b", "ameen")]]
 relay, calls, _ = build([IN] * 8, platform_live=True, stage="bayan-after",
                         chat=[[], [("a", "aameen"), ("b", "Ameen")], [("c", "آمین")]])
+relay.session_tahajjud = False
 run(relay)
 check("3 aameen in the Bayan after is not the dua", "dua" not in calls["cues"], f"cues={calls['cues']}")
-relay, calls, _ = build([IN] * 8, platform_live=True, stage="bayan-after",
-                        chat=[[], [("a", "aameen"), ("b", "Ameen"), ("c", "آمین")],
-                              [("d", "ameen"), ("e", "aameen"), ("a", "Aameen")], [("f", "آمین"), ("b", "ameen")]])
+relay, calls, _ = build([IN] * 8, platform_live=True, stage="bayan-after", chat=MANY_AMEEN)
+relay.session_tahajjud = False
 run(relay)
-check("the dua's many aameen after the Bayan show the dua", "dua" in calls["cues"], f"cues={calls['cues']}")
+check("a Daily's Bayan after: many aameen show no Dua card either", "dua" not in calls["cues"], f"cues={calls['cues']}")
+relay, calls, _ = build([IN] * 8, platform_live=True, stage="shajra", chat=MANY_AMEEN)
+relay.session_tahajjud = False
+run(relay)
+check("...but aameen at the Shajra (a Daily with no Bayan) still show it", "dua" in calls["cues"], f"cues={calls['cues']}")
+relay, calls, _ = build([IN] * 8, platform_live=True, stage="bayan-after", chat=[[], [("ghazi_faiz", "Dua")]])
+relay.session_tahajjud = False
+run(relay)
+check("...and a host's typed Dua in a Daily's Bayan after still shows it", "dua" in calls["cues"], f"cues={calls['cues']}")
 ra.DUA_SILENCE = silence
 
 # 12. Start: an open room starts the Zikr once it has stayed open ROOM_OPEN_STEADY s
@@ -587,7 +653,79 @@ async def lease_blip():
     check("the lease is renewed every 3 s, and tried again 1 s after a failure", gaps == [3.0, 1.0, 1.0, 3.0], f"gaps={gaps}")
 
 
+async def youtube_tail():
+    """14 November: YouTube stayed live 3 min after the room closed - the last
+    minute (YOUTUBE_END_AFTER) with no encoder. After the closed room's dua
+    the room is known closed: the broadcast ends at the platform's "not live"."""
+    def session():
+        relay, calls, clock = live_relay("bayan-after")
+        relay.programme, relay.youtube = _Programme(), _YouTube()
+        relay.picture = types.SimpleNamespace(ready=lambda stage, age: b"png", refresh=lambda: b"png", prepare=lambda: None)
+        return relay, calls, clock
+
+    # Without a close-dua (the platform's own end, a blip): the full wait, as before.
+    relay, calls, clock = session()
+    platform = {"live": {"sessionID": "s-1", "title": "Daily Zikr"}}
+    await programme_rounds(relay, clock, platform, 1)
+    platform["live"] = None
+    relay.platform_is_live = False
+    await programme_rounds(relay, clock, platform, 6)  # 30 s of "not live"
+    check("no close-dua: the broadcast waits YOUTUBE_END_AFTER as before", relay.youtube.completed == 0 and relay.youtube_for == "s-1",
+          f"completed={relay.youtube.completed}")
+    await programme_rounds(relay, clock, platform, 15)  # (run_programme starts its count again) 75 s
+    check("...and is completed after it", relay.youtube.completed == 1 and relay.youtube_for is None, f"completed={relay.youtube.completed}")
+
+    # The room closes, the platform takes the dua, and later says "not live".
+    relay, calls, clock = session()
+    platform = {"live": {"sessionID": "s-2", "title": "Daily Zikr"}}
+    await programme_rounds(relay, clock, platform, 1)
+    relay.joined = None
+    relay.was_in_session = True
+    relay.first_closed_at, relay.close_generation = clock.now - 50, relay.generation
+    await relay._room_closed(clock.now)
+    check("the closed room's dua is taken", calls["dua"] == 1 and relay.close_dua_sent and relay.closed_dua_at == clock.now,
+          f"dua={calls['dua']} sent={relay.close_dua_sent}")
+    await programme_rounds(relay, clock, platform, 6)  # the platform is still live (its 60 s to the end)
+    check("after the close-dua, while the platform is still live: the broadcast stays", relay.youtube.completed == 0,
+          f"completed={relay.youtube.completed}")
+    platform["live"] = None
+    relay.platform_is_live = False
+    relay._new_session(False)  # as follow_platform does when it sees the end (close_dua_sent is cleared there)
+    before = clock.now
+    said_lines.clear()
+    await programme_rounds(relay, clock, platform, 1)
+    check("after the close-dua: the broadcast is completed at the platform's 'not live', without the extra minute",
+          relay.youtube.completed == 1 and relay.youtube_for is None and clock.now - before < 10
+          and said("completing the broadcast at the session's end") == 1,
+          f"completed={relay.youtube.completed} after {clock.now - before:.0f} s")
+    await programme_rounds(relay, clock, platform, 3)
+    check("...once", relay.youtube.completed == 1, f"completed={relay.youtube.completed}")
+
+    # Back in the room after the close-dua (the close was misread, or the room reopened): the full wait.
+    relay, calls, clock = session()
+    platform = {"live": {"sessionID": "s-3", "title": "Daily Zikr"}}
+    await programme_rounds(relay, clock, platform, 1)
+    relay.closed_dua_at = clock.now
+    platform["live"] = None
+    relay.platform_is_live = False
+    relay.joined = "room open"
+    await programme_rounds(relay, clock, platform, 3)
+    check("back in the room after the close-dua: the usual wait", relay.youtube.completed == 0, f"completed={relay.youtube.completed}")
+
+    # A "not live" from before the dua, or a dua long ago, does not count.
+    relay, calls, clock = session()
+    relay.joined = None
+    relay.closed_dua_at = clock.now
+    check("a 'not live' from before the dua does not count", not relay._closed_for_good(clock.now - 5) and relay._closed_for_good(clock.now + 1))
+    relay.closed_dua_at = clock.now - ra.YOUTUBE_CLOSED_FOR - 1
+    check("nor a close-dua older than YOUTUBE_CLOSED_FOR", not relay._closed_for_good(clock.now))
+    relay.closed_dua_at = clock.now
+    relay._new_session(True)
+    check("a new session forgets the last one's close", relay.closed_dua_at == 0.0 and not relay._closed_for_good(clock.now))
+
+
 asyncio.run(lease_blip())
+asyncio.run(youtube_tail())
 check("a lease call has 4 s at most", ra.LEASE_TIMEOUT == 4.0 and ra.LEASE_GRACE == 90.0, f"{ra.LEASE_TIMEOUT} {ra.LEASE_GRACE}")
 
 
@@ -610,6 +748,25 @@ async def silent_room():
     check("silent room after the Shajra: the Dua card at 5 min, the session ended 10 min later, once",
           shown and early == 0 and calls["dua"] == 1 and calls["dua_reasons"] == ["silent"] and relay.dua_given
           and not relay.platform_live, f"shown={shown} early={early} dua={calls['dua']} reasons={calls.get('dua_reasons')}")
+    # A Daily's Bayan after the Zikr, then silence in the open room: no Dua
+    # card at any time; fifteen silent minutes on, the session is ended as a
+    # closed room's is ("The Zikr has ended"), once.
+    relay, calls, clock = live_relay("bayan-after")
+    relay.session_tahajjud = False
+    relay.room_audio.last_sound = clock.now - ra.DUA_SILENCE - 1
+    await relay._session_end(clock.now)
+    await settle()
+    clock.now += ra.SILENT_END - 10
+    await relay._session_end(clock.now)
+    await settle()
+    early = (list(calls["cues"]), calls["dua"])
+    clock.now += 20
+    await relay._session_end(clock.now)
+    await relay._session_end(clock.now + 60)
+    check("silent room after a Daily's Bayan: no Dua card, the session ended after 15 min as ended, once",
+          early == ([], 0) and calls["cues"] == [] and calls["dua"] == 1 and calls["dua_reasons"] == ["ended"]
+          and not relay.dua_shown and relay.dua_given and not relay.platform_live,
+          f"early={early} cues={calls['cues']} dua={calls['dua']} reasons={calls.get('dua_reasons')}")
     # A relay restarted into the quiet room has heard nothing yet: that is not silence.
     relay, calls, clock = live_relay("shajra")
     relay.joined_at = clock.now - 10
@@ -850,12 +1007,15 @@ platform_cues.session_id = "s-42"
 platform_cues.post("latifa-2", "id-2")
 platform_cues.dua("closed")
 platform_cues.dua("silent")
+platform_cues.dua("ended")
 check("no session yet: cues and the dua as before (no sessionID)", "sessionID" not in sent[0] and sent[1] == {"state": "dua"},
       f"{sent[:2]}")
 check("with a session: sessionID in every cue and dua; the closed dua says so",
       sent[2] == {"id": "id-2", "stageID": "latifa-2", "sessionID": "s-42"}
       and sent[3] == {"state": "dua", "reason": "closed", "closed": True, "sessionID": "s-42"}
       and sent[4] == {"state": "dua", "reason": "silent", "sessionID": "s-42"}, f"{sent[2:]}")
+check("a long silence with no dua to show ends as a closed room does (no Dua card)",
+      sent[5] == {"state": "dua", "reason": "ended", "closed": True, "sessionID": "s-42"}, f"{sent[5:]}")
 
 
 async def session_traced():
@@ -916,6 +1076,152 @@ relay.platform_cues.start = timed_start
 run(relay)
 check("an open room with sound in it starts at once (a closed room has none)",
       calls["start"] == 1 and starts_at.get("t", 99) < 8, f"starts={calls['start']} after {starts_at.get('t')} s")
+
+
+# 20b. 14 November: two closed rooms read "in" for 21 and 27 s (09:04:51 and
+#      09:56:17); the speaker was pressed and never showed on; the second was
+#      3 s short of starting a Daily Zikr 34 minutes early. Steadiness alone
+#      starts the Zikr only when the speaker has been confirmed on; without
+#      that, only sound, or ROOM_OPEN_UNCONFIRMED s of steady "in".
+def start_time(relay, calls, clock):
+    """Runs the relay; seconds from the room's first "in" to the platform start (None: never)."""
+    at = {}
+    real = relay.platform_cues.start
+
+    def timed(title):
+        at.setdefault("t", clock.now - (relay.in_since or clock.now))
+        return real(title)
+
+    relay.platform_cues.start = timed
+    run(relay)
+    return at.get("t")
+
+
+relay, calls, clock = build([OUT, OUT] + [IN] * 3 + [CLOSED] + [OUT] * 5, speaker=[False] * 200)
+after = start_time(relay, calls, clock)
+check("14 Nov 09:04: 'in' ~21 s, speaker pressed and never on, then 'not open': no start",
+      calls["start"] == 0 and relay.joined is None and calls["press"] == 2, f"starts={calls['start']} presses={calls['press']}")
+# The same phantom lasting 60 s (it would have started a Zikr at 30 s before today).
+relay, calls, clock = build([OUT, OUT] + [IN] * 12 + [CLOSED] + [OUT] * 5, speaker=[False] * 200)
+ins = {}
+real_status = pt.room_status
+
+
+def stamped(view, markers, room=""):
+    answer = real_status(view, markers, room)
+    if answer[0] == "in":
+        ins.setdefault("first", clock.now)
+        ins["last"] = clock.now
+    return answer
+
+
+pt.room_status = stamped
+after = start_time(relay, calls, clock)
+check("...nor when such a room stays 'in' past ROOM_OPEN_STEADY with its speaker never on",
+      calls["start"] == 0 and ra.ROOM_OPEN_STEADY + 5 < ins["last"] - ins["first"] < ra.ROOM_OPEN_UNCONFIRMED,
+      f"starts={calls['start']} in for {ins['last'] - ins['first']:.0f} s")
+# The speaker cannot be read at all (None): the same.
+relay, calls, clock = build([IN] * 14, speaker=[None] * 200)
+after = start_time(relay, calls, clock)
+check("a room whose speaker cannot be read does not start on 30 s of steadiness", calls["start"] == 0, f"start after {after} s")
+# ...but it does start once it has stayed in ROOM_OPEN_UNCONFIRMED s.
+relay, calls, clock = build([IN] * 60, speaker=[None] * 400)
+after = start_time(relay, calls, clock)
+check("...and starts after ROOM_OPEN_UNCONFIRMED s of steady 'in'",
+      calls["start"] == 1 and after is not None and ra.ROOM_OPEN_UNCONFIRMED <= after < ra.ROOM_OPEN_UNCONFIRMED + 6,
+      f"starts={calls['start']} after {after} s")
+# ...or at once when it is heard, whatever the speaker's icon says.
+relay, calls, clock = build([IN] * 5, speaker=[None] * 200)
+relay.room_audio = loud(clock)
+after = start_time(relay, calls, clock)
+check("...or at once when heard, speaker read or not (the Tahajjud: joined with the Zikr sounding)",
+      calls["start"] == 1 and after is not None and after < 8, f"starts={calls['start']} after {after} s")
+# Today's real opening: 10:29:48 in, speaker off, pressed, on 2 s later; started 10:30:19 (31 s).
+relay, calls, clock = build([IN] * 20, speaker=[False, True, True])
+after = start_time(relay, calls, clock)
+check("14 Nov 10:29:48: muted at join, switched on at once: starts as it did, on ROOM_OPEN_STEADY",
+      calls["start"] == 1 and after is not None and ra.ROOM_OPEN_STEADY <= after <= 31 and calls["press"] == 1,
+      f"starts={calls['start']} after {after} s presses={calls['press']}")
+# Confirmed on, then one read of the icon fails as the 30 s come up: not held up.
+relay, calls, clock = build([IN] * 20, speaker=[True] + [None] * 200)
+after = start_time(relay, calls, clock)
+check("the speaker confirmed on earlier in the join, unreadable later: still starts on ROOM_OPEN_STEADY",
+      calls["start"] == 1 and after is not None and ra.ROOM_OPEN_STEADY <= after <= 31, f"after {after} s")
+# The speaker already on at the join: as before.
+relay, calls, clock = build([IN] * 20)
+after = start_time(relay, calls, clock)
+check("the speaker on at the join: starts on ROOM_OPEN_STEADY as before",
+      calls["start"] == 1 and after is not None and ra.ROOM_OPEN_STEADY <= after <= 31, f"after {after} s")
+pt.room_status = real_status
+# A real, silent room whose speaker cannot be read and which reads "out" once
+# every 80 s (the relay stays joined: LEAVE_AFTER): the 90 s count from the
+# join, not from the last "out" read (it never started: 0 starts in 466 s).
+relay, calls, clock = build(([IN] * 38 + [OUT]) * 3, speaker=[None] * 2000)
+joined_for = {}
+real_start = relay.platform_cues.start
+
+
+def start_since_join(title):
+    joined_for.setdefault("t", clock.now - relay.joined_at)
+    return real_start(title)
+
+
+relay.platform_cues.start = start_since_join
+run(relay)
+check("speaker unreadable, silent, one 'out' read every 80 s: starts ROOM_OPEN_UNCONFIRMED s after the join",
+      calls["start"] == 1 and ra.ROOM_OPEN_UNCONFIRMED <= joined_for.get("t", 0) < ra.ROOM_OPEN_UNCONFIRMED + 8,
+      f"starts={calls['start']} after {joined_for.get('t')} s in the room")
+# ...and never on a round that reads "out", however long the join.
+relay, calls, clock = build([IN] * 3 + [OUT], speaker=[None] * 50)
+run(relay)
+relay.joined_at = clock.now - 500
+asyncio.run(relay._track_on_air())
+check("...but not while the room reads 'out'", calls["start"] == 0 and relay.joined and relay.in_since is None, f"starts={calls['start']}")
+# A closed room that flickers in and out for a while before "not open": each
+# join is far shorter than ROOM_OPEN_UNCONFIRMED, and nothing starts.
+relay, calls, clock = build(([IN] * 4 + [OUT] * 2) * 4 + [CLOSED] + [OUT] * 12 + [IN] * 4 + [CLOSED] + [OUT] * 3, speaker=[None] * 2000)
+run(relay)
+check("a closed room flickering 'in' and 'out' before 'not open', twice: no start", calls["start"] == 0 and relay.joined is None,
+      f"starts={calls['start']}")
+# A closed room, then the real (silent, muted) room 10 s later: the speaker is
+# not pressed again within 90 s of the last press, so it is confirmed on, and
+# the Zikr started, later than 30 s - but within ROOM_OPEN_UNCONFIRMED of the
+# real join. Left so on purpose: one press per 90 s, closed rooms included.
+relay, calls, clock = build([OUT, OUT] + [IN] * 3 + [CLOSED] + [OUT] * 4 + [IN] * 60, speaker=[False])
+room = {"reads": 0, "on": False}
+real_status = pt.room_status
+
+
+def counted(view, markers, name=""):
+    room["reads"] += 1
+    return real_status(view, markers, name)
+
+
+def pressed(view):
+    calls["press"] += 1
+    if room["reads"] > 10:  # the real room's speaker answers a press; the closed room's never did
+        room["on"] = not room["on"]
+    return True
+
+
+pt.room_status = counted
+pt.speaker_on = pt.icon_on = lambda *_: room["on"]
+pt.press_speaker = pressed
+started = {}
+
+
+def started_now(title):
+    started.setdefault("t", clock.now - relay.joined_at)
+    calls["start"] += 1
+    return 201, "{}"
+
+
+relay.platform_cues.start = started_now
+run(relay)
+check("a closed room, then the real one 10 s later: starts within ROOM_OPEN_UNCONFIRMED s of the real join, 3 presses in all",
+      calls["start"] == 1 and ra.ROOM_OPEN_STEADY <= started.get("t", 0) <= ra.ROOM_OPEN_UNCONFIRMED and calls["press"] == 3,
+      f"starts={calls['start']} after {started.get('t')} s presses={calls['press']}")
+pt.room_status = real_status
 
 
 # 21. pywin32 that will not load (9 November): a few tries, then a fresh
@@ -1078,6 +1384,621 @@ async def lapse_picker():
 
 
 asyncio.run(lapse_picker())
+
+
+# ---------------------------------------------------------------------------
+# 15 November: the start path. Paltalk joins rooms muted (the speaker came on
+# 44-99 s after the room's link on the Tahajjud joins), the picker was wiped
+# at the platform's session start (8-31 s after the relay could hear), and
+# the join's first chat read threw away what was on screen.
+
+class OldPicker:
+    """The picker as the relay drives it: reset() and tahajjud only (v2)."""
+
+    def __init__(self, relay=None, stage=None):
+        self.calls: list = []
+        self.tahajjud = None
+        self.relay, self.stage = relay, stage
+
+    def reset(self):
+        self.calls.append("reset")
+
+
+class NewPicker(OldPicker):
+    """The follower: announce() gives what it heard since the join (here at
+    once, from the caller's thread: the strictest case for the relay), and
+    speaker_on() is told when the room can be heard."""
+
+    def announce(self):
+        self.calls.append(("announce", self.relay.platform_is_live if self.relay else None))
+        if self.stage and self.relay is not None:
+            self.relay._from_picker(self.stage, "heard before the Zikr was live @12.0")
+
+    def speaker_on(self):
+        self.calls.append("speaker_on")
+
+
+def platform_round(relay, live=True, stage=None):
+    """One round of follow_platform reading the platform as `live`."""
+    real_get, fake = ra._get_json, ra.asyncio.sleep
+    entry = {"id": "our-sheikh", "live": {"sessionID": "s-15"} if live else None, "stage": {"stageID": stage} if stage else None}
+    ra._get_json = lambda url: {"halqahs": [entry]}
+
+    async def one_round(seconds):
+        raise Stop
+
+    async def go():
+        ra.asyncio.sleep = one_round
+        try:
+            await relay.follow_platform()
+        except Stop:
+            pass
+        finally:
+            ra.asyncio.sleep, ra._get_json = fake, real_get
+    return go()
+
+
+# 25. The speaker at the join: right after each join try in a session window
+#     (or with a Zikr live) the relay switches the speaker on at once
+#     (paltalk_ui.unmute_room), and the picker listens afresh from then - not
+#     again when the relay is in the room - and is told once that the room
+#     can be heard. Never outside the windows; "unsure" leaves the press to
+#     _check_speaker in the room, as before.
+real_window, real_margin = ra.in_session_window, ra.in_pakistan_margin
+try:
+    ra.in_session_window = lambda now=None: True
+    ra.in_pakistan_margin = lambda now=None: False
+    said_lines.clear()
+    relay, calls, clock = build([OUT, OUT, IN, IN] + [IN] * 3, speaker=[True], unmute=("on", 3.2))
+    picker = relay.picker = NewPicker(relay)
+    run(relay)
+    check("a join try in a session window: the speaker switched on right after it, and said so",
+          calls["unmute"] == 1 and said("[speaker] switched on 3.2 s after the room's link") == 1 and calls["press"] == 0,
+          f"probes={calls['unmute']} presses={calls['press']}")
+    check("the picker listens afresh from the speaker coming on, and not again when in the room (one session a join)",
+          picker.calls[:2] == ["reset", "speaker_on"] and picker.calls.count("reset") == 1 and relay.joined
+          and relay.picker_serial == relay.join_serial and picker.tahajjud == ra.tahajjud_hours(), f"{picker.calls}")
+    check("...and is told the room can be heard once, though the icon reads on again in the room",
+          picker.calls.count("speaker_on") == 1, f"{picker.calls}")
+
+    relay, calls, clock = build([OUT] * 4 + [IN, IN, IN], speaker=[True], unmute=[("on", 2.0), ("already", 0.4)])
+    picker = relay.picker = NewPicker(relay)
+    run(relay)
+    check("a second try while the tab is open (speaker on already): the same join - the picker is not wiped",
+          calls["unmute"] == 2 and picker.calls == ["reset", "speaker_on"] and relay.join_serial == 1
+          and relay.picker_serial == relay.join_serial, f"probes={calls['unmute']} {picker.calls} serial={relay.join_serial}")
+
+    said_lines.clear()
+    relay, calls, clock = build([OUT, IN, IN] + [IN] * 30, unmute=("unsure", 4.1))
+    picker = relay.picker = NewPicker(relay)
+    pressed_at = []
+    speaker = {"on": False}   # a real room whose icon was slow to redraw: off until the room's own press
+
+    def press_on(v):
+        pressed_at.append(clock.now)
+        calls["press"] += 1
+        speaker["on"] = True
+        return True
+
+    pt.speaker_on = pt.icon_on = lambda *a: speaker["on"]
+    pt.press_speaker = press_on
+    run(relay)
+    check("'unsure' (pressed, never green, pressed back): said; the picker afresh at the join; the room's own press waits "
+          f"{ra.PROBE_PRESS_HOLD:.0f} s after the probe's pair (a closed room that read 'in' took both on 14 Nov), then as before",
+          said("pressed 4.1 s after the room's link") == 1 and calls["press"] == 1 and relay.speaker_state is True
+          and pressed_at and pressed_at[0] - relay.probe_pressed_at >= ra.PROBE_PRESS_HOLD
+          and said("off, not pressed: the probe's press") == 1 and picker.calls == ["reset", "speaker_on"],
+          f"presses={calls['press']} at {[round(t - relay.probe_pressed_at, 1) for t in pressed_at]} picker={picker.calls}")
+
+    # A closed room whose tab takes presses and counts a stale 187 chatters (review: the 30 s pause after its
+    # press kept the probe from 12 of 14 openings that fell in it): probed at every try, pressed once, and not
+    # again while it counts 187 - a room opening counts its own first members.
+    def stale_tab(room, budget=None, hold=None):
+        calls["unmute"] += 1
+        calls["holds"].append(hold)
+        pt.probe_saw = {"chatters": 187, "icon": False, "button": True}
+        return ("unchanged", 0.1) if hold == 187 else ("unsure", 4.5)
+
+    said_lines.clear()
+    relay, calls, clock = build([OUT] * 40)
+    pt.unmute_room = stale_tab
+    run(relay)
+    holds = calls["holds"]
+    check("a closed room that takes presses: probed at every try (not paused), pressed once, then held at its 187 chatters",
+          calls["join"] >= 10 and calls["unmute"] == calls["join"] and holds[0] is None and holds[1:] == [187] * (len(holds) - 1)
+          and said("not pressed again at 187 chatters") == 1 and said("(187 chatters, icon off): pressed again") == 1,
+          f"tries={calls['join']} probes={calls['unmute']} holds={holds[:4]}")
+    check("...what the probes saw is counted for the 10-minute [room] line",
+          relay.unmute_seen.get("unsure (187 chatters, icon off)") == 1
+          and relay.unmute_seen.get("unchanged (187 chatters, icon off)") == calls["unmute"] - 1, f"{relay.unmute_seen}")
+    answers = iter([("unsure", 4.5, 187), ("unchanged", 0.1, 187), ("on", 1.0, 4)])
+
+    def opens(room, budget=None, hold=None):
+        calls["holds"].append(hold)
+        what, took, count = next(answers)
+        pt.probe_saw = {"chatters": count, "icon": what == "on", "button": True}
+        return what, took
+
+    relay, calls, clock = build([OUT] * 7 + [IN] * 4, speaker=[True])
+    pt.unmute_room = opens
+    run(relay)
+    check("...the room opening meanwhile (its own count) is switched on at its try, and the hold ends",
+          calls["holds"] == [None, 187, 187] and relay.unmute_hold is None and relay.joined
+          and said("[speaker] switched on 1.0 s after the room's link") == 1,
+          f"holds={calls['holds']} hold={relay.unmute_hold} joined={relay.joined}")
+
+    ra.in_session_window = lambda now=None: False
+    relay, calls, clock = build([OUT, IN, IN, IN], speaker=[True], unmute=("on", 1.0))
+    picker = relay.picker = OldPicker(relay)
+    run(relay)
+    check("outside the session windows and the Pakistan-time margins: no probe; the picker (v2: no speaker_on) afresh at the join",
+          calls["unmute"] == 0 and picker.calls == ["reset"] and relay.join_serial == 1, f"probes={calls['unmute']} {picker.calls}")
+    ra.in_pakistan_margin = lambda now=None: True
+    relay, calls, clock = build([OUT, IN, IN, IN], speaker=[True], unmute=("on", 1.0))
+    run(relay)
+    check("...in the Pakistan-time margins (the sessions drift into them over the year): probed",
+          calls["unmute"] == 1, f"probes={calls['unmute']}")
+    ra.in_pakistan_margin = lambda now=None: False
+    relay, calls, clock = build([OUT, IN, IN, IN], speaker=[True], unmute=("on", 1.0))
+    relay.left_room_at = clock.now - 300
+    run(relay)
+    check("...and within 10 minutes of leaving the room (a drop mid-Zikr): probed", calls["unmute"] == 1, f"probes={calls['unmute']}")
+
+    relay, calls, clock = build([OUT, IN, IN, IN], speaker=[True], unmute=("already", 0.6), platform_live=True)
+    picker = relay.picker = NewPicker(relay)
+    run(relay)
+    check("a Zikr live (a rejoin): the speaker looked at after the link even outside the windows; the picker not wiped",
+          calls["unmute"] == 1 and said("[speaker] on already 0.6 s after the room's link") == 1
+          and picker.calls == ["speaker_on"], f"probes={calls['unmute']} {picker.calls}")
+
+    # The switch: the probe off (unmute-off.flag, PALTALK_UNMUTE=off, or the walk switch), said once; back on, said once.
+    ra.in_session_window = lambda now=None: True
+    said_lines.clear()
+    relay, calls, clock = build([OUT] * 36, unmute=("not open", 5.0))
+    switch = {"now": "walk-old.flag"}
+    pt.unmute_switch = lambda: switch["now"]
+    real_try = pt.try_join
+
+    def try_join(*a):
+        if calls["join"] == 6:
+            switch["now"] = ""   # the flag taken away
+        return real_try(*a)
+
+    pt.try_join = try_join
+    run(relay)
+    check("the walk switch on: no probe after the link (as on 14 November), said once; taken away: probed again, said once",
+          calls["join"] >= 10 and calls["unmute"] == calls["join"] - 6
+          and said("[speaker] walk-old.flag: no speaker probe after the room's link") == 1
+          and said("the speaker probe after the room's link is on again") == 1,
+          f"tries={calls['join']} probes={calls['unmute']}")
+finally:
+    ra.in_session_window, ra.in_pakistan_margin = real_window, real_margin
+
+
+# 25b. 15 November review: a reading of the speaker from the last tab is not carried into the next join
+#      (a stale "on" kept the backstop from looking at a muted rejoin for 45 s), and "Hide Video Area" is
+#      pressed on a later round when the join's read (a walk in parts) did not reach it - once.
+relay, calls, clock = build([])
+pt._speaker_last = (True, clock.now)
+relay.joined = "room open"
+relay._left("test")
+check("leaving the room forgets the last speaker reading", pt._speaker_last == (None, 0.0), f"{pt._speaker_last}")
+hidden = []
+
+
+class _HideButton:
+    def invoke(self):
+        hidden.append(clock.now)
+
+
+looks = {"n": 0}
+video_view = types.SimpleNamespace(ok=True, seconds=0.5, blind=False,
+                                   first=lambda name="", kind="", **k: _HideButton() if name == "Hide Video Area" and looks["n"] >= 5 else None)
+said_lines.clear()
+relay, calls, clock = build([OUT, IN, IN] + [IN] * 6)
+
+
+def counted_look():
+    looks["n"] += 1
+    return video_view
+
+
+pt.look = counted_look
+run(relay)
+check("'Hide Video Area' not in the join's read: pressed on a later round, once (was: never in that join)",
+      len(hidden) == 1 and relay.video_hidden and said("video area hidden") == 1, f"presses={len(hidden)} hidden={relay.video_hidden}")
+relay._entered("room open", None)
+check("...and a new join looks for it again", relay.video_hidden is False and relay.video_tries == 0, "")
+
+
+# 25c. PALTALK_WALK / PALTALK_UNMUTE in relay.env reach paltalk_ui (settings() keeps relay.env in its own
+#      dictionary, so a switch put there did nothing).
+import os as _os  # noqa: E402
+
+_saved_env = {name: _os.environ.get(name) for name in ra.SWITCHES}
+try:
+    for name in ra.SWITCHES:
+        _os.environ.pop(name, None)
+    ra.export_switches({"PALTALK_WALK": " old ", "PALTALK_UNMUTE": ""})
+    exported = {name: _os.environ.get(name) for name in ra.SWITCHES}
+    check("relay.env's PALTALK_WALK is put into the relay's environment at its start; an empty one changes nothing",
+          exported == {"PALTALK_WALK": "old", "PALTALK_UNMUTE": None}, f"{exported}")
+    ra.export_switches({"PALTALK_UNMUTE": "off"})
+    check("...and PALTALK_UNMUTE=off likewise", _os.environ.get("PALTALK_UNMUTE") == "off", "")
+finally:
+    for name, value in _saved_env.items():
+        if value is None:
+            _os.environ.pop(name, None)
+        else:
+            _os.environ[name] = value
+
+
+# 26. One picker session per join: afresh at the join with no Zikr live (not
+#     with one live); at the platform's session start what it heard since the
+#     join is announced, not wiped (a start 8 s into the opening lost the whole
+#     opening and the 1st Latifa), and the relay is live by then, so a stage
+#     given at once is posted through _picked. A v2 picker, a start while out
+#     of the room or after leaving, and the session's end start it afresh.
+async def picker_sessions():
+    relay, calls, clock = build([])
+    relay.loop = asyncio.get_running_loop()
+    picker = relay.picker = NewPicker(relay, stage="latifa-1")
+    relay._entered("room open", None)
+    check("in the room with no Zikr live: the picker afresh, its Tahajjud flag set",
+          picker.calls == ["reset"] and picker.tahajjud == ra.tahajjud_hours(), f"{picker.calls}")
+    said_lines.clear()
+    await platform_round(relay, live=True)
+    await settle()
+    check("the platform's Zikr starts: announced (not reset), the relay already live when told",
+          picker.calls == ["reset", ("announce", True)] and said("what the picker heard since is kept") == 1, f"{picker.calls}")
+    check("...and the stage it heard before (the 1st Latifa) is posted through _picked",
+          calls["cues"] == ["latifa-1"] and said("no Zikr is being relayed") == 0, f"cues={calls['cues']}")
+    await platform_round(relay, live=False)
+    check("the session's end: the picker afresh", picker.calls[-1] == "reset" and relay.picker_serial == -1, f"{picker.calls}")
+
+    relay, calls, clock = build([], platform_live=True)
+    picker = relay.picker = NewPicker(relay)
+    relay._entered("room open", None)
+    check("in the room of a Zikr already live: the picker goes on (not reset)", picker.calls == [], f"{picker.calls}")
+
+    relay, calls, clock = build([])
+    picker = relay.picker = OldPicker(relay)
+    relay._entered("room open", None)
+    await platform_round(relay, live=True)
+    check("a picker without announce(): reset at the platform's start, as before", picker.calls == ["reset", "reset"], f"{picker.calls}")
+
+    relay, calls, clock = build([])
+    picker = relay.picker = NewPicker(relay)
+    relay._entered("room open", None)
+    relay._left("test")
+    await platform_round(relay, live=True)
+    check("the Zikr goes live after the relay left the room: reset, nothing announced", picker.calls == ["reset", "reset"],
+          f"{picker.calls}")
+    relay._entered("room open", None)
+    check("...and back in the room of the live Zikr: not reset again", picker.calls == ["reset", "reset"], f"{picker.calls}")
+
+    relay, calls, clock = build([])
+    picker = relay.picker = NewPicker(relay)
+    relay._entered("room open", None)
+    relay._left("test")
+    clock.now += 30
+    relay._entered("room open", None)
+    await platform_round(relay, live=True)
+    check("left and back before the Zikr: afresh at each join, then announced",
+          picker.calls == ["reset", "reset", ("announce", True)], f"{picker.calls}")
+
+    relay, calls, clock = build([])
+    picker = relay.picker = NewPicker(relay)
+
+    def broken():
+        raise RuntimeError("announce failed")
+
+    picker.announce = broken
+    relay._entered("room open", None)
+    await platform_round(relay, live=True)
+    check("an announce that fails: started afresh, as before", picker.calls == ["reset", "reset"], f"{picker.calls}")
+
+
+asyncio.run(picker_sessions())
+
+
+# 27. The chat on screen at the join: the first read used only to note what
+#     was there, and a host's cue typed while the relay joined was lost. Now
+#     the newest host cue in it is kept (never an aameen, never a Dua) and
+#     sent through _typed_cue once the Zikr is live, if read under 10 min ago.
+class _Part:
+    def __init__(self, aid, text):
+        self.element_info = types.SimpleNamespace(automation_id=aid, name="", control_type="")
+        self.words = text
+
+    def window_text(self):
+        return self.words
+
+    @property
+    def iface_text(self):
+        return types.SimpleNamespace(DocumentRange=types.SimpleNamespace(GetText=lambda n: self.words))
+
+
+class _Line:
+    """One chat message as pywinauto shows it (sender blank on a run's later lines)."""
+    serial = 0
+
+    def __init__(self, sender, text):
+        _Line.serial += 1
+        self.element_info = types.SimpleNamespace(automation_id="x.ui::chatlog::TextMessageWidget",
+                                                  runtime_id=(7, _Line.serial), name="", control_type="")
+        self.top = _Line.serial
+        self.parts = [_Part("a.QLabel", sender), _Part("a.QTextBrowser", text)]
+
+    def rectangle(self):
+        return types.SimpleNamespace(top=self.top)
+
+    def descendants(self):
+        return self.parts
+
+
+def chat_view(lines, blind=False):
+    view = pt.View()
+    view.ok, view.elements, view.blind = True, list(lines), blind
+    return view
+
+
+def joined_relay(**kwargs):
+    relay, calls, clock = build([], **kwargs)
+    relay._entered("room open", None)
+    relay.chat = REAL_FOLLOWER()  # the real follower and messages_in, on the lines below
+    relay.in_streak = 2
+    return relay, calls, clock
+
+
+async def chat_backlog():
+    screen = [_Line("member7", "salaam"), _Line("ghazi_faiz", "1st Latifa"), _Line("member7", "aameen"),
+              _Line("member8", "Ameen"), _Line("ameer_imam", "2nd"), _Line("member9", "3rd")]
+    relay, calls, clock = joined_relay()
+    said_lines.clear()
+    await relay._read_chat(chat_view(screen))
+    check("the join's first read: the newest host cue kept (a member's '3rd' is no cue), nothing sent yet, no aameen counted",
+          relay.backlog_cue is not None and relay.backlog_cue[:3] == ("latifa-2", "2nd", "ameer_imam")
+          and calls["cues"] == [] and relay.ameens == [] and said("on screen at the join: ameer_imam's '2nd'") == 1,
+          f"kept={relay.backlog_cue} cues={calls['cues']} ameens={relay.ameens}")
+    clock.now += 40
+    await relay._read_chat(chat_view(screen))
+    await settle()
+    check("...not sent while the platform's Zikr is not live", calls["cues"] == [] and relay.backlog_cue is not None,
+          f"cues={calls['cues']}")
+    relay.platform_is_live = True
+    relay._new_session(True)
+    await relay._read_chat(chat_view(screen))
+    await settle()
+    check("the Zikr live: the cue goes through _typed_cue, once", calls["cues"] == ["latifa-2"] and relay.backlog_cue is None
+          and said("(on screen at the join, read 40 s ago)") == 1, f"cues={calls['cues']}")
+    await relay._read_chat(chat_view(screen + [_Line("ameer_imam", "3rd")]))
+    await settle()
+    check("...and what is typed after the first read goes as before", calls["cues"] == ["latifa-2", "latifa-3"], f"cues={calls['cues']}")
+
+    relay, calls, clock = joined_relay()
+    await relay._read_chat(chat_view([_Line("ghazi_faiz", "4th"), _Line("ghazi_faiz", "Dua"), _Line("m", "aameen")]))
+    relay.platform_is_live = True
+    relay._new_session(True)
+    await relay._read_chat(chat_view([]))
+    await settle()
+    check("a host's Dua after the cue: neither the cue nor a Dua card from the join's screen",
+          relay.backlog_cue is None and calls["cues"] == [] and not relay.dua_shown, f"cues={calls['cues']}")
+
+    relay, calls, clock = joined_relay()
+    await relay._read_chat(chat_view([_Line("ghazi_faiz", "1st Latifa")]))
+    clock.now += ra.BACKLOG_FOR + 1
+    relay.platform_is_live = True
+    relay._new_session(True)
+    said_lines.clear()
+    await relay._read_chat(chat_view([]))
+    await settle()
+    check("read over 10 minutes before the Zikr went live: not sent", calls["cues"] == [] and said("not sent: read 601 s ago") == 1,
+          f"cues={calls['cues']}")
+
+    relay, calls, clock = joined_relay(platform_live=True, stage="latifa-2")
+    await relay._read_chat(chat_view([_Line("ameer_imam", "2nd")]))
+    await relay._read_chat(chat_view([]))
+    await settle()
+    check("a rejoin mid-Zikr: a cue for the stage already on the platform is not sent again", calls["cues"] == [],
+          f"cues={calls['cues']}")
+    relay, calls, clock = joined_relay(platform_live=True, stage="latifa-3")
+    await relay._read_chat(chat_view([_Line("ameer_imam", "4th")]))
+    await settle()
+    check("...one for the next stage (typed while the relay was out) is sent at once", calls["cues"] == ["latifa-4"],
+          f"cues={calls['cues']}")
+
+    relay, calls, clock = joined_relay()
+    await relay._read_chat(chat_view([_Line("ghazi_faiz", "1st Latifa")], blind=True))
+    blind_kept = relay.backlog_cue
+    await relay._read_chat(chat_view([_Line("ghazi_faiz", "1st Latifa")]))
+    check("a blind first read takes nothing; the next whole read is the first, and keeps the cue",
+          blind_kept is None and relay.backlog_cue is not None and relay.backlog_cue[0] == "latifa-1", f"kept={relay.backlog_cue}")
+    relay._left("test")
+    check("leaving the room forgets it", relay.backlog_cue is None, f"kept={relay.backlog_cue}")
+
+
+asyncio.run(chat_backlog())
+
+
+# 27b. 15 November review: after a restart mid-session (or a rejoin, if Paltalk keeps the chat) the
+#      screen holds the session's old cues, and _typed_cue's order check takes any stage as ahead of a
+#      phase or the Dua. The join's cue now goes only with no stage on the platform or a phase before
+#      the Zikr, or as the very stage after the platform's - never after a 1st Latifa that may be the
+#      return when the stage before it was not seen.
+def restarted(stage, tahajjud=False, **kwargs):
+    """A relay restarted into a live Zikr: the platform's session and stage read, then in the room."""
+    relay, calls, clock = build([], platform_live=True, **kwargs)
+    relay._new_session(True)
+    relay.platform_stage = stage
+    relay.session_tahajjud = tahajjud
+    relay._entered("room open", None)
+    relay.chat = REAL_FOLLOWER()
+    relay.in_streak = 2
+    return relay, calls, clock
+
+
+async def backlog_never_back():
+    # A. A Daily's Bayan after the Zikr: 'Masjid Nabvee' still on screen (14 November: typed at 11:59:32,
+    #    the Bayan went on until 12:17), then members' aameen to the Bayan's prayers.
+    relay, calls, clock = restarted("bayan-after")
+    relay.loop = asyncio.get_running_loop()
+    screen = [_Line("ghazi_faiz", "Masjid Nabvee"), _Line("member1", "subhan Allah"), _Line("ghazi_faiz", "Wa alaikum Assalam"),
+              _Line("member2", "aameen")]
+    said_lines.clear()
+    await relay._read_chat(chat_view(screen))
+    await settle()
+    check("restarted in a Daily's Bayan after the Zikr: the Masjid-e-Nabawi cue on screen is not posted back",
+          calls["cues"] == [] and relay.platform_stage == "bayan-after" and said("not sent: the platform shows bayan-after") == 1,
+          f"cues={calls['cues']}")
+    clock.now += 30
+    await relay._read_chat(chat_view(screen + [_Line("member3", "aameen"), _Line("member4", "Ameen"), _Line("member3", "ameen")]))
+    await settle()
+    check("...and members' aameen to the Bayan's prayers bring no Dua card (owner, 14 November)",
+          calls["cues"] == [] and not relay.dua_shown, f"cues={calls['cues']} dua={relay.dua_shown}")
+    # B. The Tahajjud's Dua card up; the newest host cue on screen a Muraqaba.
+    relay, calls, clock = restarted("dua", tahajjud=True)
+    await relay._read_chat(chat_view([_Line("ghazi_faiz", "R-Athar"), _Line("member1", "subhan Allah"),
+                                      _Line("ghazi_faiz", "Alhamdo Lillah")]))
+    await settle()
+    check("restarted with the Tahajjud's Dua card up: the Rauza-e-Athar cue on screen does not replace it",
+          calls["cues"] == [] and relay.platform_stage == "dua", f"cues={calls['cues']}")
+    # B2. The same on a rejoin (Paltalk showing the chat from before it): the card this relay showed stays.
+    relay, calls, clock = build([], platform_live=True)
+    relay._new_session(True)
+    relay.session_tahajjud = True
+    relay._entered("room open", None)
+    relay.dua_shown, relay.dua_source, relay.platform_stage = True, "chant", "dua"
+    relay._left("dropped from the room")
+    clock.now += 20
+    relay._entered("room open", None)
+    relay.chat = REAL_FOLLOWER()
+    relay.in_streak = 2
+    said_lines.clear()
+    await relay._read_chat(chat_view([_Line("ghazi_faiz", "R-Athar"), _Line("member1", "aameen")]))
+    await settle()
+    check("...nor on a rejoin: the Dua card stays (no 'the host's cue wins')",
+          calls["cues"] == [] and relay.dua_shown and said("the host's cue wins") == 0, f"cues={calls['cues']}")
+    # C. The return to the 1st Latifa on the platform (posted as latifa-1); the hosts typed '6th', '7th' and
+    #    nothing for the return (14 November: '7th' at 11:42:26).
+    relay, calls, clock = restarted("latifa-1")
+    said_lines.clear()
+    await relay._read_chat(chat_view([_Line("ghazi_faiz", "6th"), _Line("ghazi_faiz", "7th"), _Line("member1", "subhan Allah")]))
+    await settle()
+    check("restarted in the return to the 1st Latifa: the 7th on screen is not posted back",
+          calls["cues"] == [] and said("may be the return") == 1, f"cues={calls['cues']}")
+    relay, calls, clock = restarted("latifa-1")
+    await relay._read_chat(chat_view([_Line("ghazi_faiz", "2nd")]))
+    await settle()
+    check("...nor the 2nd: whether that 1st Latifa is the first or the return is not known after a restart",
+          calls["cues"] == [], f"cues={calls['cues']}")
+    relay, calls, clock = restarted("latifa-1")
+    relay.stage_before = "latifa-7"   # seen by this relay: the return
+    await relay._read_chat(chat_view([_Line("ghazi_faiz", "7th"), _Line("ghazi_faiz", "Ahdiat")]))
+    await settle()
+    check("the return seen after the 7th, and 'Ahdiat' on screen: posted (the stage after the return)",
+          calls["cues"] == ["ahadiyat"], f"cues={calls['cues']}")
+    # D. Mid-Lataif: the stage on the platform, or two ahead, is not posted; the next one is.
+    relay, calls, clock = restarted("latifa-5")
+    await relay._read_chat(chat_view([_Line("ghazi_faiz", "4th"), _Line("ghazi_faiz", "5th")]))
+    relay2, calls2, _ = restarted("latifa-5")
+    await relay2._read_chat(chat_view([_Line("ghazi_faiz", "7th")]))
+    relay3, calls3, _ = restarted("latifa-5")
+    await relay3._read_chat(chat_view([_Line("ghazi_faiz", "6th")]))
+    await settle()
+    check("platform at the 5th: '5th' and '7th' on screen not posted, '6th' posted",
+          calls["cues"] == [] and calls2["cues"] == [] and calls3["cues"] == ["latifa-6"],
+          f"5th={calls['cues']} 7th={calls2['cues']} 6th={calls3['cues']}")
+    # The session's start, which the cue is for: the platform's stage none, a phase before the Zikr, an
+    # opening recitation, or the 1st Latifa (first, since the screen was read before the Zikr was live).
+    for stage, text, wanted in ((None, "1st Latifa", "latifa-1"), ("waiting", "1st Latifa", "latifa-1"),
+                                ("bayan", "1st Latifa", "latifa-1"), ("basmalah", "1st Latifa", "latifa-1"),
+                                ("latifa-1", "2nd", "latifa-2")):
+        relay, calls, clock = joined_relay()
+        await relay._read_chat(chat_view([_Line("ghazi_faiz", text)]))   # read before the Zikr is live
+        relay.platform_is_live = True
+        relay._new_session(True)
+        relay.platform_stage = stage
+        await relay._read_chat(chat_view([]))
+        await settle()
+        check(f"the session's start, the platform at {stage}: the join's '{text}' posted", calls["cues"] == [wanted],
+              f"cues={calls['cues']}")
+
+
+asyncio.run(backlog_never_back())
+
+
+# 27c. 15 November review: at a session's start the picker's announce() gives the 1st Latifa it heard
+#      before the session, and the host's '1st Latifa' on screen at the join is posted too - one cue, not
+#      two (the typed cue checked _being_sent before the picker's had reached it, and the picker's checked
+#      before the typed cue's staging call).
+async def one_cue_at_the_start(staging_turns):
+    relay, calls, clock = joined_relay()
+    loop = asyncio.get_running_loop()
+    relay.loop = loop
+
+    async def staging(*a, **k):   # the staging page's log: a network call, a few loop turns
+        for _ in range(staging_turns):
+            turn = loop.create_future()
+            loop.call_soon(turn.set_result, None)
+            await turn
+        return {}
+
+    relay.worker.call = staging
+    relay.picker = NewPicker(relay, stage="latifa-1")
+    relay.picker_serial = relay.join_serial   # it listened afresh at this join
+    await relay._read_chat(chat_view([_Line("ghazi_faiz", "1st Latifa")]))   # the join's first read: kept
+    relay.platform_is_live = True
+    relay._new_session(True)                  # announce(): the 1st Latifa at once
+    await relay._read_chat(chat_view([]))     # the kept cue's turn
+    await settle()
+    for _ in range(20):
+        turn = loop.create_future()
+        loop.call_soon(turn.set_result, None)
+        await turn
+    await settle()
+    return calls["cues"]
+
+
+for turns in (0, 1, 3):
+    cues = asyncio.run(one_cue_at_the_start(turns))
+    check(f"the picker's 1st Latifa and the host's on screen at the session's start: one cue (staging call {turns} loop turns)",
+          cues == ["latifa-1"], f"cues={cues}")
+
+
+async def typed_then_picked(staging_turns):
+    """The other order: a host's typed cue already on its way (its staging call out) when the picker gives
+    the same stage - the cue counts as on its way from before that call, so the picker's is not sent too."""
+    relay, calls, clock = live_relay("latifa-1")
+    loop = asyncio.get_running_loop()
+    relay.loop = loop
+
+    async def staging(*a, **k):
+        for _ in range(staging_turns):
+            turn = loop.create_future()
+            loop.call_soon(turn.set_result, None)
+            await turn
+        return {}
+
+    relay.worker.call = staging
+    asyncio.ensure_future(relay._typed_cue("latifa-2", "2nd", relay.generation))
+    turn = loop.create_future()
+    loop.call_soon(turn.set_result, None)
+    await turn                                   # the typed cue's send has begun: its staging call is out
+    relay._picked("latifa-2", "its call heard")  # the picker hears the same stage meanwhile
+    await settle()
+    for _ in range(20):
+        turn = loop.create_future()
+        loop.call_soon(turn.set_result, None)
+        await turn
+    await settle()
+    return calls["cues"]
+
+
+for turns in (1, 3):
+    cues = asyncio.run(typed_then_picked(turns))
+    check(f"a typed cue on its way, then the picker's same stage: one cue (staging call {turns} loop turns)",
+          cues == ["latifa-2"], f"cues={cues}")
 
 ra.log = _real_log
 

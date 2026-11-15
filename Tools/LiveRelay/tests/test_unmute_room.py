@@ -1,0 +1,390 @@
+"""The speaker at the join (paltalk_ui.unmute_room, 15 November): Paltalk
+joins every room muted, and the speaker came on 44-99 s after the room's link
+on the Tahajjud joins of 10-14 November. Right after the link the relay now
+switches it on from exact-name UI Automation queries (no walk): it presses
+only an icon that reads off in a room that counts chatters, keeps the press
+only if the icon turns green, and otherwise presses again to leave it as it
+was.
+
+On a fake UI Automation tree laid out as tests/test_uia_walk_parts.py lays
+out a room (the Active Rooms item holding the chatter count, the speaker
+icon and the close button; the room panel holding "Toggle Speaker") and a
+fake clock. Nothing here touches a real window or presses anything real.
+
+    python tests/test_unmute_room.py      (prints "0 failure(s)")"""
+
+from __future__ import annotations
+
+import sys
+import types
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "relay"))
+import paltalk_ui as pt  # noqa: E402
+
+failures = 0
+logged: list[str] = []
+pt.log = logged.append
+
+
+def check(ok: bool, what: str) -> None:
+    global failures
+    print(("PASS  " if ok else "FAIL  ") + what)
+    failures += 0 if ok else 1
+
+
+class Clock:
+    """The probe's time: sleeps move it; `frozen` stands it still."""
+
+    def __init__(self) -> None:
+        self.now = 1_000_000.0
+        self.frozen = False
+
+    def time(self) -> float:
+        return self.now
+
+    def perf_counter(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        if not self.frozen:
+            self.now += seconds
+
+    def strftime(self, *_):
+        return "00:00:00"
+
+
+clock = Clock()
+pt.time = clock
+COST = 0.01  # each call into "Paltalk"
+
+
+class ComError(Exception):
+    """0x80040201 (UIA_E_ELEMENTNOTAVAILABLE): a control went away under the search."""
+
+    hresult = -2147220991
+
+
+class El:
+    """An IUIAutomationElement as unmute_room uses it (cached and live
+    properties, FindFirstBuildCache with an exact-name condition,
+    FindAllBuildCache, its parent through RawViewWalker)."""
+
+    serial = 0
+
+    def __init__(self, aid, kind="Group", name="", children=(), room=None, shown_at=None):
+        El.serial += 1
+        self.rid = (42, El.serial)
+        self.aid, self.kind, self.name = aid, kind, name
+        self.box = types.SimpleNamespace(left=0, top=El.serial, right=20, bottom=El.serial + 20)
+        self.children = list(children)
+        self.parent = None
+        for child in self.children:
+            child.parent = self
+        self.room = room          # the room this control belongs to (its icon, its button)
+        self.shown_at = shown_at  # not drawn before this time (None: always there)
+        self.searches = {"first": 0, "all": 0}
+
+    def drawn(self) -> bool:
+        return self.shown_at is None or clock.now >= self.shown_at
+
+    def below(self):
+        for child in self.children:
+            if child.drawn():
+                yield child
+                yield from child.below()
+
+    CachedAutomationId = property(lambda self: self.aid)
+    CachedName = property(lambda self: self.name)
+    CachedClassName = property(lambda self: "QWidget")
+    CachedControlType = property(lambda self: self.kind)
+    CachedBoundingRectangle = property(lambda self: self.box)
+    CurrentAutomationId = property(lambda self: self.aid)
+
+    def GetCachedPropertyValue(self, _):  # noqa: N802
+        return self.rid
+
+    def FindFirstBuildCache(self, scope, condition, _request):  # noqa: N802
+        clock.now += COST
+        self.searches["first"] += 1
+        failing = getattr(self, "failing_until", None)
+        if failing is not None and clock.now < failing:
+            raise ComError("an event was unable to invoke any of the subscribers")
+        assert scope == "descendants"
+        return next((e for e in self.below() if matches(e, condition)), None)
+
+    def FindAllBuildCache(self, scope, _condition, _request):  # noqa: N802
+        clock.now += COST
+        self.searches["all"] += 1
+        found = list(self.below()) if scope == "descendants" else [c for c in self.children if c.drawn()]
+        return types.SimpleNamespace(Length=len(found), GetElement=lambda i: found[i])
+
+
+def matches(element, condition) -> bool:
+    if condition[0] == "and":
+        return matches(element, condition[1]) and matches(element, condition[2])
+    _, prop, value = condition
+    return (element.kind if prop == "type" else element.name) == value
+
+
+class IUIA:
+    def CreatePropertyCondition(self, prop, value):  # noqa: N802
+        return ("is", prop, value)
+
+    def CreateAndCondition(self, a, b):  # noqa: N802
+        return ("and", a, b)
+
+    RawViewWalker = types.SimpleNamespace(GetParentElement=lambda e: e.parent)
+
+
+KINDS = ("Group", "Text", "Button", "Image", "List", "ListItem", "Pane")
+pt._uia = (types.SimpleNamespace(iuia=IUIA(), tree_scope={"descendants": "descendants", "children": "children"},
+                                 true_condition=None, known_control_type_ids={k: k for k in KINDS}),
+           types.SimpleNamespace(UIA_ControlTypePropertyId="type", UIA_NamePropertyId="name",
+                                 UIA_ButtonControlTypeId="Button", UIA_RuntimeIdPropertyId=30000),
+           None)
+
+CENTRE = "main.ui::MainWidget"
+PANEL = CENTRE + ".stack.ui::rooms::RoomWidget"
+LEFT = CENTRE + ".ui::LeftPanelWidget"
+ROOM = "Our Sheikh"
+
+
+class Room:
+    """Paltalk with the room's tab open. `on`: the speaker as Paltalk has it;
+    a press switches it when `switches` (a closed room's never turns green),
+    and the icon shows a change `redraw` s after it."""
+
+    def __init__(self, on=False, chatters="190 chatters", switches=True, redraw=1.5, shown_after=0.0,
+                 nested=False, other_room=False, speaker_button=True, icon=True, press_fails=False, close_name=None):
+        self.on = on
+        self.switches, self.redraw, self.press_fails = switches, redraw, press_fails
+        self.changed_at = -1e9
+        self.presses: list[float] = []
+        self.icon_reads = 0
+        self.icon_readable = True
+        shown = clock.now + shown_after if shown_after else None
+        base = LEFT + f".rooms.RoomItem_{ROOM}"
+        close = El(base + ".x", "Button", close_name or f"RoomItem_{ROOM}_CloseButton")
+        parts = [El(base + ".count", "Text", chatters)] if chatters is not None else []
+        if icon:
+            parts.append(El(base + ".QLabel", "Image", room=self))
+        parts.append(El(base + ".bar", "Group", children=[close]) if nested else close)
+        items = []
+        if other_room:
+            other = LEFT + ".rooms.RoomItem_Another Room"
+            self.other_icon = El(other + ".QLabel", "Image", room=None)
+            items.append(El(other, "Group", children=[El(other + ".count", "Text", "12 chatters"), self.other_icon,
+                                                      El(other + ".x", "Button", "RoomItem_Another Room_CloseButton")]))
+        self.item = El(base, "Group", children=parts, shown_at=shown)
+        items.append(self.item)
+        self.button = El(PANEL + ".bar", "Button", "Toggle Speaker", room=self)
+        panel = El(PANEL, "Pane", shown_at=shown, children=[
+            El(PANEL + ".topic", "Text", "Naqsh Bandia Owaisiah")] + ([self.button] if speaker_button else []) + [
+            El(PANEL + ".members", "List", children=[El(PANEL + f".members.m{i}", "ListItem", f"member{i}") for i in range(20)])])
+        self.root = El("main", "Pane", children=[El("main.title", "Text", "Paltalk"), El(CENTRE, "Group", children=[
+            El(LEFT, "Group", children=[El(LEFT + ".rooms", "List", children=items)]),
+            El(CENTRE + ".stack", "Pane", children=[panel])])])
+        self.window = types.SimpleNamespace(element_info=types.SimpleNamespace(element=self.root))
+
+    def press(self) -> None:
+        if self.press_fails:
+            raise ComError("the button went away")
+        self.presses.append(clock.now)
+        if self.switches:
+            self.on = not self.on
+            self.changed_at = clock.now
+
+    def shows(self):
+        """What the icon shows now: green (True), grey (False), nothing (None)."""
+        self.icon_reads += 1
+        if not self.icon_readable:
+            return None
+        if clock.now - self.changed_at < self.redraw:
+            return not self.on  # not redrawn yet
+        return self.on
+
+
+def icon_on(icon):
+    if icon is None:
+        return None
+    room = getattr(icon.el, "room", None)
+    return True if room is None else room.shows()  # another room's icon: green (it must never be the one read)
+
+
+pt.icon_on = icon_on
+pt.Node.invoke = lambda self: self.el.room.press()
+
+
+def probe(room: Room | None, budget: float = 12.0, **kwargs):
+    pt.main_window = (lambda: room.window) if room is not None else (lambda: None)
+    pt._speaker_last = (None, 0.0)
+    logged.clear()
+    began = clock.now
+    what, took = pt.unmute_room(ROOM, budget, **kwargs)
+    return what, took, clock.now - began
+
+
+# 1. The usual join: grey, pressed, green 1.5 s later.
+room = Room()
+what, took, _ = probe(room)
+check(what == "on" and len(room.presses) == 1 and room.on and took < 3.0,
+      f"grey -> one press -> green: 'on' {took:.1f} s after the link ({what}, {len(room.presses)} press)")
+check(pt._speaker_last[0] is True, "...and a view read in parts without the icon reads it on from now (speaker_on's last reading)")
+check(room.root.searches["all"] == 0 and room.root.searches["first"] <= 4,
+      f"no walk of the window: {room.root.searches['first']} exact-name searches, no FindAll on it")
+
+# 2. Already green: nothing pressed.
+room = Room(on=True)
+what, took, _ = probe(room)
+check(what == "already" and room.presses == [] and room.on, f"already green: 'already', no press ({what})")
+
+# 3. Never green (a closed room that takes the press, 14 November 09:04 and 09:56): pressed, then pressed back.
+room = Room(switches=False)
+what, took, _ = probe(room)
+check(what == "unsure" and len(room.presses) == 2 and not room.on,
+      f"never green: pressed, then pressed again to leave it as it was ({what}, {len(room.presses)} presses)")
+check(abs((room.presses[1] - room.presses[0]) - pt.UNMUTE_CONFIRM) < 0.2 and pt._speaker_last[0] is not True,
+      f"...after {room.presses[1] - room.presses[0]:.1f} s of watching the icon, and no 'on' remembered")
+# A press that takes effect too late is undone too: the speaker ends as it was.
+room = Room(redraw=pt.UNMUTE_CONFIRM + 2.0)
+what, _, _ = probe(room)
+check(what == "unsure" and len(room.presses) == 2 and not room.on,
+      "a press confirmed only after the watch: pressed back, the speaker as it was (off)")
+
+# 4. Zero chatters (Paltalk has only listed the room): no press.
+room = Room(chatters="0 chatters")
+what, took, _ = probe(room)
+check(what == "not open" and room.presses == [] and abs(took - pt.UNMUTE_SETTLE) < 0.6,
+      f"0 chatters: no press, 'not open' after {took:.1f} s ({what})")
+room = Room(chatters=None)
+what, _, _ = probe(room)
+check(what == "not open" and room.presses == [], f"no chatter count at all: no press ({what})")
+
+# 5. The icon not drawn (None) or the panel's speaker button not there: no press.
+room = Room()
+room.icon_readable = False
+what, _, _ = probe(room)
+check(what == "not open" and room.presses == [], f"icon not readable: no press ({what})")
+room = Room(icon=False)
+what, _, _ = probe(room)
+check(what == "not open" and room.presses == [], f"no icon in the item: no press ({what})")
+room = Room(speaker_button=False)
+what, _, _ = probe(room)
+check(what == "not open" and room.presses == [], f"no Toggle Speaker button: no press ({what})")
+
+# 6. No Paltalk window; nothing of the room ever drawn.
+what, took, _ = probe(None)
+check(what == "absent" and took == 0.0, f"no Paltalk window: 'absent' at once ({what})")
+room = Room(shown_after=1e6)
+what, took, _ = probe(room)
+check(what == "absent" and room.presses == [] and pt.UNMUTE_APPEAR - 0.1 <= took <= pt.UNMUTE_APPEAR + 0.6,
+      f"the room never drawn: 'absent' after {took:.1f} s, nothing pressed")
+
+# 7. The room drawn 3 s after the link: looked for until then, then switched on.
+room = Room(shown_after=3.0)
+what, took, _ = probe(room)
+check(what == "on" and len(room.presses) == 1 and room.presses[0] >= room.item.shown_at and 3.0 <= took < 6.0,
+      f"drawn 3 s after the link: switched on {took:.1f} s after it")
+
+# 8. Searches failing while the room fills (UIA_E_ELEMENTNOTAVAILABLE): looked again, then switched on.
+room = Room()
+room.root.failing_until = clock.now + 2.0
+what, took, _ = probe(room)
+check(what == "on" and len(room.presses) == 1 and took >= 2.0, f"searches failing for 2 s: switched on after them ({took:.1f} s)")
+
+# 9. The press itself fails: 'failed', and no second press.
+room = Room(press_fails=True)
+what, _, _ = probe(room)
+check(what == "failed" and room.presses == [] and not room.on, f"the press fails: 'failed', nothing pressed back ({what})")
+
+# 10. The close button a level below the item; another room listed above ours.
+room = Room(nested=True)
+what, _, _ = probe(room)
+check(what == "on" and len(room.presses) == 1, f"close button nested below the item: its icon and count found ({what})")
+room = Room(other_room=True)
+what, _, _ = probe(room)
+check(what == "on" and len(room.presses) == 1 and room.icon_reads >= 2,
+      f"another room's item listed first (its icon green): our room's icon is the one read ({what})")
+
+# 11. A clock that stands still cannot keep the probe: bounded looks.
+clock.frozen = True
+try:
+    room = Room(shown_after=1e6)
+    what, took, _ = probe(room)
+    looks = room.root.searches["first"]
+    room = Room(switches=False)
+    what2, _, _ = probe(room)
+finally:
+    clock.frozen = False
+check(what == "absent" and looks <= 2 * (int(12.0 / pt.UNMUTE_EVERY) + 2) and what2 == "unsure" and len(room.presses) == 2,
+      f"a clock that stands still: the probe ends anyway ({looks} searches, two a look; a press still undone)")
+
+
+# 12. The 15 November review of the probe.
+print("\n12. the review of the probe (15 November)")
+# A slow redraw (the relay's own press took 8 s to show green on the busy
+# server, 14 November): kept, not pressed back.
+for redraw in (4.5, 6.0, 8.0):
+    room = Room(redraw=redraw)
+    what, _, _ = probe(room)
+    check(what == "on" and len(room.presses) == 1 and room.on,
+          f"green {redraw:.1f} s after the press: 'on', one press, the speaker left on (was pressed back after 4 s)")
+check(pt.UNMUTE_CONFIRM >= 8.0, f"the icon is watched {pt.UNMUTE_CONFIRM:.0f} s after the press")
+
+# What the probe saw of the room's item, for the relay's log.
+room = Room(switches=False, chatters="187 chatters")
+what, _, _ = probe(room)
+check(what == "unsure" and pt.probe_saw.get("chatters") == 187 and pt.probe_seen() == "187 chatters, icon off",
+      f"'unsure' says what it saw: {pt.probe_seen()!r}")
+room = Room(chatters=None)
+what, _, _ = probe(room)
+check(what == "not open" and pt.probe_seen() == "no chatter count, icon off", f"'not open' too: {pt.probe_seen()!r}")
+room = Room(speaker_button=False)
+what, _, _ = probe(room)
+check(what == "not open" and pt.probe_seen() == "190 chatters, icon off, no Toggle Speaker button", f"...{pt.probe_seen()!r}")
+what, _, _ = probe(None)
+check(what == "absent" and pt.probe_seen() == "", "nothing of the room seen: nothing said")
+
+# The count a press did not turn green at: not pressed again ("unchanged");
+# a room counting anything else is pressed as before.
+room = Room(switches=False, chatters="187 chatters")
+what, took, _ = probe(room, hold=187)
+check(what == "unchanged" and room.presses == [] and took < 1.0,
+      f"the closed room's stale tab, still at 187 chatters: not pressed ('{what}', {took:.1f} s)")
+room = Room(chatters="3 chatters")
+what, _, _ = probe(room, hold=187)
+check(what == "on" and len(room.presses) == 1, f"a room opening (3 chatters) with 187 held: pressed, 'on' ({what})")
+room = Room(on=True, chatters="187 chatters")
+what, _, _ = probe(room, hold=187)
+check(what == "already" and room.presses == [], f"the held count with the icon green: 'already' ({what})")
+
+# The close button not named as expected (not yet confirmed on the server):
+# given up soon after the room's panel is drawn, and said once.
+pt._no_close_said = False
+room = Room(close_name="RoomItem_Our Sheikh_Close")
+what, took, _ = probe(room)
+first_log = list(logged)
+check(what == "no close button" and room.presses == [] and pt.UNMUTE_NO_CLOSE <= took < pt.UNMUTE_NO_CLOSE + 1.0
+      and sum("no button is named 'RoomItem_Our Sheikh_CloseButton'" in line for line in first_log) == 1,
+      f"no close button by its name, the panel drawn: given up after {took:.1f} s (was 8 s), and said")
+room = Room(close_name="RoomItem_Our Sheikh_Close")
+what, _, _ = probe(room)
+check(what == "no close button" and not any("no button is named" in line for line in logged), "...said once only")
+room = Room(shown_after=3.0)
+what, took, _ = probe(room)
+check(what == "on", f"(the panel and the item drawn together 3 s late: still 'on', {took:.1f} s)")
+
+# The last speaker reading belonged to the tab the link replaces: forgotten.
+room = Room()
+room.icon_readable = False
+pt.main_window = lambda: room.window
+pt._speaker_last = (True, clock.now)
+what, _ = pt.unmute_room(ROOM, 12.0)
+check(what == "not open" and pt._speaker_last == (None, 0.0), f"a reading of 'on' from before the link is forgotten ({what})")
+pt._speaker_last = (True, clock.now)
+pt.forget_speaker()
+check(pt._speaker_last == (None, 0.0), "forget_speaker() forgets it (the relay calls it on leaving the room)")
+
+print(f"{failures} failure(s)")
+sys.exit(1 if failures else 0)

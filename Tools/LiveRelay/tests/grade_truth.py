@@ -1,7 +1,8 @@
 """Replays the recorded Zikrs through an audio picker and grades what it gave
 against the hand-labelled ground truth (relay-recordings/ground-truth/<key>.json).
 
-    python tests/grade_truth.py --relay relay                      # all 8, inline
+    python tests/grade_truth.py --relay relay                      # all 10, inline
+    python tests/grade_truth.py --relay relay --shift-ms -40       # ...the call clips taken 40 ms earlier
     python tests/grade_truth.py --relay relay --mode threaded --speed 8 --keys d13,t12
     python tests/grade_truth.py --relay <old picker folder> --tag old
 
@@ -17,6 +18,11 @@ were dropped and skipped, and two of them raced):
 Readings are cached by the clip's bytes (--cache), so a second run - the
 other mode, or a tuning run - costs no model time, and the threaded mode
 waits exactly as long as the reading took when it was made.
+
+--shift-ms N takes every call clip N ms later in the recording (earlier when
+negative): a call's scores move by about 0.3 with 20-90 ms of alignment (14
+November), so a change is accepted only when it holds at several shifts
+(0, -40, -20, +30, +60, +100), not at the one the recording happens to give.
 
 Each stage the picker gives goes through the relay's own order check
 (relay_agent._picked: never behind the stage last given or shown, the
@@ -52,6 +58,7 @@ RECORDINGS = {
     "d10": "daily-20261110-zikr.wav", "d11": "daily-20261111-full.wav", "d12": "daily-20261112-full.wav",
     "d13": "daily-20261113.wav", "t9": "tahajjud-20261109.wav", "t10": "tahajjud-20261110.wav",
     "t11": "tahajjud-20261111.wav", "t12": "tahajjud-20261112.wav",
+    "d14": "daily-20261114.wav", "t13": "tahajjud-20261113.wav",
 }
 # 9 November's recording starts in the 4th Latifa: live, a host's typed cue
 # put the platform there 189 s in (relay log 18:53:32 -> 18:56:41), so the
@@ -65,8 +72,10 @@ SEQUENCE = ["tasbih", "istighfar", "shahadah", "taawwudh", "basmalah"] + LATIFAS
 TARGET = set(LATIFAS + ["raabta"] + MURAQABAT + ["shajra"])  # the acceptance target: within 15 s
 PHASES = {"waiting", "bayan", "bayan-after"}
 # Calls the ground truth marks as not audible in the recording: graded, but
-# outside the target (12 November Tahajjud: only a host's typed cue placed it).
-INAUDIBLE = {("t12", "rauza-athar")}
+# outside the target (12 November Tahajjud: only a host's typed cue placed it;
+# 13 November Tahajjud: Ahadiyat is two low sounds with no words, and Maiyyat
+# falls in 6 minutes of digital silence - both placed from the typed cues).
+INAUDIBLE = {("t12", "rauza-athar"), ("t13", "ahadiyat"), ("t13", "maiyyat")}
 
 
 def load_picker(relay_dir: Path, tag: str):
@@ -140,7 +149,7 @@ def wrap_readings(picker, cache: Cache, threaded: bool, speed: float, slow: floa
 
 
 def replay(module, key: str, mode: str, speed: float, slow: float, ack: float, cache: Cache,
-           recordings: Path, quiet: bool = False, setup=None) -> tuple[list, dict]:
+           recordings: Path, quiet: bool = False, setup=None, shift_ms: int = 0) -> tuple[list, dict]:
     wf = wave.open(str(recordings / RECORDINGS[key]), "rb")
     x = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16)
     start_at = START_AT.get(key, 0.0)
@@ -181,6 +190,18 @@ def replay(module, key: str, mode: str, speed: float, slow: float, ack: float, c
     picker = module.Picker(on_stage, lambda: state["stage"], inline=not threaded)
     holder["p"] = picker
     picker.tahajjud = key.startswith("t")
+    if shift_ms:
+        # The same call clip (CLIP_BEFORE before the burst to this moment),
+        # cut from the recording `shift_ms` later.
+        shift = int(shift_ms * module.RATE / 1000)
+
+        def _check(burst):
+            frames = int((picker.clock - burst["t"] + module.CLIP_BEFORE) * 10 + 0.5)
+            end = int(round(picker.clock * module.RATE))
+            clip = x[max(0, end - frames * module.FRAME + shift):max(0, end + shift)].copy()
+            picker._queue(picker._judge, clip, burst, picker.generation, call=True)
+
+        picker._check = _check
     if setup:
         setup(picker)
     stats: dict = {}
@@ -330,6 +351,8 @@ def main() -> None:
     parser.add_argument("--cache", default=None, help="folder for the readings cache")
     parser.add_argument("--out", default=None, help="write the graded results here (JSON)")
     parser.add_argument("--quiet", action="store_true")
+    parser.add_argument("--shift-ms", type=int, default=0,
+                        help="take every call clip this many ms later in the recording (negative: earlier)")
     parser.add_argument("--cold", action="store_true",
                         help="no host's typed cue at all (9 November: the picker alone from the 4th Latifa)")
     args = parser.parse_args()
@@ -341,7 +364,8 @@ def main() -> None:
     results = []
     for key in args.keys.split(","):
         cache = Cache(Path(args.cache) / f"{args.tag}-{key}.pkl" if args.cache else None)
-        events, stats = replay(module, key, args.mode, args.speed, args.slow, args.ack, cache, recordings, args.quiet)
+        events, stats = replay(module, key, args.mode, args.speed, args.slow, args.ack, cache, recordings, args.quiet,
+                               shift_ms=args.shift_ms)
         result = grade(key, events, recordings)
         result["stats"] = {k: (v if not isinstance(v, list) else
                                dict(n=len(v), wall=round(sum(w for w, _ in v), 1), cpu=round(sum(c for _, c in v), 1),
@@ -353,7 +377,7 @@ def main() -> None:
         print(f"   readings: {result['stats']}", flush=True)
     total_ok = sum(r["target_ok"] for r in results)
     total_n = sum(r["target_n"] for r in results)
-    print(f"ALL ({args.tag}, {args.mode}): target {total_ok}/{total_n} within 15 s, "
+    print(f"ALL ({args.tag}, {args.mode}{f', call clips {args.shift_ms:+d} ms' if args.shift_ms else ''}): target {total_ok}/{total_n} within 15 s, "
           f"wrong {sum(r['wrong'] for r in results)}, spurious {sum(r['spurious'] for r in results)}, "
           f"backward {sum(r['backward'] for r in results)}, cascades {sum(r['cascade'] for r in results)}")
     if args.out:

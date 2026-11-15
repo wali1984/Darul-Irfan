@@ -1,0 +1,99 @@
+{
+ "room": {
+  "p_talk": {
+   "daily": {
+    "before": 0.711,
+    "opening": 0.125,
+    "lataif": 0.172,
+    "muraqaba": 0.812,
+    "shajra": 0.766,
+    "after": 0.529
+   },
+   "tahajjud": {
+    "before": 0.073,
+    "opening": 0.073,
+    "lataif": 0.049,
+    "muraqaba": 0.5,
+    "shajra": 0.5,
+    "after": 0.5
+   }
+  },
+  "alpha": 0.3,
+  "bound": 2.3
+ },
+ "fit": {
+  "made": "2026-11-15 06:28:01",
+  "tag": "v3",
+  "held_out": "d14",
+  "counts": {
+   "daily": {
+    "before": [
+     1045,
+     424
+    ],
+    "opening": [
+     1,
+     19
+    ],
+    "lataif": [
+     67,
+     329
+    ],
+    "muraqaba": [
+     24,
+     4
+    ],
+    "shajra": [
+     34,
+     9
+    ],
+    "after": [
+     7,
+     6
+    ]
+   },
+   "tahajjud": {
+    "before": [
+     24,
+     330
+    ],
+    "opening": [
+     2,
+     49
+    ],
+    "lataif": [
+     24,
+     500
+    ],
+    "muraqaba": [
+     0,
+     0
+    ],
+    "shajra": [
+     0,
+     0
+    ],
+    "after": [
+     0,
+     0
+    ]
+   }
+  },
+  "trained_on": [
+   "b10",
+   "bayan-1",
+   "bayan-2",
+   "d10",
+   "d11",
+   "d12",
+   "d13",
+   "t10",
+   "t11",
+   "t12",
+   "t13",
+   "t14",
+   "t9",
+   "zikr-2"
+  ]
+ }
+}

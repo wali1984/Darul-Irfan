@@ -112,10 +112,12 @@ class PlatformCues:
         """The dua has begun: the platform ends the session 5 minutes later.
         `reason` says why the relay sent it: "closed" (the room closed, so
         the dua is over and the session can end sooner - also sent as
-        closed: true) or "silent" (the room fell silent after it)."""
+        closed: true), "silent" (the room fell silent after it) or "ended"
+        (a long silence with no dua to show: closed: true as well, so the
+        platform says "The Zikr has ended" and no Dua card)."""
         body: dict = {"state": "dua"}
         if reason:
             body["reason"] = reason
-            if reason == "closed":
+            if reason in ("closed", "ended"):
                 body["closed"] = True
         return self._send(self.live_url, self._session(body))

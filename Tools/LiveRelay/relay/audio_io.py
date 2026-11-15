@@ -49,6 +49,9 @@ class PcmBuffer:
         self.underruns = 0      # times the reader found it dry while playing
         self.gap_frames = 0     # silence given to the reader since it first played (the health line's gaps)
         self.trimmed_frames = 0  # oldest sound thrown away because the reader fell behind
+        # When each underrun happened (wall time), for the relay's main loop
+        # to log: a gap can then be matched to what else went on that second.
+        self.underrun_times: deque[float] = deque(maxlen=100)
 
     def write(self, samples: np.ndarray) -> None:
         if samples.size == 0:
@@ -89,6 +92,7 @@ class PcmBuffer:
                     self.gap_frames += frames - filled
                 if self.playing:
                     self.underruns += 1
+                    self.underrun_times.append(time.time())
                 self.playing = False
                 self.refilling = True
             else:
@@ -206,12 +210,88 @@ class DeviceOutput:
         self.stream.close()
 
 
+LOSS_JUMP = 0.1     # seconds the clock may run ahead of the samples delivered before it is a loss
+LOSS_WINDOW = 150   # callbacks (3 s of sound) a jump must last: longer than the device's 1 s buffer can hold back
+
+
+class LossWatch:
+    """Finds each real loss of captured sound when it happens: a jump of
+    more than LOSS_JUMP seconds between the callback's time and the samples
+    delivered so far (14 November: 1.6 s went at 11:33 and the minute's
+    health line could not say when).
+
+    The time is this machine's monotonic clock at the callback, as in
+    lost_seconds(). PortAudio's ADC time is no clock on MME, the host the
+    cable is opened on: measured on the cable it reads 0.00-0.08 s over and
+    over (the place in a 100 ms host buffer), with currentTime 0. MME also
+    hands over five 20 ms callbacks at once every 100 ms, so the gap wobbles
+    by 0.1 s all the time: only its smallest value over a window is steady.
+
+    A stall (garbage collection, a busy server) makes the same jump, but the
+    device then hands over what it held and the jump is gone within its one
+    second of buffer: that sound was late, not lost. So a jump counts only
+    when the smallest gap over a whole window of LOSS_WINDOW callbacks stays
+    up. Each window's smallest gap is the next one's base, so a slow drift
+    between the two clocks is never a loss.
+
+    step() runs in the sound callback: a few float operations, no lock, no
+    log. The relay's main loop takes `events` (wall time of the jump, its
+    seconds, samples delivered before it) and logs them."""
+
+    def __init__(self, jump: float = LOSS_JUMP, window: int = LOSS_WINDOW) -> None:
+        self.jump, self.window = jump, window
+        self.adc0: float | None = None
+        self.floor = 0.0            # the last window's smallest gap
+        self.lowest = math.inf      # this window's smallest gap so far
+        self.count = 0              # callbacks in this window
+        self.jumped_at: float | None = None   # wall time the gap first went over the floor by `jump`
+        self.jumped_frames = 0
+        # The same over this window's own smallest gap so far: a second loss
+        # that comes before the first one's window has ended.
+        self.rose_at: float | None = None
+        self.rose_frames = 0
+        self.events: deque[tuple[float, float, int]] = deque(maxlen=200)
+
+    def step(self, clock: float, frames_before: int, wall: float) -> None:
+        """One callback: `clock` its time in seconds (any steady clock),
+        `frames_before` the samples delivered before it, `wall` the wall
+        clock now (for the log)."""
+        if self.adc0 is None:
+            self.adc0 = clock
+        gap = clock - self.adc0 - frames_before / RATE
+        if gap - self.floor > self.jump:
+            if self.jumped_at is None:
+                self.jumped_at, self.jumped_frames = wall, frames_before
+        else:
+            self.jumped_at = None   # caught up: it was late, not lost
+        if gap - self.lowest > self.jump:
+            if self.rose_at is None:
+                self.rose_at, self.rose_frames = wall, frames_before
+        else:
+            self.rose_at = None
+        if gap < self.lowest:
+            self.lowest = gap
+        self.count += 1
+        if self.count >= self.window:
+            rise = self.lowest - self.floor
+            if rise > self.jump:
+                self.events.append((self.jumped_at or wall, rise, self.jumped_frames or frames_before))
+                # A rise since this window's smallest gap is a later loss,
+                # still above the new floor: its time is kept for the next
+                # event (it was logged up to a window late, as "just before"
+                # the next window's first callback).
+                self.jumped_at, self.jumped_frames = self.rose_at, self.rose_frames
+            self.rose_at = None
+            self.floor, self.lowest, self.count = self.lowest, math.inf, 0
+
+
 class DeviceInput:
     """Records an input device (Paltalk's speaker cable) into PcmBuffers."""
 
     def __init__(self, name: str, *buffers: PcmBuffer, tap=None) -> None:  # noqa: ANN001
         import sounddevice as sd
         self.buffers, self.tap = buffers, tap
+        self.losses = LossWatch()  # each real loss when it happens; the relay logs losses.events
         self.overflows = 0  # sound the device had and PortAudio lost before this callback ran
         self.frames, self.t0 = 0, None  # samples delivered since the first callback, for lost_seconds()
         # A full second of device buffering. The MME callback needs Python's GIL every
@@ -225,6 +305,10 @@ class DeviceInput:
     def _callback(self, indata, frames, info, status) -> None:  # noqa: ANN001 - PortAudio signature
         if self.t0 is None:
             self.t0 = time.monotonic()
+        try:
+            self.losses.step(time.monotonic(), self.frames, time.time())
+        except Exception:  # noqa: BLE001 - a log line must never cost the sound
+            pass
         self.frames += frames
         if status and status.input_overflow:
             self.overflows += 1

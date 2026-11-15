@@ -1,0 +1,38 @@
+{
+ "confirm": {
+  "need_show": 2,
+  "need_latifa": 2,
+  "within_s": 25.0,
+  "min": {
+   "istighfar": -3.231,
+   "shahadah": -2.581,
+   "shahadah-b": -2.805,
+   "taawwudh": -2.126,
+   "basmalah": -1.042,
+   "latifa-1": -0.333,
+   "latifa-1q": -1.21
+  }
+ },
+ "fit": {
+  "made": "2026-11-15 09:45:32",
+  "held_out": "d14",
+  "trained_on": [
+   "d10",
+   "d11",
+   "d12",
+   "d13",
+   "t9",
+   "t10",
+   "t11",
+   "t12",
+   "t13",
+   "t14",
+   "b10",
+   "bayan-1",
+   "bayan-2",
+   "zikr-2"
+  ],
+  "margin": 0.15,
+  "method": "floor = the training Bayans' highest score of the phrase (1.5 s follow windows, the detector's own batches) + margin"
+ }
+}

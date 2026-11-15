@@ -17,8 +17,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "relay"))
-import audio_picker as ap  # noqa: E402
-from audio_picker import BAYAN, BAYAN_AFTER, RATE, WAITING, Picker  # noqa: E402
+import audio_picker_v2 as ap  # noqa: E402  (the v2 picker kept for rollback; v3 is tested in follower/tests)
+from audio_picker_v2 import BAYAN, BAYAN_AFTER, RATE, WAITING, Picker  # noqa: E402
 
 TALK = "آج ہم بات کریں گے اس کے بارے میں"
 ZIKR = "ایک ایک ایک ایک"

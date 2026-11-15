@@ -12,8 +12,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "relay"))
-import audio_picker as ap  # noqa: E402
-from audio_picker import FRAME, RATE, Bursts, Picker, judge  # noqa: E402
+import audio_picker_v2 as ap  # noqa: E402  (the v2 picker kept for rollback; v3 is tested in follower/tests)
+from audio_picker_v2 import FRAME, RATE, Bursts, Picker, judge  # noqa: E402
 
 RNG = np.random.default_rng(7)
 STAGES = [key for key, _ in ap.PHRASES]
@@ -153,10 +153,170 @@ def test_the_leaders_words_and_the_room_are_not_calls():
     room = Room("latifa-3")
     room.play(120, 50)
     room.call(scores("x-music", -1.0, rest=-3.0))  # "موسیقی": the room's noise
-    room.call(scores("latifa-2", -2.0, rest=-3.0, latifa_4=-2.6))  # a word that sounds nothing like the 4th
+    # A word that is clearly an earlier stage's (more than NOISE_MARGIN over
+    # the 4th's phrase), though no stage still to come is nearer than the 4th.
+    room.call(scores("latifa-2", -2.0, rest=-3.0, latifa_4=-2.9))
     assert room.given == []
     room.call(scores("latifa-4"))
     assert room.given == ["latifa-4"]
+
+
+# The real scores (Whisper small, tests/grade_truth.py) of three calls.
+THE_4TH_14_NOV = {  # daily-20261114 @3787.1, from the 3rd: refused live, and the 5th, 6th... after it
+    "latifa-1": -2.83, "latifa-1q": -3.50, "latifa-2": -2.89, "latifa-3": -3.48, "latifa-4": -3.46, "latifa-5": -3.78,
+    "latifa-6": -3.17, "latifa-7": -4.36, "ahadiyat": -3.75, "maiyyat": -4.27, "aqrabiyyat": -3.95, "sair-kaaba": -3.73,
+    "rauza-athar": -3.75, "masjid-nabawi": -3.71, "shajra": -4.86, "x-allah": -2.97, "x-music": -2.75}
+THE_5TH_14_NOV = {  # daily-20261114 @3932.1: its own phrase the best of all, refused as "not the 4th"
+    "latifa-1": -2.54, "latifa-1q": -2.75, "latifa-2": -2.38, "latifa-3": -2.93, "latifa-4": -3.27, "latifa-5": -2.17,
+    "latifa-6": -2.49, "latifa-7": -3.44, "ahadiyat": -3.97, "maiyyat": -4.37, "aqrabiyyat": -3.97, "sair-kaaba": -3.53,
+    "rauza-athar": -3.72, "masjid-nabawi": -3.78, "shajra": -4.83, "x-allah": -3.75, "x-music": -3.03}
+RAUZA_12_NOV = {  # daily-20261112 @3754.7, from Sair-e-Kaaba: a real Rauza-e-Athar call, Masjid-e-Nabawi 0.11 over it
+    "latifa-1": -4.03, "latifa-1q": -4.30, "latifa-2": -3.81, "latifa-3": -4.15, "latifa-4": -4.64, "latifa-5": -4.43,
+    "latifa-6": -3.70, "latifa-7": -4.91, "ahadiyat": -3.38, "maiyyat": -3.72, "aqrabiyyat": -3.64, "sair-kaaba": -3.39,
+    "rauza-athar": -3.47, "masjid-nabawi": -3.36, "shajra": -4.76, "x-allah": -3.38, "x-music": -2.96}
+THE_2ND_14_NOV = {  # daily-20261114 @3298.3: the 2nd Latifa's call, the 3rd's phrase 0.70 under it
+    "latifa-1": -3.30, "latifa-1q": -3.50, "latifa-2": -2.05, "latifa-3": -2.75, "latifa-4": -4.22, "latifa-5": -3.97,
+    "latifa-6": -3.45, "latifa-7": -4.36, "ahadiyat": -3.85, "maiyyat": -4.49, "aqrabiyyat": -3.79, "sair-kaaba": -3.63,
+    "rauza-athar": -3.50, "masjid-nabawi": -3.81, "shajra": -4.93, "x-allah": -4.58, "x-music": -3.09}
+THE_7TH_9_NOV = {  # tahajjud-20261109 @829.1, cut 40 ms early: the 7th's call, the 1st's phrase the best stage phrase
+    "latifa-1": -2.51, "latifa-1q": -2.72, "latifa-2": -2.64, "latifa-3": -2.63, "latifa-4": -4.18, "latifa-5": -3.15,
+    "latifa-6": -3.43, "latifa-7": -3.37, "ahadiyat": -3.66, "maiyyat": -4.21, "aqrabiyyat": -3.67, "sair-kaaba": -3.57,
+    "rauza-athar": -3.65, "masjid-nabawi": -3.71, "shajra": -4.46, "x-allah": -3.07, "x-music": -2.49}
+THE_4TH_12_NOV = {  # daily-20261112 @2338.2, cut 30 ms late: the 4th's call, the 6th's phrase the best
+    "latifa-1": -2.70, "latifa-1q": -3.60, "latifa-2": -2.67, "latifa-3": -3.25, "latifa-4": -2.78, "latifa-5": -3.34,
+    "latifa-6": -2.31, "latifa-7": -3.93, "ahadiyat": -3.77, "maiyyat": -4.29, "aqrabiyyat": -3.89, "sair-kaaba": -3.58,
+    "rauza-athar": -3.67, "masjid-nabawi": -3.69, "shajra": -4.95, "x-allah": -3.34, "x-music": -2.57}
+
+
+def test_a_stage_behind_is_no_rival_of_the_next_stages_phrase():
+    # 14 November: the 4th Latifa's call scored the 1st and 2nd (behind, never
+    # given) 0.6 over the 4th; of the stages still to come the 6th was best,
+    # 0.29 over it. The stages behind are held to the noise's margin instead.
+    at = ap.position("latifa-3")
+    stage, why = judge(THE_4TH_14_NOV, at)
+    assert stage == "latifa-4" and "next in the order" in why
+    # ...but a stage behind heard clearly (more than NOISE_MARGIN over the
+    # next stage's phrase) is still not the next call: both sides of 0.8.
+    assert judge(scores("latifa-2", -2.0, rest=-3.0, latifa_4=-2.75), at)[0] == "latifa-4"
+    assert judge(scores("latifa-2", -2.0, rest=-3.0, latifa_4=-2.85), at)[0] is None
+    # The stage the picker is in is not "behind": its own call heard again
+    # keeps NEXT_MARGIN (0.35), as before - 0.5 over the next stage's phrase is refused.
+    assert judge(scores("latifa-3", -2.0, rest=-3.0, latifa_4=-2.85), at)[0] is None
+    assert judge(scores("latifa-3", -2.0, rest=-3.0, latifa_4=-2.5), at)[0] is None
+    assert judge(scores("latifa-3", -2.0, rest=-3.0, latifa_4=-2.3), at)[0] == "latifa-4"
+    assert judge(THE_2ND_14_NOV, ap.position("latifa-1"))[0] == "latifa-2"
+    assert judge(THE_2ND_14_NOV, ap.position("latifa-2"))[0] is None  # the 2nd's call again, in the 2nd
+    for unread in (1, 2):
+        assert judge(THE_2ND_14_NOV, ap.position("latifa-2"), unread=unread)[0] is None
+    # A stage still to come keeps NEXT_MARGIN (0.35), as before.
+    assert judge(scores("latifa-6", -2.0, rest=-3.0, latifa_4=-2.3), at)[0] == "latifa-4"
+    assert judge(scores("latifa-6", -2.0, rest=-3.0, latifa_4=-2.4), at)[0] is None
+    # ...and the noise its own margin.
+    assert judge(scores("x-music", -2.0, rest=-2.6, latifa_4=-2.75), at)[0] == "latifa-4"
+    assert judge(scores("x-music", -2.0, rest=-2.6, latifa_4=-2.85), at)[0] is None
+
+
+def test_a_call_not_understood_lets_the_next_one_be_a_stage_further():
+    # 14 November: with the 4th refused, the 5th's call (its own phrase the
+    # best of all 17) was "not the 4th", and the Lataif were lost from there.
+    at = ap.position("latifa-3")
+    assert judge(THE_5TH_14_NOV, at)[0] is None  # no call before it went unread: the 4th or nothing
+    stage, why = judge(THE_5TH_14_NOV, at, unread=1)
+    assert stage == "latifa-5" and "heard and not understood" in why
+    assert judge(THE_5TH_14_NOV, ap.position("latifa-4"))[0] == "latifa-5"  # from the 4th it is simply the next
+    # One stage further, never more however many went unread, never back.
+    assert judge(scores("latifa-5", -2.0, rest=-2.4), at, unread=3)[0] == "latifa-5"
+    assert judge(scores("latifa-6", -2.0, rest=-2.4), at, unread=1)[0] is None
+    assert judge(scores("latifa-6", -2.0, rest=-2.4), at, unread=2)[0] is None
+    for unread in (0, 1, 2, 3):  # 12 November: two unread sounds in the 3rd, then the 4th's call with the 6th's phrase the best
+        assert judge(THE_4TH_12_NOV, at, unread=unread)[0] is None
+    # Never the return that way: its phrase is the 1st Latifa's, the best
+    # stage phrase of many a call (9 November: the 7th's call, from the 6th).
+    for unread in (0, 1, 2):
+        assert judge(THE_7TH_9_NOV, ap.position("latifa-6"), unread=unread)[0] is None
+        assert judge(scores("latifa-1", -2.0, rest=-2.1, latifa_7=-2.5), ap.position("latifa-6"), unread=unread)[0] is None
+    assert judge(scores("latifa-1", -2.0, rest=-2.6), ap.position("latifa-6"))[0] == "raabta"  # on a clear lead, as ever
+    assert judge(scores("ahadiyat", -2.0, rest=-2.1, latifa_1=-2.5, latifa_1q=-2.5), ap.position("latifa-7"), unread=1)[0] == "ahadiyat"  # past it, one further
+    assert judge(scores("latifa-7", -2.0, rest=-2.4), at, unread=5)[0] is None
+    assert judge(scores("latifa-2", -1.0, rest=-2.4), at, unread=2)[0] is None
+    # ...and only a stage's phrase that is clearly not the room's noise.
+    assert judge(scores("latifa-5", -2.0, rest=-2.4, x_music=-1.1), at, unread=1)[0] is None
+    # The next stage's own phrase comes first: a real Rauza-e-Athar call with
+    # Masjid-e-Nabawi's phrase a little over it stays Rauza-e-Athar, whatever
+    # went unread before it (12 November).
+    at = ap.position("sair-kaaba")
+    for unread in (0, 1, 2):
+        assert judge(RAUZA_12_NOV, at, unread=unread)[0] == "rauza-athar"
+
+
+def test_a_refused_call_then_the_stage_after_next():
+    refused = scores("x-music", -1.0, rest=-3.0)
+    fifth = scores("latifa-5", -2.0, rest=-2.3, latifa_4=-2.6)  # the best, but no clear lead: not a jump on its own
+    room = Room("latifa-3")
+    room.play(120, 50)
+    room.call(refused)  # the 4th's call, not understood
+    assert room.given == [] and len(room.checked) == 1
+    assert "all: x-music -1.00 " in room.why[-1] and "latifa-4 -3.00" in room.why[-1]  # every phrase's score in the log
+    room.play(40, 50)
+    room.call(fifth)  # 51 s later: sooner than a stage can be, so the unread call was not one
+    assert room.given == []
+    room.play(40, 50)
+    room.call(fifth)  # 102 s after the unread call
+    assert room.given == ["latifa-5"] and "1 call(s) before it heard and not understood" in room.why[-1]
+    assert room.p._unread(room.p.clock) == 0  # the unread call was the 3rd Latifa's: nothing to the 5th
+    # From the 5th the order is as ever: an unread call there and the 7th's call.
+    room.play(110, 50)
+    room.call(refused)
+    assert [stage for _, stage in room.p.unread] == ["latifa-5"]  # the old stage's unread calls are dropped
+    room.play(100, 50)
+    room.call(scores("latifa-7", -2.0, rest=-2.3, latifa_6=-2.6))
+    assert room.given == ["latifa-5", "latifa-7"]
+
+
+def test_two_refused_calls_still_reach_one_stage_further_only():
+    refused = scores("x-music", -1.0, rest=-3.0)
+    room = Room("latifa-3")
+    room.play(120, 50)
+    room.call(refused)
+    room.play(100, 50)
+    room.call(refused)
+    assert room.p._unread(room.p.clock + 110) == 2
+    room.play(100, 50)
+    room.call(THE_4TH_12_NOV)  # the 4th's call, the 6th's phrase the best: not the 6th
+    assert room.given == []
+    room.call(scores("latifa-5", -2.0, rest=-2.3, latifa_4=-2.6))
+    assert room.given == ["latifa-5"]
+
+
+def test_a_refused_call_never_gives_the_return_at_the_7ths_call():
+    room = Room("latifa-6")
+    room.play(120, 50)
+    room.call(scores("x-music", -1.0, rest=-3.0))
+    room.play(100, 50)
+    room.call(THE_7TH_9_NOV)
+    assert room.given == [] and "not the next call" in room.why[-1]
+
+
+def test_without_a_refused_call_the_stage_after_next_needs_its_clear_lead():
+    room = Room("latifa-3")
+    room.play(230, 50)
+    room.call(scores("latifa-5", -2.0, rest=-2.3, latifa_4=-2.6))
+    assert room.given == []
+    # ...and that refused call does not help itself, or a call moments later.
+    room.call(scores("latifa-5", -2.0, rest=-2.3, latifa_4=-2.6))
+    assert room.given == []
+
+
+def test_a_typed_stage_forgets_the_unread_calls_before_it():
+    room = Room("latifa-3")
+    room.play(120, 50)
+    room.call(scores("x-music", -1.0, rest=-3.0))
+    room.stage = "latifa-4"  # a host typed the 4th
+    room.play(110, 50)
+    room.call(scores("latifa-6", -2.0, rest=-2.3, latifa_5=-2.6))  # the unread call was the 4th's own: no further reach from it
+    assert room.given == []
+    room.call(scores("latifa-5", -2.0, rest=-2.3, latifa_4=-2.6))
+    assert room.given == ["latifa-5"]
 
 
 def test_quiet_bursts_after_loud_calls_are_not_checked():
@@ -445,3 +605,58 @@ def test_the_opening_is_read_not_checked_as_calls():
     room.play(10, 55)
     room.call(scores("latifa-2", -1.0, rest=-2.0), room_db=55)
     assert room.checked == []
+
+
+# The relay starts the picker afresh at the room's join and, when the
+# platform's session begins, calls announce() instead of reset() (15 November
+# review: the v2 picker had no announce(), so the session's start still wiped
+# what it had heard since the join - the opening, the 1st Latifa).
+def test_announce_gives_again_what_was_heard_before_the_session():
+    room = Room(None)
+    room.play(2, 50)
+    room.p._give("latifa-1", "the opening ended")  # heard before the platform's session: posted nowhere then
+    room.stage = None                               # (the platform had no session: nothing on it)
+    room.p.announce()
+    assert room.given == ["latifa-1"] and room.p.announce_due  # only a flag on the caller's thread
+    room.play(0.1, 50)
+    assert room.given == ["latifa-1", "latifa-1"] and "before the session went live" in room.why[-1]
+    assert not room.p.announce_due and room.p.stage == "latifa-1"
+    room.play(5, 50)
+    assert room.given == ["latifa-1", "latifa-1"]  # once; its echo from the platform is the picker's own
+
+
+def test_announce_gives_nothing_old_and_nothing_after_a_reset():
+    room = Room(None)
+    room.play(2, 50)
+    room.p._give("latifa-1", "the opening ended")
+    room.play(ap.ANNOUNCE_WITHIN + 5, 50)
+    room.p.announce()
+    room.play(0.1, 50)
+    assert room.given == ["latifa-1"]  # older than ANNOUNCE_WITHIN: not given again
+    room = Room(None)
+    room.play(2, 50)
+    room.p._give("latifa-1", "the opening ended")
+    room.stage = None  # the platform had no session: nothing on it
+    room.p.reset()
+    room.p.announce()
+    room.play(0.1, 50)
+    assert room.given == ["latifa-1"] and room.p.stage is None  # a reset due first: nothing heard since
+
+
+def test_announce_gives_the_phase_when_no_stage_was_heard():
+    room = Room(None)
+    room.play(25, 0)
+    assert room.given == [ap.WAITING]
+    room.p.announce()
+    room.play(0.1, 0)
+    assert room.given == [ap.WAITING, ap.WAITING]
+
+
+def test_announce_refused_by_the_relay_is_not_the_pickers_own():
+    given = []
+    p = Picker(lambda stage, why: given.append(stage) or (False if len(given) == 2 else None), lambda: None, inline=True)
+    p.feed(np.zeros(FRAME * 20, dtype=np.int16))
+    p._give("latifa-1", "the opening ended")
+    p.announce()
+    p.feed(np.zeros(FRAME, dtype=np.int16))
+    assert given == ["latifa-1", "latifa-1"] and "latifa-1" not in p.given

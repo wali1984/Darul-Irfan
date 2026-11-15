@@ -468,7 +468,7 @@ async def dua_result():
 #    dropped - a call's reading among them); of the talk readings only the
 #    newest waits; a new session's reset skips the last one's.
 def picker_jobs():
-    picker_spec = importlib.util.spec_from_file_location("audio_picker_real", HERE.parent / "relay" / "audio_picker.py")
+    picker_spec = importlib.util.spec_from_file_location("audio_picker_real", HERE.parent / "relay" / "audio_picker_v2.py")
     ap = importlib.util.module_from_spec(picker_spec)
     picker_spec.loader.exec_module(ap)
     heard = []

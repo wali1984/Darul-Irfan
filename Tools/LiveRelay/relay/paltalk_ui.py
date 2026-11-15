@@ -9,6 +9,7 @@ when the relay runs listen-only."""
 from __future__ import annotations
 
 import ctypes
+import os
 import re
 import subprocess
 import time
@@ -45,8 +46,19 @@ def main_window():
     sign-in window ("LoggingWidget") open beside the main one, both named
     "Paltalk"; the main one holds ui::MainWidget."""
     from pywinauto import Desktop
+    global _main_handle
     windows = [w for w in Desktop(backend="uia").windows() if (w.element_info.name or "") == "Paltalk"]
     if len(windows) > 1:
+        # The one found to be the main window before is still it: no walk of
+        # every "Paltalk" window on every look. (Not with the switch to the
+        # old walk on: that walks them as on 14 November.)
+        if _main_handle is not None and not walk_switch():
+            for window in windows:
+                try:
+                    if window.element_info.handle == _main_handle:
+                        return window
+                except Exception:  # noqa: BLE001
+                    break
         for window in windows:
             try:
                 try:
@@ -54,6 +66,10 @@ def main_window():
                 except Exception:  # noqa: BLE001 - the quick walk failed: the old one
                     groups = window.descendants(control_type="Group")
                 if any(_aid(g).endswith("ui::MainWidget") for g in groups):
+                    try:
+                        _main_handle = window.element_info.handle or None
+                    except Exception:  # noqa: BLE001
+                        _main_handle = None
                     return window
             except Exception:  # noqa: BLE001
                 continue
@@ -86,7 +102,7 @@ _started_at = 0.0
 
 def ensure_running() -> str | None:
     """Starts Paltalk if needed. Returns a problem, or None."""
-    global _started_at
+    global _started_at, _reconnect_at
     if running():
         return None if main_window() else "Paltalk is running but its window is hidden"
     exe = paltalk_exe()
@@ -97,6 +113,7 @@ def ensure_running() -> str | None:
         # launcher handed over to its updater; one start, then wait.
         return "Paltalk is starting"
     _started_at = time.time()
+    _reconnect_at = 0.0  # a new Paltalk: the last one's Reconnecting dialog is not its
     subprocess.Popen([str(exe)], close_fds=True)
     log("started Paltalk")
     return "Paltalk was not running (started)"
@@ -140,12 +157,16 @@ def remote_desktop_connected() -> bool:
 
 def restart() -> None:
     """Closes Paltalk; ensure_running starts it again."""
+    global _reconnect_at
     for proc in psutil.process_iter(["name"]):
         if (proc.info.get("name") or "").lower() == "paltalk.exe":
             try:
                 proc.kill()
             except psutil.Error:
                 pass
+    # Its dialog and its speaker went with it: neither is news of the new one.
+    _reconnect_at = 0.0
+    forget_speaker()
     log("Paltalk closed for a restart")
 
 
@@ -226,6 +247,8 @@ def _close_failed_room(panel) -> bool:
 def try_join(room: str, link: str | None = None) -> bool:
     """Opens the room by its deep link (paltalk://group/<id>, what the room's
     public paltalk.im link resolves to), else searches it and opens its tile."""
+    global _join_try_at
+    _join_try_at = time.time()  # the room's tab opens and closes: no walk check meanwhile
     if link:
         import os
         try:
@@ -555,6 +578,15 @@ class Node:
         except Exception:  # noqa: BLE001 - a control without one
             self.rid = ()
 
+    @classmethod
+    def plain(cls, element, aid: str = "", name: str = "", kind: str = "", class_name: str = "",  # noqa: ANN001
+              rect: tuple = (0, 0, 0, 0), rid: tuple = ()) -> "Node":
+        """A Node from values already read (the old walk's controls, or a
+        control read property by property)."""
+        node = object.__new__(cls)
+        node.el, node.aid, node.name, node.kind, node.cls, node.rect, node.rid = element, aid, name, kind, class_name, rect, rid
+        return node
+
     # pywinauto's element_info, for code written against wrappers.
     @property
     def element_info(self) -> "Node":
@@ -623,13 +655,514 @@ class Node:
             return self.name
 
 
-def walk(element) -> list[Node]:  # noqa: ANN001 - IUIAutomationElement
-    """Every control under `element`, fetched in one call with its properties."""
+def _find(element, scope: str) -> list[Node]:  # noqa: ANN001 - IUIAutomationElement
     uia, _, request = _uia_parts()
-    found = element.FindAllBuildCache(uia.tree_scope["descendants"], uia.true_condition, request)
+    found = element.FindAllBuildCache(uia.tree_scope[scope], uia.true_condition, request)
     if not found:
         return []
     return [Node(found.GetElement(i)) for i in range(found.Length)]
+
+
+def walk(element) -> list[Node]:  # noqa: ANN001 - IUIAutomationElement
+    """Every control under `element`, fetched in one call with its properties."""
+    return _find(element, "descendants")
+
+
+# MARK: - The walk in parts (after the 14 November Daily Zikr)
+#
+# One FindAllBuildCache over the whole window is all or nothing: UI Automation
+# reads every control's properties from Paltalk as it goes, and one control it
+# cannot read fails the call for all 2,400 with 0x80040201
+# (UIA_E_ELEMENTNOTAVAILABLE, which Windows words as "an event was unable to
+# invoke any of the subscribers"). In the full room about two calls in three
+# failed; three in a row sent the round to the old walk 30 times in 45
+# minutes, a 41-69 s round each - two thirds of the Zikr's time.
+#
+# Now the whole window is tried once. When that fails it is read in parts:
+# the window's children are listed and each child's subtree is read in its
+# own call, going down only into what fails (or what the last whole walk
+# showed to be very large), for at most PARTS_BUDGET seconds. Whatever was
+# not read is counted (view.skipped) and never passes for "not there": a
+# view read in parts can say the relay is in the room, never that it is out
+# of it. When a view read in parts does not show the room, or may be missing
+# the chat, the old walk reads the window as before - at most once in
+# SLOW_EVERY seconds, the read in between being "unknown", which changes
+# nothing.
+#
+# A container that keeps having to be read in parts and has never held a
+# control the relay reads (the room's member list: 2,000 of the 2,400
+# controls) is left unread on later walks in parts, for SKIP_SECONDS at a
+# time, then read once more to make sure. Only the long list itself: never a
+# container around it, where Paltalk may later put something beside the list.
+ELEMENT_GONE = -2147220991   # 0x80040201, UIA_E_ELEMENTNOTAVAILABLE
+ROOT = "<window>"            # the window's own key in the tables below
+PART_DEPTH = 24              # how far down a failing subtree is split
+PARTS_BUDGET = 8.0           # seconds for one walk in parts, the item-by-item reads included. Looked at between
+                             # calls only: a walk overruns it by its last call (about 5 s on a large subtree)
+PART_BIG = 400               # a container this large in the last whole walk is read child by child at once
+SPLIT_SECONDS = 300.0        # a container that failed whole is read child by child for this long
+SLOW_EVERY = 30.0            # the old walk at most this often, counted from its start (so with a lasting blind
+                             # spot about every second or third look); between, an unsure read is "unknown"
+BLIND_SPLIT = 60.0           # a failed whole walk whose walk in parts came back blind is not tried again for this long
+CLOSED_HOLD = 90.0           # a blind view does not read "in" this long after Paltalk's "not open" was read
+SLOW_ONLY_SECONDS = 1800.0   # "the old walk only" (the walks disagreed) lasts this long, then the quick walk is tried again
+SKIP_AFTER = 3               # walks in which a container had to be read in parts before it may be left unread
+SKIP_CLEAN = 2               # times its whole contents were read and held nothing the relay reads
+SKIP_MIN = 150               # only a container of at least this many controls
+SKIP_ITEMS = 100             # ... that is itself the long list: this many children, 99 in 100 of one kind
+SKIP_SECONDS = 60.0          # left unread for this long, then read again to make sure
+NEEDED_HOLD = 1800.0         # a container that held a control the relay reads is not left unread for this long
+KID_SECONDS = 600.0          # how long a child's "read, nothing the relay reads" counts
+LOG_EVERY = 30.0             # walk trouble: at most one line in this many seconds
+SUMMARY_EVERY = 600.0        # and a summary line this often
+
+_split: dict[str, float] = {}   # runtime id (ROOT = the window) -> read child by child until
+_skip: dict[str, float] = {}    # runtime id -> left unread until
+_recs: dict[str, "_Rec"] = {}   # what the walks in parts learned of the containers they split
+_last_aids: list[str] = []      # the automation ids of the last whole walk, for the sizes
+_last_whole_at = 0.0
+_size_table: tuple | None = None
+_slow_at = 0.0
+_parts_off_until = 0.0
+_markers: list[str] | None = None   # the room's markers and name as room_status was last asked
+_room = ""
+_in_since = 0.0                 # since when room_status has read "in" without a break
+_join_try_at = 0.0
+_main_handle = None
+# Since the start, for the health line: each look is one of whole (one call),
+# parts (read in parts), slow (the old walk) or none (no view: "unknown");
+# partial counts the parts views that came back with something unread.
+walks = {"whole": 0, "parts": 0, "partial": 0, "slow": 0, "none": 0}
+_log_at = 0.0
+_log_held = 0
+_stats: dict = {}
+_summary_at = 0.0
+
+# What the relay reads from a view (room_status, room_chatters, speaker_icon,
+# press_speaker, leave_room, close_popups_in, signed_in_view, messages_in,
+# and the agent's "Hide Video Area"): a container that has held any of these
+# is never left unread.
+READS = ("ReconnectWidget", "JoinRoomFailedMessageOverlayWidget", ".RoomItem_", "ui::vog::LayeredWidget",
+         "ui::chatlog::", "LeftPanelWidget", "ROOM_BROWSER_WIDGET", "ConfirmationMessageBox")
+READ_BUTTONS = ("Toggle Speaker", "Hide Video Area", "Toggle Chat Visibility")
+
+
+def _relay_reads(node: Node) -> bool:
+    aid = node.aid
+    if aid.endswith("ui::rooms::RoomWidget") or any(key in aid for key in READS):
+        return True
+    if node.kind == "Button":
+        return node.name in READ_BUTTONS or node.name.startswith("RoomItem_")
+    if node.kind == "Text" and "RoomWidget" in aid:
+        # The room's topic line. Until room_status has said which words mark
+        # the room, any text of the room may be it.
+        if _markers is None:
+            return True
+        name = node.name.lower()
+        return any(m in name for m in _markers)
+    return False
+
+
+def _hresult(error) -> int | None:  # noqa: ANN001
+    code = getattr(error, "hresult", None)
+    if code is None and getattr(error, "args", None):
+        code = error.args[0]
+    return code if isinstance(code, int) else None
+
+
+def _code(error) -> str:  # noqa: ANN001
+    code = _hresult(error)
+    return f"0x{code & 0xFFFFFFFF:08X}" if code is not None else (type(error).__name__ + ": " + str(error))[:60]
+
+
+def _gone(element) -> bool:  # noqa: ANN001
+    """Paltalk says the control no longer exists."""
+    try:
+        element.CurrentControlType  # noqa: B018 - a live read
+        return False
+    except Exception as error:  # noqa: BLE001
+        return _hresult(error) == ELEMENT_GONE
+
+
+def _emptied(node: Node) -> bool:
+    """Nothing was read under `node`, where the last whole walk had controls,
+    and Paltalk says it no longer exists. Asked only then (a live read costs
+    a call), so a control with nothing under it costs nothing more."""
+    try:
+        return _estimate(node.aid) > 0 and _gone(node.el)
+    except Exception:  # noqa: BLE001 - as before: taken as read
+        return False
+
+
+def _live_node(element) -> Node:  # noqa: ANN001
+    """One control read property by property (it could not be read with the
+    others). Raises when its id, name or type cannot be read; its place is
+    needed only where the relay uses it (the chat's order, the room's icon)."""
+    uia, _, _ = _uia_parts()
+    aid = element.CurrentAutomationId or ""
+    name = element.CurrentName or ""
+    kind = uia.known_control_type_ids.get(element.CurrentControlType, "")
+    try:
+        box = element.CurrentBoundingRectangle
+        rect = (box.left, box.top, box.right, box.bottom)
+    except Exception:  # noqa: BLE001
+        if "ui::chatlog::" in aid or ".RoomItem_" in aid:
+            raise
+        rect = (0, 0, 0, 0)
+    try:
+        cls = element.CurrentClassName or ""
+    except Exception:  # noqa: BLE001
+        cls = ""
+    try:
+        rid = tuple(element.GetRuntimeId() or ())
+    except Exception:  # noqa: BLE001
+        rid = ()
+    return Node.plain(element, aid, name, kind, cls, rect, rid)
+
+
+def _label(node: Node | None) -> str:
+    if node is None:
+        return "the window"
+    return f"{node.kind or '?'} {node.aid[-60:] or '(no id)'}"
+
+
+def _estimate(aid: str) -> int:
+    """About how many controls sat under the container with this automation
+    id in the last whole walk (Paltalk's ids are paths: a control's id starts
+    with its container's). Only a hint for which containers to read child by
+    child at once; 0 when it cannot be told."""
+    global _size_table
+    if not aid or not _last_aids:
+        return 0
+    if _size_table is None or _size_table[0] is not _last_aids:
+        under: dict[str, int] = {}
+        exact: dict[str, int] = {}
+        for one in _last_aids:
+            if not one:
+                continue
+            exact[one] = exact.get(one, 0) + 1
+            at = one.find(".")
+            while at != -1:
+                under[one[:at]] = under.get(one[:at], 0) + 1
+                at = one.find(".", at + 1)
+        _size_table = (_last_aids, under, exact)
+    return _size_table[1].get(aid, 0) // max(1, _size_table[2].get(aid, 1))
+
+
+class _Rec:
+    """What the walks in parts know of one container they had to split."""
+
+    __slots__ = ("label", "looks", "clean", "size", "items", "needed_at", "proved", "kids", "told", "listy", "aid")
+
+    def __init__(self, label: str, aid: str = "") -> None:
+        self.label = label
+        self.aid = aid        # its automation id (the walk check leaves a long list's items out by it)
+        self.looks = 0        # walks in which it was read child by child
+        self.clean = 0        # times all its children were read and held nothing the relay reads
+        self.size = 0
+        self.items = 0
+        self.needed_at = 0.0  # when a control the relay reads was last seen under it
+        self.proved = False   # clean SKIP_CLEAN times: what is unread under it is not the relay's
+        self.kids: dict[str, tuple[int, float]] = {}  # child runtime id -> (controls, when read clean)
+        self.told = False
+        self.listy = False    # a long list of one kind of item (the member list), not a container around one
+
+
+class _Task:
+    """One container being read child by child in this walk."""
+
+    __slots__ = ("node", "el", "slot", "home", "depth", "keys", "labels", "kids", "listed", "lost", "why",
+                 "complete", "needed", "size", "covered")
+
+    def __init__(self, node, el, slot, home, depth, keys, labels) -> None:  # noqa: ANN001
+        self.node, self.el, self.slot, self.home, self.depth = node, el, slot, home, depth
+        self.keys, self.labels = keys, labels
+        self.kids: list[list] = []   # [child, state, task, its subtree]: read / later / ignored / budget / unread
+        self.listed = False
+        self.lost = 0                # children the listing could not read
+        self.why = ""                # why nothing under it was read: budget / failed / gone
+        self.complete = self.needed = self.covered = False
+        self.size = 0
+
+
+def new_report() -> dict:
+    return {"calls": 0, "failed": 0, "error": "", "where": "", "unread": [], "ignored": [], "gone": 0, "budget": False}
+
+
+def _children(element, report: dict, deadline: float = float("inf")) -> tuple[list[Node], list]:  # noqa: ANN001
+    """The children of `element` with their properties, and one entry for
+    each child that could not be read (True: Paltalk says it is gone; None:
+    not reached in time).
+    Listing with properties reads every child, so one child that cannot be
+    read fails the listing: then they are named without reading and read one
+    by one, and only that child is lost (and those not reached by
+    `deadline`). Raises when they cannot be named."""
+    for _ in range(2):
+        try:
+            report["calls"] += 1
+            return _find(element, "children"), []
+        except Exception:  # noqa: BLE001 - once more, then one by one
+            pass
+    uia, _, request = _uia_parts()
+    report["calls"] += 1
+    found = element.FindAll(uia.tree_scope["children"], uia.true_condition)
+    nodes: list[Node] = []
+    lost: list[bool] = []
+    for i in range(found.Length if found else 0):
+        if time.time() > deadline:
+            report["budget"] = True
+            lost.append(None)
+            continue
+        child = found.GetElement(i)
+        report["calls"] += 1
+        try:
+            nodes.append(Node(child.BuildUpdatedCache(request)))
+        except Exception:  # noqa: BLE001
+            try:
+                nodes.append(_live_node(child))
+            except Exception as error:  # noqa: BLE001 - this one control cannot be read
+                lost.append(_hresult(error) == ELEMENT_GONE)
+    return nodes, lost
+
+
+def _flat(slot: list, out: list) -> list:
+    for item in slot:
+        if type(item) is list:
+            _flat(item, out)
+        else:
+            out.append(item)
+    return out
+
+
+def _expand(task: _Task, queue, report: dict, deadline: float) -> None:  # noqa: ANN001
+    if task.node is not None and time.time() > deadline:
+        task.why = "budget"
+        report["budget"] = True
+        report["unread"].append((" > ".join(task.labels[-3:]), task.keys, "budget"))
+        return
+    try:
+        children, lost = _children(task.el, report, deadline)
+        if task.node is not None and not children and not lost and _emptied(task.node):
+            # A control that has gone can list no children and raise nothing.
+            raise OSError(ELEMENT_GONE, "listed nothing, and gone")
+    except Exception as error:  # noqa: BLE001
+        if task.node is None:
+            raise  # the window's own children cannot be listed: not a walk
+        gone = _hresult(error) == ELEMENT_GONE and _gone(task.el)
+        task.why = "gone" if gone else "failed"
+        report["failed"] += 1
+        report["error"] = report["error"] or _code(error)
+        report["where"] = " > ".join(task.labels[-3:])
+        report["unread"].append((report["where"], task.keys, task.why))
+        if gone:
+            # It no longer exists: it is not shown as there, and what took
+            # its place has not been read (so the view is not whole).
+            report["gone"] += 1
+            try:
+                task.home.remove(task.node)
+            except ValueError:
+                pass
+        return
+    task.listed, task.lost = True, len(lost)
+    for flag in lost:
+        if flag is None:
+            report["unread"].append((" > ".join([*task.labels[-2:], "a control not reached in time"]), task.keys, "budget"))
+            continue
+        report["failed"] += 1
+        report["gone"] += 1 if flag else 0
+        report["where"] = " > ".join([*task.labels[-2:], "a control that cannot be read"])
+        report["unread"].append((report["where"], task.keys, "gone" if flag else "failed"))
+    now = time.time()
+    key = task.keys[-1]
+    rec = _recs.get(key)
+    order = list(range(len(children)))
+    if rec is not None and rec.kids:
+        # Short of time, the children not yet seen clean are read first.
+        order.sort(key=lambda i: children[i].key() in rec.kids)
+    subs = []
+    for child in children:
+        sub: list = []
+        subs.append(sub)
+        task.slot.append(child)
+        task.slot.append(sub)
+        task.kids.append([child, "", None, sub])
+    first = len(task.kids) - len(children)
+    for i in order:
+        child, sub, kid = children[i], subs[i], task.kids[first + i]
+        ckey = child.key()
+        labels = (*task.labels, _label(child))
+        keys = (*task.keys, ckey)
+        if ckey and _skip.get(ckey, 0.0) > now:
+            kid[1] = "ignored"
+            known = _recs.get(ckey)
+            report["ignored"].append(f"{_label(child)} ({known.size if known else '?'} controls)")
+            continue
+        if time.time() > deadline:
+            kid[1] = "budget"
+            report["budget"] = True
+            report["unread"].append((" > ".join(labels[-3:]), keys, "budget"))
+            continue
+        if not ((ckey and _split.get(ckey, 0.0) > now) or _estimate(child.aid) >= PART_BIG):
+            try:
+                report["calls"] += 1
+                below = _find(child.el, "descendants")
+                if not below and _emptied(child):
+                    # A control that has gone can read as empty with no error
+                    # (seen on a closed window): that is not "nothing there".
+                    kid[1] = "unread"
+                    report["failed"] += 1
+                    report["gone"] += 1
+                    report["where"] = " > ".join(labels[-3:])
+                    report["unread"].append((report["where"], keys, "gone"))
+                    continue
+                sub.extend(below)
+                kid[1] = "read"
+                continue
+            except Exception as error:  # noqa: BLE001 - something under this child cannot be read
+                report["failed"] += 1
+                report["error"] = report["error"] or _code(error)
+                report["where"] = " > ".join(labels[-3:])
+                if ckey:
+                    _split[ckey] = time.time() + SPLIT_SECONDS
+        if task.depth + 1 > PART_DEPTH:
+            kid[1] = "unread"
+            report["unread"].append((" > ".join(labels[-3:]), keys, "failed"))
+            continue
+        kid[1] = "later"
+        kid[2] = _Task(child, child.el, sub, task.slot, task.depth + 1, keys, labels)
+        queue.append(kid[2])
+
+
+def _learn(task: _Task, now: float) -> None:
+    """After the walk: what each split container held, for leaving the
+    member list unread later (see _skip) and for telling whether what was
+    not read could have held anything the relay reads."""
+    key = task.keys[-1]
+    rec = None
+    if key:
+        rec = _recs.get(key)
+        if rec is None:
+            rec = _recs[key] = _Rec(_label(task.node), task.node.aid if task.node is not None else "")
+        rec.looks += 1
+    if not task.listed:
+        return
+    complete, needed, size = not task.lost, False, 0
+    clean: dict[str, int] = {}
+    nameless = 0
+    failed: list[Node] = []
+    unseen = 0
+    kinds: dict[str, int] = {}
+    for child, state, sub_task, sub in task.kids:
+        kinds[child.kind] = kinds.get(child.kind, 0) + 1
+        ckey = child.key()
+        mine = _relay_reads(child)
+        ok = covered = under = False
+        count = 1
+        if state == "read":
+            ok = covered = True
+            under = any(_relay_reads(n) for n in sub)
+            count = 1 + len(sub)
+        elif state == "later":
+            _learn(sub_task, now)
+            ok, covered, under, count = sub_task.complete, sub_task.covered, sub_task.needed, 1 + sub_task.size
+        elif state == "ignored":
+            ok = covered = True
+        needed = needed or mine or under
+        complete = complete and ok
+        size += count
+        if mine or under:
+            continue
+        if covered:
+            if ckey:
+                clean[ckey] = count
+            else:
+                nameless += count
+            continue
+        budget = state == "budget" or (state == "later" and sub_task.why == "budget")
+        if budget and rec is not None and ckey and ckey in rec.kids and now - rec.kids[ckey][1] < KID_SECONDS:
+            clean[ckey] = -1  # read clean on an earlier walk; not reached on this one
+        elif budget:
+            unseen += 1
+        else:
+            failed.append(child)
+    task.complete, task.needed, task.size = complete, needed, size
+    if failed or task.lost:
+        # In a long list of the same items, one whose subtree cannot be read
+        # - or that cannot be read itself - is taken for one more of them.
+        most = max(kinds.values()) if kinds else 0
+        same = all(kinds.get(c.kind, 0) == most for c in failed) and most >= len(task.kids) * 0.99
+        if not (len(task.kids) >= 100 and same and len(failed) + task.lost <= max(1, len(task.kids) // 100)):
+            unseen += len(failed) + task.lost
+    task.covered = not unseen and not needed
+    if rec is None:
+        return
+    if needed:
+        rec.needed_at, rec.proved, rec.clean, rec.kids = now, False, 0, {}
+        _skip.pop(key, None)
+        return
+    kids: dict[str, tuple[int, float]] = {}
+    for ckey, count in clean.items():
+        kids[ckey] = rec.kids[ckey] if count < 0 else (count, now)
+    rec.kids = kids
+    if not task.covered:
+        return
+    rec.clean += 1
+    rec.size = sum(count for count, _ in kids.values()) + nameless + len(failed)
+    rec.items = len(task.kids)
+    # The long list itself (its own children, 99 in 100 of one kind): a
+    # container around it is "clean" only because the list is, and Paltalk
+    # may put the room's notice beside the list in it.
+    rec.listy = rec.items >= SKIP_ITEMS and max(kinds.values(), default=0) >= rec.items * 0.99
+    if rec.clean >= SKIP_CLEAN:
+        rec.proved = True
+    if (task.node is not None and rec.proved and rec.listy and rec.looks >= SKIP_AFTER and rec.size >= SKIP_MIN
+            and now - rec.needed_at > NEEDED_HOLD):
+        _skip[key] = now + SKIP_SECONDS
+        # The next read of it, when this lapses, must see every child afresh.
+        rec.clean, rec.kids = SKIP_CLEAN - 1, {}
+        if not rec.told:
+            rec.told = True
+            log(f"walk in parts: {rec.label} had to be read in parts {rec.looks} times and has held nothing the relay "
+                f"reads ({rec.size} controls in {rec.items} items): not read on walks in parts from now on "
+                f"(looked at again every {SKIP_SECONDS:.0f} s)")
+
+
+def walk_parts(root, report: dict, deadline: float) -> list[Node]:  # noqa: ANN001
+    """Every control under `root` in the whole walk's order, read a child's
+    subtree at a time, breadth first: what fails is split after everything
+    beside it has been read, so the deepest and largest part (the member
+    list) comes last and the budget runs out there, not before the room.
+    What was not read is in report["unread"]. Raises only when the window's
+    own children cannot be listed."""
+    from collections import deque
+    out: list = []
+    top = _Task(None, root, out, None, 0, (ROOT,), ("the window",))
+    queue = deque([top])
+    while queue:
+        _expand(queue.popleft(), queue, report, deadline)
+    now = time.time()
+    for table in (_split, _skip):
+        for key in [k for k, until in table.items() if until <= now]:
+            del table[key]
+    try:
+        _learn(top, now)
+    except Exception as error:  # noqa: BLE001 - the learning must never cost the walk
+        log(f"walk in parts: could not note what was read ({error!r})"[:160])
+    if len(_recs) > 400:
+        for key in sorted(_recs, key=lambda k: max((at for _, at in _recs[k].kids.values()), default=0.0))[:200]:
+            if key not in _skip:
+                del _recs[key]
+    return _flat(out, [])
+
+
+def _harmless(keys: tuple, now: float) -> bool:
+    """What was not read lies under a container that has only ever held
+    controls the relay does not read."""
+    for key in keys:
+        rec = _recs.get(key)
+        if rec is not None and rec.proved and now - rec.needed_at > NEEDED_HOLD:
+            return True
+    return False
 
 
 class View:
@@ -643,6 +1176,15 @@ class View:
         self.seconds = 0.0
         self.raw = False   # read by the cached raw walk (Nodes), not pywinauto's
         self.scope = ""    # "" the whole window; "chat" or "rooms" for look_part()
+        self.parts = False     # read in parts: what is not in it is not thereby absent
+        self.skipped = 0       # parts of the window that could not be read
+        self.unread: set[str] = set()  # those parts: the container's type and automation id
+        self.ignored: list[str] = []   # containers left unread on purpose (never the relay's)
+        self.blind = False     # something unread may hold what the relay reads (the chat, the room)
+
+    @property
+    def partial(self) -> bool:
+        return self.skipped > 0
 
     def first(self, suffix: str = "", name: str = "", kind: str = "", contains: str = ""):
         for element in self.elements:
@@ -663,24 +1205,430 @@ class View:
                 and (not kind or _kind(e) == kind)]
 
 
+def _unsure(view) -> bool:  # noqa: ANN001
+    """The view cannot show that something is NOT in Paltalk's window."""
+    return bool(getattr(view, "parts", False) or getattr(view, "skipped", 0) or getattr(view, "ignored", None))
+
+
 looked = (0.0, 0)  # the last full walk: (seconds, controls), for the health line
 
+
+def _walk_log(line: str) -> None:
+    """Walk trouble, at most one line in LOG_EVERY seconds."""
+    global _log_at, _log_held
+    now = time.time()
+    if now - _log_at < LOG_EVERY:
+        _log_held += 1
+        return
+    log(line + (f" [{_log_held} more like this not logged]" if _log_held else ""))
+    _log_at, _log_held = now, 0
+
+
+def _count(name: str, amount: float = 1) -> None:
+    _stats[name] = _stats.get(name, 0) + amount
+
+
+def _summary(now: float) -> None:
+    """Every SUMMARY_EVERY seconds with any walk trouble in them, one line."""
+    global _summary_at
+    if not _summary_at:
+        _summary_at = now
+    if now - _summary_at < SUMMARY_EVERY:
+        return
+    stats = dict(_stats)
+    _stats.clear()
+    _summary_at = now
+    if not (stats.get("failed") or stats.get("parts") or stats.get("slow") or stats.get("none")):
+        return
+    codes = ", ".join(f"{k[5:]} x{int(v)}" for k, v in sorted(stats.items()) if k.startswith("code "))
+    wheres = sorted(((v, k[6:]) for k, v in stats.items() if k.startswith("where ")), reverse=True)[:3]
+    parts = int(stats.get("parts", 0))
+    slow = int(stats.get("slow", 0))
+    log(f"walks in the last {SUMMARY_EVERY / 60:.0f} min: whole {int(stats.get('whole', 0))}, whole failed "
+        f"{int(stats.get('failed', 0))} ({codes or '-'}; {stats.get('failed s', 0.0):.0f} s), in parts {parts} "
+        f"(partial {int(stats.get('partial', 0))}, {stats.get('parts s', 0.0) / max(1, parts):.1f} s and "
+        f"{stats.get('calls', 0) / max(1, parts):.0f} calls each, longest {stats.get('parts max', 0.0):.1f} s, "
+        f"unread {int(stats.get('unread', 0))}, gone {int(stats.get('gone', 0))}), slow {slow} "
+        f"({stats.get('slow s', 0.0) / max(1, slow):.1f} s each), no view {int(stats.get('none', 0))}"
+        + (f"; failing at: {'; '.join(f'{where} x{int(n)}' for n, where in wheres)}" if wheres else ""))
+
+
 # The quick walk was proven on other windows, never on Paltalk's own before
-# it went live. So the relay proves it as it runs: the first three walks, and
-# then every 150th, are read the old way too, and the two must name the same
-# controls. Paltalk draws between the two reads (a chat line, a member), so a
-# few may differ; two checks in a row far apart mean the quick walk is wrong
-# for this Paltalk, and the relay goes back to the old walk until restarted.
-CHECK_FIRST, CHECK_EVERY = 3, 150
+# it went live. So the relay proves it as it runs: CHECK_FIRST walks at the
+# start and then every CHECK_EVERY-th are read the old way too, and the two
+# must name the same controls.
+#
+# 14 November: three "DISAGREE" verdicts all came from the room's tab opening
+# or closing between the two reads. So a verdict needs the window to have
+# held still: the quick walk before the old one and a second quick walk after
+# it. The old walk agreeing with either is agreement; a disagreement counts
+# only when the two quick walks agree with each other. And a check is made
+# only when the relay has read "in the room" steadily for CHECK_STEADY
+# seconds with no join tried in that time. Two disagreements in a row mean
+# the quick walk is wrong for this Paltalk: the old walk only, for
+# SLOW_ONLY_SECONDS (not until a restart).
+#
+# The walk in parts is proven against the whole walk instead, which costs
+# nothing: a walk in parts made within PARTS_CHECK_AGE seconds of a whole
+# walk must name the same controls. Differing twice in a row switches only
+# the walk in parts off, for SLOW_ONLY_SECONDS (a failed whole walk then
+# goes to the old walk, as before 14 November) - never "the old walk only" -
+# and the whole walk is tried again at the next look.
+#
+# 15 November review: up to 30 s lie between the two walks, and the members
+# coming into the room at a Zikr's start (30 of them are 150 controls, over
+# the 115 allowed) read as a difference. The items of the long lists the
+# walks in parts have learned (the member list: never anything the relay
+# reads) are therefore left out of the comparison - the rest of the window
+# must still match - and two differences are "in a row" only within
+# PARTS_RECENT seconds of each other (one at a Zikr's start no longer pairs
+# with the members leaving at its close).
+CHECK_FIRST, CHECK_EVERY = 1, 150
+CHECK_GAP = 300.0     # between two checks
+CHECK_RETRY = 60.0    # after a disagreement, before the check that confirms it
+CHECK_STEADY = 120.0
+PARTS_CHECK_AGE = 30.0
+PARTS_RECENT = 600.0  # a difference counts toward "twice in a row" only this long after the one before
 _looks = 0
+_checks = 0
+_recheck = False
+_checked_at = 0.0
 _disagreed = 0
+_parts_checks = 0
+_parts_disagreed = 0
+_parts_disagreed_at = 0.0
 _slow_only = False
+_slow_until = 0.0
+
+
+def _slow_only_now(now: float) -> bool:
+    global _slow_only, _disagreed
+    if _slow_only and _slow_until and now >= _slow_until:
+        _slow_only, _disagreed = False, 0
+        log(f"walk check: {SLOW_ONLY_SECONDS / 60:.0f} min on the old walk: trying the quick walk again")
+    return _slow_only
+
+
+def _old_walk(window) -> list:  # noqa: ANN001
+    try:
+        return window.descendants(cache_enable=True)
+    except TypeError:
+        return window.descendants()
+
+
+def _steady(now: float) -> bool:
+    """In the room for a while, and no join tried: its tab is not opening or closing."""
+    return bool(_in_since) and now - _in_since >= CHECK_STEADY and now - _join_try_at >= CHECK_STEADY
+
+
+def _apart(a, b) -> int:  # noqa: ANN001 - two Counters
+    return sum(((a - b) + (b - a)).values())
 
 
 def _cross_check(view: View, quick_seconds: float) -> None:
-    global _looks, _disagreed, _slow_only
+    """A whole quick walk against the old walk (see above)."""
+    global _looks, _checks, _recheck, _checked_at, _disagreed, _slow_only, _slow_until
+    from collections import Counter
     _looks += 1
-    if _looks > CHECK_FIRST and _looks % CHECK_EVERY:
+    if not (_checks < CHECK_FIRST or _looks >= CHECK_EVERY or _recheck):
+        return
+    now = time.time()
+    if now - _checked_at < (CHECK_RETRY if _recheck else CHECK_GAP) or not _steady(now):
+        return
+    _checked_at = now
+
+    def done() -> None:
+        global _looks, _checks, _recheck
+        _looks, _recheck = 0, False
+        _checks += 1
+
+    def no_verdict(why: str) -> None:
+        # Not tried again in five minutes: each try is an old walk, 10 s and
+        # more in a full room. The next check comes in its turn. An earlier
+        # disagreement is not left standing: "twice in a row" is a
+        # disagreement and the check that confirms it a minute later, not
+        # one more disagreement hours on.
+        global _disagreed
+        log(f"walk check: no verdict ({why})")
+        _disagreed = 0
+        done()
+
+    try:
+        old = _old_walk(view.window)
+        slow = Counter((_aid(e), _kind(e)) for e in old)
+    except Exception as error:  # noqa: BLE001 - the window changed under the old walk
+        no_verdict(f"the old walk failed: {_code(error)}")
+        return
+    old_seconds = time.time() - now
+    if not old:
+        no_verdict("the old walk read nothing")
+        return
+    try:
+        after = Counter((n.aid, n.kind) for n in walk(view.window.element_info.element))
+    except Exception as error:  # noqa: BLE001
+        no_verdict(f"the window could not be read again after the old walk: {_code(error)}")
+        return
+    before = Counter((_aid(e), _kind(e)) for e in view.elements)
+    allowed = max(12, len(old) // 20)
+    first, second, moved = _apart(slow, before), _apart(slow, after), _apart(before, after)
+    if min(first, second) <= allowed:
+        done()
+        _disagreed = 0
+        log(f"walk check: the quick walk agrees with the old one ({len(view.elements)} controls, {min(first, second)} apart; "
+            f"quick {quick_seconds:.1f} s, old {old_seconds:.1f} s)")
+        return
+    if moved > max(6, allowed // 2):
+        no_verdict(f"the window changed during the check: {moved} controls between the two quick walks")
+        return
+    log(f"walk check: the walks DISAGREE (quick {len(view.elements)}, old {len(old)}, {first} and {second} apart; "
+        f"the window held still: {moved} between the two quick walks)")
+    _disagreed += 1
+    if _disagreed >= 2:
+        done()
+        _slow_only, _slow_until = True, time.time() + SLOW_ONLY_SECONDS
+        log(f"walk check: twice in a row: reading Paltalk the old way for {SLOW_ONLY_SECONDS / 60:.0f} min")
+    else:
+        _recheck = True  # the next check, a minute on, confirms or clears it
+
+
+def _parts_check(view: View, now: float) -> None:
+    """A walk in parts with nothing unread against the whole walk of a moment
+    before: no call into Paltalk. The items of the long lists the walks in
+    parts have learned (rec.listy: the member list, whose items come and go
+    as people do) are left out on both sides; everything else must match."""
+    global _parts_checks, _parts_disagreed, _parts_off_until, _parts_disagreed_at
+    from collections import Counter
+    if now - _last_whole_at > PARTS_CHECK_AGE or not _last_aids or not _steady(now):
+        return
+    lists = tuple(rec.aid + "." for rec in _recs.values() if rec.listy and rec.aid)
+    whole = Counter(aid for aid in _last_aids if not aid.startswith(lists))
+    parts = Counter(aid for aid in (_aid(n) for n in view.elements) if not aid.startswith(lists))
+    apart = _apart(whole, parts)
+    size, mine = sum(whole.values()), sum(parts.values())
+    besides = " outside the member list" if lists else ""
+    _parts_checks += 1
+    if apart <= max(12, size // 20):
+        if _parts_disagreed or _parts_checks == 1:
+            log(f"walk check: the walk in parts names the same controls as the whole walk {now - _last_whole_at:.0f} s before "
+                f"({mine} controls{besides}, {apart} apart)")
+        _parts_disagreed = 0
+        return
+    if _parts_disagreed and now - _parts_disagreed_at > PARTS_RECENT:
+        _parts_disagreed = 0  # the difference before was too long ago to make this one "twice in a row"
+    _parts_disagreed += 1
+    _parts_disagreed_at = now
+    log(f"walk check: the walk in parts DIFFERS from the whole walk {now - _last_whole_at:.0f} s before "
+        f"({mine} against {size} controls{besides}, {apart} apart)")
+    if _parts_disagreed >= 2:
+        _parts_disagreed = 0
+        _parts_off_until = now + SLOW_ONLY_SECONDS
+        # The look that read in parts has just put the whole walk off for
+        # SPLIT_SECONDS: with no walk in parts it is what reads the window
+        # now (with the old walk), so it is tried again at the next look.
+        _split.pop(ROOT, None)
+        log(f"walk check: twice in a row: no walk in parts for {SLOW_ONLY_SECONDS / 60:.0f} min "
+            "(a failed quick walk goes to the old walk)")
+
+
+def _plain(old: list) -> list:
+    """The old walk's controls as plain Nodes, each property fetched from
+    Paltalk once. pywinauto asks Paltalk for a control's automation id again
+    on every read, so a view of its wrappers made each later scan of the
+    round 2,400 trips into Paltalk (25-35 s a round on 14 November) and left
+    garbage only a long collection frees. The place and identity are fetched
+    only for chat messages - the one kind the relay sorts and remembers."""
+    nodes = []
+    for wrapper in old:
+        try:
+            info = wrapper.element_info
+            aid = info.automation_id or ""
+            rect, rid, cls = (0, 0, 0, 0), (), ""
+            if "ui::chatlog::" in aid:
+                box = info.rectangle
+                rect = (box.left, box.top, box.right, box.bottom)
+                rid = tuple(info.runtime_id or ())
+                cls = info.class_name or ""
+            nodes.append(Node.plain(info.element, aid, info.name or "", info.control_type or "", cls, rect, rid))
+        except Exception:  # noqa: BLE001 - this one stays as it was read
+            nodes.append(wrapper)
+    return nodes
+
+
+def _reads_room(view: View) -> bool:
+    """The view shows the room (or Paltalk's own word that it is closed or
+    reconnecting), by what room_status was last asked for."""
+    try:
+        status, detail = _room_status(view, _markers or [], _room, False)
+    except Exception:  # noqa: BLE001
+        return False
+    return status in ("in", "closed") or detail.startswith("Paltalk is reconnecting")
+
+
+def _quick(view: View, root, started: float) -> str:  # noqa: ANN001
+    """Fills `view` by the whole walk, else in parts. Returns "" when the
+    view can be used as it is, else why the old walk should read the window
+    (the view may then hold what the walk in parts did read)."""
+    global _last_aids, _last_whole_at
+    now = time.time()
+    why = ""
+    if _split.get(ROOT, 0.0) <= now:
+        try:
+            nodes = walk(root)
+            if not nodes:
+                raise RuntimeError("the quick walk read nothing")
+        except Exception as error:  # noqa: BLE001 - one control could not be read: no second try of the whole
+            nodes = None
+            took = time.time() - now
+            why = f"the quick walk failed ({_code(error)}, {took:.1f} s)"
+            _count("failed")
+            _count("failed s", took)
+            _count(f"code {_code(error)}")
+        if nodes is not None:
+            view.elements, view.raw, view.ok = nodes, True, True
+            _last_aids, _last_whole_at = [n.aid for n in nodes], time.time()
+            walks["whole"] += 1
+            _count("whole")
+            try:
+                _cross_check(view, time.time() - started)
+            except Exception as error:  # noqa: BLE001 - a check must never cost the read
+                log(f"walk check failed ({error!r})"[:160])
+            return ""
+    if time.time() < _parts_off_until:
+        return why or "no walk in parts"
+    report = new_report()
+    began = time.time()
+    try:
+        nodes = walk_parts(root, report, began + PARTS_BUDGET)
+    except Exception as error:  # noqa: BLE001 - the window's own children cannot be listed
+        _split.pop(ROOT, None)
+        return f"{why + '; ' if why else ''}the window could not be read in parts ({_code(error)})"
+    took = time.time() - began
+    now = time.time()
+    view.elements, view.raw, view.ok, view.parts = nodes, True, True, True
+    view.skipped = len(report["unread"])
+    view.unread = {where for where, _, _ in report["unread"]}
+    view.ignored = list(report["ignored"])
+    view.blind = any(not _harmless(keys, now) for _, keys, _ in report["unread"])
+    shows = _reads_room(view)
+    _count("parts s", took)
+    _count("calls", report["calls"])
+    _count("unread", view.skipped)
+    _count("gone", report["gone"])
+    _stats["parts max"] = max(_stats.get("parts max", 0.0), took)
+    if report["where"]:
+        _count(f"where {report['where']}")
+    line = (f"{why or 'the window is read in parts'}; in parts: {len(nodes)} controls in {took:.1f} s, "
+            f"{report['calls']} calls, {view.skipped} unread, {report['gone']} gone"
+            + (" (out of time)" if report["budget"] else "")
+            + (f", {len(view.ignored)} left unread on purpose" if view.ignored else "")
+            + (f"; failed at {report['where']}" if report["where"] else ""))
+    if shows and not view.blind:
+        if why or view.skipped:
+            _walk_log(line)
+        if _split.get(ROOT, 0.0) <= now:
+            # The whole walk is not tried again for a while: in the full room
+            # it failed two times in three, at five seconds a time.
+            _split[ROOT] = now + SPLIT_SECONDS
+        if not view.skipped and not view.ignored:
+            try:
+                _parts_check(view, now)
+            except Exception as error:  # noqa: BLE001
+                log(f"walk check failed ({error!r})"[:160])
+        return ""
+    if not shows:
+        _split.pop(ROOT, None)
+    elif why:
+        # The room is shown but something the relay reads may be unread (a
+        # control that cannot be read in the chat or the room): the whole
+        # walk has just failed on it and would on every look, five seconds a
+        # time. It is tried again in a minute; the old walk reads the window
+        # meanwhile, as below.
+        _split[ROOT] = now + BLIND_SPLIT
+    if view.ignored and not shows:
+        # The room is not in what was read: read everything again.
+        _skip.clear()
+    return line + ("; the room is not shown in it" if not shows else "; the chat may be in what was not read")
+
+
+# MARK: - The switch back to the old walk (15 November)
+#
+# The walk in parts has never run against Paltalk itself. If it misbehaves on
+# the server, the walk can go back to the one that ran on 13 and 14 November
+# (git a925138) without a restart: put a file named walk-old.flag in this
+# folder (relay/, beside relay_agent.py), or start the relay with
+# PALTALK_WALK=old in its environment. It is looked at on every look; delete
+# the file and the next look is the new walk again. While it is on, look()
+# is that day's look() exactly: the whole quick walk tried three times, 0.2 s
+# apart, else pywinauto's walk (its wrappers, no copy, no 30 s limit), with
+# that day's walk check (the first three quick walks, then every 150th, and
+# two disagreements in a row: the old walk only until a restart). Nothing is
+# read in parts and nothing is left unread, so the readers below take its
+# views as complete, as they did then.
+#
+# The switch also stops the speaker probe at the join (unmute_room, below),
+# which never ran on 14 November; unmute-off.flag in the same folder (or
+# PALTALK_UNMUTE=off) stops only the probe. Either flag may also be named
+# with ".txt" after it (as Explorer saves a new text file with the file
+# extensions hidden), and PALTALK_WALK / PALTALK_UNMUTE in relay.env are
+# put into the relay's environment at its start (relay_agent.export_switches).
+# The relay names both flags' full paths in its log at start-up.
+WALK_FLAG = Path(__file__).resolve().parent / "walk-old.flag"
+UNMUTE_FLAG = Path(__file__).resolve().parent / "unmute-off.flag"
+HEAD_CHECK_FIRST, HEAD_CHECK_EVERY = 3, 150   # the walk check as on 14 November
+_head_looks = 0
+_head_disagreed = 0
+_head_slow_only = False
+_switch_said = ""   # the switch as the log last named it ("" off)
+
+
+def _flag(path) -> str:  # noqa: ANN001 - a Path
+    """The flag file's name when it is there, also as "<name>.txt"; else ""."""
+    for one in (path, path.with_name(path.name + ".txt")):
+        if one.exists():
+            return one.name
+    return ""
+
+
+def walk_switch() -> str:
+    """What asks for the old walk ("PALTALK_WALK=old", "walk-old.flag" or
+    "walk-old.flag.txt"), or "" for the walk in parts. A switch that cannot
+    be read is off."""
+    try:
+        if os.environ.get("PALTALK_WALK", "").strip().lower() == "old":
+            return "PALTALK_WALK=old"
+        return _flag(WALK_FLAG)
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
+
+
+def unmute_switch() -> str:
+    """What stops the speaker probe at the join ("PALTALK_UNMUTE=off",
+    "unmute-off.flag[.txt]", or the switch to the old walk: everything as on
+    14 November), or "" while it runs. A switch that cannot be read is off."""
+    try:
+        if os.environ.get("PALTALK_UNMUTE", "").strip().lower() in ("off", "0", "no"):
+            return "PALTALK_UNMUTE=off"
+        own = _flag(UNMUTE_FLAG)
+        if own:
+            return own
+    except Exception:  # noqa: BLE001
+        pass
+    return walk_switch()
+
+
+def switches() -> str:
+    """The relay's start-up line: where each switch is looked for, and what it is now."""
+    return (f"the walk as on 14 November: {WALK_FLAG} (or {WALK_FLAG.name}.txt, or PALTALK_WALK=old) - "
+            f"{walk_switch() or 'off'}; no speaker probe at the join: {UNMUTE_FLAG} (or {UNMUTE_FLAG.name}.txt, "
+            f"or PALTALK_UNMUTE=off, or the walk switch) - {unmute_switch() or 'off'}")
+
+
+def _head_cross_check(view: View, quick_seconds: float) -> None:
+    """The walk check as on 14 November (git a925138), with its own counts."""
+    global _head_looks, _head_disagreed, _head_slow_only
+    _head_looks += 1
+    if _head_looks > HEAD_CHECK_FIRST and _head_looks % HEAD_CHECK_EVERY:
         return
     from collections import Counter
     started = time.time()
@@ -697,21 +1645,21 @@ def _cross_check(view: View, quick_seconds: float) -> None:
     apart = sum(((slow - quick) + (quick - slow)).values())
     allowed = max(12, len(old) // 20)
     if apart <= allowed:
-        _disagreed = 0
+        _head_disagreed = 0
         log(f"walk check: the quick walk agrees with the old one ({len(view.elements)} controls, {apart} apart; "
             f"quick {quick_seconds:.1f} s, old {time.time() - started:.1f} s)")
         return
-    _disagreed += 1
+    _head_disagreed += 1
     log(f"walk check: the walks DISAGREE ({len(view.elements)} quick, {len(old)} old, {apart} apart)")
-    if _disagreed >= 2:
-        _slow_only = True
+    if _head_disagreed >= 2:
+        _head_slow_only = True
         log("walk check: twice in a row: reading Paltalk the old way from now on")
     else:
-        _looks = 0  # check the next walk as well
+        _head_looks = 0  # check the next walk as well
 
 
-def look() -> View:
-    """One walk of Paltalk's main window, its properties fetched in the walk."""
+def _look_head() -> View:
+    """look() as on 14 November (git a925138); only the walks counters added."""
     global looked
     view = View()
     started = time.time()
@@ -719,12 +1667,14 @@ def look() -> View:
         view.window = main_window()
     except Exception as error:  # noqa: BLE001
         view.error = f"window: {error!r}"[:120]
+        walks["none"] += 1
         return view
     if view.window is None:
         view.error = "no Paltalk window"
+        walks["none"] += 1
         return view
     try:
-        if _slow_only:
+        if _head_slow_only:
             raise RuntimeError("the two walks disagreed earlier")
         # Paltalk redrawing under the walk (a tab opening, a chat line) fails
         # it with "an event was unable to invoke any of the subscribers";
@@ -738,7 +1688,7 @@ def look() -> View:
                     raise
                 time.sleep(0.2)
         view.raw = view.ok = True
-        _cross_check(view, time.time() - started)
+        _head_cross_check(view, time.time() - started)
     except Exception as raw_error:  # noqa: BLE001 - COM error or a window gone stale: the old walk
         try:
             try:
@@ -746,12 +1696,100 @@ def look() -> View:
             except TypeError:
                 view.elements = view.window.descendants()
             view.ok, view.raw = True, False
-            if not _slow_only:
+            if not _head_slow_only:
                 log(f"the quick walk failed ({str(raw_error)[:80]}); read the slow way")
         except Exception as error:  # noqa: BLE001 - the UI changed under the walk
             view.error = f"walk: {error!r}"[:120]
+    walks["none" if not view.ok else "whole" if view.raw else "slow"] += 1
     view.seconds = time.time() - started
     looked = (view.seconds, len(view.elements))
+    return view
+
+
+def look() -> View:
+    """One read of Paltalk's main window: the quick walk whole, else in
+    parts, else (rate-limited) the old walk. With the switch on (see
+    walk_switch), the walk as on 14 November instead."""
+    global looked, _slow_at, _switch_said
+    switch = walk_switch()
+    if switch != _switch_said:
+        _switch_said = switch
+        if switch:
+            log(f"{switch}: reading Paltalk the old way, as on 14 November (the whole quick walk tried three "
+                f"times, then pywinauto's walk); nothing is read in parts")
+        else:
+            log("the switch to the old walk is off: one whole quick walk, then the walk in parts")
+    if switch:
+        return _look_head()
+    view = View()
+    started = time.time()
+    try:
+        view.window = main_window()
+    except Exception as error:  # noqa: BLE001
+        view.error = f"window: {error!r}"[:120]
+        walks["none"] += 1
+        return view
+    if view.window is None:
+        view.error = "no Paltalk window"
+        walks["none"] += 1
+        return view
+    slow_only = _slow_only_now(started)
+    why = "the two walks disagreed earlier"
+    if not slow_only:
+        try:
+            why = _quick(view, view.window.element_info.element, started)
+        except Exception as error:  # noqa: BLE001 - anything at all: the old walk, as before
+            view.elements, view.ok, view.raw, view.parts = [], False, False, False
+            view.skipped, view.unread, view.ignored, view.blind = 0, set(), [], False
+            why = f"the quick walk failed ({error!r})"[:160]
+    if why:
+        now = time.time()
+        if not slow_only and now - _slow_at < SLOW_EVERY:
+            # The old walk costs 10-30 s in a full room: not twice in
+            # SLOW_EVERY seconds. Until then this read says only what it
+            # positively shows; room_status reads the rest as "unknown",
+            # which changes nothing.
+            _walk_log(f"{why}; the old walk ran {now - _slow_at:.0f} s ago: this read is "
+                      f"{'partial' if view.ok else 'unknown'}")
+            if not view.ok:
+                view.error = f"walk: {why}"[:120]
+        else:
+            _slow_at = now
+            try:
+                old = _old_walk(view.window)
+                walked = time.time() - now
+                if not old:
+                    # pywinauto swallows a COM error in its walk and returns
+                    # nothing: that is a failed read, never an empty window.
+                    raise RuntimeError("the old walk read nothing")
+                try:
+                    old = _plain(old)
+                except Exception:  # noqa: BLE001 - as read, then
+                    pass
+                view.elements, view.ok, view.raw, view.parts = old, True, False, False
+                view.skipped, view.unread, view.ignored, view.blind = 0, set(), [], False
+                view.error = ""
+                _count("slow s", time.time() - now)
+                if not slow_only:
+                    _walk_log(f"{why}; read the slow way ({len(old)} controls, walk {walked:.1f} s, "
+                              f"copied in {time.time() - now - walked:.1f} s)")
+            except Exception as error:  # noqa: BLE001 - the UI changed under the walk
+                if not view.ok:
+                    view.error = f"walk: {error!r}"[:120]
+                _walk_log(f"{why}; and the old walk failed ({error!r})"[:200])
+    kind = "none" if not view.ok else "parts" if view.parts else "whole" if view.raw else "slow"
+    if kind != "whole":  # the whole walk is counted where it is made
+        walks[kind] += 1
+        _count(kind)
+    if view.ok and view.parts and view.skipped:
+        walks["partial"] += 1
+        _count("partial")
+    view.seconds = time.time() - started
+    looked = (view.seconds, len(view.elements))
+    try:
+        _summary(time.time())
+    except Exception:  # noqa: BLE001
+        pass
     return view
 
 
@@ -810,12 +1848,93 @@ def look_part(part: str, last: View | None = None) -> View:
     return look()
 
 
+UNSURE = "part of Paltalk's window was not read"
+RECONNECTING = "Paltalk is reconnecting to its servers"   # the dialog itself read (a held reading says more after it)
+# What the room was last read to be, and when: "closed" from any view (Paltalk's
+# notice was read, and shown), "in" or "out" only from a complete one (whole
+# or old walk) - a view read in parts cannot show that the notice is gone.
+_complete_status: tuple = ("", 0.0)
+# When Paltalk's Reconnecting dialog was last read (on any view); 0.0 once a
+# view that would show it (read, and not blind) did not.
+_reconnect_at = 0.0
+
+
 def room_status(view: View, markers: list[str], room: str = "") -> tuple[str, str]:
     """("in", text) in the room; ("closed", why) when Paltalk says the room is
     not open; ("out", why) when no room is open at all; ("unknown", why) when
-    the window could not be read - which says nothing about the room."""
+    the window could not be read - which says nothing about the room.
+
+    A view read in parts, or with anything unread (view.parts, view.skipped,
+    view.ignored), can show the room but not its absence: on it "no room
+    open", "another room is open" (no tab is closed) and "the room's tab is
+    open but not shown" (which brings a join) are all "unknown". And a view
+    that may be missing what the relay reads (view.blind) does not read "in"
+    for CLOSED_HOLD seconds after a read of "closed" (Paltalk's notice, read
+    on any view), unless a complete view has read "in" or "out" since.
+
+    Only "closed" holds: the notice lies over a room panel that is still
+    there, so a view missing the notice still shows the room. After "out" the
+    panel, its chatter count and its topic were not there; a view that shows
+    them is a join, which must not wait. And only a blind view is held: a
+    view read in parts with nothing the relay reads unread would show the
+    notice, and holding it too would hold up a join into a full room (whose
+    whole walk fails) for the whole CLOSED_HOLD; a blind view brings the old
+    walk instead, at most SLOW_EVERY seconds on.
+
+    Paltalk's Reconnecting dialog holds the same way (15 November review):
+    for CLOSED_HOLD seconds after it was read (on any view), a view that
+    could not show it gone - blind, or no view at all - reads ("unknown",
+    "Paltalk is reconnecting to its servers (read N s ago; ...)") instead of
+    "in" or another "unknown", so the relay's RECONNECT_RESTART timer runs
+    on between the reads of the dialog (on 6 November it lasted an hour). A
+    view read without a blind spot that does not show the dialog ends it."""
+    global _markers, _room, _in_since, _complete_status, _reconnect_at
+    _markers, _room = [m.lower() for m in markers if m], room
+    status, detail = _room_status(view, markers, room, True)
+    try:
+        now = time.time()
+        if status == "closed" or (not _unsure(view) and status in ("in", "out")):
+            _complete_status = (status, now)
+        elif (status == "in" and getattr(view, "blind", False) and _complete_status[0] == "closed"
+              and 0 <= now - _complete_status[1] < CLOSED_HOLD):
+            # Paltalk's "the room is not open" was read a moment ago and may
+            # sit in what this view did not read: the room showing in the
+            # rest is not news of it. "unknown" changes nothing; "in" here
+            # would undo the closing between every two reads of the notice,
+            # and the close dua could never be confirmed.
+            status, detail = "unknown", f"{UNSURE}: Paltalk said the room is not open {now - _complete_status[1]:.0f} s ago"
+        # The dialog is among what the relay reads (READS): a view with no
+        # blind spot would show it.
+        sees = bool(getattr(view, "ok", False) and getattr(view, "elements", None)) and not getattr(view, "blind", False)
+        if detail == RECONNECTING:
+            _reconnect_at = now
+        elif sees:
+            _reconnect_at = 0.0
+        elif status in ("in", "unknown") and _reconnect_at and 0 <= now - _reconnect_at < CLOSED_HOLD:
+            # Read only by the old walk (its place cannot be read with the
+            # others, so every quick walk fails), the dialog is out of sight
+            # of the blind walks in parts between: "in" there would end the
+            # relay's count of it at every such look, and Paltalk stuck
+            # reconnecting would never be started over.
+            status, detail = "unknown", f"{RECONNECTING} (read {now - _reconnect_at:.0f} s ago; this read cannot show it gone)"
+    except Exception:  # noqa: BLE001 - as read, then
+        pass
+    if status != "in":
+        _in_since = 0.0
+    elif not _in_since:
+        _in_since = time.time()
+    return status, detail
+
+
+def _room_status(view: View, markers: list[str], room: str, act: bool) -> tuple[str, str]:
+    """room_status itself; with `act` off it presses nothing (look() asks
+    whether a view read in parts shows the room)."""
     if not view.ok:
         return "unknown", view.error or "window not read"
+    if not view.elements:
+        # Paltalk's window always has controls: nothing read is a failed read.
+        return "unknown", "nothing was read of Paltalk's window"
+    unsure = _unsure(view)
     # "Reconnecting - hold tight while we attempt to get you back online":
     # Paltalk has lost its own servers. Its room tab stays listed with a stale
     # member count and a blank room (6 November, an hour of it), which is not
@@ -829,7 +1948,7 @@ def room_status(view: View, markers: list[str], room: str = "") -> tuple[str, st
         except Exception:  # noqa: BLE001
             showing = True
         if showing:
-            return "unknown", "Paltalk is reconnecting to its servers"
+            return "unknown", RECONNECTING
     overlay = view.first(suffix="JoinRoomFailedMessageOverlayWidget")
     if overlay is not None:
         try:
@@ -838,7 +1957,7 @@ def room_status(view: View, markers: list[str], room: str = "") -> tuple[str, st
             showing = False
         if showing:
             try:
-                button = next(iter(overlay.descendants(control_type="Button")), None)
+                button = next(iter(overlay.descendants(control_type="Button")), None) if act else None
                 if button is not None:
                     button.invoke()
                     log("the room is not open: closed its tab")
@@ -854,7 +1973,10 @@ def room_status(view: View, markers: list[str], room: str = "") -> tuple[str, st
         ours = [t for t in tabs if _aid(t).endswith(f"RoomItem_{room}")]
         if not ours:
             names = [_aid(t).rsplit("RoomItem_", 1)[-1] for t in tabs]
-            for close in view.all(kind="Button"):
+            if unsure:
+                # Our tab may be in what was not read: close nothing.
+                return "unknown", f"{UNSURE}: the room's own tab is not in what was"
+            for close in view.all(kind="Button") if act else ():
                 if _name(close).startswith("RoomItem_") and _name(close).endswith("_CloseButton"):
                     try:
                         close.invoke()
@@ -863,11 +1985,20 @@ def room_status(view: View, markers: list[str], room: str = "") -> tuple[str, st
                         pass
             return "out", f"another room is open ({', '.join(names)[:80]}), not {room!r}"
     if panel is None:
+        if unsure:
+            # The room may be in what was not read: not "out", and not the
+            # "tab is open but not shown" that brings a join.
+            return "unknown", f"{UNSURE}: the room is not in what was"
         if tab is not None:
             # Joined, but another page (home, settings) is in front.
             return "unknown", "the room's tab is open but not shown"
         return "out", "no room open in Paltalk"
-    if room_chatters(view) == 0:
+    chatters = room_chatters(view)
+    if chatters is None and unsure:
+        # The count that tells an open room from one Paltalk has only listed
+        # (below) may be in what was not read: not "in" without it.
+        return "unknown", f"{UNSURE}: the room's chatter count is not in what was"
+    if chatters == 0:
         # 9 November, Contabo: Paltalk listed the room, its panel and topic,
         # but drew nothing and counted 0 chatters - the room was not open,
         # and a Zikr started on it with silence for 22 minutes. An open
@@ -915,8 +2046,35 @@ def speaker_on(view: View) -> bool | None:
     """Whether the room's speaker is on, read from its icon under Active
     Rooms: a green speaker when on, a grey crossed one when muted. Paltalk
     exposes the state nowhere else (proven 2026-11-06). None when it cannot
-    be told (no icon, or the screen is not being drawn)."""
-    return icon_on(speaker_icon(view))
+    be told (no icon, or the screen is not being drawn).
+
+    On a view read in parts (or with anything unread) and no icon in it, a
+    last reading of "on" stands (for up to two minutes): the icon was not
+    looked at, which is no news of the speaker - and "cannot be told" in a
+    live Zikr's silence is what a rejoin is decided on. A last reading of
+    "off" is never carried over: the relay may have switched the speaker on
+    since (it confirms that through icon_on, not here), and a stale "off"
+    would have it pressed again - muting the room."""
+    global _speaker_last
+    icon = speaker_icon(view)
+    if icon is None and _unsure(view) and _speaker_last[0] is True and time.time() - _speaker_last[1] < 120:
+        return True
+    on = icon_on(icon)
+    if icon is not None:
+        _speaker_last = (on, time.time())
+    return on
+
+
+_speaker_last: tuple = (None, 0.0)
+
+
+def forget_speaker() -> None:
+    """The last speaker reading is forgotten: it belonged to a room tab that
+    has gone (the relay left the room, Paltalk was restarted, or a new link
+    is being opened). A carried-over "on" would keep a muted new tab from
+    being looked at on a view without its icon (15 November review)."""
+    global _speaker_last
+    _speaker_last = (None, 0.0)
 
 
 def icon_on(icon) -> bool | None:  # noqa: ANN001
@@ -978,6 +2136,8 @@ def close_popups_in(view: View) -> bool:
 
 
 def signed_in_view(view: View) -> bool:
+    if view.ok and getattr(view, "skipped", 0) and view.elements:
+        return True  # its panels may be in what was not read: not "signed out" on that
     return view.ok and any(any(key in _aid(e) for key in ("LeftPanelWidget", "ROOM_BROWSER_WIDGET", "RoomWidget"))
                            for e in view.elements)
 
@@ -986,7 +2146,28 @@ def _read_message(item) -> tuple[str, str]:  # noqa: ANN001
     """(sender as shown, text) of one TextMessageWidget; the sender is blank
     on a message that continues the previous sender's."""
     sender = text = ""
-    for part in item.descendants():
+    try:
+        parts = item.descendants()
+    except Exception:  # noqa: BLE001
+        if type(item) is not Node:
+            raise
+        parts = None
+    if not parts and type(item) is Node:
+        # One control of the line cannot be read with its properties (or the
+        # read came back empty): the line is opened as before 14 November,
+        # by pywinauto, which names the controls and reads each on its own.
+        try:
+            parts = item.wrapper().descendants()
+        except Exception:  # noqa: BLE001
+            if parts is None:
+                raise
+    if not parts:
+        # Nothing of the line could be read either way (a control that has
+        # gone can read as empty with no error): a message always has its
+        # sender's label and its text. Whose line it is, is not known - and
+        # so neither are the unnamed lines after it (messages_in).
+        raise LookupError("none of the chat line's controls could be read")
+    for part in parts:
         kind = _aid(part).rsplit(".", 1)[-1]
         if kind == "QLabel" and not sender:
             sender = part.window_text() or ""
@@ -1020,7 +2201,11 @@ def messages_in(view: View, known: dict[str, tuple[str, str]] | None = None) -> 
                 sender, text = known[key]
             else:
                 sender, text = _read_message(item)
-        except Exception:  # noqa: BLE001 - scrolled away while being read
+        except Exception:  # noqa: BLE001 - scrolled away while being read, or none of it could be read
+            # Whose line this was is not known, so neither is whose the
+            # unnamed lines after it are: they are left out of this read
+            # (and so read again on the next), not given to the sender above.
+            previous = ""
             continue
         if text.strip():
             # A blank read is not remembered: with 190 people in the room
@@ -1050,9 +2235,22 @@ class MessageFollower:
         self.primed = False
         self.read: dict[str, tuple[str, str]] = {}  # key -> (sender, text) of the messages on screen
         self.seconds = 0.0  # how long the last read took (the health line's chat=)
+        self.blind_logged = 0.0
 
     def new(self, view: View) -> list[tuple[str, str]]:
         now = time.time()
+        if getattr(view, "blind", False):
+            # Part of the window was not read and the chat may be in it. A
+            # message missing from the middle would give the lines after it
+            # to the wrong sender (Paltalk names only the first of a run), so
+            # nothing is taken from this read: the lines are still on screen
+            # for the next whole one.
+            self.seconds = 0.0
+            if now - self.blind_logged > 60:
+                self.blind_logged = now
+                log(f"[chat] not read this round: part of Paltalk's window was not read "
+                    f"({', '.join(sorted(getattr(view, 'unread', ())))[:160]})")
+            return []
         started = time.perf_counter()
         current = messages_in(view, self.read)
         self.seconds = time.perf_counter() - started
@@ -1086,3 +2284,186 @@ def _foreground_is_paltalk() -> bool:
     pid = wintypes.DWORD()
     ctypes.windll.user32.GetWindowThreadProcessId(ctypes.windll.user32.GetForegroundWindow(), ctypes.byref(pid))
     return pid.value == window.process_id()
+
+
+# MARK: - The speaker at the join (15 November)
+#
+# Paltalk joins every room muted, and the relay switched the speaker on only
+# once it had read the room "in" twice - a whole walk each - and looked at its
+# icon: 44-99 s after the room's link on the Tahajjud joins of 10-14 November,
+# while the opening is recited 58-154 s after the link. A muted Paltalk sends
+# digital zero; no buffer brings that sound back. unmute_room() runs right
+# after the link instead and finds only what it needs, by exact names: the
+# room's "Toggle Speaker" button, and the room's Active Rooms item through its
+# close button ("RoomItem_<room>_CloseButton") - no walk, so a filling room
+# whose walks fail cannot hold it up. It presses only an icon that reads off
+# in an item that counts chatters (a room Paltalk has only listed counts
+# none), keeps the press only if the icon turns green, and otherwise presses
+# again to leave it as it was: a guess is never left in place.
+#
+# 15 November review: the icon is watched for UNMUTE_CONFIRM s (it was 4 s;
+# on the busy server the relay's own press took 8 s to show green); a count
+# the relay names as `hold` (the count at a press that never turned green: a
+# closed room's stale tab, whose count does not change) is not pressed again
+# ("unchanged"); a room whose panel is drawn with no close button by that
+# name is given up after UNMUTE_NO_CLOSE s, said once (the name is not yet
+# confirmed on the server); what the probe saw of the item is in probe_saw,
+# for the relay's log; and the last speaker reading is forgotten first (it
+# was of a tab the link replaces).
+UNMUTE_EVERY = 0.5     # seconds between looks
+UNMUTE_APPEAR = 8.0    # nothing of the room this long after the link: given up ("absent")
+UNMUTE_SETTLE = 5.0    # the room's item there this long with nothing to press: not open ("not open")
+UNMUTE_CONFIRM = 10.0  # seconds for the icon to turn green after the press
+UNMUTE_NO_CLOSE = 3.0  # the room's panel drawn this long with no close button by its name: given up ("no close button")
+probe_saw: dict = {}   # what the last probe saw of the room's item: chatters (int or None), icon (True/False/None), button
+_no_close_said = False
+
+
+def probe_seen() -> str:
+    """What the last probe saw of the room's Active Rooms item, for the
+    relay's log ("187 chatters, icon off"); "" when it saw none of it."""
+    saw = dict(probe_saw)
+    if not saw:
+        return ""
+    count = saw.get("chatters")
+    icon = {True: "on", False: "off"}.get(saw.get("icon"), "not readable")
+    return (f"{'no chatter count' if count is None else f'{count} chatters'}, icon {icon}"
+            f"{'' if saw.get('button', True) else ', no Toggle Speaker button'}")
+
+
+def _room_item(root, scope, close_q, request, room: str):  # noqa: ANN001
+    """The room's Active Rooms item, found from its close button (by exact
+    name): (its speaker icon or None, its chatter count or None); None while
+    the close button is not there."""
+    close = root.FindFirstBuildCache(scope, close_q, request)
+    if not close:
+        return None
+    climb = _uia_parts()[0].iuia.RawViewWalker
+    item = node = climb.GetParentElement(close)
+    for _ in range(3):
+        # The item is the ancestor room_status knows ("...RoomItem_<room>");
+        # the button may sit a level or two below it.
+        if not node:
+            break
+        try:
+            if (node.CurrentAutomationId or "").endswith(f"RoomItem_{room}"):
+                item = node
+                break
+        except Exception:  # noqa: BLE001 - not readable: the button's own parent, then
+            break
+        node = climb.GetParentElement(node)
+    if not item:
+        return None
+    nodes = _find(item, "descendants")
+    icon = next((n for n in nodes if n.kind == "Image" and n.aid.endswith(".QLabel")), None)
+    counts = (CHATTERS.match(n.name) for n in nodes)
+    return icon, next((int(match.group(1)) for match in counts if match), None)
+
+
+def unmute_room(room: str, budget: float = 12.0, hold: int | None = None) -> tuple[str, float]:
+    """The room's speaker switched on right after its link was opened.
+    Returns (what, seconds since the call):
+      "on"        the icon read off, the button was pressed, the icon turned green;
+      "already"   the icon read on: nothing pressed;
+      "unsure"    pressed, not green in UNMUTE_CONFIRM s: pressed again, as it was;
+      "failed"    the press itself failed (nothing changed, as far as is known);
+      "unchanged" the icon off, and the room counts exactly `hold` chatters (the
+                  count at a press that never turned green): not pressed;
+      "not open"  the room's item there for UNMUTE_SETTLE s with nothing to press
+                  (no chatters counted, its icon not drawn, no speaker button);
+      "no close button"  the room's panel drawn UNMUTE_NO_CLOSE s with no button
+                  named "RoomItem_<room>_CloseButton" (said once);
+      "absent"    no Paltalk window, or nothing of the room in UNMUTE_APPEAR s.
+    What it saw of the room's item is in probe_saw (probe_seen() for the log)."""
+    global _speaker_last, probe_saw, _no_close_said
+    started = time.time()
+    probe_saw = {}
+    # A new link opens a new tab, muted: what was read of the last one's
+    # speaker is not this one's.
+    forget_speaker()
+
+    def took() -> float:
+        return max(0.0, time.time() - started)
+
+    try:
+        window = main_window()
+        if window is None:
+            return "absent", took()
+        uia, ids, request = _uia_parts()
+        iu = uia.iuia
+        root = window.element_info.element
+        scope = uia.tree_scope["descendants"]
+
+        def button(name: str):  # noqa: ANN202
+            return iu.CreateAndCondition(iu.CreatePropertyCondition(ids.UIA_ControlTypePropertyId, ids.UIA_ButtonControlTypeId),
+                                         iu.CreatePropertyCondition(ids.UIA_NamePropertyId, name))
+
+        speaker_q, close_q = button("Toggle Speaker"), button(f"RoomItem_{room}_CloseButton")
+    except Exception as error:  # noqa: BLE001 - the relay's own look in the room still switches it on
+        log(f"the speaker at the join: Paltalk's window not read ({error!r})"[:200])
+        return "absent", took()
+    seen_at = panel_at = None
+    # A bound on the looks as well as on the time: a clock that stands still
+    # (a stalled machine's, a test's) cannot keep a round here.
+    for _ in range(int(budget / UNMUTE_EVERY) + 2):
+        if took() >= budget:
+            break
+        try:
+            item = _room_item(root, scope, close_q, request, room)
+            speaker = root.FindFirstBuildCache(scope, speaker_q, request)
+        except Exception:  # noqa: BLE001 - the room still being drawn: look again
+            item = speaker = None
+        if item:
+            seen_at = time.time() if seen_at is None else seen_at
+            icon, chatters = item
+            state = icon_on(icon)
+            probe_saw = {"chatters": chatters, "icon": state, "button": bool(speaker)}
+            if state is True:
+                _speaker_last = (True, time.time())
+                return "already", took()
+            if state is False and chatters and speaker:
+                if hold is not None and chatters == hold:
+                    # The very count a press did not turn green at: the
+                    # closed room's stale tab again, not a room opening
+                    # (whose count grows from its first members).
+                    return "unchanged", took()
+                return _press_on(speaker, icon, took)
+            if time.time() - seen_at >= UNMUTE_SETTLE:
+                return "not open", took()
+        else:
+            if speaker:
+                # The room's panel is drawn: its Active Rooms item should be
+                # there too. If its close button is not found by its name,
+                # the name differs on this Paltalk: no use looking on.
+                panel_at = time.time() if panel_at is None else panel_at
+                if time.time() - panel_at >= UNMUTE_NO_CLOSE:
+                    if not _no_close_said:
+                        _no_close_said = True
+                        log(f"the speaker at the join: the room's panel is drawn but no button is named "
+                            f"'RoomItem_{room}_CloseButton' after {UNMUTE_NO_CLOSE:.0f} s; the probe gives up at each "
+                            "join (said once; relay_agent.py --dump-controls shows the names)")
+                    return "no close button", took()
+            if took() >= UNMUTE_APPEAR:
+                break
+        time.sleep(UNMUTE_EVERY)
+    return ("not open" if seen_at is not None else "absent"), took()
+
+
+def _press_on(speaker, icon, took) -> tuple[str, float]:  # noqa: ANN001
+    """unmute_room's press: kept only if the icon turns green in
+    UNMUTE_CONFIRM s, else pressed again to leave it as it was."""
+    global _speaker_last
+    try:
+        Node(speaker).invoke()
+    except Exception:  # noqa: BLE001
+        return "failed", took()
+    for _ in range(int(UNMUTE_CONFIRM / UNMUTE_EVERY)):
+        time.sleep(UNMUTE_EVERY)
+        if icon_on(icon) is True:
+            _speaker_last = (True, time.time())
+            return "on", took()
+    try:
+        Node(speaker).invoke()  # as it was
+    except Exception:  # noqa: BLE001 - the relay looks at the icon again once in the room
+        pass
+    return "unsure", took()

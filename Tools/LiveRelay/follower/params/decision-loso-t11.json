@@ -1,0 +1,33 @@
+{
+ "theta": 0.8,
+ "theta_early": 0.8,
+ "theta_tick": 0.95,
+ "theta_open": 0.8,
+ "theta_join": 0.6,
+ "theta_join1": 0.9,
+ "theta_unanchored": 0.99,
+ "early_min_pcall": 0.0,
+ "final_min_pcall": 0.0,
+ "fit": {
+  "made": "2026-11-15 07:37:28",
+  "tag": "v3",
+  "held_out": "t11",
+  "trained_on": [
+   "b10",
+   "bayan-1",
+   "bayan-2",
+   "d10",
+   "d11",
+   "d12",
+   "d13",
+   "d14",
+   "t10",
+   "t12",
+   "t13",
+   "t14",
+   "t9",
+   "zikr-2"
+  ],
+  "objective": "bad shows, then later-ok + joins-by-2nd + 1st-Latifa-8s, then latency"
+ }
+}

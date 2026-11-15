@@ -1,0 +1,625 @@
+{
+ "arm": {
+  "voice_db": 55.0,
+  "quiet_s": 5.0
+ },
+ "onset": {
+  "pre_s": 1.0,
+  "first_s": 1.0,
+  "every_s": 0.5,
+  "last_s": 8.0,
+  "threshold": -2.75,
+  "contrast": -0.25,
+  "istighfar": -3.185,
+  "max_len_s": null,
+  "late_after_s": 4.0,
+  "late_every_s": 1.0,
+  "rearm_zero_s": null,
+  "stop_after_s": null,
+  "stop_below": 0.6,
+  "stop_below_istighfar": 0.3
+ },
+ "scan": {
+  "len_s": 5.0,
+  "every_s": 5.0,
+  "voice_s": 5.0,
+  "voice_share": 0.3,
+  "threshold": -2.15,
+  "contrast": -1.0,
+  "watch": -2.55,
+  "search_every_s": 1.0,
+  "search_for_s": 8.0,
+  "lag_s": 3.0
+ },
+ "follow": {
+  "len_s": 1.5,
+  "every_s": 0.5,
+  "beta": 1.2,
+  "show_p": 0.5,
+  "reach": 1,
+  "step_s": 0.1,
+  "groups": {
+   "tasbih": [
+    "tasbih",
+    "tasbih-b"
+   ],
+   "istighfar": [
+    "istighfar"
+   ],
+   "shahadah": [
+    "shahadah",
+    "shahadah-b"
+   ],
+   "taawwudh": [
+    "taawwudh"
+   ],
+   "basmalah": [
+    "basmalah"
+   ],
+   "latifa-1": [
+    "latifa-1",
+    "latifa-1q"
+   ]
+  },
+  "calib": {
+   "tasbih": [
+    -3.3237,
+    0.1989
+   ],
+   "tasbih-b": [
+    -4.7017,
+    0.178
+   ],
+   "istighfar": [
+    -3.7693,
+    0.1562
+   ],
+   "shahadah": [
+    -3.1615,
+    0.1356
+   ],
+   "shahadah-b": [
+    -3.5681,
+    0.1624
+   ],
+   "taawwudh": [
+    -3.8484,
+    0.191
+   ],
+   "basmalah": [
+    -2.2681,
+    0.426
+   ],
+   "latifa-1": [
+    -3.6951,
+    0.2749
+   ],
+   "latifa-1q": [
+    -3.9298,
+    0.2828
+   ],
+   "x-allah": [
+    -2.8245,
+    0.6172
+   ],
+   "x-music": [
+    -2.6702,
+    0.4261
+   ]
+  },
+  "dur": {
+   "tasbih": [
+    9.429,
+    0.254
+   ],
+   "istighfar": [
+    4.35,
+    0.254
+   ],
+   "shahadah": [
+    5.986,
+    0.254
+   ],
+   "taawwudh": [
+    3.386,
+    0.37
+   ],
+   "basmalah": [
+    4.486,
+    0.526
+   ]
+  },
+  "skip": {
+   "istighfar": 0.222,
+   "other": 0.02
+  },
+  "max_s": 25.0,
+  "show_z": 0.5,
+  "latifa_z": 1.0,
+  "evidence_reads": 2,
+  "scale": "own"
+ },
+ "level": {
+  "level_s": 10.0,
+  "drop_db": 15.0,
+  "drop_s": 2.0,
+  "after_s": 12.0,
+  "lag_s": 2.2,
+  "from_state": "taawwudh",
+  "fallback_s": 37.7
+ },
+ "give_up_s": 45.0,
+ "fit": {
+  "train": [
+   "b10",
+   "bayan-1",
+   "bayan-2",
+   "d10",
+   "d11",
+   "d12",
+   "d14",
+   "t10",
+   "t11",
+   "t12",
+   "t13",
+   "t14",
+   "t9",
+   "zikr-2",
+   "zl1"
+  ],
+  "made": "2026-11-15 05:12:59",
+  "margin": 0.15,
+  "truth": "given",
+  "onset": {
+   "threshold": -2.75,
+   "contrast": -0.25,
+   "found": 7,
+   "n": 7,
+   "first": {
+    "d10": 1.5,
+    "d11": 1.5,
+    "d12": 1.5,
+    "d14": 1.5,
+    "t10": 3.5,
+    "t12": 3.0,
+    "t13": 1.5
+   },
+   "nearest_negative": -0.18,
+   "istighfar": -3.185,
+   "istighfar_nearest_negative": -3.435
+  },
+  "scan": {
+   "threshold": -2.15,
+   "contrast": -1.0,
+   "found": 7,
+   "n": 7,
+   "first": {
+    "d10": 20.0,
+    "d11": 4080.0,
+    "d12": 1635.0,
+    "d14": 3055.0,
+    "t10": 30.0,
+    "t12": 3050.0,
+    "t13": 130.0
+   },
+   "nearest_negative": -0.558,
+   "watch": -2.55
+  },
+  "level": {
+   "lag_s": 2.2,
+   "fallback_s": 37.7,
+   "lags": [
+    0.7,
+    0.7,
+    2.2,
+    1.5,
+    5.2,
+    4.6,
+    5.5
+   ]
+  },
+  "follow": {
+   "chosen": {
+    "scale": "own",
+    "beta": 1.2,
+    "show_p": 0.5,
+    "show_z": 0.5,
+    "latifa_z": 1.0
+   },
+   "score": [
+    24,
+    -59.1
+   ],
+   "tried": [
+    {
+     "scale": "own",
+     "beta": 0.3,
+     "show_p": 0.5,
+     "score": [
+      22,
+      -90.0
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 0.3,
+     "show_p": 0.6,
+     "score": [
+      20,
+      -96.2
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 0.3,
+     "show_p": 0.7,
+     "score": [
+      20,
+      -100.1
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 0.3,
+     "show_p": 0.8,
+     "score": [
+      18,
+      -103.9
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 0.5,
+     "show_p": 0.5,
+     "score": [
+      22,
+      -87.2
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 0.5,
+     "show_p": 0.6,
+     "score": [
+      22,
+      -93.3
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 0.5,
+     "show_p": 0.7,
+     "score": [
+      20,
+      -96.2
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 0.5,
+     "show_p": 0.8,
+     "score": [
+      20,
+      -98.2
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 0.8,
+     "show_p": 0.5,
+     "score": [
+      22,
+      -85.7
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 0.8,
+     "show_p": 0.6,
+     "score": [
+      22,
+      -90.1
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 0.8,
+     "show_p": 0.7,
+     "score": [
+      22,
+      -91.4
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 0.8,
+     "show_p": 0.8,
+     "score": [
+      20,
+      -95.0
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 1.2,
+     "show_p": 0.5,
+     "score": [
+      22,
+      -83.9
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 1.2,
+     "show_p": 0.6,
+     "score": [
+      22,
+      -86.9
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 1.2,
+     "show_p": 0.7,
+     "score": [
+      22,
+      -89.2
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 1.2,
+     "show_p": 0.8,
+     "score": [
+      22,
+      -90.8
+     ]
+    },
+    {
+     "scale": 0.313,
+     "beta": 0.3,
+     "show_p": 0.5,
+     "score": [
+      21,
+      -87.5
+     ]
+    },
+    {
+     "scale": 0.313,
+     "beta": 0.3,
+     "show_p": 0.6,
+     "score": [
+      19,
+      -102.8
+     ]
+    },
+    {
+     "scale": 0.313,
+     "beta": 0.3,
+     "show_p": 0.7,
+     "score": [
+      19,
+      -106.0
+     ]
+    },
+    {
+     "scale": 0.313,
+     "beta": 0.3,
+     "show_p": 0.8,
+     "score": [
+      16,
+      -111.1
+     ]
+    },
+    {
+     "scale": 0.313,
+     "beta": 0.5,
+     "show_p": 0.5,
+     "score": [
+      20,
+      -99.8
+     ]
+    },
+    {
+     "scale": 0.313,
+     "beta": 0.5,
+     "show_p": 0.6,
+     "score": [
+      20,
+      -100.5
+     ]
+    },
+    {
+     "scale": 0.313,
+     "beta": 0.5,
+     "show_p": 0.7,
+     "score": [
+      19,
+      -102.1
+     ]
+    },
+    {
+     "scale": 0.313,
+     "beta": 0.5,
+     "show_p": 0.8,
+     "score": [
+      18,
+      -105.8
+     ]
+    },
+    {
+     "scale": 0.313,
+     "beta": 0.8,
+     "show_p": 0.5,
+     "score": [
+      20,
+      -98.7
+     ]
+    },
+    {
+     "scale": 0.313,
+     "beta": 0.8,
+     "show_p": 0.6,
+     "score": [
+      20,
+      -99.0
+     ]
+    },
+    {
+     "scale": 0.313,
+     "beta": 0.8,
+     "show_p": 0.7,
+     "score": [
+      20,
+      -100.3
+     ]
+    },
+    {
+     "scale": 0.313,
+     "beta": 0.8,
+     "show_p": 0.8,
+     "score": [
+      20,
+      -101.0
+     ]
+    },
+    {
+     "scale": 0.313,
+     "beta": 1.2,
+     "show_p": 0.5,
+     "score": [
+      20,
+      -97.2
+     ]
+    },
+    {
+     "scale": 0.313,
+     "beta": 1.2,
+     "show_p": 0.6,
+     "score": [
+      20,
+      -98.5
+     ]
+    },
+    {
+     "scale": 0.313,
+     "beta": 1.2,
+     "show_p": 0.7,
+     "score": [
+      20,
+      -98.8
+     ]
+    },
+    {
+     "scale": 0.313,
+     "beta": 1.2,
+     "show_p": 0.8,
+     "score": [
+      20,
+      -99.6
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 1.2,
+     "show_p": 0.5,
+     "show_z": 0.5,
+     "latifa_z": 1.0,
+     "score": [
+      24,
+      -59.1
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 1.2,
+     "show_p": 0.5,
+     "show_z": 0.5,
+     "latifa_z": 2.0,
+     "score": [
+      24,
+      -65.2
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 1.2,
+     "show_p": 0.5,
+     "show_z": 0.5,
+     "latifa_z": 3.0,
+     "score": [
+      24,
+      -65.7
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 1.2,
+     "show_p": 0.5,
+     "show_z": 1.0,
+     "latifa_z": 1.0,
+     "score": [
+      22,
+      -77.8
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 1.2,
+     "show_p": 0.5,
+     "show_z": 1.0,
+     "latifa_z": 2.0,
+     "score": [
+      22,
+      -83.9
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 1.2,
+     "show_p": 0.5,
+     "show_z": 1.0,
+     "latifa_z": 3.0,
+     "score": [
+      22,
+      -84.4
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 1.2,
+     "show_p": 0.5,
+     "show_z": 2.0,
+     "latifa_z": 1.0,
+     "score": [
+      20,
+      -100.4
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 1.2,
+     "show_p": 0.5,
+     "show_z": 2.0,
+     "latifa_z": 2.0,
+     "score": [
+      20,
+      -106.5
+     ]
+    },
+    {
+     "scale": "own",
+     "beta": 1.2,
+     "show_p": 0.5,
+     "show_z": 2.0,
+     "latifa_z": 3.0,
+     "score": [
+      20,
+      -107.0
+     ]
+    }
+   ]
+  },
+  "follow_mode": "server"
+ }
+}

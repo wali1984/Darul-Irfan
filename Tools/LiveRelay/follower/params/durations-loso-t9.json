@@ -1,0 +1,177 @@
+{
+ "durations": {
+  "daily": {
+   "opening": {
+    "median": 23.79,
+    "sigma": 0.2114,
+    "n": 5,
+    "lo": 19.4,
+    "hi": 28.4
+   },
+   "latifa-1": {
+    "median": 219.83,
+    "sigma": 0.2175,
+    "n": 5,
+    "lo": 187.4,
+    "hi": 276.9
+   },
+   "latifa": {
+    "median": 208.04,
+    "sigma": 0.2884,
+    "n": 30,
+    "lo": 116.0,
+    "hi": 310.7
+   },
+   "raabta": {
+    "median": 44.01,
+    "sigma": 0.3827,
+    "n": 5,
+    "lo": 27.8,
+    "hi": 65.4
+   },
+   "muraqaba": {
+    "median": 141.38,
+    "sigma": 0.2838,
+    "n": 30,
+    "lo": 88.4,
+    "hi": 198.3
+   },
+   "shajra": {
+    "median": 44.55,
+    "sigma": 0.3216,
+    "n": 5,
+    "lo": 31.8,
+    "hi": 59.5
+   }
+  },
+  "tahajjud": {
+   "opening": {
+    "median": 30.35,
+    "sigma": 0.1946,
+    "n": 3,
+    "lo": 26.3,
+    "hi": 32.7
+   },
+   "latifa-1": {
+    "median": 130.82,
+    "sigma": 0.2184,
+    "n": 4,
+    "lo": 106.8,
+    "hi": 157.1
+   },
+   "latifa": {
+    "median": 187.61,
+    "sigma": 0.2341,
+    "n": 30,
+    "lo": 143.2,
+    "hi": 371.5
+   },
+   "raabta": {
+    "median": 139.2,
+    "sigma": 0.47,
+    "n": 5,
+    "lo": 90.0,
+    "hi": 271.8
+   },
+   "muraqaba": {
+    "median": 149.19,
+    "sigma": 0.2745,
+    "n": 30,
+    "lo": 88.8,
+    "hi": 232.2
+   },
+   "shajra": {
+    "median": 60.61,
+    "sigma": 0.3167,
+    "n": 5,
+    "lo": 46.5,
+    "hi": 96.5
+   }
+  }
+ },
+ "stage_medians": {
+  "daily": {
+   "latifa-2": 236.39,
+   "latifa-3": 217.65,
+   "latifa-4": 208.8,
+   "latifa-5": 215.8,
+   "latifa-6": 175.12,
+   "latifa-7": 199.69,
+   "ahadiyat": 133.76,
+   "aqrabiyyat": 145.44,
+   "maiyyat": 136.81,
+   "masjid-nabawi": 150.2,
+   "rauza-athar": 133.66,
+   "sair-kaaba": 149.45
+  },
+  "tahajjud": {
+   "latifa-2": 182.73,
+   "latifa-3": 181.63,
+   "latifa-4": 213.16,
+   "latifa-5": 186.21,
+   "latifa-6": 192.57,
+   "latifa-7": 171.87,
+   "ahadiyat": 160.74,
+   "aqrabiyyat": 166.02,
+   "maiyyat": 166.55,
+   "masjid-nabawi": 133.56,
+   "rauza-athar": 128.88,
+   "sair-kaaba": 144.16
+  }
+ },
+ "floor": 0.01,
+ "floor_range": [
+  5.0,
+  900.0
+ ],
+ "p_miss": 0.05,
+ "noncall_rate": 0.00426,
+ "fit": {
+  "on": [
+   "d10",
+   "d11",
+   "d12",
+   "d13",
+   "d14",
+   "t10",
+   "t11",
+   "t12",
+   "t13",
+   "t14"
+  ],
+  "length_hyper": {
+   "inflate": 1.0,
+   "add": 0.15,
+   "floor": 0.01,
+   "n0": 2.0
+  },
+  "length_loglik": -782.37,
+  "calls": 140,
+  "calls_missed": 1,
+  "missed": [
+   [
+    "t13",
+    "maiyyat",
+    1695.0
+   ]
+  ],
+  "held_out": "t9",
+  "thetas_on_training": {
+   "bad": 0,
+   "join_bad_over_allowed": 0,
+   "slow_plus_joins": 40,
+   "p50": 5.2
+  },
+  "check_seconds": {
+   "early": 1.2,
+   "final": 1.6
+  },
+  "written": "2026-11-15 04:00:43"
+ },
+ "theta": 0.9,
+ "theta_early": 0.85,
+ "theta_tick": 0.95,
+ "theta_join": 0.85,
+ "theta_join1": 0.99,
+ "theta_open": 0.8
+}

@@ -102,6 +102,166 @@ def timed_round(window, raw: bool) -> tuple[float, int, float]:
     return seconds, garbage, collect_ms
 
 
+def parts_checks(window, old: pt.View, new: pt.View) -> None:  # noqa: ANN001
+    """The reading added after 14 November, on this real window: the walk in
+    parts, the listing used when a child cannot be read, a control read
+    property by property, and the old walk copied into plain Nodes."""
+    root = window.element_info.element
+
+    def forget() -> None:
+        for table in (pt._split, pt._skip, pt._recs):
+            table.clear()
+
+    def in_parts(split_all: bool) -> tuple[list, dict, float]:
+        report = pt.new_report()
+        real_estimate = pt._estimate
+        pt._estimate = (lambda aid: pt.PART_BIG) if split_all else (lambda aid: 0)
+        started = time.perf_counter()
+        try:
+            nodes = pt.walk_parts(root, report, time.time() + 60)
+        finally:
+            pt._estimate = real_estimate
+        return nodes, report, time.perf_counter() - started
+
+    started = time.perf_counter()
+    whole = pt.walk(root)
+    whole_seconds = time.perf_counter() - started
+    for split_all, label in ((False, "each top-level child in one call"), (True, "every container child by child")):
+        forget()
+        nodes, report, seconds = in_parts(split_all)
+        same = sum(fields(a) == fields(b) for a, b in zip(whole, nodes))
+        check(abs(len(nodes) - len(whole)) <= 2 and same >= len(whole) - 2 and not report["unread"],
+              f"walk in parts, {label}: {len(nodes)} controls, {same} identical in order, nothing unread "
+              f"({report['calls']} calls, {seconds:.2f} s; whole {whole_seconds:.2f} s)")
+    forget()
+
+    # The listing used when one child cannot be read: named without reading,
+    # then each read on its own; and a control read property by property.
+    real_find = pt._find
+
+    def no_listing(element, scope):  # noqa: ANN001
+        if scope == "children":
+            raise OSError("listing failed")
+        return real_find(element, scope)
+    pt._find = no_listing
+    try:
+        one_by_one, lost = pt._children(root, pt.new_report())
+    finally:
+        pt._find = real_find
+    listed = pt._find(root, "children")
+    check([fields(n) for n in one_by_one] == [fields(n) for n in listed] and not lost and len(listed) > 0,
+          f"children named without reading and read one by one: the same {len(listed)} as the listing")
+    live = [pt._live_node(n.el) for n in whole[:60]]
+    same = sum(fields(a) == fields(b) for a, b in zip(live, whole[:60]))
+    check(same >= len(live) - 1, f"a control read property by property is the same Node ({same}/{len(live)})")
+    check(pt._gone(whole[0].el) is False, "a control that is there is not 'gone'")
+
+    # The old walk copied into plain Nodes: what the relay reads of each is the same.
+    wrappers = window.descendants(cache_enable=True)
+    copied = pt._plain(wrappers)
+    same = sum(type(n) is pt.Node and (n.aid, n.name, n.kind) == fields(w)[:3] for n, w in zip(copied, wrappers))
+    check(len(copied) == len(wrappers) and same >= len(wrappers) - 2,
+          f"the old walk copied to plain Nodes: id, name and type the same ({same}/{len(wrappers)})")
+    sample = list(zip(copied, wrappers))[:: max(1, len(copied) // 20)][:20]
+    shown = sum(n.is_visible() == w.is_visible() for n, w in sample)
+    boxes = sum((lambda a, b: (a.left, a.top, a.right, a.bottom) == (b.left, b.top, b.right, b.bottom))(n.rectangle(), w.rectangle())
+                for n, w in sample)
+    check(shown >= len(sample) - 1 and boxes >= len(sample) - 1, "and such a Node answers is_visible() and rectangle() as its wrapper did")
+    slow_view = pt.View()
+    slow_view.window, slow_view.ok, slow_view.elements = window, True, copied
+    check(repr(round_of(old)) == repr(round_of(slow_view)), "every View helper gives the same answer on the copied view")
+
+    # look() with the whole walk failing on this real window: it is read in
+    # parts; a window that is not Paltalk's room does not show the room, so
+    # the old walk is asked - at most once in 30 s.
+    real_main, real_walk, real_log = pt.main_window, pt.walk, pt.log
+    lines: list[str] = []
+
+    def failing(element):  # noqa: ANN001
+        if element is root:
+            raise OSError(-2147220991, "the whole walk fails")
+        return real_walk(element)
+    pt.main_window = lambda: window
+    pt.walk = failing
+    pt.log = lines.append
+    try:
+        pt._slow_at = 0.0
+        first = pt.look()
+        check(first.ok and not first.parts and all(type(e) is pt.Node for e in first.elements)
+              and abs(len(first.elements) - len(whole)) <= 2 and pt.room_status(first, ["naqsh bandia"])[0] == "out",
+              "look() with the whole walk failing: no room in the parts, so the old walk's plain view (out, as before)")
+        again = pt.look()
+        check(again.ok and again.parts and abs(len(again.elements) - len(whole)) <= 2
+              and pt.room_status(again, ["naqsh bandia"])[0] == "unknown",
+              "and within 30 s: the view read in parts, which never says out (unknown)")
+        if lines:
+            print("      " + lines[0][:240])
+    finally:
+        pt.main_window, pt.walk, pt.log = real_main, real_walk, real_log
+        pt._slow_at = 0.0
+        forget()
+
+
+def switch_checks(window) -> None:  # noqa: ANN001
+    """The switch back to the old walk (walk-old.flag) on this real window:
+    look() is then 14 November's - the whole quick walk, three tries, else
+    pywinauto's own walk and its wrappers. A flag file of the test's own,
+    never the relay's."""
+    import os
+    import tempfile
+    root = window.element_info.element
+    real = (pt.main_window, pt.walk, pt.log, pt.WALK_FLAG, os.environ.pop("PALTALK_WALK", None))
+    flag = Path(tempfile.gettempdir()) / f"walk-switch-real-{os.getpid()}" / "walk-old.flag"
+    lines: list[str] = []
+    tries = [0]
+
+    def failing(element):  # noqa: ANN001
+        if element is root:
+            tries[0] += 1
+            raise OSError(-2147220991, "the whole walk fails")
+        return real[1](element)
+    pt.main_window, pt.log, pt.WALK_FLAG = (lambda: window), lines.append, flag
+    pt._head_looks, pt._head_disagreed, pt._head_slow_only = 0, 0, False
+    try:
+        flag.parent.mkdir(exist_ok=True)
+        flag.write_text("old walk\n", encoding="utf-8")
+        whole = pt.walk(root)
+        view = pt.look()
+        same = sum(fields(a) == fields(b) for a, b in zip(view.elements, whole))
+        check(view.ok and view.raw and not view.parts and abs(len(view.elements) - len(whole)) <= 2 and same >= len(whole) - 2
+              and any("reading Paltalk the old way" in line for line in lines)
+              and any("agrees with the old one" in line for line in lines),
+              f"walk-old.flag: look() reads with the whole quick walk ({len(view.elements)} controls) and checks it the old way")
+        pt.walk = failing
+        began = time.perf_counter()
+        view = pt.look()
+        took = time.perf_counter() - began
+        wrappers = window.descendants()
+        kinds = sum(type(a) is type(b) for a, b in zip(view.elements, wrappers))
+        check(view.ok and not view.raw and tries[0] == 3 and took >= 0.4 and abs(len(view.elements) - len(wrappers)) <= 2
+              and kinds >= len(wrappers) - 2 and not any(type(e) is pt.Node for e in view.elements),
+              f"the whole walk failing: three tries 0.2 s apart ({took:.2f} s), then pywinauto's walk, its "
+              f"{len(view.elements)} wrappers as they are ({', '.join(sorted({type(e).__name__ for e in view.elements}))})")
+        check(pt.room_status(view, ["naqsh bandia"])[0] == "out", "and room_status reads it as before (no room here: out)")
+        flag.unlink()
+        tries[0] = 0
+        pt._slow_at = 0.0
+        view = pt.look()
+        check(tries[0] == 1 and all(type(e) is pt.Node for e in view.elements) and any("is off" in line for line in lines),
+              "flag deleted: the next look is the new walk (one whole try, then in parts and the old walk's plain copy)")
+    finally:
+        pt.main_window, pt.walk, pt.log, pt.WALK_FLAG = real[:4]
+        if real[4] is not None:
+            os.environ["PALTALK_WALK"] = real[4]
+        flag.unlink(missing_ok=True)
+        if flag.parent.exists():
+            flag.parent.rmdir()
+        pt._slow_at, pt._switch_said = 0.0, ""
+        pt._head_looks, pt._head_disagreed, pt._head_slow_only = 0, 0, False
+        for table in (pt._split, pt._skip, pt._recs):
+            table.clear()
+
+
 def main() -> int:
     args = sys.argv[1:]
     wanted = args[args.index("--window") + 1] if "--window" in args else ""
@@ -184,6 +344,9 @@ def main() -> int:
         check(no_chat.scope == "" and no_chat.ok, "no chat on screen: the full walk")
     finally:
         pt.main_window = real_main
+
+    parts_checks(window, old, new)
+    switch_checks(window)
 
     print("\nper round (walk + the round's reads)     seconds   garbage objects   collection ms")
     for raw in (False, True):
