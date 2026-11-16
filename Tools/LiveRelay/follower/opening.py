@@ -167,7 +167,10 @@ DEFAULTS: dict = {
     # retracts the whole opening and its 1st Latifa (an event with retract=True), and the detector
     # watches again. An opening that never reached its 1st Latifa (no progress for give_up_s) is
     # retracted too.
-    "revoke": {"after_s": 4.0, "for_s": 60.0, "window_s": 10.0, "db": 15.0, "share": 0.3},
+    # 16 Nov: 3 s of the Tahajjud leader's own voice after his 1st Latifa call (10 s window, share
+    # 0.3) took back the real opening of 15 Nov. Only a Bayan's continuous talk retracts now: most of
+    # a 20 s window near the opening's level.
+    "revoke": {"after_s": 4.0, "for_s": 60.0, "window_s": 20.0, "db": 15.0, "share": 0.6},
 }
 
 
@@ -474,6 +477,7 @@ class OpeningDetector:
         self.level: float | None = None
         self.recent_evidence: deque = deque(maxlen=1)
         self.first = 0              # the state the opening was found at (the Tasbih, or the Istighfar)
+        self.from_onset = False     # found from the voice after a quiet (every real opening): never unconfirmed
         self.check_from = 0.0       # the revocation check after the opening's 1st Latifa: from ...
         self.check_until = 0.0      # ... until
         self.confirmed: dict = {}   # state index -> (phrase, score) that confirmed it (absolute); the first: the box
@@ -709,6 +713,7 @@ class OpeningDetector:
         self.model.alpha[first, min(steps, self.model.max_steps - 1)] = 1.0
         self.shown = first
         self.first = first
+        self.from_onset = bool(onset)
         self.confirmed = {first: ("box", round(float(lead), 3))}
         self.held_back = first
         self.progress_t = self.now
@@ -729,6 +734,13 @@ class OpeningDetector:
     # --- confirmation ---------------------------------------------------------
 
     def _confirm_on(self) -> bool:
+        """Confirmation applies only to an opening found in running voice (the scan: a Bayan
+        running on, where a quoted Kalimah could be). An opening found from the voice after a
+        quiet - every real opening of 16 recorded and live sessions - is never held back or
+        retracted for want of a confirmation: live on 15 and 16 November the confirming readings
+        came late on the loaded server and the 25 s timer took back both real openings."""
+        if self.from_onset:
+            return False
         return bool(self.p.get("confirm", {}).get("min"))
 
     def _confirmed_enough(self, need: str) -> bool:
