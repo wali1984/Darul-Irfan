@@ -34,7 +34,8 @@ class _Buffer:
         pass
 
 
-audio_io.PcmBuffer = _Buffer
+audio_io.PcmBuffer = audio_io.ElasticBuffer = _Buffer
+audio_io.elastic_switch = lambda: ""
 audio_io.BufferTrack = audio_io.DeviceInput = audio_io.DeviceOutput = object
 audio_io.drain = None
 sys.modules["audio_io"] = audio_io

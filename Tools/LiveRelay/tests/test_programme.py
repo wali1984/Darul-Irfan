@@ -96,7 +96,8 @@ check(lost == 0, f"no picture lost across 200 racing handovers ({lost} lost)")
 check(isinstance(racer._picture_lock, type(threading.Lock())), "the handover holds a lock")
 programme.fit = real_fit
 
-check(one.buffer.max_frames == 3 * RATE and one.buffer.cushion == int(0.4 * RATE), "programme buffer: 3 s, 0.4 s cushion")
+check(one.buffer.target == 2.0 and one.buffer.resume == 0.4 and one.buffer.max_frames == 5 * RATE,
+      "programme buffer: 2 s held against the server's freezes, 0.4 s before the sound resumes after a hole")
 
 
 def local_run(seconds: float = 20.0) -> None:

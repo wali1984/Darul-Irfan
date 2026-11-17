@@ -22,7 +22,7 @@ import threading
 import time
 from pathlib import Path
 
-from audio_io import FRAME, RATE, PcmBuffer
+from audio_io import FRAME, RATE, ElasticBuffer
 
 LOG_FILE = Path(__file__).with_name("programme.log")
 PICTURE_FPS = 1
@@ -70,9 +70,11 @@ def redact(url: str) -> str:
 class Programme:
     def __init__(self, outputs: list[str], picture: Path) -> None:
         self.outputs = [o for o in outputs if o]
-        # Three seconds of room, and 0.4 s banked after a hiccup before the
-        # sound resumes: YouTube hears one short gap, not a stutter.
-        self.buffer = PcmBuffer(max_seconds=3, cushion=0.4)
+        # Two seconds held against the server's freezes and played slightly
+        # slower over them (audio_io.ElasticBuffer); when even that runs dry,
+        # 0.4 s banked before the sound resumes: YouTube hears one short gap,
+        # not a stutter.
+        self.buffer = ElasticBuffer()
         self.picture = fit(picture.read_bytes())
         self.next_picture: bytes | None = None  # set by set_picture, scaled by the picture thread
         # set_picture runs on the event loop and current_picture on the

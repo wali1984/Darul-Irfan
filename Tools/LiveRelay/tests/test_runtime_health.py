@@ -41,7 +41,8 @@ def check(ok: bool, what: str) -> None:
 
 cfg = {"WORKER_URL": "http://x", "RELAY_KEY": "k", "AUDIO_PICKER": "0", "RECORD_SESSIONS": "0", "PALTALK_ROOM": "Our Sheikh"}
 relay = ra.Relay(cfg)
-check(relay.room_audio.max_frames == 2 * 48_000 and relay.room_audio.cushion == int(0.4 * 48_000), "room_audio: 2 s, 0.4 s cushion")
+check(relay.room_audio.target == 2.0 and relay.room_audio.resume == 0.4 and relay.room_audio.max_frames == 5 * 48_000,
+      "room_audio: 2 s held against the server's freezes, 0.4 s before the sound resumes after a hole")
 
 
 # The recording never waits on the picker: a picker stuck for good still

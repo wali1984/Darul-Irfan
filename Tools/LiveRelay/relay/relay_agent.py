@@ -39,7 +39,7 @@ sys.path.insert(0, str(HERE))
 import paltalk_ui as pt  # noqa: E402
 from audio_picker import BAYAN, BAYAN_AFTER, ORDER, RETURN, WAITING, ahead, platform_id  # noqa: E402
 PHASES = (WAITING, BAYAN, BAYAN_AFTER)  # the room outside the stages (11 November)
-from audio_io import BufferTrack, DeviceInput, DeviceOutput, PcmBuffer, drain  # noqa: E402
+from audio_io import BufferTrack, DeviceInput, DeviceOutput, ElasticBuffer, PcmBuffer, drain, elastic_switch  # noqa: E402
 from cues import PlatformCues, is_dua, stage_id  # noqa: E402
 from live_client import ApiError, Worker, publish, pull  # noqa: E402
 from programme import Programme  # noqa: E402
@@ -374,10 +374,11 @@ def in_pakistan_margin(now: float | None = None) -> bool:
     return any(start <= minutes < end for start, end in PAKISTAN_MARGINS)
 
 
-class RoomBuffer(PcmBuffer):
-    """The room's sound, as before, plus how loud it has been each second
-    (room_levels): the Tahajjud's Dua card and the talk after a Dua card
-    are read from it."""
+class RoomBuffer(ElasticBuffer):
+    """The room's sound for the listeners - played slightly slower over the
+    server's freezes instead of with holes (audio_io.ElasticBuffer) - plus
+    how loud it has been each second (room_levels): the Tahajjud's Dua card
+    and the talk after a Dua card are read from it."""
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -505,11 +506,13 @@ class Relay:
         self.mode = "idle"
         self.mic_held = False
 
-        # What the room sounds like, for app listeners: 2 s deep (PortAudio
-        # hands over a backlog at once after a stall), and 0.4 s banked
-        # after any underrun so a hiccup is one short gap, not a stutter.
-        self.room_audio = RoomBuffer(max_seconds=2.0, cushion=0.4)  # ...and how loud each second (room_levels)
+        # What the room sounds like, for app listeners: 2 s held and played
+        # slightly slower when the server's freezes have taken some of it
+        # (17 November: the cable hands over less sound than time passes);
+        # 0.4 s banked after a hole so it is one short gap, not a stutter.
+        self.room_audio = RoomBuffer()  # 2 s held against the server's freezes ...and how loud each second (room_levels)
         self.app_audio = PcmBuffer()   # the app broadcast, into Paltalk's mic
+        self.stretch_failed: list = []  # buffers whose stretch failed (logged once each)
         self.capture: DeviceInput | None = None
         self.mic_out: DeviceOutput | None = None
         self.pub_pc = None
@@ -2088,6 +2091,8 @@ class Relay:
             "overflows": getattr(capture, "overflows", 0),
             "listener": getattr(self.room_audio, "gap_frames", 0) / 48_000,
             "listener-n": getattr(self.room_audio, "underruns", 0),
+            "slowed": getattr(self.room_audio, "stretched_frames", 0) / 48_000,
+            "slowed-voice": getattr(self.room_audio, "voice_slow", (0,))[0] * 0.015,
             "yt": getattr(getattr(self.programme, "buffer", None), "gap_frames", 0) / 48_000,
             "record": self.record_drops,
             "picker": self.picker_drops,
@@ -2121,6 +2126,7 @@ class Relay:
                 f"elements={pt.looked[1]} walks={self._walks_health()} chat={getattr(self.chat, 'seconds', 0.0):.2f}s "
                 f"lost={change['lost']:.1f}s(total {lost:.1f}s) overflows={change['overflows']} "
                 f"listener-gaps={change['listener']:.1f}s/{change['listener-n']} yt-gaps={change['yt']:.1f}s "
+                f"slowed={change['slowed']:.1f}s(voice {change['slowed-voice']:.1f}s) "
                 f"record-drops={change['record']} picker-drops={change['picker']} "
                 f"picker-jobs={change['jobs-dropped']}/{change['jobs-skipped']} gc-slow={gc_slow} "
                 f"loop-lag={self.loop_lag_max:.2f}s{recording} "
@@ -2181,6 +2187,10 @@ class Relay:
             # `at` is the first callback after the hole: the sound that went is just before it.
             log(f"[audio] capture lost {seconds:.2f} s of sound just before {_clock(at)} ({frames / 48_000:.1f} s into the capture)")
         for who, buffer in (("listener", self.room_audio), ("youtube", getattr(self.programme, "buffer", None))):
+            problem = getattr(buffer, "problem", None)
+            if problem and buffer not in self.stretch_failed:
+                self.stretch_failed.append(buffer)
+                log(f"[audio] the {who} sound's stretch over the server's freezes failed ({problem}): the plain buffer from now on")
             times = getattr(buffer, "underrun_times", None)
             if not times:
                 continue
@@ -2854,6 +2864,8 @@ class Relay:
             log(f"[switches] {pt.switches()}")
         except Exception as error:  # noqa: BLE001 - only a log line
             log(f"[switches] not read ({error!r})")
+        log(f"[switches] the listeners' sound played slower over the server's freezes, not with holes: "
+            f"{HERE / 'elastic-off.flag'} (or ELASTIC=off) turns it off - {elastic_switch() or 'on'}")
         check_pywin32()
         self.loop = asyncio.get_running_loop()
         # Platform calls wait up to 10 s each; with the default six threads on
