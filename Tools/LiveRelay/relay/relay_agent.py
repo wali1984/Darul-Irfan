@@ -73,7 +73,7 @@ SPEAKER_OFF_WAIT = 45.0
 # the session windows, the Pakistan margins, a Zikr live, a recent leave)
 # paltalk_ui.unmute_room switches it on from a few exact-name queries,
 # within this many seconds; _check_speaker stays the backstop in the room.
-# Off with unmute-off.flag, PALTALK_UNMUTE=off or the walk switch
+# Off with unmute-off.flag or PALTALK_UNMUTE=off
 # (paltalk_ui.unmute_switch).
 UNMUTE_BUDGET = 12.0
 # After a press there that did not turn the icon green (a closed room that
@@ -86,6 +86,16 @@ UNMUTE_HOLD = 600.0
 # ...and _check_speaker does not repeat the probe's press pair this soon
 # after it (the 14 November closed rooms read "in" for 21 and 27 s).
 PROBE_PRESS_HOLD = 30.0
+# The probe is repeated every REPROBE_EVERY s (each look at most REPROBE_BUDGET
+# s) while the tab of a link opened in the last REPROBE_FOR s is open and the
+# relay is not in the room yet (_speaker_while_joining, 16 November Tahajjud).
+REPROBE_EVERY = 3.0
+REPROBE_BUDGET = 8.0
+REPROBE_FOR = 300.0
+REPROBE_PRESS_AFTER = 20.0  # a second press of the same link only this long after it...
+REPROBE_PRESS_GAP = 15.0    # ...and this long after its last unconfirmed press...
+REPROBE_PRESSES = 3         # ...at most this many unconfirmed presses per link
+PROBE_HEARD_AFTER = 1.5     # sound still arriving this long after the probe's press confirms it
 VIDEO_TRIES = 3  # presses of "Hide Video Area" that raised, per join, before it is left alone
 # A host's cue already on screen at the relay's first chat read of a join
 # (that read used to only note what was there: a "1st Latifa" typed while the
@@ -517,6 +527,9 @@ class Relay:
         self.unmute_seen: dict[str, int] = {}  # what the speaker probe found at the join tries, for the 10-minute line
         self.unmute_hold: tuple | None = None  # (chatter count, when): an unconfirmed probe press's count, not pressed at again
         self.probe_pressed_at = 0.0  # the probe's last press pair that did not turn green (_check_speaker waits PROBE_PRESS_HOLD)
+        self.reprobe_at = 0.0  # the probe's last look (at the link or while joining)
+        self.link_at = 0.0  # when the room's link was last opened (a join try), by the clock after it
+        self.unsure_serial, self.unsure_count = -1, 0  # the join whose probe presses did not confirm, and how many
         self.probe_hold_said = 0.0
         self.probe_off_said = ""     # the switch that stops the probe, as last logged ("" none)
         self.video_hidden = False    # "Hide Video Area" pressed in this join
@@ -535,6 +548,8 @@ class Relay:
         self.left_room_at: float | None = None
         # The room as last read: in / out / closed / unknown (paltalk_ui.room_status).
         self.room_status = ""  # so the first read is logged, whatever it says
+        self.room_status_at = 0.0  # when watch_room last read it (a look of a filling room took 100-136 s, 16 Nov)
+        self.probing = False  # a speaker probe is running (at the link, or while joining): never two at once
         self.in_streak = 0
         self.in_since: float | None = None  # the first of this run of "in" reads (unread rounds do not break it)
         self.room_reads: dict[str, int] = {}  # reads of the room while not in it, counted for one line every 10 minutes
@@ -966,6 +981,7 @@ class Relay:
                 status, detail = second
             self._log_room(status, detail, now)
             self.room_status = status
+            self.room_status_at = time.time()
             if detail.startswith("Paltalk is reconnecting"):
                 # Paltalk lost its servers: nothing can be read or heard until
                 # it is back. Its own retry usually takes seconds; stuck for
@@ -1031,6 +1047,10 @@ class Relay:
                     self.last_join_try = now
                     await asyncio.to_thread(pt.try_join, self.room, self.cfg.get("PALTALK_ROOM_LINK") or None)
 
+            if not self.joined and not problem:
+                # The room's tab open from a recent link, not "in" twice yet:
+                # its speaker switched on now, not after the two walks.
+                await self._speaker_while_joining(now, status)
             if not self.joined and status in ("out", "closed") and not problem:
                 if view is not None and pt.signed_in_view(view):
                     self.not_ready_since = None
@@ -1240,17 +1260,20 @@ class Relay:
         speaker on, the picker starts this join's session at once
         (_picker_join): what the room says from now on is kept. Off while
         paltalk_ui.unmute_switch() names a switch (unmute-off.flag,
-        PALTALK_UNMUTE=off, or the switch to the old walk)."""
+        or PALTALK_UNMUTE=off)."""
         what, took = "", 0.0
         probe = getattr(pt, "unmute_room", None)
-        now = time.time()
-        if probe is not None and self._join_wait(now) < JOIN_SLOW and not self._probe_off():
+        now = self.link_at = time.time()
+        # A probe of the last tab still running (watch_joining_speaker): this
+        # tab is looked at by the next one, REPROBE_EVERY s on.
+        if probe is not None and self._join_wait(now) < JOIN_SLOW and not self.probing and not self._probe_off():
             hold = self.unmute_hold[0] if self.unmute_hold and now - self.unmute_hold[1] < UNMUTE_HOLD else None
             try:
-                if hold is None:
-                    what, took = await asyncio.to_thread(probe, self.room, UNMUTE_BUDGET)
-                else:
-                    what, took = await asyncio.to_thread(probe, self.room, UNMUTE_BUDGET, hold=hold)
+                self.probing = True
+                try:
+                    what, took = await asyncio.to_thread(probe, self.room, UNMUTE_BUDGET, **self._probe_args(hold, True))
+                finally:
+                    self.probing = False
             except Exception as error:  # noqa: BLE001 - the backstop in the room still switches it on
                 log(f"[speaker] not looked at after the room's link ({error!r}); looked at in the room")
         if what != "already":
@@ -1259,6 +1282,67 @@ class Relay:
             # is the tab of the last try still open (a round read "out" in
             # between), whose sound the picker has been hearing since.
             self.join_serial += 1
+        self.reprobe_at = time.time()
+        self._probe_result(what, f"{took:.1f} s after the room's link")
+
+    async def _speaker_while_joining(self, now: float, status: str) -> None:
+        """The probe again, every REPROBE_EVERY s, while the room's tab is
+        open from a recent link but the relay has not read it "in" twice yet
+        and its speaker is not confirmed on (16 November Tahajjud: the room
+        opened at 18:43:30, its tab was open from 18:43:44, "in" was read only
+        at 18:45:24 and the speaker came on at 18:45:47 - the whole opening
+        was recited into a muted Paltalk). One probe right after the link was
+        all there was: a room still drawing then, and nothing more until the
+        two whole walks. Not a new join: the picker's session starts when the
+        speaker comes on, as at the link."""
+        # A read older than the last link says nothing of its tab (watch_room
+        # may be inside one look for minutes): the tab is taken as open.
+        open_tab = status in ("in", "unknown") or self.room_status_at < self.link_at
+        if (self.joined or not open_tab or not self.has_lease or not self.room or self.probing or not self.link_at
+                or now - self.link_at > REPROBE_FOR or now - self.reprobe_at < REPROBE_EVERY
+                or self.picker_on_serial == self.join_serial or self._join_wait(now) >= JOIN_SLOW):
+            return
+        probe = getattr(pt, "unmute_room", None)
+        if probe is None or self._probe_off():
+            return
+        hold = self.unmute_hold[0] if self.unmute_hold and now - self.unmute_hold[1] < UNMUTE_HOLD else None
+        # A press this link has had already, not confirmed: pressed again only
+        # with the tab still open REPROBE_PRESS_AFTER s after the link (a
+        # closed room's tab has its "not open" notice by then) and
+        # REPROBE_PRESS_GAP s after that press, at most REPROBE_PRESSES times.
+        tries = self.unsure_count if self.unsure_serial == self.join_serial else 0
+        press = tries == 0 or (tries < REPROBE_PRESSES and now - self.link_at >= REPROBE_PRESS_AFTER
+                                and now - self.probe_pressed_at >= REPROBE_PRESS_GAP)
+        self.reprobe_at = now
+        what, took = "", 0.0
+        self.probing = True
+        try:
+            what, took = await asyncio.to_thread(probe, self.room, REPROBE_BUDGET, **self._probe_args(hold, press))
+        except Exception as error:  # noqa: BLE001 - the backstop in the room still switches it on
+            log(f"[speaker] not looked at while joining ({error!r})")
+        finally:
+            self.probing = False
+        self.reprobe_at = time.time()
+        self._probe_result(what, f"while joining, {time.time() - self.link_at:.0f} s after the room's link")
+
+    def _probe_args(self, hold, press: bool) -> dict:  # noqa: ANN001
+        """unmute_room's keywords: the held chatter count, whether it may
+        press, and how it hears the room (sound still arriving 1.5 s after
+        its press: Paltalk muted sends digital zero, and a short chime of its
+        own is over by then)."""
+        audio = self.room_audio
+
+        def heard(since: float) -> bool:
+            return audio is not None and audio.last_sound - since >= PROBE_HEARD_AFTER
+
+        args: dict = {"press": press, "heard": heard}
+        if hold is not None:
+            args["hold"] = hold
+        return args
+
+    def _probe_result(self, what: str, when: str) -> None:
+        """What a probe found (unmute_room), acted on and counted; `when` says
+        when it looked, for the log ("3.2 s after the room's link")."""
         if not what:
             return
         saw = self._probe_saw()
@@ -1269,18 +1353,33 @@ class Relay:
         self.unmute_seen[key] = self.unmute_seen.get(key, 0) + 1
         if what in ("on", "already"):
             self.unmute_hold = None
-            log(f"[speaker] {'switched on' if what == 'on' else 'on already'} {took:.1f} s after the room's link")
+            log(f"[speaker] {'switched on' if what == 'on' else 'on already'} {when}")
             self._picker_join("the speaker came on at the room's link")
             self._picker_speaker_on()
+            if not self.joined and what == "on":
+                # Confirmed on (its icon green, or the room heard): only an
+                # open room does that - a closed room's tab never turned green
+                # (14 November) and has no sound. The relay is in the room
+                # from now, not after two whole walks (100 s on 16 November):
+                # its recording, publishing and the Zikr's start follow at once.
+                self.in_since = self.in_since or time.time()
+                self.in_streak = max(self.in_streak, 2)
+                self.first_closed_at = None
+                self._forget_close()
+                self._entered("the room is open: its speaker came on", None)
+                self.speaker_state, self.speaker_was_on, self.speaker_off_at = True, True, None
         elif what == "unsure":
             self.probe_pressed_at = time.time()
+            if self.unsure_serial != self.join_serial:
+                self.unsure_serial, self.unsure_count = self.join_serial, 0
+            self.unsure_count += 1
             count = (getattr(pt, "probe_saw", None) or {}).get("chatters")
             self.unmute_hold = (count, self.probe_pressed_at) if count else None
-            log(f"[speaker] pressed {took:.1f} s after the room's link, but the icon did not turn green"
+            log(f"[speaker] pressed {when}, but the icon did not turn green"
                 f"{f' ({saw})' if saw else ''}: pressed again to leave it as it was (the room may not be open)"
                 + (f"; not pressed again at {count} chatters for {UNMUTE_HOLD / 60:.0f} min" if count else ""))
         elif what == "failed":
-            log("[speaker] the speaker button could not be pressed after the room's link; looked at again in the room")
+            log(f"[speaker] the speaker button could not be pressed ({when}); looked at again in the room")
 
     def _probe_off(self) -> str:
         """What stops the speaker probe now (paltalk_ui.unmute_switch), each
@@ -1360,6 +1459,11 @@ class Relay:
         SPEAKER_TRIES unconfirmed presses the relay stops pressing (on
         6 November it pressed twice a minute for an hour in a room Paltalk
         had not drawn): the next rung is a rejoin, in _recover_room."""
+        if self.probing:
+            # The probe of the join is pressing or watching the icon: a press
+            # from here now would undo its press (looked at again in 2 s).
+            self.speaker_due = time.time() + 2
+            return
         on = await asyncio.to_thread(pt.speaker_on, view)
         now = time.time()
         # Just joined and the icon not drawn yet: look again in 2 s, not 15
@@ -2762,7 +2866,8 @@ class Relay:
         await asyncio.gather(*(self._forever(job) for job in (
             self.follow_platform, self.open_devices, self.keep_lease, self.follow_state, self.report,
             self.watch_room, self.watch_session, self.publish_room, self.carry_app,
-            self.post_cues, self.mirror_platform_stage, self.run_programme, self.watch_loop, self.watch_health)))
+            self.post_cues, self.mirror_platform_stage, self.run_programme, self.watch_loop, self.watch_health,
+            self.watch_joining_speaker)))
 
     async def watch_loop(self, every: float = 0.5) -> None:
         """How late the event loop wakes: it also paces the listeners' sound,
@@ -2772,6 +2877,20 @@ class Relay:
             started = time.perf_counter()
             await asyncio.sleep(every)
             self.loop_lag_max = max(self.loop_lag_max, time.perf_counter() - started - every)
+
+    async def watch_joining_speaker(self, every: float = 1.0) -> None:
+        """The speaker probe while joining, on its own: watch_room asks too,
+        between its looks, but one look of a filling room took 100-136 s on
+        16 November - the whole opening. This loop is never held up by a look
+        (_speaker_while_joining says when a probe is due; `probing` keeps two
+        from running at once)."""
+        while True:
+            await asyncio.sleep(every)
+            try:
+                await self._speaker_while_joining(time.time(), self.room_status)
+            except Exception as error:  # noqa: BLE001 - the room loop's own probe and check remain
+                log(f"[speaker] the probe while joining failed ({error!r})")
+                await asyncio.sleep(10)
 
     async def _forever(self, job) -> None:
         """One of the relay's loops, started again if it fails: on 9 November

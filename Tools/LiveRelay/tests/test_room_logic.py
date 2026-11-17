@@ -152,9 +152,10 @@ def build(statuses, speaker=None, chat=None, platform_live=False, stage=None, ro
     answers = list(unmute) if isinstance(unmute, list) else [unmute]  # a list: one answer per try, the last kept
     calls["holds"] = []
 
-    def unmute_room(room, budget=None, hold=None):
+    def unmute_room(room, budget=None, hold=None, **kwargs):
         calls["unmute"] += 1
         calls["holds"].append(hold)
+        calls.setdefault("probe_args", []).append(kwargs)
         return answers.pop(0) if len(answers) > 1 else answers[0]
 
     pt.unmute_room = unmute_room  # never the real one: it would look at this PC's windows
@@ -1461,12 +1462,26 @@ try:
     check("...and is told the room can be heard once, though the icon reads on again in the room",
           picker.calls.count("speaker_on") == 1, f"{picker.calls}")
 
+    said_lines.clear()
     relay, calls, clock = build([OUT] * 4 + [IN, IN, IN], speaker=[True], unmute=[("on", 2.0), ("already", 0.4)])
     picker = relay.picker = NewPicker(relay)
     run(relay)
-    check("a second try while the tab is open (speaker on already): the same join - the picker is not wiped",
-          calls["unmute"] == 2 and picker.calls == ["reset", "speaker_on"] and relay.join_serial == 1
-          and relay.picker_serial == relay.join_serial, f"probes={calls['unmute']} {picker.calls} serial={relay.join_serial}")
+    check("16 Nov: the speaker confirmed on at the link is the room open - in the room at once, no second try "
+          "while walks still read 'out' (under LEAVE_AFTER), the picker not wiped",
+          calls["unmute"] == 1 and calls["join"] == 1 and relay.joined and picker.calls == ["reset", "speaker_on"]
+          and relay.join_serial == 1 and relay.picker_serial == relay.join_serial
+          and said("in the room: the room is open: its speaker came on") == 1,
+          f"probes={calls['unmute']} joins={calls['join']} {picker.calls} serial={relay.join_serial} joined={relay.joined}")
+
+    # "already" (the tab of the last try still open, its speaker on): the same
+    # join, the picker not wiped - as before.
+    relay, calls, clock = build([OUT] * 2 + [CLOSED] + [OUT] * 2 + [IN, IN, IN], speaker=[True],
+                                unmute=[("unsure", 2.0), ("already", 0.4)])
+    picker = relay.picker = NewPicker(relay)
+    run(relay)
+    check("a later try finding the speaker on already: the same join - the picker is not wiped",
+          calls["unmute"] >= 2 and picker.calls.count("reset") == 1 and relay.picker_serial == relay.join_serial,
+          f"probes={calls['unmute']} {picker.calls} serial={relay.join_serial}")
 
     said_lines.clear()
     relay, calls, clock = build([OUT, IN, IN] + [IN] * 30, unmute=("unsure", 4.1))
@@ -1493,7 +1508,7 @@ try:
     # A closed room whose tab takes presses and counts a stale 187 chatters (review: the 30 s pause after its
     # press kept the probe from 12 of 14 openings that fell in it): probed at every try, pressed once, and not
     # again while it counts 187 - a room opening counts its own first members.
-    def stale_tab(room, budget=None, hold=None):
+    def stale_tab(room, budget=None, hold=None, **_):
         calls["unmute"] += 1
         calls["holds"].append(hold)
         pt.probe_saw = {"chatters": 187, "icon": False, "button": True}
@@ -1513,7 +1528,7 @@ try:
           and relay.unmute_seen.get("unchanged (187 chatters, icon off)") == calls["unmute"] - 1, f"{relay.unmute_seen}")
     answers = iter([("unsure", 4.5, 187), ("unchanged", 0.1, 187), ("on", 1.0, 4)])
 
-    def opens(room, budget=None, hold=None):
+    def opens(room, budget=None, hold=None, **_):
         calls["holds"].append(hold)
         what, took, count = next(answers)
         pt.probe_saw = {"chatters": count, "icon": what == "on", "button": True}
@@ -1571,8 +1586,111 @@ try:
           and said("[speaker] walk-old.flag: no speaker probe after the room's link") == 1
           and said("the speaker probe after the room's link is on again") == 1,
           f"tries={calls['join']} probes={calls['unmute']}")
+
+    # 25b. The 16 November Tahajjud: the room's tab open from 18:43:44, "in"
+    #      read only at 18:45:24, the speaker on at 18:45:47 - the whole
+    #      opening recited into a muted Paltalk. The probe at the link found
+    #      the room still drawing; nothing looked again until the two walks.
+    #      Now the probe is repeated while the tab is open and not "in" yet.
+    said_lines.clear()
+    relay, calls, clock = build([OUT] + [UNKNOWN] * 8 + [IN] * 4, speaker=[True],
+                                unmute=[("absent", 8.0), ("not open", 5.0), ("on", 2.0)])
+    picker = relay.picker = NewPicker(relay)
+    run(relay)
+    first_on = next((i for i, line in enumerate(said_lines) if "switched on while joining" in line), None)
+    first_in = next((i for i, line in enumerate(said_lines) if line.startswith("in the room")), None)
+    check("16 Nov: the room still drawing at the link - probed again while joining, the speaker on before 'in'",
+          calls["join"] == 1 and calls["unmute"] == 3 and first_on is not None and first_in is not None and first_on < first_in
+          and relay.join_serial == 1 and picker.calls[:2] == ["reset", "speaker_on"] and picker.calls.count("reset") == 1,
+          f"tries={calls['join']} probes={calls['unmute']} on@{first_on} in@{first_in} serial={relay.join_serial} {picker.calls}")
+    check("...the reprobes press (the first unconfirmed press not reached yet) and hear the room",
+          all(a.get("press") is True and callable(a.get("heard")) for a in calls["probe_args"]), f"{calls['probe_args']}")
+
+    # A tab that never confirms (a closed room's, before its notice): one press
+    # at the link; later probes only look until REPROBE_PRESS_AFTER s after it,
+    # then at most REPROBE_PRESSES unconfirmed presses for the link.
+    said_lines.clear()
+    relay, calls, clock = build([OUT] + [UNKNOWN] * 60, unmute=("unsure", 4.0))
+    relay.picker = NewPicker(relay)
+    link_at = []
+    real_try = pt.try_join
+
+    def try_join_at(*a):
+        link_at.append(clock.now)
+        return real_try(*a)
+
+    pt.try_join = try_join_at
+
+    def never_green(room, budget=None, hold=None, press=True, **kwargs):
+        calls["unmute"] += 1
+        calls["probe_args"].append({"press": press, **kwargs})
+        return ("unsure", 4.0) if press else ("unchanged", 0.2)
+
+    calls["probe_args"] = []
+    pt.unmute_room = never_green
+    run(relay)
+    presses = [a.get("press") for a in calls["probe_args"]]
+    check("an unconfirmed tab: pressed at the link, then only looked at, at most "
+          f"{ra.REPROBE_PRESSES} presses for the link",
+          calls["join"] == 1 and presses[0] is True and presses[1] is False and presses.count(True) == ra.REPROBE_PRESSES
+          and relay.unsure_count == ra.REPROBE_PRESSES,
+          f"probes={calls['unmute']} presses={presses[:12]} unsure={relay.unsure_count}")
+    check("...no reprobe after REPROBE_FOR s from the link",
+          calls["unmute"] <= 1 + ra.REPROBE_FOR / ra.REPROBE_EVERY + 1, f"probes={calls['unmute']}")
+
+    # Once in the room the backstop (_check_speaker) is the speaker's: no reprobes.
+    relay, calls, clock = build([OUT, IN, IN] + [IN] * 10, speaker=[True], unmute=("absent", 0.2))
+    relay.picker = NewPicker(relay)
+    run(relay)
+    check("in the room: no reprobe (the in-room check reads the icon)", calls["unmute"] == 1, f"probes={calls['unmute']}")
 finally:
     ra.in_session_window, ra.in_pakistan_margin = real_window, real_margin
+
+# 25c. Outside the session windows (a join every JOIN_SLOW s): no reprobe either.
+relay, calls, clock = build([OUT] + [UNKNOWN] * 10, unmute=("absent", 0.2))
+run(relay)
+check("outside the windows: no probe at the link and none while joining", calls["unmute"] == 0, f"probes={calls['unmute']}")
+
+# 25d. watch_joining_speaker: the probe while joining runs on its own, not held
+#      up by watch_room inside one long look (100-136 s on 16 November). Its
+#      last read ("closed") predates the link: the tab is taken as open.
+ra.in_session_window, real_window = (lambda now=None: True), ra.in_session_window
+try:
+    relay, calls, clock = build([OUT], unmute=("on", 1.5))
+    picker = relay.picker = NewPicker(relay)
+    pass  # build() holds the lease
+    # The 16 Nov order: "closed" read, the link opened just after (in the
+    # same round), then watch_room inside its next look for minutes.
+    relay.room_status, relay.room_status_at = "closed", clock.now - 5
+    relay.last_join_try = clock.now - 6   # the round's `now`, from before the read
+    relay.link_at = clock.now - 2
+    said_lines.clear()
+
+    async def blocked_look():
+        relay.probing = True   # a probe already running: the loop waits for it
+        await relay._speaker_while_joining(clock.now, relay.room_status)
+        busy = calls["unmute"]
+        relay.probing = False
+        await relay._speaker_while_joining(clock.now, relay.room_status)
+        return busy
+
+    busy = asyncio.run(blocked_look())
+    check("while watch_room is inside a look: the probe still runs (its last read predates the link), "
+          "never two at once, and a confirmed speaker puts the relay in the room",
+          busy == 0 and calls["unmute"] == 1 and relay.joined and relay.speaker_state is True
+          and picker.calls == ["reset", "speaker_on"] and relay.in_since is not None,
+          f"busy={busy} probes={calls['unmute']} joined={relay.joined} {picker.calls}")
+    relay.joined = None
+    relay.room_status, relay.room_status_at = "closed", clock.now + 1   # read after the link: the tab is closed
+    relay.picker_on_serial = -1
+    relay.reprobe_at = 0.0
+    asyncio.run(relay._speaker_while_joining(clock.now + 2, relay.room_status))
+    check("...a 'closed' read after the link: no probe", calls["unmute"] == 1, f"probes={calls['unmute']}")
+    check("the relay runs the loop", any(getattr(j, "__name__", "") == "watch_joining_speaker" for j in (
+        relay.watch_joining_speaker,)) and "watch_joining_speaker" in Path(ra.__file__).read_text(encoding="utf-8").split(
+        "await asyncio.gather(")[1].split(")))")[0])
+finally:
+    ra.in_session_window = real_window
 
 
 # 25b. 15 November review: a reading of the speaker from the last tab is not carried into the next join

@@ -1909,8 +1909,8 @@ def _switch_files() -> None:
 
     try:
         path = put("walk-old.flag.txt")
-        check(pt.walk_switch() == "walk-old.flag.txt" and pt.unmute_switch() == "walk-old.flag.txt",
-              "walk-old.flag.txt (Explorer's 'new text file'): the old walk, and no speaker probe")
+        check(pt.walk_switch() == "walk-old.flag.txt" and pt.unmute_switch() == "",
+              "walk-old.flag.txt (Explorer's 'new text file'): the old walk, and the speaker probe still runs (16 Nov)")
         path.unlink()
         check(pt.walk_switch() == "" and pt.unmute_switch() == "", "no flag: the new walk, and the probe runs")
         for name in ("unmute-off.flag", "unmute-off.flag.txt"):
@@ -1922,7 +1922,7 @@ def _switch_files() -> None:
             check(pt.unmute_switch() == wanted, f"PALTALK_UNMUTE={value!r}: the probe {'off' if wanted else 'on'}")
         os.environ.pop("PALTALK_UNMUTE", None)
         os.environ["PALTALK_WALK"] = "old"
-        check(pt.unmute_switch() == "PALTALK_WALK=old", "PALTALK_WALK=old: no probe either (everything as on 14 November)")
+        check(pt.unmute_switch() == "", "PALTALK_WALK=old: the probe still runs (it kept the 16 Nov Tahajjud muted)")
         os.environ.pop("PALTALK_WALK", None)
         line = pt.switches()
         check(str(pt.WALK_FLAG) in line and str(pt.UNMUTE_FLAG) in line and line.count("- off") == 2,

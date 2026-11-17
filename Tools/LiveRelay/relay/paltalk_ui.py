@@ -1565,9 +1565,9 @@ def _quick(view: View, root, started: float) -> str:  # noqa: ANN001
 # read in parts and nothing is left unread, so the readers below take its
 # views as complete, as they did then.
 #
-# The switch also stops the speaker probe at the join (unmute_room, below),
-# which never ran on 14 November; unmute-off.flag in the same folder (or
-# PALTALK_UNMUTE=off) stops only the probe. Either flag may also be named
+# The switch no longer stops the speaker probe at the join (unmute_room,
+# below; it did until 16 November); unmute-off.flag in the same folder (or
+# PALTALK_UNMUTE=off) stops it. Either flag may also be named
 # with ".txt" after it (as Explorer saves a new text file with the file
 # extensions hidden), and PALTALK_WALK / PALTALK_UNMUTE in relay.env are
 # put into the relay's environment at its start (relay_agent.export_switches).
@@ -1603,9 +1603,11 @@ def walk_switch() -> str:
 
 
 def unmute_switch() -> str:
-    """What stops the speaker probe at the join ("PALTALK_UNMUTE=off",
-    "unmute-off.flag[.txt]", or the switch to the old walk: everything as on
-    14 November), or "" while it runs. A switch that cannot be read is off."""
+    """What stops the speaker probe at the join ("PALTALK_UNMUTE=off" or
+    "unmute-off.flag[.txt]"), or "" while it runs. A switch that cannot be
+    read is off. The switch to the old walk no longer stops it (16 November
+    Tahajjud: walk-old.flag, put on for the walk's sound gaps, also kept the
+    speaker muted for the first 2 minutes of the room - its whole opening)."""
     try:
         if os.environ.get("PALTALK_UNMUTE", "").strip().lower() in ("off", "0", "no"):
             return "PALTALK_UNMUTE=off"
@@ -1614,14 +1616,14 @@ def unmute_switch() -> str:
             return own
     except Exception:  # noqa: BLE001
         pass
-    return walk_switch()
+    return ""
 
 
 def switches() -> str:
     """The relay's start-up line: where each switch is looked for, and what it is now."""
     return (f"the walk as on 14 November: {WALK_FLAG} (or {WALK_FLAG.name}.txt, or PALTALK_WALK=old) - "
             f"{walk_switch() or 'off'}; no speaker probe at the join: {UNMUTE_FLAG} (or {UNMUTE_FLAG.name}.txt, "
-            f"or PALTALK_UNMUTE=off, or the walk switch) - {unmute_switch() or 'off'}")
+            f"or PALTALK_UNMUTE=off) - {unmute_switch() or 'off'}")
 
 
 def _head_cross_check(view: View, quick_seconds: float) -> None:
@@ -1977,10 +1979,11 @@ def _room_status(view: View, markers: list[str], room: str, act: bool) -> tuple[
                 # Our tab may be in what was not read: close nothing.
                 return "unknown", f"{UNSURE}: the room's own tab is not in what was"
             for close in view.all(kind="Button") if act else ():
-                if _name(close).startswith("RoomItem_") and _name(close).endswith("_CloseButton"):
+                other = closes_room(close)
+                if other is not None and other != room:
                     try:
                         close.invoke()
-                        log(f"closed another room's tab ({_name(close)[9:-12]})")
+                        log(f"closed another room's tab ({other})")
                     except Exception:  # noqa: BLE001
                         pass
             return "out", f"another room is open ({', '.join(names)[:80]}), not {room!r}"
@@ -2097,11 +2100,22 @@ def icon_on(icon) -> bool | None:  # noqa: ANN001
     return False
 
 
+def closes_room(button) -> str | None:  # noqa: ANN001 - a Node or wrapper
+    """The room a close button under Active Rooms closes, else None. On
+    Paltalk 2.21 the button is named "Room close" and its automation id ends
+    "RoomItem_<room>_CloseButton" (16 November dump); it used to be read from
+    the name alone, which never matched there."""
+    for text in (_name(button), _aid(button).rsplit(".", 1)[-1]):
+        if text.startswith("RoomItem_") and text.endswith("_CloseButton"):
+            return text[len("RoomItem_"):-len("_CloseButton")]
+    return None
+
+
 def leave_room(view: View, room: str) -> bool:
     """Closes the room's tab under Active Rooms (its RoomItem close button)."""
     for button in view.all(kind="Button"):
-        name = _name(button)
-        if name.startswith("RoomItem_") and name.endswith("_CloseButton") and (not room or name == f"RoomItem_{room}_CloseButton"):
+        closes = closes_room(button)
+        if closes is not None and (not room or closes == room):
             try:
                 button.invoke()
                 return True
@@ -2286,56 +2300,91 @@ def _foreground_is_paltalk() -> bool:
     return pid.value == window.process_id()
 
 
-# MARK: - The speaker at the join (15 November)
+# MARK: - The speaker at the join (15 November; rebuilt 16 November)
 #
 # Paltalk joins every room muted, and the relay switched the speaker on only
 # once it had read the room "in" twice - a whole walk each - and looked at its
 # icon: 44-99 s after the room's link on the Tahajjud joins of 10-14 November,
 # while the opening is recited 58-154 s after the link. A muted Paltalk sends
 # digital zero; no buffer brings that sound back. unmute_room() runs right
-# after the link instead and finds only what it needs, by exact names: the
-# room's "Toggle Speaker" button, and the room's Active Rooms item through its
-# close button ("RoomItem_<room>_CloseButton") - no walk, so a filling room
-# whose walks fail cannot hold it up. It presses only an icon that reads off
-# in an item that counts chatters (a room Paltalk has only listed counts
-# none), keeps the press only if the icon turns green, and otherwise presses
-# again to leave it as it was: a guess is never left in place.
+# after the link (and again every few seconds while the relay is joining:
+# relay_agent._speaker_while_joining) and finds only what it needs, without a
+# walk of the whole window, so a filling room whose walks fail cannot hold it
+# up. It keeps a press only if the speaker is confirmed on, and otherwise
+# presses again to leave it as it was: a guess is never left in place.
 #
-# 15 November review: the icon is watched for UNMUTE_CONFIRM s (it was 4 s;
-# on the busy server the relay's own press took 8 s to show green); a count
-# the relay names as `hold` (the count at a press that never turned green: a
-# closed room's stale tab, whose count does not change) is not pressed again
-# ("unchanged"); a room whose panel is drawn with no close button by that
-# name is given up after UNMUTE_NO_CLOSE s, said once (the name is not yet
-# confirmed on the server); what the probe saw of the item is in probe_saw,
-# for the relay's log; and the last speaker reading is forgotten first (it
-# was of a tab the link replaces).
+# 16 November: the probe had never pressed anything live. Every join logged
+# "no close button": the room's close button is named "Room close" on the
+# server - "RoomItem_<room>_CloseButton" is its automation id (the control
+# dump of 16 November 22:15) - and Paltalk gives the item's texts no names,
+# so the chatter count it also required was never read live either. The
+# opening of that night's Tahajjud was recited into a muted Paltalk. Now:
+#   - the room's Active Rooms item is found from its close button: a "Room
+#     close" button whose automation id ends "RoomItem_<room>_CloseButton"
+#     (also a button named that way, as before), then the item's own icon;
+#   - Paltalk's "room is not open" notice in the room's panel (its
+#     JoinRoomFailedMessageOverlayWidget, reached from the panel's "Toggle
+#     Speaker" button, children only) means a closed room: nothing pressed;
+#   - an icon that reads off is pressed, and the press is kept when the icon
+#     turns green, or when the room is heard (heard(since): a muted Paltalk
+#     sends digital zero, so sound after the press is the speaker on);
+#   - a chatter count, when Paltalk shows one, still says "not open" at 0 and
+#     still holds a count a press did not turn green at (`hold`); its absence
+#     no longer stops the press. press=False only looks.
 UNMUTE_EVERY = 0.5     # seconds between looks
 UNMUTE_APPEAR = 8.0    # nothing of the room this long after the link: given up ("absent")
 UNMUTE_SETTLE = 5.0    # the room's item there this long with nothing to press: not open ("not open")
-UNMUTE_CONFIRM = 10.0  # seconds for the icon to turn green after the press
-UNMUTE_NO_CLOSE = 3.0  # the room's panel drawn this long with no close button by its name: given up ("no close button")
+UNMUTE_CONFIRM = 10.0  # seconds for the icon to turn green (or the room to be heard) after the press
+UNMUTE_NO_CLOSE = 3.0  # the room's panel drawn this long with no close button for the room: given up ("no close button")
+CLOSE_NAME = "Room close"  # the close button's name on Paltalk 2.21 (16 November dump)
 probe_saw: dict = {}   # what the last probe saw of the room's item: chatters (int or None), icon (True/False/None), button
 _no_close_said = False
 
 
 def probe_seen() -> str:
     """What the last probe saw of the room's Active Rooms item, for the
-    relay's log ("187 chatters, icon off"); "" when it saw none of it."""
+    relay's log ("icon off", "187 chatters, icon off"); "" when it saw none
+    of it."""
     saw = dict(probe_saw)
     if not saw:
         return ""
     count = saw.get("chatters")
     icon = {True: "on", False: "off"}.get(saw.get("icon"), "not readable")
-    return (f"{'no chatter count' if count is None else f'{count} chatters'}, icon {icon}"
-            f"{'' if saw.get('button', True) else ', no Toggle Speaker button'}")
+    return (f"{'' if count is None else f'{count} chatters, '}icon {icon}"
+            f"{'' if saw.get('button', True) else ', no Toggle Speaker button'}"
+            f"{', the room is not open' if saw.get('closed') else ''}")
 
 
-def _room_item(root, scope, close_q, request, room: str):  # noqa: ANN001
-    """The room's Active Rooms item, found from its close button (by exact
-    name): (its speaker icon or None, its chatter count or None); None while
-    the close button is not there."""
-    close = root.FindFirstBuildCache(scope, close_q, request)
+def _cached(element, prop: str) -> str:  # noqa: ANN001
+    try:
+        return getattr(element, prop) or ""
+    except Exception:  # noqa: BLE001 - gone, or not readable
+        return ""
+
+
+def _close_button(root, scope, request, iu, ids, room: str):  # noqa: ANN001
+    """The room's close button under Active Rooms: a "Room close" button
+    whose automation id ends "RoomItem_<room>_CloseButton" (another room's
+    is never taken for ours), else a button named "RoomItem_<room>_CloseButton"."""
+    wanted = f"RoomItem_{room}_CloseButton"
+
+    def named(name: str):  # noqa: ANN202
+        return iu.CreateAndCondition(iu.CreatePropertyCondition(ids.UIA_ControlTypePropertyId, ids.UIA_ButtonControlTypeId),
+                                     iu.CreatePropertyCondition(ids.UIA_NamePropertyId, name))
+
+    found = root.FindAllBuildCache(scope, named(CLOSE_NAME), request)
+    for i in range(found.Length if found else 0):
+        button = found.GetElement(i)
+        if _cached(button, "CachedAutomationId").endswith(wanted):
+            return button
+    return root.FindFirstBuildCache(scope, named(wanted), request)
+
+
+def _room_item(root, scope, request, iu, ids, room: str):  # noqa: ANN001
+    """The room's Active Rooms item, found from its close button: (its
+    speaker icon or None, its chatter count or None); None while the close
+    button is not there."""
+    close = _close_button(root, scope, request, iu, ids, room)
     if not close:
         return None
     climb = _uia_parts()[0].iuia.RawViewWalker
@@ -2360,19 +2409,53 @@ def _room_item(root, scope, close_q, request, room: str):  # noqa: ANN001
     return icon, next((int(match.group(1)) for match in counts if match), None)
 
 
-def unmute_room(room: str, budget: float = 12.0, hold: int | None = None) -> tuple[str, float]:
+def _not_open_notice(speaker) -> bool:  # noqa: ANN001
+    """Paltalk's "this room is not open" notice showing in the room's panel:
+    the panel (ui::rooms::RoomWidget) is reached by climbing from its "Toggle
+    Speaker" button, and the notice looked for three levels down, children
+    only (never the member list or the chat beside it)."""
+    climb = _uia_parts()[0].iuia.RawViewWalker
+    panel = speaker
+    for _ in range(6):
+        panel = climb.GetParentElement(panel) if panel else None
+        if not panel:
+            return False
+        if _cached(panel, "CurrentAutomationId").endswith("ui::rooms::RoomWidget"):
+            break
+    else:
+        return False
+    level = [panel]
+    for _ in range(3):
+        below = []
+        for element in level:
+            for node in _find(element, "children"):
+                if node.aid.endswith("JoinRoomFailedMessageOverlayWidget"):
+                    try:
+                        return bool(node.is_visible())
+                    except Exception:  # noqa: BLE001 - there: taken as showing
+                        return True
+                below.append(node.el)
+        level = below[:40]
+    return False
+
+
+def unmute_room(room: str, budget: float = 12.0, hold: int | None = None, press: bool = True,
+                heard=None) -> tuple[str, float]:  # noqa: ANN001
     """The room's speaker switched on right after its link was opened.
     Returns (what, seconds since the call):
-      "on"        the icon read off, the button was pressed, the icon turned green;
+      "on"        the icon read off, the button was pressed, and the icon turned
+                  green or the room was heard (heard(since) True);
       "already"   the icon read on: nothing pressed;
-      "unsure"    pressed, not green in UNMUTE_CONFIRM s: pressed again, as it was;
+      "unsure"    pressed, not confirmed in UNMUTE_CONFIRM s: pressed again, as it was;
       "failed"    the press itself failed (nothing changed, as far as is known);
-      "unchanged" the icon off, and the room counts exactly `hold` chatters (the
-                  count at a press that never turned green): not pressed;
-      "not open"  the room's item there for UNMUTE_SETTLE s with nothing to press
-                  (no chatters counted, its icon not drawn, no speaker button);
-      "no close button"  the room's panel drawn UNMUTE_NO_CLOSE s with no button
-                  named "RoomItem_<room>_CloseButton" (said once);
+      "unchanged" the icon off, and not pressed: press=False, or the room counts
+                  exactly `hold` chatters (the count at a press that never
+                  confirmed);
+      "not open"  Paltalk's "not open" notice in the room's panel, a count of 0
+                  chatters, or the item there for UNMUTE_SETTLE s with nothing
+                  to press (its icon not drawn, no speaker button);
+      "no close button"  the room's panel drawn UNMUTE_NO_CLOSE s with no close
+                  button for the room (said once);
       "absent"    no Paltalk window, or nothing of the room in UNMUTE_APPEAR s.
     What it saw of the room's item is in probe_saw (probe_seen() for the log)."""
     global _speaker_last, probe_saw, _no_close_said
@@ -2393,12 +2476,8 @@ def unmute_room(room: str, budget: float = 12.0, hold: int | None = None) -> tup
         iu = uia.iuia
         root = window.element_info.element
         scope = uia.tree_scope["descendants"]
-
-        def button(name: str):  # noqa: ANN202
-            return iu.CreateAndCondition(iu.CreatePropertyCondition(ids.UIA_ControlTypePropertyId, ids.UIA_ButtonControlTypeId),
-                                         iu.CreatePropertyCondition(ids.UIA_NamePropertyId, name))
-
-        speaker_q, close_q = button("Toggle Speaker"), button(f"RoomItem_{room}_CloseButton")
+        speaker_q = iu.CreateAndCondition(iu.CreatePropertyCondition(ids.UIA_ControlTypePropertyId, ids.UIA_ButtonControlTypeId),
+                                          iu.CreatePropertyCondition(ids.UIA_NamePropertyId, "Toggle Speaker"))
     except Exception as error:  # noqa: BLE001 - the relay's own look in the room still switches it on
         log(f"the speaker at the join: Paltalk's window not read ({error!r})"[:200])
         return "absent", took()
@@ -2409,7 +2488,7 @@ def unmute_room(room: str, budget: float = 12.0, hold: int | None = None) -> tup
         if took() >= budget:
             break
         try:
-            item = _room_item(root, scope, close_q, request, room)
+            item = _room_item(root, scope, request, iu, ids, room)
             speaker = root.FindFirstBuildCache(scope, speaker_q, request)
         except Exception:  # noqa: BLE001 - the room still being drawn: look again
             item = speaker = None
@@ -2421,27 +2500,36 @@ def unmute_room(room: str, budget: float = 12.0, hold: int | None = None) -> tup
             if state is True:
                 _speaker_last = (True, time.time())
                 return "already", took()
-            if state is False and chatters and speaker:
-                if hold is not None and chatters == hold:
-                    # The very count a press did not turn green at: the
-                    # closed room's stale tab again, not a room opening
-                    # (whose count grows from its first members).
+            closed = False
+            if speaker:
+                try:
+                    closed = _not_open_notice(speaker)
+                except Exception:  # noqa: BLE001 - not read: the press is still confirmed or undone
+                    closed = False
+            if closed or chatters == 0:
+                probe_saw["closed"] = closed
+                return "not open", took()
+            if state is False and speaker:
+                if not press or (hold is not None and chatters == hold):
+                    # Only looking; or the very count a press did not turn
+                    # green at: the closed room's stale tab again.
                     return "unchanged", took()
-                return _press_on(speaker, icon, took)
+                return _press_on(speaker, icon, took, heard)
             if time.time() - seen_at >= UNMUTE_SETTLE:
                 return "not open", took()
         else:
             if speaker:
                 # The room's panel is drawn: its Active Rooms item should be
-                # there too. If its close button is not found by its name,
-                # the name differs on this Paltalk: no use looking on.
+                # there too. If its close button is not found, the names
+                # differ on this Paltalk: no use looking on.
                 panel_at = time.time() if panel_at is None else panel_at
                 if time.time() - panel_at >= UNMUTE_NO_CLOSE:
                     if not _no_close_said:
                         _no_close_said = True
-                        log(f"the speaker at the join: the room's panel is drawn but no button is named "
-                            f"'RoomItem_{room}_CloseButton' after {UNMUTE_NO_CLOSE:.0f} s; the probe gives up at each "
-                            "join (said once; relay_agent.py --dump-controls shows the names)")
+                        log(f"the speaker at the join: the room's panel is drawn but no close button for {room!r} "
+                            f"(a {CLOSE_NAME!r} button with the automation id ending 'RoomItem_{room}_CloseButton') after "
+                            f"{UNMUTE_NO_CLOSE:.0f} s; the probe gives up at each join (said once; relay_agent.py "
+                            "--dump-controls shows the names)")
                     return "no close button", took()
             if took() >= UNMUTE_APPEAR:
                 break
@@ -2449,17 +2537,25 @@ def unmute_room(room: str, budget: float = 12.0, hold: int | None = None) -> tup
     return ("not open" if seen_at is not None else "absent"), took()
 
 
-def _press_on(speaker, icon, took) -> tuple[str, float]:  # noqa: ANN001
-    """unmute_room's press: kept only if the icon turns green in
-    UNMUTE_CONFIRM s, else pressed again to leave it as it was."""
+def _press_on(speaker, icon, took, heard=None) -> tuple[str, float]:  # noqa: ANN001
+    """unmute_room's press: kept only if the icon turns green, or the room is
+    heard after it (heard(since)), in UNMUTE_CONFIRM s; else pressed again to
+    leave it as it was."""
     global _speaker_last
+    pressed = time.time()
     try:
         Node(speaker).invoke()
     except Exception:  # noqa: BLE001
         return "failed", took()
     for _ in range(int(UNMUTE_CONFIRM / UNMUTE_EVERY)):
         time.sleep(UNMUTE_EVERY)
-        if icon_on(icon) is True:
+        sound = False
+        if heard is not None:
+            try:
+                sound = bool(heard(pressed))
+            except Exception:  # noqa: BLE001 - the icon still decides
+                sound = False
+        if sound or icon_on(icon) is True:
             _speaker_last = (True, time.time())
             return "on", took()
     try:
