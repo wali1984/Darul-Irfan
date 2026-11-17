@@ -117,14 +117,17 @@ STRETCH_HOP = STRETCH_FRAME // 2    # 15 ms of sound out per step
 STRETCH_SEARCH = 480                # +-10 ms: a whole period of the lowest voice
 STRETCH_DECIM = 4                   # the search is on mono sound at 12 kHz, then set right at 48 kHz
 STRETCH_WINDOW = (0.5 - 0.5 * np.cos(2 * np.pi * np.arange(STRETCH_FRAME) / STRETCH_FRAME)).astype(np.float32)[:, None]
-QUIET_PEAK = 200                    # under this a frame is the room's quiet (write()'s own mark of sound)
+QUIET_PEAK = 3                      # under this a frame is digital silence: Paltalk sends exact zeros while nobody
+                                    # holds the microphone. A soft voice is NOT quiet: the 17 November Bayan's
+                                    # frames peak at 100 in the middle (two in three under 200), and drawn out
+                                    # as 'quiet' its speech could no longer be read (4% of its words, from 30%)
 
 ELASTIC_TARGET = 2.0    # seconds of sound held: what a run of the server's freezes may take without a hole
                         # (the 17 November Daily replayed: 390 s of holes; 40 s at 1.0, 17 s at 1.5, 8 s at 2.0)
 ELASTIC_DEAD = 0.2      # ...and how far under it the sound still plays untouched (the device hands over 0.1 s at once)
 ELASTIC_LOW = 0.25      # held sound at which the slowest playing is reached
 ELASTIC_SLOW = 1.5      # the slowest a voice is played (a ratio of time)
-ELASTIC_QUIET = 2.5     # the room's quiet is drawn out faster: nobody hears it
+ELASTIC_QUIET = 4.0     # digital silence is drawn out fastest: there is nothing in it to hear
 ELASTIC_HIGH = 0.5      # seconds over the target before the sound is played a little fast...
 ELASTIC_FAST = 0.9      # ...at this ratio, back to 0.2 s over
 ELASTIC_STEP = 0.02     # the ratio's change per step: 1.0 to 1.5 takes 0.4 s
@@ -160,7 +163,7 @@ class ElasticBuffer(PcmBuffer):
     This buffer holds ELASTIC_TARGET seconds, and when a freeze has taken
     some of it, plays the sound slightly slower until it is held again -
     the voice at its own pitch (overlap-add at the best-matching place,
-    WSOLA), the room's quiet drawn out fastest. Nothing is cut and nothing
+    WSOLA), the room's digital silence drawn out fastest. Nothing is cut and nothing
     is repeated as a block; with the target held the sound passes through
     exactly as it came. Only when the cable gives so little that the
     slowest playing cannot keep up is there still a hole (counted as
@@ -295,7 +298,7 @@ class ElasticBuffer(PcmBuffer):
             tail, self.tail = self.tail, None
             self.nom = float(min(max(self.nat, 0), len(x)))
             return None if tail is None else _pcm(tail)
-        quiet = float(np.abs(x[centre:centre + STRETCH_FRAME:8]).max()) < QUIET_PEAK
+        quiet = float(np.abs(x[centre:centre + STRETCH_FRAME]).max()) < QUIET_PEAK
         low = self.target - ELASTIC_DEAD
         if held >= low:
             if held > self.target + ELASTIC_HIGH:
