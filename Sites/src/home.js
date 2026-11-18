@@ -131,8 +131,10 @@ ${stageScreen("b-stage", "", { rail: false })}
 
 export function homePage(site, others, initial, feed) {
   const state = JSON.stringify({ ...initial, feed }).replace(/</g, "\\u003c");
-  const sheikhSite = site.halqahs.length === 1;
-  const cards = initial.halqahs.filter(h => !(sheikhSite || site.ownHalqahsOnly) || h.id !== "our-sheikh").map((h, i) => `
+  // A site lists Our Sheikh's Daily Zikr only when its Halqahs include Our Sheikh.
+  const hasSheikh = site.halqahs.some(h => h.id === "our-sheikh");
+  const sheikhSite = hasSheikh && site.halqahs.length === 1;
+  const cards = initial.halqahs.filter(h => !sheikhSite || h.id !== "our-sheikh").map((h, i) => `
     <article class="halqah reveal" style="--d:${i * 60}ms" data-id="${esc(h.id)}">
       <div><span class="chip off" data-chip>Not live</span></div>
       <h3 data-name>${esc(h.name)}</h3>
@@ -148,14 +150,14 @@ export function homePage(site, others, initial, feed) {
       <h1 class="reveal shine" style="--d:80ms">${esc(site.tagline)}</h1>
       <p class="lead reveal" style="--d:160ms">${esc(site.intro)}</p>
       <div class="cta reveal" style="--d:240ms">
-        <a class="btn btn-gold" href="#live">Our Sheikh's live Zikr</a>
-        ${sheikhSite ? `<a class="btn btn-ghost" href="/method-of-zikr">Method of Zikr</a>` : `<a class="btn btn-ghost" href="#halqahs">Halqahs</a>`}
+        ${hasSheikh ? `<a class="btn btn-gold" href="#live">Our Sheikh's live Zikr</a>` : `<a class="btn btn-gold" href="#halqahs">Live Zikr</a>`}
+        ${sheikhSite || !hasSheikh ? `<a class="btn btn-ghost" href="/method-of-zikr">Method of Zikr</a>` : `<a class="btn btn-ghost" href="#halqahs">Halqahs</a>`}
       </div>
     </div>
     <div class="reveal" style="--d:200ms">${portrait(initial.picture)}</div>
   </div>
 
-  <section id="live"><div class="wrap">
+  ${hasSheikh ? `<section id="live"><div class="wrap">
     <div class="eyebrow reveal">Our Sheikh · Live Zikr</div>
     <h2 class="reveal">Join Daily Zikr</h2>
     <p class="lead reveal">When Our Sheikh's Zikr is live, its stage shows here as it happens: the opening Tasbihat, each Latifa, each Muraqaba, the Shajra and the Dua.</p>
@@ -168,7 +170,7 @@ export function homePage(site, others, initial, feed) {
         <ol class="track">${track}</ol>
       </div>
     </div>
-  </div></section>
+  </div></section>` : ""}
 
   ${cards ? `<section id="halqahs"><div class="wrap">
     <div class="eyebrow reveal">Halqahs</div>

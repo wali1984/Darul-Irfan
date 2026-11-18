@@ -21,16 +21,20 @@ test("the order of the Zikr in its parts is exactly the app's stage order", asyn
   assert.deepEqual([...live.matchAll(/<span class="gname"><span class="en">([^<]+)</g)].map(m => m[1]), ["Tasbihat", "Lataif", "Muraqabat", "Shajra", "Dua"]);
 });
 
-test("every live site shows Our Sheikh's stage with the picture slot, the order of the Zikr and a polite announcement", async () => {
-  for (const name of ["oursheikh", "namerica", "uk"]) {
+test("every live site shows its stage with the picture slot, the order of the Zikr and a polite announcement", async () => {
+  // Our Sheikh's stage shows where a site lists Our Sheikh; namerica lists the North America Halqah only (owner 2026-11-17).
+  for (const [name, withSheikh] of [["oursheikh", true], ["namerica", false], ["uk", true]]) {
     const body = await get(`${name}.wajidali.us`);
-    for (const id of ["sheikh-stage", "p-stage"]) {
+    assert.equal(body.includes('id="sheikh-stage"'), withSheikh, `${name}: Our Sheikh's stage`);
+    assert.equal(body.includes('data-join="our-sheikh"'), withSheikh, `${name}: Our Sheikh's Join button`);
+    if (name === "namerica") assert.match(body, /data-join="north-america"/);
+    for (const id of withSheikh ? ["sheikh-stage", "p-stage"] : ["p-stage"]) {
       const screen = body.slice(body.indexOf(`id="${id}"`));
       assert.match(screen, /class="photo"><img alt="Hazrat Ameer Abdul Qadeer Awan \(MZA\)"/, `${name} ${id} picture`);
       assert.match(screen, /<ol class="rail" aria-label="The order of the Zikr">/, `${name} ${id} rail`);
       assert.match(screen, /class="say sr" role="status" aria-live="polite"/, `${name} ${id} announcement`);
     }
-    assert.equal((body.match(/data-stage="latifa-7" title="7th Latifa"/g) ?? []).length, 2);
+    assert.equal((body.match(/data-stage="latifa-7" title="7th Latifa"/g) ?? []).length, withSheikh ? 2 : 1);
     assert.match(body, /<span class="ur" lang="ur">مراقبات<\/span>/);
     for (const code of scripts(body)) assert.doesNotThrow(() => new Function(code), `${name}: an inline script does not parse`);
     assert.doesNotMatch(body, /naqshbandiaowaisiah\.us/);
