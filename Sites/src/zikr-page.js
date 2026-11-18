@@ -7,16 +7,21 @@
 // Live only: no recording or video is ever played here; the Halqah's sound is in
 // the Darul Irfan app. Everything from the API is set with textContent.
 import { animatedLogo, esc, shell } from "./layout.js";
+import { portrait } from "./home.js";
 import { STAGE_SCRIPT, STAGE_STYLE, stageScreen } from "./stage.js";
 
 const STYLE = `
 .screen{display:none}.screen.active{display:block}
-main{min-height:calc(100svh - 160px)}
+main{min-height:calc(100svh - 260px)}
 /* Landing: the hero, the living logo beside it */
-.z-hero{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(24px,5vw,64px);align-items:center;min-height:min(calc(100svh - 74px),820px);padding-top:30px}
+/* A compact banner (owner 2026-11-17: "the banner is too big"): Hazrat ji's picture beside the words, as on the other sites. */
+.screen.active{padding:clamp(22px,4vw,44px) 0 clamp(40px,6vw,72px)}
+.z-hero{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(22px,4vw,48px);align-items:center}
+.z-hero .logo .portrait{width:min(460px,100%)}
 .z-hero>*{min-width:0}
-@media (max-width:900px){.z-hero{grid-template-columns:1fr;text-align:center;min-height:0}.z-hero .lead{margin-inline:auto}.cta{justify-content:center}.z-hero .logo{order:-1}}
-.z-hero h1{font-size:clamp(42px,6vw,82px);line-height:1.04;margin:18px 0 18px}
+@media (max-width:900px){.z-hero{grid-template-columns:1fr;text-align:center}.z-hero .lead{margin-inline:auto}.cta{justify-content:center}.z-hero .logo{order:-1}.z-hero .logo .portrait{width:min(380px,100%)}}
+#nav-status{white-space:nowrap}
+.z-hero h1{font-size:clamp(36px,4.6vw,62px);line-height:1.06;margin:12px 0 12px}
 .cta{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}
 .when{margin-top:18px;font:600 clamp(20px,2.2vw,26px)/1.3 var(--serif);color:var(--gold2)}
 .when small{display:block;font:400 15px/1.5 var(--sans);color:var(--muted);margin-top:4px}
@@ -87,7 +92,7 @@ export function zikrPage(site, others, initial) {
         <a class="btn btn-ghost" href="/method-of-zikr">Method of Zikr</a>
       </div>
     </div>
-    <div class="logo reveal" style="--d:200ms">${animatedLogo()}</div>
+    <div class="logo reveal" style="--d:200ms">${portrait(initial.picture || initial.pictureFallback)}</div>
   </div></section>
 
   <section class="screen" id="screen-name" aria-labelledby="name-title"><div class="wrap name-wrap">
@@ -294,7 +299,7 @@ const CLIENT = `
     badge(live);
     $("countdownPanel").hidden = !!live;
     $("videoPanel").hidden = !live;
-    if (live) shownStage = showStage($("z-stage"), h.stage, live, { last: shownStage });
+    if (live) shownStage = showStage($("z-stage"), h.stage, live, { last: shownStage, picture: data.picture || data.pictureFallback, fallback: data.pictureFallback });
     else if (shownStage) { showStage($("z-stage"), null, null, { last: shownStage }); shownStage = null; }
     if (!live && registered) { endedAt = Date.now(); leaveQuietly(); }
     if (!live && !registered) people(null);
@@ -319,6 +324,9 @@ const CLIENT = `
   setInterval(tick, 1000);
   setInterval(() => { if (!document.hidden) refresh(); }, 5000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+  // Hazrat ji's picture on the banner: the HD picture, else the smaller one.
+  const photo = $("photo");
+  if (photo) photo.onerror = () => { if (data.pictureFallback && photo.getAttribute("src") !== data.pictureFallback) photo.src = data.pictureFallback; };
   // Opened at #name or #zikr (a reload): the name screen, then the Zikr.
   go(location.hash === "#name" || location.hash === "#zikr" ? "name" : "landing", false);
   render();

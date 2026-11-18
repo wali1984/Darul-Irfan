@@ -58,7 +58,7 @@ dialog h3{font-size:28px;margin-bottom:6px}
 
 const COUNTRIES = "US,CA,GB,PK,IN,AE,SA,QA,KW,BH,OM,AU,NZ,DE,FR,NL,BE,NO,SE,DK,IE,IT,ES,TR,MY,SG,ZA,KE,NG,EG,BD,AF,IR,IQ,JO,MA,DZ,TN,LY,SD,ID,JP,CN,HK,BR,MX,AR,CH,AT,PL,PT,GR,FI,RU,UA";
 
-function portrait(picture) {
+export function portrait(picture) {
   const sparks = [[6, 12], [92, 18], [4, 78], [95, 72], [50, -3], [30, 101], [74, 99]]
     .map(([x, y], i) => `<i class="spark" style="left:${x}%;top:${y}%;animation-delay:${i * 0.45}s"></i>`).join("");
   return picture
