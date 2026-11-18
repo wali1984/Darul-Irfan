@@ -388,7 +388,7 @@ const CLIENT = `
     const landing = $("landing-when"); landing.textContent = "";
     if (next) {
       landing.append(next.label);
-      const small = document.createElement("small"); small.textContent = "Next: " + localTime(next.startsAt) + " your time"; landing.append(small);
+      const small = document.createElement("small"); small.textContent = (Date.parse(next.startsAt) <= Date.now() ? "Due now · " : "Next: ") + localTime(next.startsAt) + " your time"; landing.append(small);
     }
     if (h.live) return;
     const ms = next ? Date.parse(next.startsAt) - Date.now() : NaN;
