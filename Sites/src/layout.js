@@ -158,7 +158,7 @@ export function shell({ site, others, title, description, active, body, extraSty
 <rect width="640" height="640" fill="url(#p)"/></svg>
 <nav class="top">
   <a class="brand" href="/">${animatedLogo("4rem", "mini")}<span><small>Naqshbandia Owaisiah</small><b>${esc(site.region)}</b></span></a>
-  <div class="navlinks">${link("/#live", "Live Zikr", "live")}${link("/#halqahs", "Halqahs", "halqahs")}${link("/method-of-zikr", "Method of Zikr", "method")}${link("/shajra", "Shajra", "shajra")}</div>
+  <div class="navlinks">${link("/#live", "Live Zikr", "live")}${site.halqahs?.length > 1 ? link("/#halqahs", "Halqahs", "halqahs") : ""}${link("/method-of-zikr", "Method of Zikr", "method")}${link("/shajra", "Shajra", "shajra")}</div>
   <span id="nav-status"></span>
 </nav>
 <main>${body}</main>
