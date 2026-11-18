@@ -5,7 +5,7 @@
 // carries the Method of Zikr and the Shajra, word for word from the app's data.
 import { broadcastPage, homePage } from "./home.js";
 import { previewStage } from "./stage.js";
-import { nextZikr } from "./times.js";
+import { nextZikr, schedule } from "./times.js";
 import { zikrPage } from "./zikr-page.js";
 import { methodPage, shajraPage } from "./content.js";
 import { demoFile, demoPage, SHOWCASE } from "./demo.js";
@@ -107,7 +107,8 @@ async function data(env, key, withTimes = false) {
       const live = found.get(h.id);
       return { id: h.id, name: live?.name ?? h.name, description: h.description, live: live?.live ?? null, stage: live?.stage ?? null,
         // The Zikr now on or next to come, from the Halqah's Zikr times (the Zikr page's countdown).
-        ...(withTimes ? { next: nextZikr(live?.times), playing: live?.playing ?? null } : {}) };
+        // The schedule: one line per Zikr time ("Every day at 7:00 PM PST"), shown while nothing plays (owner 2026-11-18).
+        ...(withTimes ? { next: nextZikr(live?.times), schedule: schedule(live?.times), playing: live?.playing ?? null } : {}) };
     }),
     // Hazrat ji's picture, as the app shows it on Our Sheikh's stage.
     picture: sheikh.body?.pictureHDURL ?? sheikh.body?.pictureURL ?? null,

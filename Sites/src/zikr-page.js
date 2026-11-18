@@ -2,11 +2,11 @@
 // "ziker-mockup"; trimmed by the owner 2026-11-18). The first screen asks the
 // visitor's name (remembered on this device, filled in next time) and goes straight
 // to the Zikr: its name, "Joined as ... - Change name", whether it is live (green)
-// or not (red), the Halqah's YouTube video as a stream with sound (or "Starting
-// soon" while nothing plays or an admin has paused it), and who has joined. No
-// header, footer, countdown, stage text, Method of Zikr or Shajra here. Drawn in
-// the sites' own dark theme with its motion. Everything from the API is set with
-// textContent.
+// or not (red), the Halqah's YouTube video as a stream with sound (or, while nothing
+// plays or an admin has paused it, the Halqah's schedule), who has joined, and
+// Leave Zikr. No header, footer, countdown, stage text, Method of Zikr or Shajra
+// here. Drawn in the sites' own dark theme with its motion. Everything from the
+// API is set with textContent.
 import { esc, shell } from "./layout.js";
 
 const STYLE = `
@@ -42,23 +42,27 @@ const STYLE = `
 .soon{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;
   background:radial-gradient(90% 90% at 50% 40%,rgba(16,185,129,.18),transparent 70%),#03130d;transition:opacity .5s}
 .soon[hidden]{display:grid;opacity:0;pointer-events:none}
-.soon b{font:600 clamp(26px,4vw,44px)/1.1 var(--serif);background:linear-gradient(100deg,var(--gold2),#fff6dc 30%,var(--gold) 55%,var(--gold2) 80%);background-size:220% 100%;
+.soon .eyebrow{letter-spacing:.24em}
+.soon .lines{display:grid;gap:6px}
+.soon .local{color:var(--muted);font-size:clamp(13px,1.6vw,16px)}.soon .local:empty{display:none}
+.soon b{display:block;padding-inline:16px;font:600 clamp(22px,3.6vw,42px)/1.15 var(--serif);background:linear-gradient(100deg,var(--gold2),#fff6dc 30%,var(--gold) 55%,var(--gold2) 80%);background-size:220% 100%;
   -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
 /* Participants: small type, no padding (owner 2026-11-18). */
 .participants{padding:0}
-.participants h3{display:flex;justify-content:space-between;align-items:baseline;font-size:18px;margin:0 0 6px}
-.participants h3 span{font:600 13px var(--sans);color:var(--gold)}
+.participants h3{display:flex;align-items:center;gap:8px;font-size:18px;margin:0 0 6px}
+.participants h3 span{font:600 11px/1 var(--sans);color:var(--gold);padding:4px 8px;border-radius:999px;border:1px solid var(--line)}
 .participants .none,.participants .more{color:var(--muted);font-size:13px;margin:0}
-.plist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));column-gap:18px}
+.plist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));column-gap:24px}
 .plist li{display:flex;align-items:center;gap:8px;padding:0;font-size:13px;line-height:1.9;border-bottom:1px solid var(--line);animation:arrive .7s cubic-bezier(.2,.8,.2,1) both}
 @keyframes arrive{from{opacity:0;transform:translateY(6px)}}
 .avatar{width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;font:700 9px var(--sans);color:#04150f;
   background:linear-gradient(135deg,var(--emerald2),#0f766e)}
 .avatar.admin-av{background:linear-gradient(135deg,var(--gold2),var(--gold))}
-.pname{flex:1;min-width:0;overflow-wrap:anywhere}
+.pname{min-width:0;overflow-wrap:anywhere}
 .tag{font:600 9px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;padding:3px 6px;border-radius:999px;border:1px solid var(--line);color:var(--gold)}
 .tag.you{color:var(--emerald2);border-color:rgba(52,211,153,.45)}
-@media (max-width:600px){.z-top{justify-content:center;text-align:center}.plist{grid-template-columns:1fr}}
+.leave-row{display:flex;justify-content:flex-end}
+@media (max-width:600px){.z-top{justify-content:center;text-align:center}.plist{grid-template-columns:1fr}.leave-row .btn{width:100%}}
 `;
 
 export function zikrPage(site, others, initial) {
@@ -83,7 +87,7 @@ export function zikrPage(site, others, initial) {
     </div>
     <div class="z-grid">
       <div class="panel reveal" id="videoPanel">
-        <div class="z-video" id="zVideo"><div class="shield" aria-hidden="true"></div><div class="soon" id="zSoon"><b>Starting soon</b></div></div>
+        <div class="z-video" id="zVideo"><div class="shield" aria-hidden="true"></div><div class="soon" id="zSoon"><div class="eyebrow">${esc(h.name)} Schedule</div><div class="lines" id="zLines"><b>Starting soon</b></div><div class="local" id="zLocal"></div></div></div>
       </div>
       <div class="participants reveal" style="--d:120ms">
         <h3>Participants <span id="pCount">0</span></h3>
@@ -91,6 +95,7 @@ export function zikrPage(site, others, initial) {
         <ul class="plist" id="plist"></ul>
         <p class="more" id="pMore" hidden></p>
       </div>
+      <div class="leave-row"><button class="btn btn-ghost" id="leaveBtn">Leave Zikr</button></div>
     </div>
   </div></section>`;
   return shell({
@@ -187,7 +192,7 @@ const CLIENT = `
   // The YouTube video the Halqah's session is playing, shown as a stream: it starts
   // where the session is, with sound, has no controls, cannot be paused, sought or
   // tapped, and keeps itself at the session's moment. While nothing plays, an admin
-  // has paused it, or it has not begun, "Starting soon" covers it (owner 2026-11-18).
+  // has paused it, or it has not begun, the Halqah's schedule covers it (owner 2026-11-18).
   // Driven through YouTube's embed messages (enablejsapi), no outside script.
   const YT = "https://www.youtube-nocookie.com";
   let player = null;
@@ -291,6 +296,20 @@ const CLIENT = `
     $("pNone").hidden = !!p;
   }
 
+  // The Halqah's schedule on the video's place while nothing plays (owner 2026-11-18): its Zikr
+  // times as the admin set them in the app, and the next one in the visitor's own time.
+  function localTime(iso) {
+    try { return new Date(iso).toLocaleString([], { weekday: "long", hour: "numeric", minute: "2-digit" }); } catch { return ""; }
+  }
+  function scheduleCard() {
+    const h = halqah(), lines = Array.isArray(h.schedule) ? h.schedule : [];
+    const box = $("zLines"); box.textContent = "";
+    for (const line of lines.length ? lines : ["Starting soon"]) { const b = document.createElement("b"); b.textContent = line; box.append(b); }
+    const next = h.next;
+    $("zLocal").textContent = next && next.startsAt ? (Date.parse(next.startsAt) <= Date.now() ? "Due now · " : "Next: ") + localTime(next.startsAt) + " your time" : "";
+  }
+  setInterval(scheduleCard, 30000);
+
   // Live is the platform's word alone: green while live, red while not (owner 2026-11-18).
   function badge(live) {
     const chip = $("zChip");
@@ -300,6 +319,7 @@ const CLIENT = `
   function render() {
     const h = halqah(), live = h.live;
     badge(live);
+    scheduleCard();
     playVideo(live && screen === "joined" ? h.playing : null);
     // The Zikr ended: out of the session, and (still on this screen) back into the waiting list.
     if (!live && registered && registered !== "waiting") leaveQuietly();
@@ -320,6 +340,7 @@ const CLIENT = `
       render();
     } catch {}
   }
+  $("leaveBtn").addEventListener("click", () => { leaveQuietly(); askName(true); });
   setInterval(() => { if (!document.hidden) refresh(); }, 5000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
   // Every visit opens on the name screen (filled in when this device remembers it).

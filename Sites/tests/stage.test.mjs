@@ -107,8 +107,10 @@ test("north-america. is the North America Halqah in the owner's Zikr interface (
   assert.match(body, /Joined as <b id="joined-name"><\/b> - <a href="#name" data-change-name>Change name<\/a>/);
   assert.match(body, /class="zchip off" id="zChip" role="status">Zikr not live</);
   assert.match(body, /\.zchip\.on\{color:#bbf7d0/);
-  assert.match(body, /<b>Starting soon<\/b>/);
-  for (const gone of ["<nav", "<footer", "screen-landing", "countdownPanel", "z-stage", "leaveBtn", "zSound", "Tap for sound", "/method-of-zikr", "/shajra", "Follow along with the Halqah", "Muraqabat"]) {
+  // The Halqah's schedule where the video plays, while nothing plays (owner 2026-11-18), and Leave Zikr.
+  assert.match(body, /<div class="soon" id="zSoon"><div class="eyebrow">North America Schedule<\/div>/);
+  assert.match(body, /id="leaveBtn">Leave Zikr</);
+  for (const gone of ["<nav", "<footer", "screen-landing", "countdownPanel", "z-stage", "zSound", "Tap for sound", "/method-of-zikr", "/shajra", "Follow along with the Halqah", "Muraqabat"]) {
     assert.ok(!body.includes(gone), gone);
   }
   assert.match(body, /\.participants\{padding:0/);
@@ -131,6 +133,7 @@ test("north-america. is the North America Halqah in the owner's Zikr interface (
   const initial = JSON.parse(/<script type="application\/json" id="initial">([^<]*)<\/script>/.exec(body)[1]);
   assert.equal(initial.halqahID, "north-america");
   assert.match(initial.halqahs[0].next.label, /^Every day at 7:00 PM P[SD]T$/);
+  assert.deepEqual(initial.halqahs[0].schedule.map(l => l.replace(/P[SD]T/, "PT")), ["Every day at 7:00 PM PT"]);
   // namerica.'s own page (a preview now: the name itself sends visitors to north-america.).
   const namerica = await get(PREVIEW, "/?site=namerica");
   assert.match(namerica, /data-join="north-america"/);

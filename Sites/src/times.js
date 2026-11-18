@@ -52,3 +52,10 @@ export function nextZikr(times, now = new Date()) {
   }
   return best && { startsAt: best.start.toISOString(), endsAt: best.end.toISOString(), title: best.time.title, label: zikrLabel(best.time, best.start) };
 }
+
+/** Every Zikr time as a line ("Every day at 7:00 PM PST"), soonest first, each once. */
+export function schedule(times, now = new Date()) {
+  const lines = (Array.isArray(times) ? times : []).map(t => nextZikr([t], now)).filter(Boolean)
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)).map(n => n.label);
+  return [...new Set(lines)];
+}
