@@ -1,160 +1,103 @@
-// north-america.wajidali.us: the North America Halqah's Zikr in the owner's own
-// flow (owner 2026-11-17, "ziker-mockup"): a landing page, your name, then the
-// Zikr itself: whether it is live, a countdown to the time the Halqah's admin
-// set in the app, the live stage while it is on, and who has joined. Drawn in
-// the sites' own dark theme with all its motion (owner, same day): the aurora,
-// the rising motes, the turning pattern, the living logo, gold that shines.
-// Live only: no recording or video is ever played here; the Halqah's sound is in
-// the Darul Irfan app. Everything from the API is set with textContent.
-import { animatedLogo, esc, QURAN_FONT, shell } from "./layout.js";
-import { portrait } from "./home.js";
-import { STAGE_SCRIPT, STAGE_STYLE, stageScreen } from "./stage.js";
+// north-america.wajidali.us: the North America Halqah's Zikr (owner 2026-11-17,
+// "ziker-mockup"; trimmed by the owner 2026-11-18). The first screen asks the
+// visitor's name (remembered on this device, filled in next time) and goes straight
+// to the Zikr: its name, "Joined as ... - Change name", whether it is live (green)
+// or not (red), the Halqah's YouTube video as a stream with sound (or "Starting
+// soon" while nothing plays or an admin has paused it), and who has joined. No
+// header, footer, countdown, stage text, Method of Zikr or Shajra here. Drawn in
+// the sites' own dark theme with its motion. Everything from the API is set with
+// textContent.
+import { animatedLogo, esc, shell } from "./layout.js";
 
-const STYLE = `${QURAN_FONT}
-.now .arabic{font-family:IndoPakQuran,Amiri,serif}
+const STYLE = `
 .screen{display:none}.screen.active{display:block}
-main{min-height:calc(100svh - 260px)}
-/* Landing: the hero, the living logo beside it */
-/* A compact banner (owner 2026-11-17: "the banner is too big"): Hazrat ji's picture beside the words, as on the other sites. */
-.screen.active{padding:clamp(22px,4vw,44px) 0 clamp(40px,6vw,72px)}
-.z-hero{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(22px,4vw,48px);align-items:center}
-.z-hero .logo .portrait{width:min(460px,100%)}
-.z-hero>*{min-width:0}
-@media (max-width:900px){.z-hero{grid-template-columns:1fr;text-align:center}.z-hero .lead{margin-inline:auto}.cta{justify-content:center}.z-hero .logo{order:-1}.z-hero .logo .portrait{width:min(380px,100%)}}
-#nav-status{white-space:nowrap}
-.z-hero h1{font-size:clamp(36px,4.6vw,62px);line-height:1.06;margin:12px 0 12px}
-.cta{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}
-.when{margin-top:18px;font:600 clamp(20px,2.2vw,26px)/1.3 var(--serif);color:var(--gold2)}
-.when small{display:block;font:400 15px/1.5 var(--sans);color:var(--muted);margin-top:4px}
-.when:empty{display:none}
-.status{margin-top:4px}
-/* The name this device remembers, with a way to change it (owner 2026-11-17). */
-.as{margin-top:14px;color:var(--muted);font-size:14px}.as b{color:var(--gold2);font-weight:600}
-.as a{color:var(--gold);text-decoration:none;border-bottom:1px solid rgba(217,181,106,.4)}.as a:hover{color:var(--gold2)}
+.screen.active{padding:clamp(18px,3vw,36px) 0 clamp(32px,5vw,56px)}
 /* Your name */
-.name-wrap{display:grid;place-items:center;min-height:calc(100svh - 300px)}
+.name-wrap{display:grid;place-items:center;min-height:calc(100svh - 80px)}
 .name-card{width:min(460px,100%);padding:clamp(26px,4vw,40px);text-align:center;display:grid;gap:14px}
-.name-card h2{margin:6px 0 0}
+.name-card h1{font-size:clamp(28px,3.6vw,40px);line-height:1.1;margin:6px 0 0}
 .name-card .field{display:grid;gap:8px;text-align:left;font-size:14px;color:var(--muted)}
 .name-card input{font:17px var(--sans);padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:#031510;color:var(--ink);outline:none;transition:border-color .25s,box-shadow .25s}
 .name-card input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(217,181,106,.14)}
 .name-card .err{color:#fca5a5;font-size:14px;min-height:20px;text-align:left}
 .name-card .btn{width:100%}
-.name-card .back{color:var(--muted);font-size:14px;text-decoration:none}.name-card .back:hover{color:var(--gold2)}
 /* The Zikr */
-.z-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-bottom:26px}
-.z-top h2{margin:10px 0 0}
-.z-grid{display:grid;gap:24px}
-.countdown{padding:clamp(32px,5vw,56px) clamp(18px,3vw,32px);text-align:center;display:grid;gap:18px;justify-items:center}
-.countdown .eyebrow{letter-spacing:.24em}
-.countdown .label{font:600 clamp(24px,3vw,34px)/1.2 var(--serif);color:var(--ink)}
-.time{display:flex;justify-content:center;gap:clamp(8px,2vw,18px)}
-.unit{position:relative;min-width:clamp(84px,14vw,130px);padding:18px 10px 14px;border-radius:18px;border:1px solid rgba(243,220,157,.35);
-  background:radial-gradient(120% 100% at 50% 0%,rgba(16,185,129,.22),transparent 70%),rgba(2,12,9,.55);box-shadow:0 0 40px -12px rgba(243,220,157,.35),inset 0 0 30px rgba(16,185,129,.12)}
-.unit .num{display:block;font:700 clamp(40px,7vw,76px)/1 var(--serif);background:linear-gradient(100deg,var(--gold2),#fff6dc 30%,var(--gold) 55%,var(--gold2) 80%);background-size:220% 100%;
-  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite;filter:drop-shadow(0 0 18px rgba(243,220,157,.3))}
-.unit .num.tick{animation:shine 6s linear infinite,tick .6s cubic-bezier(.2,.8,.2,1)}
-@keyframes tick{0%{transform:translateY(-8px) scale(1.06);opacity:.4}100%{transform:none;opacity:1}}
-.unit .unit-label{display:block;margin-top:8px;color:var(--gold);font:600 11px/1 var(--sans);letter-spacing:.22em;text-transform:uppercase}
-.sentence{color:var(--muted);font-size:17px}.sentence strong{color:var(--gold2);font-weight:600}
-.local{color:var(--muted);font-size:14px}
-.local:empty,.sentence:empty{display:none}
-/* The Method of Zikr and the Shajra beside the stage, not in a footer (owner 2026-11-17). */
+.z-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px;margin-bottom:20px}
+.z-top h1{font-size:clamp(28px,4vw,48px);line-height:1.08;margin:0}
+.as{margin-top:8px;color:var(--muted);font-size:14px}.as b{color:var(--gold2);font-weight:600}
+.as a{color:var(--gold);text-decoration:none;border-bottom:1px solid rgba(217,181,106,.4)}.as a:hover{color:var(--gold2)}
+/* Live is green, not live is red (owner 2026-11-18). */
+.zchip{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.zchip::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.zchip.on{color:#bbf7d0;border:1px solid rgba(74,222,128,.6);background:rgba(34,197,94,.14)}
+.zchip.on::before{box-shadow:0 0 0 0 rgba(74,222,128,.7);animation:pulse 1.8s ease-out infinite}
+.zchip.off{color:#fecaca;border:1px solid rgba(248,113,113,.6);background:rgba(239,68,68,.12)}
+@keyframes pulse{to{box-shadow:0 0 0 10px rgba(74,222,128,0)}}
+.z-grid{display:grid;gap:20px}
 .z-video{position:relative;aspect-ratio:16/9;background:#000}
 .z-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 /* Nothing on the stream can be tapped: no play, no pause, no seeking. */
 .z-video .shield{position:absolute;inset:0;z-index:1;background:transparent}
-.z-video .sound{position:absolute;z-index:2;left:50%;bottom:16px;translate:-50% 0}
-.z-links{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
-@media (max-width:600px){.z-links .btn{flex:1}}
-.participants{padding:clamp(20px,3vw,28px)}
-.participants h3{display:flex;justify-content:space-between;align-items:baseline;font-size:28px;margin-bottom:14px}
-.participants h3 span{font:600 15px var(--sans);color:var(--gold)}
-.participants .none,.participants .more{color:var(--muted);font-size:15px;margin:0}
-.participants .more{margin-top:14px}
-.plist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:26px}
-.plist li{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);animation:arrive .7s cubic-bezier(.2,.8,.2,1) both}
-@keyframes arrive{from{opacity:0;transform:translateY(10px)}}
-.avatar{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font:700 14px var(--sans);color:#04150f;
-  background:linear-gradient(135deg,var(--emerald2),#0f766e);box-shadow:0 0 16px -4px rgba(52,211,153,.6)}
-.avatar.admin-av{background:linear-gradient(135deg,var(--gold2),var(--gold));box-shadow:0 0 18px -4px rgba(243,220,157,.75)}
+/* Covers the player while nothing plays, an admin has paused it, or it has not begun. */
+.soon{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;
+  background:radial-gradient(90% 90% at 50% 40%,rgba(16,185,129,.18),transparent 70%),#03130d;transition:opacity .5s}
+.soon[hidden]{display:grid;opacity:0;pointer-events:none}
+.soon b{font:600 clamp(26px,4vw,44px)/1.1 var(--serif);background:linear-gradient(100deg,var(--gold2),#fff6dc 30%,var(--gold) 55%,var(--gold2) 80%);background-size:220% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+/* Participants: small type, no padding (owner 2026-11-18). */
+.participants{padding:0}
+.participants h3{display:flex;justify-content:space-between;align-items:baseline;font-size:18px;margin:0 0 6px}
+.participants h3 span{font:600 13px var(--sans);color:var(--gold)}
+.participants .none,.participants .more{color:var(--muted);font-size:13px;margin:0}
+.plist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));column-gap:18px}
+.plist li{display:flex;align-items:center;gap:8px;padding:0;font-size:13px;line-height:1.9;border-bottom:1px solid var(--line);animation:arrive .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes arrive{from{opacity:0;transform:translateY(6px)}}
+.avatar{width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;font:700 9px var(--sans);color:#04150f;
+  background:linear-gradient(135deg,var(--emerald2),#0f766e)}
+.avatar.admin-av{background:linear-gradient(135deg,var(--gold2),var(--gold))}
 .pname{flex:1;min-width:0;overflow-wrap:anywhere}
-.tag{font:600 10px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;padding:5px 9px;border-radius:999px;border:1px solid var(--line);color:var(--gold)}
+.tag{font:600 9px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;padding:3px 6px;border-radius:999px;border:1px solid var(--line);color:var(--gold)}
 .tag.you{color:var(--emerald2);border-color:rgba(52,211,153,.45)}
-.leave-row{display:flex;justify-content:flex-end;margin-top:6px}
-@media (max-width:600px){.leave-row .btn{width:100%}.z-top{justify-content:center;text-align:center}.plist{grid-template-columns:1fr}.unit{min-width:0;flex:1}}
+@media (max-width:600px){.z-top{justify-content:center;text-align:center}.plist{grid-template-columns:1fr}}
 `;
 
 export function zikrPage(site, others, initial) {
-  // The site's own name for its Halqah (the platform's may be written differently).
   const h = site.halqahs[0];
   const state = JSON.stringify({ ...initial, halqahID: h.id }).replace(/</g, "\\u003c");
-  const title = `${h.name} Halqah`;
+  const name = `${h.name} Evening Zikr`;
   const body = `
-  <section class="screen active" id="screen-landing" aria-labelledby="landing-title"><div class="wrap z-hero">
-    <div>
-      <div class="eyebrow reveal">${esc(site.region)}</div>
-      <h1 class="reveal shine" style="--d:80ms" id="landing-title">${esc(title)}</h1>
-      <p class="lead reveal" style="--d:160ms">Join the Zikr of the Halqah. Everyone is welcome.</p>
-      <div class="status reveal" style="--d:200ms"><span class="chip off" data-chip>Zikr Not Started</span></div>
-      <div class="when reveal" style="--d:220ms" id="landing-when"></div>
-      <div class="cta reveal" style="--d:260ms">
-        <a href="#name" class="btn btn-gold" id="landing-join">Join the Zikr →</a>
-      </div>
-      <div class="as reveal" style="--d:280ms" id="landing-as" hidden>Joining as <b id="landing-name"></b> · <a href="#name" data-change-name>Change name</a></div>
-    </div>
-    <div class="logo reveal" style="--d:200ms">${portrait(initial.picture || initial.pictureFallback)}</div>
-  </div></section>
-
-  <section class="screen" id="screen-name" aria-labelledby="name-title"><div class="wrap name-wrap">
+  <section class="screen active" id="screen-name" aria-labelledby="name-title"><div class="wrap name-wrap">
     <form class="panel name-card reveal" id="name-form" novalidate>
       ${animatedLogo("72px", "mini")}
-      <div class="eyebrow">${esc(title)}</div>
-      <h2 id="name-title">Join the Zikr</h2>
-      <p class="quiet">Enter your name so others can see you joined. This device remembers it for next time.</p>
+      <h1 class="shine" id="name-title">${esc(name)}</h1>
       <label class="field">Your name<input id="nameInput" name="name" type="text" placeholder="e.g. Fatima" maxlength="40" autocomplete="name" required></label>
       <div class="err" id="name-error" role="alert"></div>
-      <button class="btn btn-gold" id="joinBtn" disabled>Join</button>
-      <a href="#" class="back" id="name-back">← Back</a>
+      <button class="btn btn-gold" id="joinBtn" disabled>Join the Zikr</button>
     </form>
   </div></section>
 
   <section class="screen" id="screen-joined" aria-labelledby="joined-title"><div class="wrap">
     <div class="z-top reveal">
-      <div><div class="eyebrow">${esc(site.region)} · Live Zikr</div><h2 id="joined-title">${esc(title)} Zikr</h2>
-        <div class="as" id="joined-as" hidden>Joined as <b id="joined-name"></b> · <a href="#name" data-change-name>Change name</a></div></div>
-      <span class="chip off" data-chip role="status">Zikr Not Started</span>
+      <div><h1 class="shine" id="joined-title">${esc(name)}</h1>
+        <div class="as" id="joined-as">Joined as <b id="joined-name"></b> - <a href="#name" data-change-name>Change name</a></div></div>
+      <span class="zchip off" id="zChip" role="status">Zikr not live</span>
     </div>
     <div class="z-grid">
-      <div class="panel countdown reveal" id="countdownPanel">
-        <div class="eyebrow" id="cdEyebrow">Next Zikr</div>
-        <div class="label" id="cdLabel">Zikr will start in</div>
-        <div class="time" id="cdTime">
-          <div class="unit"><span class="num" id="cdH">00</span><span class="unit-label">Hours</span></div>
-          <div class="unit"><span class="num" id="cdM">00</span><span class="unit-label">Minutes</span></div>
-          <div class="unit"><span class="num" id="cdS">00</span><span class="unit-label">Seconds</span></div>
-        </div>
-        <div class="sentence" id="cdSentence"></div>
-        <div class="local" id="cdLocal"></div>
+      <div class="panel reveal" id="videoPanel">
+        <div class="z-video" id="zVideo"><div class="shield" aria-hidden="true"></div><div class="soon" id="zSoon"><b>Starting soon</b></div></div>
       </div>
-      <div class="panel reveal" id="videoPanel" hidden>
-        <div class="z-video" id="zVideo" hidden><div class="shield" aria-hidden="true"></div><button class="btn btn-gold sound" id="zSound" hidden>Tap for sound</button></div>
-        ${stageScreen("z-stage", "Zikr will start soon")}
-      </div>
-      <div class="z-links reveal"><a class="btn btn-gold" href="/method-of-zikr">Method of Zikr</a><a class="btn btn-gold" href="/shajra">Shajra</a></div>
-      <div class="panel participants reveal" style="--d:120ms">
+      <div class="participants reveal" style="--d:120ms">
         <h3>Participants <span id="pCount">0</span></h3>
-        <p class="none" id="pNone">Participants show here when the Zikr begins.</p>
+        <p class="none" id="pNone">Joining…</p>
         <ul class="plist" id="plist"></ul>
         <p class="more" id="pMore" hidden></p>
       </div>
-      <div class="leave-row"><button class="btn btn-ghost" id="leaveBtn">Leave Zikr</button></div>
     </div>
   </div></section>`;
   return shell({
-    site, others, title: `${title} · Naqshbandia Owaisiah`, description: `Join the Zikr of the ${h.name} Halqah, Naqshbandia Owaisiah. Everyone is welcome.`,
-    active: "halqahs", extraStyle: STAGE_STYLE + STYLE, body, footer: false,
-    script: `<script type="application/json" id="initial">${state}</script><script>${STAGE_SCRIPT}${CLIENT}</script>`,
+    site, others, title: `${name} · Naqshbandia Owaisiah`, description: `Join the ${name} of the ${h.name} Halqah, Naqshbandia Owaisiah. Everyone is welcome.`,
+    active: "halqahs", extraStyle: STYLE, body, footer: false, nav: false,
+    script: `<script type="application/json" id="initial">${state}</script><script>${CLIENT}</script>`,
   });
 }
 
@@ -164,8 +107,8 @@ const CLIENT = `
   const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
   let data = JSON.parse($("initial").textContent);
   const halqahID = data.halqahID;
-  let you = "", registered = null, joining = false, presence = null, shownStage = null, endedAt = 0, screen = "landing";
-  const halqah = () => data.halqahs.find(h => h.id === halqahID) || { live: null, stage: null };
+  let you = "", registered = null, joining = false, presence = null, screen = "name";
+  const halqah = () => data.halqahs.find(h => h.id === halqahID) || { live: null };
 
   function secret() {
     let s = store.get("zikr.secret");
@@ -173,50 +116,35 @@ const CLIENT = `
     return s;
   }
 
-  // The screens, with the browser's Back button: #name, #zikr, or the landing page.
+  // Two screens, with the browser's Back button: your name, then #zikr.
   function go(name, push = true) {
     screen = name;
     document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === "screen-" + name));
-    if (push) history.pushState({ screen: name }, "", name === "landing" ? location.pathname : "#" + (name === "joined" ? "zikr" : name));
+    if (push) history.pushState({ screen: name }, "", name === "joined" ? "#zikr" : location.pathname);
     if (name === "name") setTimeout(() => $("nameInput").focus(), 50);
     window.scrollTo(0, 0);
     render();
   }
   addEventListener("popstate", () => {
-    const want = location.hash === "#zikr" && you ? "joined" : location.hash === "#name" ? "name" : "landing";
+    const want = location.hash === "#zikr" && you ? "joined" : "name";
     if (want !== "joined") leaveQuietly();
     go(want, false);
   });
 
-  // Your name: remembered on this browser; shown to the others in the Zikr.
+  // Your name: remembered on this browser and filled in next time; shown to the others in the Zikr.
+  // The first screen always asks (filled in): its button is the tap that lets the Zikr's sound start by itself.
   const input = $("nameInput"), button = $("joinBtn");
   const saved = (() => { try { return JSON.parse(store.get("zikr.visitor") || "{}"); } catch { return {}; } })();
-  input.value = saved.name || "";
   const validName = v => typeof v === "string" && v.trim().length > 0 && v.length <= 40 && !/[<>\\u0000-\\u001f]/.test(v);
   const valid = () => validName(input.value);
   const check = () => { button.disabled = !valid(); $("name-error").textContent = /[<>]/.test(input.value) ? "Please leave out < and >." : ""; };
-  input.addEventListener("input", check); check();
-  // A remembered name joins straight away; "Change name" opens the name screen with it filled in.
-  function showName() {
-    const has = validName(saved.name);
-    $("landing-as").hidden = !has; $("landing-name").textContent = has ? saved.name : "";
-    $("landing-join").textContent = has ? "Join as " + saved.name + " →" : "Join the Zikr →";
-    $("joined-as").hidden = !you; $("joined-name").textContent = you;
-  }
-  function askName() {
+  input.addEventListener("input", () => { check(); button.textContent = "Join the Zikr"; });
+  function askName(push) {
     input.value = you || (validName(saved.name) ? saved.name : ""); check();
-    const has = validName(saved.name);
-    $("name-title").textContent = has ? "Update your name" : "Join the Zikr";
-    button.textContent = has ? "Save and join" : "Join";
-    go("name");
+    button.textContent = valid() ? "Join the Zikr as " + input.value.trim() : "Join the Zikr";
+    go("name", push);
   }
-  $("landing-join").addEventListener("click", e => {
-    e.preventDefault();
-    if (!validName(saved.name)) return askName();
-    you = saved.name.trim(); showName(); go("joined"); register();
-  });
-  document.querySelectorAll("[data-change-name]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); askName(); }));
-  $("name-back").addEventListener("click", e => { e.preventDefault(); history.back(); });
+  document.querySelectorAll("[data-change-name]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); leaveQuietly(); askName(true); }));
   $("name-form").addEventListener("submit", e => {
     e.preventDefault();
     if (!valid()) return;
@@ -225,13 +153,12 @@ const CLIENT = `
     if (name !== you) registered = null;
     you = name; saved.name = name;
     store.set("zikr.visitor", JSON.stringify(saved));
-    showName(); go("joined"); register();
+    $("joined-name").textContent = you;
+    go("joined"); register();
   });
 
-  // Counted in the Zikr once it is live (the platform keeps nothing before):
-  // on joining, and again for each new session while this screen is open.
-  // Before the Zikr is live the visitor waits in the Halqah's waiting list, shown to
-  // everyone waiting (owner 2026-11-17); once it is live they join the session itself.
+  // Counted in the Zikr once it is live; before that the visitor waits in the Halqah's
+  // waiting list, shown to everyone waiting (owner 2026-11-17).
   async function register() {
     const h = halqah();
     if (screen !== "joined" || joining) return;
@@ -258,11 +185,10 @@ const CLIENT = `
   }
   function leaveQuietly() { clearInterval(presence); presence = null; registered = null; people(null); playVideo(null); }
 
-  // The YouTube video the Halqah's session is playing, shown as a stream (owner
-  // 2026-11-17): it starts where the session is, has no controls, cannot be paused,
-  // sought or tapped, and keeps itself at the session's moment. It follows the
-  // session alone: an admin's pause, seek or next item in the app (the platform's
-  // mark); a phone putting the app away pauses only that phone, never the session.
+  // The YouTube video the Halqah's session is playing, shown as a stream: it starts
+  // where the session is, with sound, has no controls, cannot be paused, sought or
+  // tapped, and keeps itself at the session's moment. While nothing plays, an admin
+  // has paused it, or it has not begun, "Starting soon" covers it (owner 2026-11-18).
   // Driven through YouTube's embed messages (enablejsapi), no outside script.
   const YT = "https://www.youtube-nocookie.com";
   let player = null;
@@ -272,6 +198,7 @@ const CLIENT = `
   addEventListener("message", e => {
     if (e.origin !== YT || !player || e.source !== player.frame.contentWindow) return;
     let m; try { m = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch { return; }
+    player.heard = true;
     const info = m && (m.info || null);
     if (m && m.event === "onReady") player.ready = true;
     if (m && m.event === "onStateChange" && typeof m.info === "number") player.state = m.info;
@@ -280,24 +207,27 @@ const CLIENT = `
       if (typeof info.currentTime === "number") player.time = info.currentTime;
       if (typeof info.muted === "boolean") player.muted = info.muted;
     }
+    if (player.state === 1) { player.played = true; if (!player.since) player.since = Date.now(); }
+    else if (player.state !== 3) player.since = 0;
+    cover();
   });
+  function cover() {
+    // YouTube draws its title and a play sign over the first moments: the cover stays 6 s more.
+    const showing = !!player && !player.p.paused && (((player.state === 1 || (player.state === 3 && player.played)) && player.since && Date.now() - player.since > 6000) ||
+      (!player.heard && Date.now() - player.born > 8000));
+    $("zSoon").hidden = showing;
+  }
   // Where the session is now, in seconds into the video.
   function sessionAt(p) {
     const since = p.at && !p.paused ? Math.max(0, (Date.now() - Date.parse(p.at)) / 1000) : 0;
     return Math.max(0, (p.positionSeconds || 0) + since);
   }
-  function soundButton(show) {
-    const b = $("zSound"); if (b) b.hidden = !show;
-  }
   function playVideo(p) {
-    const box = $("zVideo");
     if (!p || !p.videoID) {
       if (player) { player.frame.remove(); player = null; }
-      soundButton(false);
-      box.hidden = true;
+      cover();
       return;
     }
-    box.hidden = false;
     if (!player || player.videoID !== p.videoID) {
       if (player) player.frame.remove();
       const frame = document.createElement("iframe");
@@ -306,37 +236,38 @@ const CLIENT = `
       frame.title = p.title || "Halqah Zikr";
       frame.allow = "autoplay; encrypted-media";
       frame.tabIndex = -1;
-      player = { frame: frame, videoID: p.videoID, mark: p.mark, state: -1, time: 0, muted: false, ready: false, born: Date.now(), p: p };
+      player = { frame: frame, videoID: p.videoID, mark: p.mark, state: -1, time: 0, muted: false, ready: false, heard: false, played: false, born: Date.now(), p: p };
       frame.addEventListener("load", () => {
         try { frame.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), YT); } catch {}
-        command("playVideo");
+        command("unMute"); command("setVolume", [100]); command("playVideo");
       });
-      box.prepend(frame);
+      $("zVideo").prepend(frame);
+      cover();
       return;
     }
     player.p = p;
     keepStreaming(p.mark !== player.mark);
     player.mark = p.mark;
   }
-  // Every few seconds: the session's moment, playing (or held where an admin
-  // paused it). A browser that will not start sound by itself plays silently
-  // with a "Tap for sound" button over it.
+  // Every few seconds: the session's moment, playing (or held where an admin paused it).
+  // Sound starts by itself; only a browser that refuses (some phones) plays silently
+  // until the visitor's next touch anywhere on the page, which turns the sound on.
   function keepStreaming(moved) {
     if (!player) return;
     const p = player.p;
-    if (p.paused) { command("pauseVideo"); if (moved) command("seekTo", [sessionAt(p), true]); return; }
+    if (p.paused) { command("pauseVideo"); if (moved) command("seekTo", [sessionAt(p), true]); cover(); return; }
     if (!p.live && (moved || (player.ready && player.state === 1 && Math.abs(player.time - sessionAt(p)) > 8))) command("seekTo", [sessionAt(p), true]);
-    // Stopped: started again. Only when starting with sound keeps failing is it muted.
     if (player.state !== 1 && player.state !== 3) {
       player.tries = (player.tries || 0) + 1;
-      if (player.tries >= 2 && Date.now() - player.born > 3000) { command("mute"); soundButton(true); }
+      if (player.tries >= 2 && Date.now() - player.born > 3000) { command("mute"); player.silenced = true; }
       command("playVideo");
     } else player.tries = 0;
-    if (player.state === 1) soundButton(!!player.muted);
+    cover();
   }
   setInterval(() => { if (player && !document.hidden) keepStreaming(false); }, 4000);
-  $("zSound").addEventListener("click", () => { command("unMute"); command("setVolume", [100]); command("playVideo"); soundButton(false); });
-  $("leaveBtn").addEventListener("click", () => { leaveQuietly(); go("landing"); });
+  function soundOn() { if (player && (player.muted || player.silenced)) { player.silenced = false; command("unMute"); command("setVolume", [100]); command("playVideo"); } }
+  document.addEventListener("pointerdown", soundOn, true);
+  document.addEventListener("keydown", soundOn, true);
 
   // Who is in the Zikr: names as they gave them, the admin who started it, and app listeners as a number.
   const initials = n => n.split(/\\s+/).filter(Boolean).map(w => [...w][0]).join("").slice(0, 2).toUpperCase() || "?";
@@ -359,72 +290,20 @@ const CLIENT = `
     $("pMore").hidden = !inApp;
     $("pMore").textContent = inApp ? "and " + inApp + " listening in the Darul Irfan app" : "";
     $("pNone").hidden = !!p;
-    $("pNone").textContent = screen === "joined" ? "Joining…" : "Participants show here once you join.";
   }
 
-  // Live is the platform's word alone; the countdown only says when it is due.
+  // Live is the platform's word alone: green while live, red while not (owner 2026-11-18).
   function badge(live) {
-    document.querySelectorAll("[data-chip]").forEach(b => {
-      b.className = "chip " + (live ? (live.isTest ? "test" : "live") : "off");
-      b.textContent = live ? (live.isTest ? "Test Zikr" : "Zikr Live") : "Zikr Not Started";
-    });
-    const nav = $("nav-status");
-    if (nav) { nav.className = "chip " + (live ? "live" : "off"); nav.textContent = live ? "Live now" : "Offline"; }
-    $("landing-join").classList.toggle("live", !!live);
-  }
-  // A number that changes arrives with a small drop of light.
-  function set(id, text) {
-    const n = $(id);
-    if (n.textContent === text) return;
-    n.textContent = text; n.classList.remove("tick"); void n.offsetWidth; n.classList.add("tick");
-  }
-  const pad = n => String(n).padStart(2, "0");
-  const plural = (n, one) => n + " " + one + (n === 1 ? "" : "s");
-  function localTime(iso) {
-    try { return new Date(iso).toLocaleString([], { weekday: "long", hour: "numeric", minute: "2-digit" }); } catch { return ""; }
-  }
-  function tick() {
-    const h = halqah(), next = h.next;
-    const landing = $("landing-when"); landing.textContent = "";
-    if (next) {
-      landing.append(next.label);
-      const small = document.createElement("small"); small.textContent = (Date.parse(next.startsAt) <= Date.now() ? "Due now · " : "Next: ") + localTime(next.startsAt) + " your time"; landing.append(small);
-    }
-    if (h.live) return;
-    const ms = next ? Date.parse(next.startsAt) - Date.now() : NaN;
-    const ended = endedAt && Date.now() - endedAt < 30 * 60000;
-    $("cdEyebrow").textContent = next ? next.title || "Next Zikr" : "Halqah Zikr";
-    $("cdLabel").textContent = ended ? "The Zikr has ended. JazakAllahu khairan." : next && ms > 0 ? "Zikr will start in" : next ? "The Zikr will begin any moment" : "The Zikr will show here as soon as it begins";
-    $("cdTime").hidden = !(next && ms > 0);
-    $("cdLocal").textContent = next ? next.label + " · " + localTime(next.startsAt) + " your time" : "";
-    if (next && ms > 0) {
-      const s = Math.floor(ms / 1000), H = Math.floor(s / 3600), M = Math.floor(s % 3600 / 60);
-      set("cdH", pad(H)); set("cdM", pad(M)); set("cdS", pad(s % 60));
-      const days = Math.floor(H / 24);
-      const sentence = $("cdSentence"); sentence.textContent = "Zikr will start in ";
-      const strong = document.createElement("strong");
-      strong.textContent = days ? plural(days, "day") + " and " + plural(H % 24, "hour")
-        : H ? plural(H, "hour") + " and " + plural(M, "minute") : M ? plural(M, "minute") : plural(s % 60, "second");
-      sentence.append(strong);
-    } else {
-      $("cdSentence").textContent = next ? "Stay on this page: it opens the Zikr as soon as it is live." : "";
-    }
+    const chip = $("zChip");
+    chip.className = "zchip " + (live ? "on" : "off");
+    chip.textContent = live ? (live.isTest ? "Test Zikr live" : "Zikr live") : "Zikr not live";
   }
   function render() {
     const h = halqah(), live = h.live;
     badge(live);
-    $("countdownPanel").hidden = !!live;
-    $("videoPanel").hidden = !live;
-    // A video playing takes the stage's place, unless an admin is also calling the stages.
-    const video = live && screen === "joined" ? h.playing : null;
-    playVideo(video);
-    $("z-stage").hidden = !!(video && !h.stage);
-    if (live) shownStage = showStage($("z-stage"), h.stage, live, { last: shownStage, picture: data.picture || data.pictureFallback, fallback: data.pictureFallback });
-    else if (shownStage) { showStage($("z-stage"), null, null, { last: shownStage }); shownStage = null; }
+    playVideo(live && screen === "joined" ? h.playing : null);
     // The Zikr ended: out of the session, and (still on this screen) back into the waiting list.
-    if (!live && registered && registered !== "waiting") { endedAt = Date.now(); leaveQuietly(); }
-    if (!live && !registered) people(null);
-    tick();
+    if (!live && registered && registered !== "waiting") leaveQuietly();
     register();
   }
 
@@ -436,23 +315,16 @@ const CLIENT = `
       const next = r.ok ? await r.json() : null;
       if (!next || next.ok === false || !Array.isArray(next.halqahs)) return;
       const now = next.halqahs.find(x => x.id === halqahID), before = halqah();
-      if (now && !now.live && before.live && ++misses < 3) { now.live = before.live; now.stage = before.stage; }
+      if (now && !now.live && before.live && ++misses < 3) { now.live = before.live; now.playing = before.playing; }
       else if (now && now.live) misses = 0;
       data = { ...next, halqahID };
       render();
     } catch {}
   }
-  setInterval(tick, 1000);
   setInterval(() => { if (!document.hidden) refresh(); }, 5000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
-  // Hazrat ji's picture on the banner: the HD picture, else the smaller one.
-  const photo = $("photo");
-  if (photo) photo.onerror = () => { if (data.pictureFallback && photo.getAttribute("src") !== data.pictureFallback) photo.src = data.pictureFallback; };
-  showName();
-  // Opened at #name (a reload): the name screen; at #zikr: straight back in with the remembered name.
-  if (location.hash === "#zikr" && validName(saved.name)) { you = saved.name.trim(); showName(); go("joined", false); }
-  else if (location.hash === "#name" || location.hash === "#zikr") askName();
-  else go("landing", false);
-  render();
+  // Every visit opens on the name screen (filled in when this device remembers it).
+  if (location.hash) history.replaceState(null, "", location.pathname);
+  askName(false);
 })();
 `;

@@ -98,18 +98,25 @@ test("the return to the 1st Latifa is the 1st Latifa on the stage, and the Shajr
 test("north-america. is the North America Halqah in the owner's Zikr interface (owner 2026-11-17)", async () => {
   platform.state.times = [{ title: "Halqah Zikr", weekdays: [1, 2, 3, 4, 5, 6, 7], hour: 19, minute: 0, timeZone: "America/Los_Angeles", durationMinutes: 30 }];
   const body = await get("north-america.wajidali.us");
-  for (const id of ["screen-landing", "screen-name", "screen-joined", "countdownPanel", "videoPanel", "z-stage", "plist", "nameInput", "leaveBtn"]) {
+  for (const id of ["screen-name", "screen-joined", "videoPanel", "zVideo", "zSoon", "zChip", "plist", "nameInput", "joined-name"]) {
     assert.match(body, new RegExp(`id="${id}"`), id);
   }
-  assert.match(body, /id="landing-title">North America Halqah<\/h1>/);
+  // The owner's trimmed page (2026-11-18): the name first, then the Zikr's name, who joined, live or not, the video, participants.
+  assert.match(body, /<section class="screen active" id="screen-name"/);
+  assert.match(body, /id="joined-title">North America Evening Zikr<\/h1>/);
+  assert.match(body, /Joined as <b id="joined-name"><\/b> - <a href="#name" data-change-name>Change name<\/a>/);
+  assert.match(body, /class="zchip off" id="zChip" role="status">Zikr not live</);
+  assert.match(body, /\.zchip\.on\{color:#bbf7d0/);
+  assert.match(body, /<b>Starting soon<\/b>/);
+  for (const gone of ["<nav", "<footer", "screen-landing", "countdownPanel", "z-stage", "leaveBtn", "zSound", "Tap for sound", "/method-of-zikr", "/shajra", "Follow along with the Halqah", "Muraqabat"]) {
+    assert.ok(!body.includes(gone), gone);
+  }
+  assert.match(body, /\.participants\{padding:0/);
   // The sites' own dark theme with its motion: aurora, rising motes, pattern, shining gold.
-  for (const part of ['<div class="aurora">', '<canvas id="sky"', '<svg class="pattern"', 'class="reveal shine"', 'id="nav-status"']) assert.ok(body.includes(part), part);
+  for (const part of ['<div class="aurora">', '<canvas id="sky"', '<svg class="pattern"', 'class="shine"']) assert.ok(body.includes(part), part);
   assert.match(body, /<img src="\/seal.webp"/, "the Silsila's logo");
-  // No footer and no caption under the stage; the Method of Zikr and the Shajra sit beside the stage (owner 2026-11-17).
-  assert.doesNotMatch(body, /<footer|Follow along with the Halqah/);
-  // Golden, beside the stage; the main page itself carries no Method of Zikr button (owner 2026-11-17).
-  assert.match(body, /class="z-links[^"]*"><a class="btn btn-gold" href="\/method-of-zikr">Method of Zikr<\/a><a class="btn btn-gold" href="\/shajra">Shajra<\/a>/);
-  assert.equal(body.slice(body.indexOf('id="screen-landing"'), body.indexOf('id="screen-name"')).includes("/method-of-zikr"), false);
+  // The other sites keep their header.
+  assert.match(await get("uk.wajidali.us"), /<nav class="top">/);
   // The Sheikh's saying in the Method of Zikr is an upright card, not an italic quotation.
   const method = await get("north-america.wajidali.us", "/method-of-zikr");
   assert.doesNotMatch(method, /<blockquote|font-style:italic/);
@@ -151,7 +158,7 @@ test("the Tasbihat are set in the app's Quran face on the Method of Zikr and the
   assert.equal(font.status, 200);
   assert.equal(font.headers.get("content-type"), "font/woff2");
   assert.ok((await font.arrayBuffer()).byteLength > 50000);
-  for (const [host, path] of [["north-america.wajidali.us", "/method-of-zikr"], ["oursheikh.wajidali.us", "/method-of-zikr"], ["north-america.wajidali.us", "/"], ["oursheikh.wajidali.us", "/"]]) {
+  for (const [host, path] of [["north-america.wajidali.us", "/method-of-zikr"], ["oursheikh.wajidali.us", "/method-of-zikr"], ["oursheikh.wajidali.us", "/"]]) {
     assert.match(await get(host, path), /@font-face\{font-family:IndoPakQuran;src:url\(\/fonts\/indopak-quran\.woff2\)/, host + path);
   }
   assert.match(await get("oursheikh.wajidali.us", "/method-of-zikr"), /\.entry\.arabic-line\{[^}]*font-family:IndoPakQuran/);

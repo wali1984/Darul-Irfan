@@ -139,7 +139,7 @@ export const SKY_SCRIPT = `
 `;
 
 // footer: false leaves the footer out (north-america.'s Zikr page, owner 2026-11-17).
-export function shell({ site, others, title, description, active, body, extraStyle = "", script = "", footer = true }) {
+export function shell({ site, others, title, description, active, body, extraStyle = "", script = "", footer = true, nav = true }) {
   const regions = others.map(o => `<a href="https://${esc(o.host)}">${esc(o.region)}</a>`).join("");
   const link = (href, label, key) => `<a href="${href}"${active === key ? ' class="on"' : ""}>${label}</a>`;
   return `<!doctype html>
@@ -163,11 +163,11 @@ export function shell({ site, others, title, description, active, body, extraSty
 <path d="M20 2 26 14 38 20 26 26 20 38 14 26 2 20 14 14Z" fill="none" stroke="#d9b56a" stroke-width=".8"/>
 <rect x="11" y="11" width="18" height="18" fill="none" stroke="#d9b56a" stroke-width=".6" transform="rotate(45 20 20)"/></pattern></defs>
 <rect width="640" height="640" fill="url(#p)"/></svg>
-<nav class="top">
+${nav ? `<nav class="top">
   <a class="brand" href="/">${animatedLogo("4rem", "mini")}<span><small>Naqshbandia Owaisiah</small><b>${esc(site.region)}</b></span></a>
   <div class="navlinks">${(site.halqahs ?? []).some(h => h.id === "our-sheikh") || !site.halqahs ? link("/#live", "Live Zikr", "live") + ((site.halqahs ?? []).some(h => h.id !== "our-sheikh") ? link("/#halqahs", "Halqahs", "halqahs") : "") : link("/#halqahs", "Live Zikr", "halqahs")}${link("/method-of-zikr", "Method of Zikr", "method")}${link("/shajra", "Shajra", "shajra")}</div>
   <span id="nav-status"></span>
-</nav>
+</nav>` : ""}
 <main>${body}</main>
 ${footer ? `<footer><div class="wrap row">
   <span>© Naqshbandia Owaisiah · <a href="https://www.naqshbandiaowaisiah.org" target="_blank" rel="noopener">naqshbandiaowaisiah.org</a></span>
