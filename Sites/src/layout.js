@@ -132,7 +132,8 @@ export const SKY_SCRIPT = `
 })();
 `;
 
-export function shell({ site, others, title, description, active, body, extraStyle = "", script = "" }) {
+// footer: false leaves the footer out (north-america.'s Zikr page, owner 2026-11-17).
+export function shell({ site, others, title, description, active, body, extraStyle = "", script = "", footer = true }) {
   const regions = others.map(o => `<a href="https://${esc(o.host)}">${esc(o.region)}</a>`).join("");
   const link = (href, label, key) => `<a href="${href}"${active === key ? ' class="on"' : ""}>${label}</a>`;
   return `<!doctype html>
@@ -162,10 +163,10 @@ export function shell({ site, others, title, description, active, body, extraSty
   <span id="nav-status"></span>
 </nav>
 <main>${body}</main>
-<footer><div class="wrap row">
+${footer ? `<footer><div class="wrap row">
   <span>© Naqshbandia Owaisiah · <a href="https://www.naqshbandiaowaisiah.org" target="_blank" rel="noopener">naqshbandiaowaisiah.org</a></span>
   <span class="links"><a href="/method-of-zikr">Method of Zikr</a><a href="/shajra">Shajra</a>${regions}</span>
-</div></footer>
+</div></footer>` : ""}
 <script>${SKY_SCRIPT}</script>
 ${script}
 </body>

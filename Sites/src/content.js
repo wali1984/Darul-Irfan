@@ -76,7 +76,7 @@ function diagram() {
   </svg>`;
 }
 
-export function methodPage(site, others) {
+export function methodPage(site, others, { footer = true } = {}) {
   const body = `<div class="wrap page">
     <div class="eyebrow">Silsila Naqshbandia Owaisiah</div>
     <h1 class="shine">Method of Zikr</h1>
@@ -89,10 +89,10 @@ export function methodPage(site, others) {
     </div>
   </div>`;
   return shell({ site, others, title: `Method of Zikr · ${site.title}`, description: "The Method of Zikr of Silsila Naqshbandia Owaisiah.",
-    active: "method", extraStyle: STYLE, body, script: TAB_SCRIPT });
+    active: "method", extraStyle: STYLE, body, script: TAB_SCRIPT, footer });
 }
 
-export function shajraPage(site, others) {
+export function shajraPage(site, others, { footer = true } = {}) {
   // Each link: its star on the gold trunk down the side (as in the app), then its card. The trunk
   // runs between the stars only, never through the text.
   const links = SHAJRA.entries.map(e => {
@@ -108,5 +108,5 @@ export function shajraPage(site, others) {
     <ol class="chain">${links}</ol>
     <div class="closing arabic" lang="ar">${esc(SHAJRA.closingArabic)}</div>
   </div>`;
-  return shell({ site, others, title: `Shajra · ${site.title}`, description: SHAJRA.title.en, active: "shajra", extraStyle: STYLE, body });
+  return shell({ site, others, title: `Shajra · ${site.title}`, description: SHAJRA.title.en, active: "shajra", extraStyle: STYLE, body, footer });
 }

@@ -58,7 +58,9 @@ main{min-height:calc(100svh - 260px)}
 .sentence{color:var(--muted);font-size:17px}.sentence strong{color:var(--gold2);font-weight:600}
 .local{color:var(--muted);font-size:14px}
 .local:empty,.sentence:empty{display:none}
-.z-caption{padding:14px 20px 18px;color:var(--muted);font-size:14px;text-align:center;border-top:1px solid var(--line)}
+/* The Method of Zikr and the Shajra beside the stage, not in a footer (owner 2026-11-17). */
+.z-links{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+@media (max-width:600px){.z-links .btn{flex:1}}
 .participants{padding:clamp(20px,3vw,28px)}
 .participants h3{display:flex;justify-content:space-between;align-items:baseline;font-size:28px;margin-bottom:14px}
 .participants h3 span{font:600 15px var(--sans);color:var(--gold)}
@@ -132,8 +134,8 @@ export function zikrPage(site, others, initial) {
       </div>
       <div class="panel reveal" id="videoPanel" hidden>
         ${stageScreen("z-stage", "Zikr will start soon")}
-        <div class="z-caption">Live now. Follow along with the Halqah. The Halqah's live sound is in the Darul Irfan app; its stage follows the Zikr live here.</div>
       </div>
+      <div class="z-links reveal"><a class="btn btn-ghost" href="/method-of-zikr">Method of Zikr</a><a class="btn btn-ghost" href="/shajra">Shajra</a></div>
       <div class="panel participants reveal" style="--d:120ms">
         <h3>Participants <span id="pCount">0</span></h3>
         <p class="none" id="pNone">Participants show here when the Zikr begins.</p>
@@ -145,7 +147,7 @@ export function zikrPage(site, others, initial) {
   </div></section>`;
   return shell({
     site, others, title: `${title} · Naqshbandia Owaisiah`, description: `Join the Zikr of the ${h.name} Halqah, Naqshbandia Owaisiah. Everyone is welcome.`,
-    active: "halqahs", extraStyle: STAGE_STYLE + STYLE, body,
+    active: "halqahs", extraStyle: STAGE_STYLE + STYLE, body, footer: false,
     script: `<script type="application/json" id="initial">${state}</script><script>${STAGE_SCRIPT}${CLIENT}</script>`,
   });
 }

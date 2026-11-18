@@ -103,6 +103,11 @@ test("north-america. is the North America Halqah in the owner's Zikr interface (
   // The sites' own dark theme with its motion: aurora, rising motes, pattern, shining gold.
   for (const part of ['<div class="aurora">', '<canvas id="sky"', '<svg class="pattern"', 'class="reveal shine"', 'id="nav-status"']) assert.ok(body.includes(part), part);
   assert.match(body, /<img src="\/seal.webp"/, "the Silsila's logo");
+  // No footer and no caption under the stage; the Method of Zikr and the Shajra sit beside the stage (owner 2026-11-17).
+  assert.doesNotMatch(body, /<footer|Follow along with the Halqah/);
+  assert.match(body, /class="z-links[^"]*"><a class="btn btn-ghost" href="\/method-of-zikr">Method of Zikr<\/a><a class="btn btn-ghost" href="\/shajra">Shajra<\/a>/);
+  for (const path of ["/method-of-zikr", "/shajra"]) assert.doesNotMatch(await get("north-america.wajidali.us", path), /<footer/, path);
+  assert.match(await get("namerica.wajidali.us", "/shajra"), /<footer/);
   // Live only: no video is ever embedded (the word appears only in comments).
   assert.doesNotMatch(body, /our-sheikh|sheikh-stage|youtube\.com\/embed|youtube-nocookie|<iframe|naqshbandiaowaisiah\.us/i);
   for (const code of scripts(body)) assert.doesNotThrow(() => new Function(code), "an inline script does not parse");
