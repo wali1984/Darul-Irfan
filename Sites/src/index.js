@@ -37,10 +37,15 @@ export const SITES = {
   namerica: {
     region: "North America",
     title: "North America · Naqshbandia Owaisiah",
-    tagline: "Live Zikr for the United States and Canada",
-    intro: "Join Daily Zikr live from anywhere in the United States and Canada: follow each Latifa and Muraqaba as it is called.",
-    // Owner 2026-11-17: no Halqahs on this site, Daily Zikr with Our Sheikh only.
-    halqahs: [{ id: "our-sheikh", name: "Our Sheikh", description: "Hazrat Ameer Abdul Qadeer Awan (MZA)" }],
+    tagline: "The North America Halqah",
+    intro: "Join Daily Zikr live, and join the Zikr of the North America Halqah.",
+    // Owner 2026-11-17: the North America Halqah only. Our Sheikh stays in the list
+    // for the Daily Zikr section above, not as a card among the Halqahs.
+    ownHalqahsOnly: true,
+    halqahs: [
+      { id: "our-sheikh", name: "Our Sheikh", description: "Hazrat Ameer Abdul Qadeer Awan (MZA)" },
+      { id: "north-america", name: "North America", description: "Naqshbandia Owaisiah | North America" },
+    ],
   },
   uk: {
     region: "United Kingdom",

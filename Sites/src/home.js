@@ -132,7 +132,7 @@ ${stageScreen("b-stage", "", { rail: false })}
 export function homePage(site, others, initial, feed) {
   const state = JSON.stringify({ ...initial, feed }).replace(/</g, "\\u003c");
   const sheikhSite = site.halqahs.length === 1;
-  const cards = initial.halqahs.filter(h => !sheikhSite || h.id !== "our-sheikh").map((h, i) => `
+  const cards = initial.halqahs.filter(h => !(sheikhSite || site.ownHalqahsOnly) || h.id !== "our-sheikh").map((h, i) => `
     <article class="halqah reveal" style="--d:${i * 60}ms" data-id="${esc(h.id)}">
       <div><span class="chip off" data-chip>Not live</span></div>
       <h3 data-name>${esc(h.name)}</h3>
