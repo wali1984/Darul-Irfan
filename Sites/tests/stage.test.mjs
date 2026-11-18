@@ -114,6 +114,8 @@ test("north-america. is the North America Halqah in the owner's Zikr interface (
     assert.ok(!body.includes(gone), gone);
   }
   assert.match(body, /\.participants\{padding:0/);
+  // The screen stays on while a visitor is in the Zikr (owner 2026-11-18).
+  assert.match(body, /navigator\.wakeLock\.request\("screen"\)/);
   // The sites' own dark theme with its motion: aurora, rising motes, pattern, shining gold.
   for (const part of ['<div class="aurora">', '<canvas id="sky"', '<svg class="pattern"', 'class="shine"']) assert.ok(body.includes(part), part);
   // No emblem on the page for now (owner 2026-11-18).

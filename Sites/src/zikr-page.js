@@ -121,8 +121,23 @@ const CLIENT = `
   }
 
   // Two screens, with the browser's Back button: your name, then #zikr.
+  // The screen stays on the whole time a visitor is on the Zikr screen (owner
+  // 2026-11-18: "if any one in the session on app or browser the phone should
+  // stay awake"): the browser's Screen Wake Lock, asked again whenever the page
+  // comes back, since the browser lets it go when the page is hidden.
+  let wake = null;
+  async function stayAwake() {
+    if (screen !== "joined" || document.hidden || wake || !("wakeLock" in navigator)) return;
+    try {
+      wake = await navigator.wakeLock.request("screen");
+      wake.addEventListener("release", () => { wake = null; });
+      if (screen !== "joined") { wake.release().catch(() => {}); wake = null; }
+    } catch { wake = null; }
+  }
+  function sleepAllowed() { if (wake) { wake.release().catch(() => {}); wake = null; } }
   function go(name, push = true) {
     screen = name;
+    if (name === "joined") stayAwake(); else sleepAllowed();
     document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === "screen-" + name));
     if (push) history.pushState({ screen: name }, "", name === "joined" ? "#zikr" : location.pathname);
     if (name === "name") setTimeout(() => $("nameInput").focus(), 50);
@@ -342,7 +357,7 @@ const CLIENT = `
   }
   $("leaveBtn").addEventListener("click", () => { leaveQuietly(); askName(true); });
   setInterval(() => { if (!document.hidden) refresh(); }, 5000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { refresh(); stayAwake(); } });
   // Every visit opens on the name screen (filled in when this device remembers it).
   if (location.hash) history.replaceState(null, "", location.pathname);
   askName(false);
