@@ -301,13 +301,13 @@ const NEW = [
     tag: "New · Websites", title: "Live Zikr on the web, for every region",
     text: "Three public websites, open to everyone, in the app's emerald and gold with the living emblem.",
     points: [
-      "oursheikh., namerica. (USA and Canada) and uk.%DOMAIN%%NOTE%",
+      "oursheikh., north-america. (USA and Canada) and uk.%DOMAIN%%NOTE%",
       "Each Halqah's Zikr appears the moment it is live; anyone joins with a name and a place",
       "Listen only, live: the sound comes straight from the Zikr as it happens, never a recording",
       "Hazrat ji's admins see every web visitor in the session's attendance",
     ],
     shot: "/demo/new/home.webp", alt: "North America website",
-    links: [["https://oursheikh.%DOMAIN%", "Our Sheikh"], ["https://namerica.%DOMAIN%", "North America"], ["https://uk.%DOMAIN%", "United Kingdom"]],
+    links: [["https://oursheikh.%DOMAIN%", "Our Sheikh"], ["https://north-america.%DOMAIN%", "North America"], ["https://uk.%DOMAIN%", "United Kingdom"]],
   },
   {
     tag: "New · Live stage", title: "The stage, on every screen",

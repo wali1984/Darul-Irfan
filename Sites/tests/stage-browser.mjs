@@ -37,7 +37,8 @@ async function serve(host) {
   return { server, base: `http://127.0.0.1:${server.address().port}` };
 }
 const oursheikh = await serve("oursheikh.wajidali.us");
-const namerica = await serve("namerica.wajidali.us");
+// namerica. itself now sends visitors to north-america. (owner 2026-11-17); its page is opened as a preview.
+const namerica = await serve("darul-irfan-sites.example.workers.dev");
 const browser = await chromium.launch({ ...(process.env.DARUL_BROWSER_CHANNEL ? { channel: process.env.DARUL_BROWSER_CHANNEL } : {}) });
 
 async function open(base, path, { width = 1440, height = 900, reducedMotion = "no-preference" } = {}) {
@@ -269,9 +270,9 @@ try {
 
   await check("another Halqah (North America site): its stage and the order of the Zikr, without Hazrat ji's picture", async () => {
     state.live = true; state.otherLive = "north-america"; go("latifa-3");
-    const page = await open(namerica.base, "/");
-    await said(page, "sheikh-stage", "Now: 3rd Latifa");
-    assert.ok((await stageFacts(page, "sheikh-stage")).duo, "Our Sheikh's stage still carries the picture on every site");
+    const page = await open(namerica.base, "/?site=namerica");
+    // The North America site lists its own Halqah alone, no Our Sheikh stage (owner 2026-11-17).
+    assert.equal(await page.locator("#sheikh-stage").count(), 0);
     await join(page, '[data-join="north-america"]', "Worcester");
     await said(page, "p-stage", "Now: 3rd Latifa");
     const f = await stageFacts(page, "p-stage");

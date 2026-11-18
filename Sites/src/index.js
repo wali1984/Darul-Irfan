@@ -62,6 +62,9 @@ export const SITES = {
 // in the owner's own Zikr interface, zikr-page.js; ?site=north-america previews it on workers.dev).
 export const ALIASES = { "north-america": "namerica" };
 const ZIKR_PAGE = new Set(["north-america"]);
+// Owner 2026-11-17: namerica. sends its visitors to north-america. (the North America site's one
+// address). A temporary redirect, so it can be undone; the other sites link north-america. directly.
+export const MOVED = { namerica: "north-america" };
 
 function siteFor(url) {
   const { name } = place(url);
@@ -175,7 +178,7 @@ export default {
     if (name !== null && (env.CLOSED_DOMAINS ?? "").split(",").map(d => d.trim()).includes(domain)) {
       return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
     }
-    const hostOf = key => `${key}.${domain}`;
+    const hostOf = key => `${MOVED[key] ?? key}.${domain}`;
     // reporting.: the Silsila Markaz's reports, signed in from the app (and ?site=reporting on workers.dev).
     if (name === "reporting" || url.searchParams.get("site") === "reporting") return reportingRequest(request, env, LOGO);
     // app-demo.: the app's showcase for an audience (and ?site=demo on workers.dev).
@@ -196,6 +199,12 @@ export default {
       if (url.pathname !== "/" && url.pathname !== "/index.html") return new Response("Not found", { status: 404 });
       return html(demoPage({ region: "App showcase" }, all, domain), 300);
     }
+    // A page opened on a moved name goes to its new one. Its data.json, joining and staying
+    // counted keep answering, so a page already open there is never cut off mid-Zikr.
+    if (name && MOVED[name] && (request.method === "GET" || request.method === "HEAD") && url.pathname !== "/data.json" && url.pathname !== "/broadcast") {
+      const to = new URL(url); to.hostname = `${MOVED[name]}.${domain}`;
+      return new Response(null, { status: 302, headers: { location: to.toString(), "cache-control": "no-store" } });
+    }
     const key = siteFor(url);
     const site = SITES[key];
     const zikrInterface = ZIKR_PAGE.has(name) || (name === null && ZIKR_PAGE.has(url.searchParams.get("site")));
@@ -204,7 +213,9 @@ export default {
     // own IP travels with it for the platform's rate limit.
     const visit = /^\/(join|presence)\/([a-z0-9-]{1,40})$/.exec(url.pathname);
     if (visit && request.method === "POST") {
-      if (!site.halqahs.some(h => h.id === visit[2])) return jsonResponse(404, { error: "Not found" });
+      // A preview on workers.dev (no site name) joins whichever site lists that Halqah.
+      const listed = name === null ? Object.values(SITES).some(s => s.halqahs.some(h => h.id === visit[2])) : site.halqahs.some(h => h.id === visit[2]);
+      if (!listed) return jsonResponse(404, { error: "Not found" });
       let body = await request.text();
       if (body.length > 4096) return jsonResponse(413, { error: "Too large" });
       // The Zikr page asks only for a name (the owner's design); the place the

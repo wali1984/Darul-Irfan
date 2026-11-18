@@ -8,6 +8,7 @@ const sites = await loadSites();
 after(sites.close);
 const platform = mockPlatform();
 const get = async (host, path = "/") => (await sites.worker.fetch(new Request(`https://${host}${path}`), platform.env)).text();
+const PREVIEW = "darul-irfan-sites.example.workers.dev";
 const scripts = body => [...body.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].filter(m => !m[0].includes("application/json")).map(m => m[1]);
 
 test("the order of the Zikr in its parts is exactly the app's stage order", async () => {
@@ -24,7 +25,8 @@ test("the order of the Zikr in its parts is exactly the app's stage order", asyn
 test("every live site shows its stage with the picture slot, the order of the Zikr and a polite announcement", async () => {
   // Our Sheikh's stage shows where a site lists Our Sheikh; namerica lists the North America Halqah only (owner 2026-11-17).
   for (const [name, withSheikh] of [["oursheikh", true], ["namerica", false], ["uk", true]]) {
-    const body = await get(`${name}.wajidali.us`);
+    // namerica. now sends visitors to north-america. (owner 2026-11-17); its page is still drawn for previews.
+    const body = name === "namerica" ? await get(PREVIEW, "/?site=namerica") : await get(`${name}.wajidali.us`);
     assert.equal(body.includes('id="sheikh-stage"'), withSheikh, `${name}: Our Sheikh's stage`);
     assert.equal(body.includes('data-join="our-sheikh"'), withSheikh, `${name}: Our Sheikh's Join button`);
     if (name === "namerica") assert.match(body, /data-join="north-america"/);
@@ -113,7 +115,7 @@ test("north-america. is the North America Halqah in the owner's Zikr interface (
   assert.doesNotMatch(method, /<blockquote|font-style:italic/);
   assert.match(method, /class="entry saying"/);
   for (const path of ["/method-of-zikr", "/shajra"]) assert.doesNotMatch(await get("north-america.wajidali.us", path), /<footer/, path);
-  assert.match(await get("namerica.wajidali.us", "/shajra"), /<footer/);
+  assert.match(await get("uk.wajidali.us", "/shajra"), /<footer/);
   // Live only: no video is ever embedded (the word appears only in comments).
   // No player in the markup itself: the page adds one only while the Halqah plays a YouTube video.
   assert.doesNotMatch(body, /our-sheikh|sheikh-stage|<iframe|naqshbandiaowaisiah\.us/i);
@@ -121,8 +123,8 @@ test("north-america. is the North America Halqah in the owner's Zikr interface (
   const initial = JSON.parse(/<script type="application\/json" id="initial">([^<]*)<\/script>/.exec(body)[1]);
   assert.equal(initial.halqahID, "north-america");
   assert.match(initial.halqahs[0].next.label, /^Every day at 7:00 PM P[SD]T$/);
-  // namerica. keeps its own page.
-  const namerica = await get("namerica.wajidali.us");
+  // namerica.'s own page (a preview now: the name itself sends visitors to north-america.).
+  const namerica = await get(PREVIEW, "/?site=namerica");
   assert.match(namerica, /data-join="north-america"/);
   assert.doesNotMatch(namerica, /screen-landing/);
   // data.json carries the next Zikr there only.
@@ -163,10 +165,31 @@ test("north-america. alone is told the YouTube video its Halqah plays, and may l
   const json = JSON.parse(await get("north-america.wajidali.us", "/data.json"));
   assert.equal(json.halqahs[0].playing.videoID, "yuQSH_D2iMo");
   assert.equal(JSON.parse(await get("namerica.wajidali.us", "/data.json")).halqahs[0].playing, undefined);
-  assert.doesNotMatch(await get("namerica.wajidali.us"), /youtube-nocookie\.com\/embed/);
+  assert.doesNotMatch(await get(PREVIEW, "/?site=namerica"), /youtube-nocookie\.com\/embed/);
   const page = await sites.worker.fetch(new Request("https://north-america.wajidali.us/"), platform.env);
   assert.match(page.headers.get("permissions-policy"), /autoplay=\(self "https:\/\/www\.youtube-nocookie\.com"\)/);
-  const other = await sites.worker.fetch(new Request("https://namerica.wajidali.us/"), platform.env);
+  const other = await sites.worker.fetch(new Request("https://uk.wajidali.us/"), platform.env);
   assert.match(other.headers.get("permissions-policy"), /autoplay=\(self\)$/);
   platform.state.playing = null;
+});
+
+test("namerica. sends its visitors to north-america., keeping what an open page still asks for (owner 2026-11-17)", async () => {
+  const at = (url, init) => sites.worker.fetch(new Request(url, init), platform.env);
+  for (const [from, to] of [["https://namerica.wajidali.us/", "https://north-america.wajidali.us/"],
+    ["https://namerica.wajidali.us/shajra", "https://north-america.wajidali.us/shajra"],
+    ["https://namerica.wajidali.us/method-of-zikr?x=1", "https://north-america.wajidali.us/method-of-zikr?x=1"]]) {
+    const r = await at(from, { redirect: "manual" });
+    assert.equal(r.status, 302, from);
+    assert.equal(r.headers.get("location"), to);
+  }
+  assert.equal((await at("https://namerica.wajidali.us/data.json")).status, 200);
+  const joined = await at("https://namerica.wajidali.us/join/north-america", { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: "Omar", city: "Boston", countryCode: "US", guestSecret: "a".repeat(64) }) });
+  assert.equal(joined.status, 200);
+  // The other sites and the app's showcase link north-america. itself.
+  const uk = await get("uk.wajidali.us");
+  assert.match(uk, /https:\/\/north-america\.wajidali\.us/);
+  assert.doesNotMatch(uk, /https:\/\/namerica\./);
+  // The closed domain stays closed.
+  assert.equal((await at("https://namerica.naqshbandiaowaisiah.us/", { redirect: "manual" })).status, 404);
 });
