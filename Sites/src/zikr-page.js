@@ -27,6 +27,9 @@ main{min-height:calc(100svh - 260px)}
 .when small{display:block;font:400 15px/1.5 var(--sans);color:var(--muted);margin-top:4px}
 .when:empty{display:none}
 .status{margin-top:4px}
+/* The name this device remembers, with a way to change it (owner 2026-11-17). */
+.as{margin-top:14px;color:var(--muted);font-size:14px}.as b{color:var(--gold2);font-weight:600}
+.as a{color:var(--gold);text-decoration:none;border-bottom:1px solid rgba(217,181,106,.4)}.as a:hover{color:var(--gold2)}
 /* Your name */
 .name-wrap{display:grid;place-items:center;min-height:calc(100svh - 300px)}
 .name-card{width:min(460px,100%);padding:clamp(26px,4vw,40px);text-align:center;display:grid;gap:14px}
@@ -91,6 +94,7 @@ export function zikrPage(site, others, initial) {
         <a href="#name" class="btn btn-gold" id="landing-join">Join the Zikr →</a>
         <a class="btn btn-ghost" href="/method-of-zikr">Method of Zikr</a>
       </div>
+      <div class="as reveal" style="--d:280ms" id="landing-as" hidden>Joining as <b id="landing-name"></b> · <a href="#name" data-change-name>Change name</a></div>
     </div>
     <div class="logo reveal" style="--d:200ms">${portrait(initial.picture || initial.pictureFallback)}</div>
   </div></section>
@@ -100,7 +104,7 @@ export function zikrPage(site, others, initial) {
       ${animatedLogo("72px", "mini")}
       <div class="eyebrow">${esc(title)}</div>
       <h2 id="name-title">Join the Zikr</h2>
-      <p class="quiet">Enter your name so others can see you joined.</p>
+      <p class="quiet">Enter your name so others can see you joined. This device remembers it for next time.</p>
       <label class="field">Your name<input id="nameInput" name="name" type="text" placeholder="e.g. Fatima" maxlength="40" autocomplete="name" required></label>
       <div class="err" id="name-error" role="alert"></div>
       <button class="btn btn-gold" id="joinBtn" disabled>Join</button>
@@ -110,7 +114,8 @@ export function zikrPage(site, others, initial) {
 
   <section class="screen" id="screen-joined" aria-labelledby="joined-title"><div class="wrap">
     <div class="z-top reveal">
-      <div><div class="eyebrow">${esc(site.region)} · Live Zikr</div><h2 id="joined-title">${esc(title)} Zikr</h2></div>
+      <div><div class="eyebrow">${esc(site.region)} · Live Zikr</div><h2 id="joined-title">${esc(title)} Zikr</h2>
+        <div class="as" id="joined-as" hidden>Joined as <b id="joined-name"></b> · <a href="#name" data-change-name>Change name</a></div></div>
       <span class="chip off" data-chip role="status">Zikr Not Started</span>
     </div>
     <div class="z-grid">
@@ -179,18 +184,40 @@ const CLIENT = `
   const input = $("nameInput"), button = $("joinBtn");
   const saved = (() => { try { return JSON.parse(store.get("zikr.visitor") || "{}"); } catch { return {}; } })();
   input.value = saved.name || "";
-  const valid = () => { const v = input.value.trim(); return v.length > 0 && !/[<>\\u0000-\\u001f]/.test(v); };
+  const validName = v => typeof v === "string" && v.trim().length > 0 && v.length <= 40 && !/[<>\\u0000-\\u001f]/.test(v);
+  const valid = () => validName(input.value);
   const check = () => { button.disabled = !valid(); $("name-error").textContent = /[<>]/.test(input.value) ? "Please leave out < and >." : ""; };
   input.addEventListener("input", check); check();
-  $("landing-join").addEventListener("click", e => { e.preventDefault(); go("name"); });
+  // A remembered name joins straight away; "Change name" opens the name screen with it filled in.
+  function showName() {
+    const has = validName(saved.name);
+    $("landing-as").hidden = !has; $("landing-name").textContent = has ? saved.name : "";
+    $("landing-join").textContent = has ? "Join as " + saved.name + " →" : "Join the Zikr →";
+    $("joined-as").hidden = !you; $("joined-name").textContent = you;
+  }
+  function askName() {
+    input.value = you || (validName(saved.name) ? saved.name : ""); check();
+    const has = validName(saved.name);
+    $("name-title").textContent = has ? "Update your name" : "Join the Zikr";
+    button.textContent = has ? "Save and join" : "Join";
+    go("name");
+  }
+  $("landing-join").addEventListener("click", e => {
+    e.preventDefault();
+    if (!validName(saved.name)) return askName();
+    you = saved.name.trim(); showName(); go("joined"); register();
+  });
+  document.querySelectorAll("[data-change-name]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); askName(); }));
   $("name-back").addEventListener("click", e => { e.preventDefault(); history.back(); });
   $("name-form").addEventListener("submit", e => {
     e.preventDefault();
     if (!valid()) return;
-    you = input.value.trim().replace(/\\s+/g, " ");
-    store.set("zikr.visitor", JSON.stringify({ ...saved, name: you }));
-    go("joined");
-    register();
+    const name = input.value.trim().replace(/\\s+/g, " ");
+    // A changed name is sent again, so the others see the new one.
+    if (name !== you) registered = null;
+    you = name; saved.name = name;
+    store.set("zikr.visitor", JSON.stringify(saved));
+    showName(); go("joined"); register();
   });
 
   // Counted in the Zikr once it is live (the platform keeps nothing before):
@@ -327,8 +354,11 @@ const CLIENT = `
   // Hazrat ji's picture on the banner: the HD picture, else the smaller one.
   const photo = $("photo");
   if (photo) photo.onerror = () => { if (data.pictureFallback && photo.getAttribute("src") !== data.pictureFallback) photo.src = data.pictureFallback; };
-  // Opened at #name or #zikr (a reload): the name screen, then the Zikr.
-  go(location.hash === "#name" || location.hash === "#zikr" ? "name" : "landing", false);
+  showName();
+  // Opened at #name (a reload): the name screen; at #zikr: straight back in with the remembered name.
+  if (location.hash === "#zikr" && validName(saved.name)) { you = saved.name.trim(); showName(); go("joined", false); }
+  else if (location.hash === "#name" || location.hash === "#zikr") askName();
+  else go("landing", false);
   render();
 })();
 `;
