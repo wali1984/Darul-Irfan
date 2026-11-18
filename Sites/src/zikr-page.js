@@ -230,17 +230,19 @@ const CLIENT = `
 
   // Counted in the Zikr once it is live (the platform keeps nothing before):
   // on joining, and again for each new session while this screen is open.
+  // Before the Zikr is live the visitor waits in the Halqah's waiting list, shown to
+  // everyone waiting (owner 2026-11-17); once it is live they join the session itself.
   async function register() {
     const h = halqah();
-    if (screen !== "joined" || !h.live || joining) return;
-    const session = h.live.sessionID || h.live.startedAt;
-    if (registered === session) return;
+    if (screen !== "joined" || joining) return;
+    const key = h.live ? (h.live.sessionID || h.live.startedAt) : "waiting";
+    if (registered === key) return;
     joining = true;
     try {
       const r = await fetch("/join/" + halqahID, { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: you, guestSecret: secret(), participants: true }) });
+        body: JSON.stringify({ name: you, guestSecret: secret(), participants: true, waiting: !h.live }) });
       const body = await r.json().catch(() => ({}));
-      if (r.ok) { registered = session; people(body.participants); startPresence(); }
+      if (r.ok) { registered = key; people(body.participants); startPresence(); }
     } catch {} finally { joining = false; }
   }
   function startPresence() {
@@ -249,10 +251,10 @@ const CLIENT = `
       if (screen !== "joined" || !registered) return;
       try {
         const r = await fetch("/presence/" + halqahID, { method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ guestSecret: secret(), participants: true }) });
+          body: JSON.stringify({ guestSecret: secret(), participants: true, waiting: registered === "waiting" }) });
         if (r.ok) people((await r.json()).participants);
       } catch {}
-    }, 30000);
+    }, 20000);
   }
   function leaveQuietly() { clearInterval(presence); presence = null; registered = null; people(null); playVideo(null); }
 
@@ -357,7 +359,7 @@ const CLIENT = `
     $("pMore").hidden = !inApp;
     $("pMore").textContent = inApp ? "and " + inApp + " listening in the Darul Irfan app" : "";
     $("pNone").hidden = !!p;
-    $("pNone").textContent = halqah().live ? "Joining the Zikr…" : "Participants show here when the Zikr begins.";
+    $("pNone").textContent = screen === "joined" ? "Joining…" : "Participants show here once you join.";
   }
 
   // Live is the platform's word alone; the countdown only says when it is due.
@@ -419,7 +421,8 @@ const CLIENT = `
     $("z-stage").hidden = !!(video && !h.stage);
     if (live) shownStage = showStage($("z-stage"), h.stage, live, { last: shownStage, picture: data.picture || data.pictureFallback, fallback: data.pictureFallback });
     else if (shownStage) { showStage($("z-stage"), null, null, { last: shownStage }); shownStage = null; }
-    if (!live && registered) { endedAt = Date.now(); leaveQuietly(); }
+    // The Zikr ended: out of the session, and (still on this screen) back into the waiting list.
+    if (!live && registered && registered !== "waiting") { endedAt = Date.now(); leaveQuietly(); }
     if (!live && !registered) people(null);
     tick();
     register();
