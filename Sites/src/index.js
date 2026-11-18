@@ -251,7 +251,7 @@ export default {
     if (url.pathname === "/method-of-zikr") return html(methodPage(site, others), 3600);
     if (url.pathname === "/shajra") return html(shajraPage(site, others), 3600);
     if (url.pathname !== "/" && url.pathname !== "/index.html") return Response.redirect(new URL("/", url).toString(), 302);
-    if (zikrInterface) return html(zikrPage(site, await data(env, key, true)), 30);
+    if (zikrInterface) return html(zikrPage(site, others, await data(env, key, true)), 30);
     const feed = env.LIVE_FEED_BASE ? { base: env.LIVE_FEED_BASE, key: env.LIVE_FEED_KEY ?? "" } : null;
     return html(homePage(site, others, await data(env, key), feed), 30);
   },

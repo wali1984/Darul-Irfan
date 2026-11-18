@@ -99,7 +99,9 @@ test("north-america. is the North America Halqah in the owner's Zikr interface (
   for (const id of ["screen-landing", "screen-name", "screen-joined", "countdownPanel", "videoPanel", "z-stage", "plist", "nameInput", "leaveBtn"]) {
     assert.match(body, new RegExp(`id="${id}"`), id);
   }
-  assert.match(body, /<h1 class="z" id="landing-title">North America Halqah<\/h1>/);
+  assert.match(body, /id="landing-title">North America Halqah<\/h1>/);
+  // The sites' own dark theme with its motion: aurora, rising motes, pattern, shining gold.
+  for (const part of ['<div class="aurora">', '<canvas id="sky"', '<svg class="pattern"', 'class="reveal shine"', 'id="nav-status"']) assert.ok(body.includes(part), part);
   assert.match(body, /<img src="\/seal.webp"/, "the Silsila's logo");
   // Live only: no video is ever embedded (the word appears only in comments).
   assert.doesNotMatch(body, /our-sheikh|sheikh-stage|youtube\.com\/embed|youtube-nocookie|<iframe|naqshbandiaowaisiah\.us/i);
