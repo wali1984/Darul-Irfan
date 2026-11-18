@@ -42,6 +42,10 @@ const STYLE = `
 .soon{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;
   background:radial-gradient(90% 90% at 50% 40%,rgba(16,185,129,.18),transparent 70%),#03130d;transition:opacity .5s}
 .soon[hidden]{display:grid;opacity:0;pointer-events:none}
+/* Shown only when the browser kept the sound off (iPhone Safari mostly): one tap turns it on (owner 2026-11-18). */
+.z-video .sound{position:absolute;z-index:3;left:50%;bottom:16px;translate:-50% 0;box-shadow:0 10px 30px -6px rgba(0,0,0,.6),0 10px 30px -10px rgba(217,181,106,.7);animation:beckon 2.4s ease-in-out infinite}
+.z-video .sound[hidden]{display:none}
+.z-video.open .shield{display:none}
 .soon .eyebrow{letter-spacing:.24em}
 .soon .lines{display:grid;gap:6px}
 .soon .local{color:var(--muted);font-size:clamp(13px,1.6vw,16px)}.soon .local:empty{display:none}
@@ -87,7 +91,7 @@ export function zikrPage(site, others, initial) {
     </div>
     <div class="z-grid">
       <div class="panel reveal" id="videoPanel">
-        <div class="z-video" id="zVideo"><div class="shield" aria-hidden="true"></div><div class="soon" id="zSoon"><div class="eyebrow">${esc(h.name)} Schedule</div><div class="lines" id="zLines"><b>Starting soon</b></div><div class="local" id="zLocal"></div></div></div>
+        <div class="z-video" id="zVideo"><div class="shield" aria-hidden="true"></div><button type="button" class="btn btn-gold sound" id="zSound" hidden>Tap for sound</button><div class="soon" id="zSoon"><div class="eyebrow">${esc(h.name)} Schedule</div><div class="lines" id="zLines"><b>Starting soon</b></div><div class="local" id="zLocal"></div></div></div>
       </div>
       <div class="participants reveal" style="--d:120ms">
         <h3>Participants <span id="pCount">0</span></h3>
@@ -228,7 +232,7 @@ const CLIENT = `
     }
     if (player.state === 1) { player.played = true; if (!player.since) player.since = Date.now(); }
     else if (player.state !== 3) player.since = 0;
-    cover();
+    cover(); soundButton();
   });
   function cover() {
     // YouTube draws its title and a play sign over the first moments: the cover stays 6 s more.
@@ -244,7 +248,7 @@ const CLIENT = `
   function playVideo(p) {
     if (!p || !p.videoID) {
       if (player) { player.frame.remove(); player = null; }
-      cover();
+      cover(); soundButton();
       return;
     }
     if (!player || player.videoID !== p.videoID) {
@@ -269,8 +273,9 @@ const CLIENT = `
     player.mark = p.mark;
   }
   // Every few seconds: the session's moment, playing (or held where an admin paused it).
-  // Sound starts by itself; only a browser that refuses (some phones) plays silently
-  // until the visitor's next touch anywhere on the page, which turns the sound on.
+  // Sound starts by itself where the browser allows it (the Join tap); a browser that
+  // refuses (iPhone Safari mostly) plays silently with "Tap for sound" over it, and any
+  // touch on the page turns the sound on too.
   function keepStreaming(moved) {
     if (!player) return;
     const p = player.p;
@@ -278,13 +283,30 @@ const CLIENT = `
     if (!p.live && (moved || (player.ready && player.state === 1 && Math.abs(player.time - sessionAt(p)) > 8))) command("seekTo", [sessionAt(p), true]);
     if (player.state !== 1 && player.state !== 3) {
       player.tries = (player.tries || 0) + 1;
-      if (player.tries >= 2 && Date.now() - player.born > 3000) { command("mute"); player.silenced = true; }
+      if (player.tries >= 2 && Date.now() - player.born > 3000) { command("mute"); player.silenced = true; soundButton(); }
       command("playVideo");
     } else player.tries = 0;
     cover();
   }
   setInterval(() => { if (player && !document.hidden) keepStreaming(false); }, 4000);
-  function soundOn() { if (player && (player.muted || player.silenced)) { player.silenced = false; command("unMute"); command("setVolume", [100]); command("playVideo"); } }
+  // Whether the sound is off: muted by us after the browser refused to start it, or
+  // reported muted by the player while it plays. A device's own volume cannot be seen.
+  const soundOff = () => !!player && !player.p.paused && (player.silenced || (player.muted && (player.state === 1 || player.state === 3)));
+  function soundButton() { const b = $("zSound"); if (b) b.hidden = !soundOff(); }
+  function soundOn() {
+    if (!soundOff()) return;
+    player.silenced = false; player.asked = Date.now();
+    command("unMute"); command("setVolume", [100]); command("playVideo");
+    soundButton();
+    // A browser that will not let the page turn the sound on (iPhone Safari can refuse a
+    // tap outside the video) gets the video itself for a moment: a tap on it starts the sound.
+    setTimeout(() => {
+      if (!player || !(player.muted || player.state !== 1)) return;
+      $("zVideo").classList.add("open"); $("zSound").textContent = "Tap the video for sound"; soundButton();
+      setTimeout(() => { $("zVideo").classList.remove("open"); $("zSound").textContent = "Tap for sound"; }, 15000);
+    }, 2500);
+  }
+  $("zSound").addEventListener("click", soundOn);
   document.addEventListener("pointerdown", soundOn, true);
   document.addEventListener("keydown", soundOn, true);
 

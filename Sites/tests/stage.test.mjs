@@ -9,7 +9,7 @@ after(sites.close);
 const platform = mockPlatform();
 const get = async (host, path = "/") => (await sites.worker.fetch(new Request(`https://${host}${path}`), platform.env)).text();
 const PREVIEW = "darul-irfan-sites.example.workers.dev";
-const scripts = body => [...body.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].filter(m => !m[0].includes("application/json")).map(m => m[1]);
+const scripts = body => [...body.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].filter(m => !/^<script[^>]*application\/json/.test(m[0])).map(m => m[1]);
 
 test("the order of the Zikr in its parts is exactly the app's stage order", async () => {
   const body = await get("oursheikh.wajidali.us");
@@ -110,12 +110,14 @@ test("north-america. is the North America Halqah in the owner's Zikr interface (
   // The Halqah's schedule where the video plays, while nothing plays (owner 2026-11-18), and Leave Zikr.
   assert.match(body, /<div class="soon" id="zSoon"><div class="eyebrow">North America Schedule<\/div>/);
   assert.match(body, /id="leaveBtn">Leave Zikr</);
-  for (const gone of ["<nav", "<footer", "screen-landing", "countdownPanel", "z-stage", "zSound", "Tap for sound", "/method-of-zikr", "/shajra", "Follow along with the Halqah", "Muraqabat"]) {
+  for (const gone of ["<nav", "<footer", "screen-landing", "countdownPanel", "z-stage", "/method-of-zikr", "/shajra", "Follow along with the Halqah", "Muraqabat"]) {
     assert.ok(!body.includes(gone), gone);
   }
   assert.match(body, /\.participants\{padding:0/);
   // The screen stays on while a visitor is in the Zikr (owner 2026-11-18).
   assert.match(body, /navigator\.wakeLock\.request\("screen"\)/);
+  // "Tap for sound" only when the browser kept the sound off (owner 2026-11-18: Safari).
+  assert.match(body, /<button type="button" class="btn btn-gold sound" id="zSound" hidden>Tap for sound<\/button>/);
   // The sites' own dark theme with its motion: aurora, rising motes, pattern, shining gold.
   for (const part of ['<div class="aurora">', '<canvas id="sky"', '<svg class="pattern"', 'class="shine"']) assert.ok(body.includes(part), part);
   // No emblem on the page for now (owner 2026-11-18).
