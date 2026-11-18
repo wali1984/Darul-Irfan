@@ -5,6 +5,8 @@
 // carries the Method of Zikr and the Shajra, word for word from the app's data.
 import { broadcastPage, homePage } from "./home.js";
 import { previewStage } from "./stage.js";
+import { nextZikr } from "./times.js";
+import { zikrPage } from "./zikr-page.js";
 import { methodPage, shajraPage } from "./content.js";
 import { demoFile, demoPage, SHOWCASE } from "./demo.js";
 import { reportingRequest } from "./reporting/server.js";
@@ -54,8 +56,10 @@ export const SITES = {
   },
 };
 
-// Further names a site answers on (owner 2026-11-17: north-america.wajidali.us = the North America site).
+// Further names a site answers on (owner 2026-11-17: north-america.wajidali.us = the North America site,
+// in the owner's own Zikr interface, zikr-page.js; ?site=north-america previews it on workers.dev).
 export const ALIASES = { "north-america": "namerica" };
+const ZIKR_PAGE = new Set(["north-america"]);
 
 function siteFor(url) {
   const { name } = place(url);
@@ -63,7 +67,7 @@ function siteFor(url) {
   if (name && ALIASES[name]) return ALIASES[name];
   // The workers.dev address previews any site with ?site=.
   const asked = url.searchParams.get("site");
-  return asked && SITES[asked] ? asked : "oursheikh";
+  return asked && SITES[asked] ? asked : asked && ALIASES[asked] ? ALIASES[asked] : "oursheikh";
 }
 
 async function api(env, path, init) {
@@ -81,10 +85,10 @@ async function api(env, path, init) {
  *  D1 error mid-Zikr used to read as "not live" and ended every joined
  *  visitor's listening for good (audit 2026-11-13). The pages keep what they
  *  show on a failed answer; data.json answers it with a 503. */
-async function data(env, key) {
+async function data(env, key, withTimes = false) {
   const site = SITES[key];
   const [halqahs, room, sheikh] = await Promise.all([
-    api(env, `/v1/public/live?ids=${site.halqahs.map(h => h.id).join(",")}`),
+    api(env, `/v1/public/live?ids=${site.halqahs.map(h => h.id).join(",")}${withTimes ? "&times=1" : ""}`),
     api(env, "/v1/live"),
     api(env, "/v1/public/sheikh-stage"),
   ]);
@@ -94,7 +98,9 @@ async function data(env, key) {
     ok,
     halqahs: site.halqahs.map(h => {
       const live = found.get(h.id);
-      return { id: h.id, name: live?.name ?? h.name, description: h.description, live: live?.live ?? null, stage: live?.stage ?? null };
+      return { id: h.id, name: live?.name ?? h.name, description: h.description, live: live?.live ?? null, stage: live?.stage ?? null,
+        // The Zikr now on or next to come, from the Halqah's Zikr times (the Zikr page's countdown).
+        ...(withTimes ? { next: nextZikr(live?.times) } : {}) };
     }),
     // Hazrat ji's picture, as the app shows it on Our Sheikh's stage.
     picture: sheikh.body?.pictureHDURL ?? sheikh.body?.pictureURL ?? null,
@@ -186,21 +192,32 @@ export default {
     }
     const key = siteFor(url);
     const site = SITES[key];
+    const zikrInterface = ZIKR_PAGE.has(name) || (name === null && ZIKR_PAGE.has(url.searchParams.get("site")));
     const others = Object.entries(SITES).filter(([k]) => k !== key).map(([k, s]) => ({ host: hostOf(k), region: s.region }));
     // Joining and staying counted: passed to the platform as they are; the visitor's
     // own IP travels with it for the platform's rate limit.
     const visit = /^\/(join|presence)\/([a-z0-9-]{1,40})$/.exec(url.pathname);
     if (visit && request.method === "POST") {
       if (!site.halqahs.some(h => h.id === visit[2])) return jsonResponse(404, { error: "Not found" });
-      const body = await request.text();
+      let body = await request.text();
       if (body.length > 4096) return jsonResponse(413, { error: "Too large" });
+      // The Zikr page asks only for a name (the owner's design); the place the
+      // platform keeps for the admins is where Cloudflare puts the visitor.
+      if (zikrInterface && visit[1] === "join") {
+        let input; try { input = JSON.parse(body); } catch { return jsonResponse(400, { error: "Invalid request" }); }
+        if (!input || typeof input !== "object" || Array.isArray(input)) return jsonResponse(400, { error: "Invalid request" });
+        const cf = request.cf ?? {};
+        const country = typeof cf.country === "string" && /^[A-Z]{2}$/.test(cf.country) ? cf.country : "US";
+        const city = typeof cf.city === "string" && cf.city.trim() ? cf.city.trim().slice(0, 100) : (cf.region || site.region);
+        body = JSON.stringify({ ...input, city: String(city).replace(/[<>\u0000-\u001f]/g, ""), countryCode: country });
+      }
       const result = await api(env, `/v1/public/halqahs/${visit[2]}/${visit[1]}`, {
         method: "POST", body, headers: { "cf-connecting-ip": request.headers.get("cf-connecting-ip") ?? "" } });
       return jsonResponse(result.status, result.body ?? { error: "Please try again." });
     }
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
     if (url.pathname === "/data.json") {
-      const now = await data(env, key);
+      const now = await data(env, key, zikrInterface);
       return jsonResponse(now.ok ? 200 : 503, now);
     }
     if (url.pathname === "/seal.webp") {
@@ -234,6 +251,7 @@ export default {
     if (url.pathname === "/method-of-zikr") return html(methodPage(site, others), 3600);
     if (url.pathname === "/shajra") return html(shajraPage(site, others), 3600);
     if (url.pathname !== "/" && url.pathname !== "/index.html") return Response.redirect(new URL("/", url).toString(), 302);
+    if (zikrInterface) return html(zikrPage(site, await data(env, key, true)), 30);
     const feed = env.LIVE_FEED_BASE ? { base: env.LIVE_FEED_BASE, key: env.LIVE_FEED_KEY ?? "" } : null;
     return html(homePage(site, others, await data(env, key), feed), 30);
   },

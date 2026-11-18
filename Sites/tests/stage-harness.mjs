@@ -50,11 +50,13 @@ export function mockPlatform() {
         const ids = (url.searchParams.get("ids") ?? "our-sheikh").split(",");
         return Response.json({ halqahs: ids.map(id => ({ id, name: id === "our-sheikh" ? "Our Sheikh" : id,
           live: state.live && (id === "our-sheikh" || id === state.otherLive) ? { kind: "zikr", title: "Daily Zikr", startedAt: state.startedAt, sessionID: "session-fixture", ...(state.isTest ? { isTest: true } : {}) } : null,
-          stage: state.live && (id === "our-sheikh" || id === state.otherLive) ? stage() : null })) });
+          stage: state.live && (id === "our-sheikh" || id === state.otherLive) ? stage() : null,
+          ...(url.searchParams.get("times") === "1" ? { times: state.times ?? [] } : {}) })) });
       }
       if (url.pathname === "/v1/public/sheikh-stage") return Response.json(state.picture ? { pictureHDURL: state.picture, pictureURL: state.picture } : {});
       if (url.pathname === "/v1/live") return Response.json({ room: null });
       if (/\/v1\/public\/halqahs\/[a-z0-9-]+\/(join|presence)$/.test(url.pathname)) {
+        state.lastVisit = { path: url.pathname, body: await request.json() };
         return Response.json({ id: url.pathname.split("/")[4], live: state.live ? { kind: "zikr", startedAt: state.startedAt } : null, stage: state.live ? stage() : null });
       }
       return Response.json({});

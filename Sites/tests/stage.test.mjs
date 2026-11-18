@@ -93,9 +93,39 @@ test("the return to the 1st Latifa is the 1st Latifa on the stage, and the Shajr
   assert.match(await ended.text(), /"title":"The Zikr has ended"/);
 });
 
-test("north-america. serves the North America site (owner 2026-11-17)", async () => {
+test("north-america. is the North America Halqah in the owner's Zikr interface (owner 2026-11-17)", async () => {
+  platform.state.times = [{ title: "Halqah Zikr", weekdays: [1, 2, 3, 4, 5, 6, 7], hour: 19, minute: 0, timeZone: "America/Los_Angeles", durationMinutes: 30 }];
   const body = await get("north-america.wajidali.us");
-  assert.equal(body, await get("namerica.wajidali.us"));
-  assert.match(body, /data-join="north-america"/);
-  assert.doesNotMatch(body, /data-join="our-sheikh"/);
+  for (const id of ["screen-landing", "screen-name", "screen-joined", "countdownPanel", "videoPanel", "z-stage", "plist", "nameInput", "leaveBtn"]) {
+    assert.match(body, new RegExp(`id="${id}"`), id);
+  }
+  assert.match(body, /<h1 class="z" id="landing-title">North America Halqah<\/h1>/);
+  assert.match(body, /<img src="\/seal.webp"/, "the Silsila's logo");
+  // Live only: no video is ever embedded (the word appears only in comments).
+  assert.doesNotMatch(body, /our-sheikh|sheikh-stage|youtube\.com\/embed|youtube-nocookie|<iframe|naqshbandiaowaisiah\.us/i);
+  for (const code of scripts(body)) assert.doesNotThrow(() => new Function(code), "an inline script does not parse");
+  const initial = JSON.parse(/<script type="application\/json" id="initial">([^<]*)<\/script>/.exec(body)[1]);
+  assert.equal(initial.halqahID, "north-america");
+  assert.match(initial.halqahs[0].next.label, /^Every day at 7:00 PM P[SD]T$/);
+  // namerica. keeps its own page.
+  const namerica = await get("namerica.wajidali.us");
+  assert.match(namerica, /data-join="north-america"/);
+  assert.doesNotMatch(namerica, /screen-landing/);
+  // data.json carries the next Zikr there only.
+  const json = JSON.parse(await get("north-america.wajidali.us", "/data.json"));
+  assert.ok(json.halqahs[0].next.startsAt);
+  assert.equal(JSON.parse(await get("namerica.wajidali.us", "/data.json")).halqahs[0].next, undefined);
+});
+
+test("the Zikr page joins with a name alone: the place comes from Cloudflare", async () => {
+  const join = (host, body, cf) => sites.worker.fetch(Object.assign(new Request(`https://${host}/join/north-america`,
+    { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), {}), platform.env);
+  const request = new Request("https://north-america.wajidali.us/join/north-america",
+    { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "Fatima", guestSecret: "a".repeat(64), participants: true }) });
+  Object.defineProperty(request, "cf", { value: { country: "CA", city: "Toronto" } });
+  assert.equal((await sites.worker.fetch(request, platform.env)).status, 200);
+  assert.deepEqual(platform.state.lastVisit.body, { name: "Fatima", guestSecret: "a".repeat(64), participants: true, city: "Toronto", countryCode: "CA" });
+  // namerica.'s own form still sends its own place, untouched.
+  await join("namerica.wajidali.us", { name: "Omar", city: "Boston", countryCode: "US", guestSecret: "a".repeat(64) });
+  assert.deepEqual(platform.state.lastVisit.body, { name: "Omar", city: "Boston", countryCode: "US", guestSecret: "a".repeat(64) });
 });
