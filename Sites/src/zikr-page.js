@@ -62,6 +62,9 @@ main{min-height:calc(100svh - 260px)}
 /* The Method of Zikr and the Shajra beside the stage, not in a footer (owner 2026-11-17). */
 .z-video{position:relative;aspect-ratio:16/9;background:#000}
 .z-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+/* Nothing on the stream can be tapped: no play, no pause, no seeking. */
+.z-video .shield{position:absolute;inset:0;z-index:1;background:transparent}
+.z-video .sound{position:absolute;z-index:2;left:50%;bottom:16px;translate:-50% 0}
 .z-links{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 @media (max-width:600px){.z-links .btn{flex:1}}
 .participants{padding:clamp(20px,3vw,28px)}
@@ -135,7 +138,7 @@ export function zikrPage(site, others, initial) {
         <div class="local" id="cdLocal"></div>
       </div>
       <div class="panel reveal" id="videoPanel" hidden>
-        <div class="z-video" id="zVideo" hidden></div>
+        <div class="z-video" id="zVideo" hidden><div class="shield" aria-hidden="true"></div><button class="btn btn-gold sound" id="zSound" hidden>Tap for sound</button></div>
         ${stageScreen("z-stage", "Zikr will start soon")}
       </div>
       <div class="z-links reveal"><a class="btn btn-gold" href="/method-of-zikr">Method of Zikr</a><a class="btn btn-gold" href="/shajra">Shajra</a></div>
@@ -253,31 +256,84 @@ const CLIENT = `
   }
   function leaveQuietly() { clearInterval(presence); presence = null; registered = null; people(null); playVideo(null); }
 
-  // The YouTube video the Halqah's session is playing, at the moment the app is at
-  // (north-america. only, owner 2026-11-17). It is loaded again only when an admin
-  // pauses, seeks or moves on (the platform's mark), never on every refresh.
-  let videoMark = null;
+  // The YouTube video the Halqah's session is playing, shown as a stream (owner
+  // 2026-11-17): it starts where the session is, has no controls, cannot be paused,
+  // sought or tapped, and keeps itself at the session's moment. It follows the
+  // session alone: an admin's pause, seek or next item in the app (the platform's
+  // mark); a phone putting the app away pauses only that phone, never the session.
+  // Driven through YouTube's embed messages (enablejsapi), no outside script.
+  const YT = "https://www.youtube-nocookie.com";
+  let player = null;
+  function command(func, args) {
+    try { player && player.frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: func, args: args || [], id: 1, channel: "widget" }), YT); } catch {}
+  }
+  addEventListener("message", e => {
+    if (e.origin !== YT || !player || e.source !== player.frame.contentWindow) return;
+    let m; try { m = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch { return; }
+    const info = m && (m.info || null);
+    if (m && m.event === "onReady") player.ready = true;
+    if (m && m.event === "onStateChange" && typeof m.info === "number") player.state = m.info;
+    if (info && typeof info === "object") {
+      if (typeof info.playerState === "number") player.state = info.playerState;
+      if (typeof info.currentTime === "number") player.time = info.currentTime;
+      if (typeof info.muted === "boolean") player.muted = info.muted;
+    }
+  });
+  // Where the session is now, in seconds into the video.
+  function sessionAt(p) {
+    const since = p.at && !p.paused ? Math.max(0, (Date.now() - Date.parse(p.at)) / 1000) : 0;
+    return Math.max(0, (p.positionSeconds || 0) + since);
+  }
+  function soundButton(show) {
+    const b = $("zSound"); if (b) b.hidden = !show;
+  }
   function playVideo(p) {
     const box = $("zVideo");
     if (!p || !p.videoID) {
-      if (videoMark !== null) { box.textContent = ""; videoMark = null; }
+      if (player) { player.frame.remove(); player = null; }
+      soundButton(false);
       box.hidden = true;
       return;
     }
     box.hidden = false;
-    const mark = p.videoID + "|" + (p.mark || "");
-    if (mark === videoMark) return;
-    videoMark = mark;
-    const since = p.at && !p.paused ? Math.max(0, (Date.now() - Date.parse(p.at)) / 1000) : 0;
-    const start = p.live ? 0 : Math.max(0, Math.floor((p.positionSeconds || 0) + since));
-    const frame = document.createElement("iframe");
-    frame.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(p.videoID) + "?autoplay=" + (p.paused ? 0 : 1) +
-      "&start=" + start + "&rel=0&playsinline=1";
-    frame.title = p.title || "Halqah Zikr";
-    frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
-    frame.allowFullscreen = true;
-    box.textContent = ""; box.append(frame);
+    if (!player || player.videoID !== p.videoID) {
+      if (player) player.frame.remove();
+      const frame = document.createElement("iframe");
+      frame.src = YT + "/embed/" + encodeURIComponent(p.videoID) + "?enablejsapi=1&autoplay=1&controls=0&disablekb=1&fs=0&rel=0&playsinline=1&iv_load_policy=3&cc_load_policy=0" +
+        "&start=" + Math.floor(p.live ? 0 : sessionAt(p)) + "&origin=" + encodeURIComponent(location.origin);
+      frame.title = p.title || "Halqah Zikr";
+      frame.allow = "autoplay; encrypted-media";
+      frame.tabIndex = -1;
+      player = { frame: frame, videoID: p.videoID, mark: p.mark, state: -1, time: 0, muted: false, ready: false, born: Date.now(), p: p };
+      frame.addEventListener("load", () => {
+        try { frame.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), YT); } catch {}
+        command("playVideo");
+      });
+      box.prepend(frame);
+      return;
+    }
+    player.p = p;
+    keepStreaming(p.mark !== player.mark);
+    player.mark = p.mark;
   }
+  // Every few seconds: the session's moment, playing (or held where an admin
+  // paused it). A browser that will not start sound by itself plays silently
+  // with a "Tap for sound" button over it.
+  function keepStreaming(moved) {
+    if (!player) return;
+    const p = player.p;
+    if (p.paused) { command("pauseVideo"); if (moved) command("seekTo", [sessionAt(p), true]); return; }
+    if (!p.live && (moved || (player.ready && player.state === 1 && Math.abs(player.time - sessionAt(p)) > 8))) command("seekTo", [sessionAt(p), true]);
+    // Stopped: started again. Only when starting with sound keeps failing is it muted.
+    if (player.state !== 1 && player.state !== 3) {
+      player.tries = (player.tries || 0) + 1;
+      if (player.tries >= 2 && Date.now() - player.born > 3000) { command("mute"); soundButton(true); }
+      command("playVideo");
+    } else player.tries = 0;
+    if (player.state === 1) soundButton(!!player.muted);
+  }
+  setInterval(() => { if (player && !document.hidden) keepStreaming(false); }, 4000);
+  $("zSound").addEventListener("click", () => { command("unMute"); command("setVolume", [100]); command("playVideo"); soundButton(false); });
   $("leaveBtn").addEventListener("click", () => { leaveQuietly(); go("landing"); });
 
   // Who is in the Zikr: names as they gave them, the admin who started it, and app listeners as a number.
