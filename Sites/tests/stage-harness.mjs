@@ -15,7 +15,7 @@ export async function loadSites() {
   const directory = await mkdtemp(join(tmpdir(), "darul-sites-stage-"));
   const output = join(directory, "worker.mjs");
   await build({ entryPoints: [fileURLToPath(new URL("../src/index.js", import.meta.url))], outfile: output,
-    bundle: true, format: "esm", platform: "neutral", target: "es2022", loader: { ".txt": "text", ".webp": "binary", ".json": "json" }, logLevel: "error" });
+    bundle: true, format: "esm", platform: "neutral", target: "es2022", loader: { ".txt": "text", ".webp": "binary", ".woff2": "binary", ".json": "json" }, logLevel: "error" });
   const worker = (await import(pathToFileURL(output).href)).default;
   return { worker, close: () => rm(directory, { recursive: true, force: true }) };
 }

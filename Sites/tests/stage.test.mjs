@@ -142,3 +142,17 @@ test("the Zikr page joins with a name alone: the place comes from Cloudflare", a
   await join("namerica.wajidali.us", { name: "Omar", city: "Boston", countryCode: "US", guestSecret: "a".repeat(64) });
   assert.deepEqual(platform.state.lastVisit.body, { name: "Omar", city: "Boston", countryCode: "US", guestSecret: "a".repeat(64) });
 });
+
+test("the Tasbihat are set in the app's Quran face on the Method of Zikr and the live stage, not on /broadcast (owner 2026-11-17)", async () => {
+  const font = await sites.worker.fetch(new Request("https://north-america.wajidali.us/fonts/indopak-quran.woff2"), platform.env);
+  assert.equal(font.status, 200);
+  assert.equal(font.headers.get("content-type"), "font/woff2");
+  assert.ok((await font.arrayBuffer()).byteLength > 50000);
+  for (const [host, path] of [["north-america.wajidali.us", "/method-of-zikr"], ["oursheikh.wajidali.us", "/method-of-zikr"], ["north-america.wajidali.us", "/"], ["oursheikh.wajidali.us", "/"]]) {
+    assert.match(await get(host, path), /@font-face\{font-family:IndoPakQuran;src:url\(\/fonts\/indopak-quran\.woff2\)/, host + path);
+  }
+  assert.match(await get("oursheikh.wajidali.us", "/method-of-zikr"), /\.entry\.arabic-line\{[^}]*font-family:IndoPakQuran/);
+  assert.doesNotMatch(await get("oursheikh.wajidali.us", "/broadcast"), /IndoPakQuran/);
+  const response = await sites.worker.fetch(new Request("https://oursheikh.wajidali.us/method-of-zikr"), platform.env);
+  assert.match(response.headers.get("content-security-policy"), /font-src 'self'/);
+});

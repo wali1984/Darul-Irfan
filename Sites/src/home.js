@@ -3,12 +3,13 @@
 // (owner 2026-11-04): no recording and no past video is ever played here; the
 // sound comes only from the Silsila's live feed. Everything from the API is set
 // with textContent or attributes, never as HTML.
-import { animatedLogo, esc, shell, SKY_SCRIPT, STYLE as STAGE_BASE } from "./layout.js";
+import { animatedLogo, esc, QURAN_FONT, shell, SKY_SCRIPT, STYLE as STAGE_BASE } from "./layout.js";
 import SHAJRA from "./content/shajra.json";
 
 import { STAGES, STAGE_SCRIPT, STAGE_STYLE, stageScreen } from "./stage.js";
 
-const STYLE = `
+const STYLE = `${QURAN_FONT}
+.now .arabic{font-family:IndoPakQuran,Amiri,serif}
 .hero{display:grid;grid-template-columns:1fr 1.05fr;gap:clamp(24px,5vw,64px);align-items:center;min-height:min(calc(100svh - 74px),860px);padding-top:30px}
 .hero>*{min-width:0}
 @media (max-width:900px){.hero{grid-template-columns:1fr;text-align:center}.hero .lead{margin-inline:auto}.cta{justify-content:center}}

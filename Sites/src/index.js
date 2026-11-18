@@ -13,6 +13,8 @@ import { reportingRequest } from "./reporting/server.js";
 import LOGO from "../assets/logo.webp";
 // The seal uncut, as the main website serves it: the pages draw the logo's badge around it.
 import SEAL from "../assets/seal.webp";
+// The app's Quran face for the Tasbihat (layout.js QURAN_FONT).
+import QURAN_FACE from "../assets/indopak-quran.woff2";
 
 // Every site answers on both domains under the same name (oursheikh., namerica.,
 // uk., app-demo., reporting.). wajidali.us is the one shared for now; the
@@ -140,7 +142,7 @@ const SECURITY = {
     "default-src 'self'",
     "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src https://fonts.gstatic.com data:",
+    "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https:",
     "frame-src https://www.youtube-nocookie.com https://www.youtube.com",
@@ -225,6 +227,9 @@ export default {
     }
     if (url.pathname === "/logo.webp") {
       return new Response(LOGO, { headers: { "content-type": "image/webp", "cache-control": "public, max-age=604800" } });
+    }
+    if (url.pathname === "/fonts/indopak-quran.woff2") {
+      return new Response(QURAN_FACE, { headers: { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable" } });
     }
     if (url.pathname === "/favicon.ico" || url.pathname === "/favicon.svg") {
       return new Response(FAVICON, { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" } });

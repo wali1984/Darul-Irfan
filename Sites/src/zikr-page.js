@@ -6,11 +6,12 @@
 // the rising motes, the turning pattern, the living logo, gold that shines.
 // Live only: no recording or video is ever played here; the Halqah's sound is in
 // the Darul Irfan app. Everything from the API is set with textContent.
-import { animatedLogo, esc, shell } from "./layout.js";
+import { animatedLogo, esc, QURAN_FONT, shell } from "./layout.js";
 import { portrait } from "./home.js";
 import { STAGE_SCRIPT, STAGE_STYLE, stageScreen } from "./stage.js";
 
-const STYLE = `
+const STYLE = `${QURAN_FONT}
+.now .arabic{font-family:IndoPakQuran,Amiri,serif}
 .screen{display:none}.screen.active{display:block}
 main{min-height:calc(100svh - 260px)}
 /* Landing: the hero, the living logo beside it */

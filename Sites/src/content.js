@@ -1,11 +1,11 @@
 // The Method of Zikr and the Shajra, word for word from the app's own data
 // (DarulIrfanApp/Resources/SeedData/method_of_zikr.json and
 // parity-spec/redesign/shajra.json): never retyped or corrected here.
-import { esc, shell } from "./layout.js";
+import { esc, QURAN_FONT, shell } from "./layout.js";
 import METHOD from "./content/method_of_zikr.json";
 import SHAJRA from "./content/shajra.json";
 
-const STYLE = `
+const STYLE = `${QURAN_FONT}
 .page{padding:clamp(40px,7vw,80px) 0}
 .page h1{font-size:clamp(40px,5.6vw,70px);line-height:1.05;margin:14px 0 10px}
 .tabs{display:flex;gap:10px;margin:26px 0}
@@ -17,7 +17,7 @@ const STYLE = `
 .entry{padding:22px 24px;margin-bottom:16px;border-radius:18px;border:1px solid var(--line);background:rgba(10,40,30,.5)}
 .entry h3{font-size:26px;color:var(--gold2);margin-bottom:6px}
 .entry p{margin:0}
-.entry.arabic-line{text-align:center;font-size:clamp(24px,2.6vw,32px);line-height:2;color:#fff8e6;text-shadow:0 0 20px rgba(243,220,157,.35)}
+.entry.arabic-line{text-align:center;font-family:IndoPakQuran,Amiri,serif;font-size:clamp(28px,3.1vw,40px);line-height:2.1;color:#fff8e6;text-shadow:0 0 20px rgba(243,220,157,.35)}
 .entry.saying{margin:0 0 16px;padding:26px 28px;border-color:rgba(243,220,157,.55);
   background:radial-gradient(120% 100% at 50% 0%,rgba(16,185,129,.2),transparent 70%),rgba(6,34,26,.85);box-shadow:0 0 44px -14px rgba(243,220,157,.5)}
 .entry.saying .by{display:block;margin-top:14px;padding-top:12px;border-top:1px solid rgba(224,183,95,.3);color:var(--gold);font-size:.9em}

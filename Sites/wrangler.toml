@@ -5,7 +5,7 @@
 name = "darul-irfan-sites"
 main = "src/index.js"
 # The logo is bundled into the Worker; so are the reporting page's script and style (.txt).
-rules = [{ type = "Data", globs = ["**/*.webp"], fallthrough = false }, { type = "Text", globs = ["**/*.txt"], fallthrough = false }]
+rules = [{ type = "Data", globs = ["**/*.webp", "**/*.woff2"], fallthrough = false }, { type = "Text", globs = ["**/*.txt"], fallthrough = false }]
 compatibility_date = "2026-07-01"
 workers_dev = true
 preview_urls = false

@@ -12,6 +12,12 @@ export function animatedLogo(size = "min(420px,78vw)", extraClass = "") {
   return `<div class="emblem ${extraClass}" style="--s:${size}" aria-label="Naqshbandia Owaisiah">${mini ? "" : "<span></span>"}<img src="/seal.webp" alt="" width="560" height="560"></div>`;
 }
 
+/** The app's Quran face (AlQuran IndoPak by QuranWBW, used with permission; the main website ships the
+ *  same file): the Tasbihat and other recitations are set in it, as in the app's Method of Zikr and its
+ *  stage (owner 2026-11-17). Served by this Worker at /fonts/indopak-quran.woff2. */
+export const QURAN_FONT = `@font-face{font-family:IndoPakQuran;src:url(/fonts/indopak-quran.woff2) format("woff2");font-display:swap}
+.quran-face{font-family:IndoPakQuran,Amiri,serif}`;
+
 export const STYLE = `
 :root{--bg:#04150f;--ink:#eef6f1;--muted:#9fbcb0;--line:rgba(212,175,95,.22);--gold:#d9b56a;--gold2:#f3dc9d;
   --emerald:#10b981;--emerald2:#34d399;--glass:rgba(10,40,30,.55);--radius:22px;
