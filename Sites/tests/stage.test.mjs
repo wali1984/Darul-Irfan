@@ -115,7 +115,8 @@ test("north-america. is the North America Halqah in the owner's Zikr interface (
   for (const path of ["/method-of-zikr", "/shajra"]) assert.doesNotMatch(await get("north-america.wajidali.us", path), /<footer/, path);
   assert.match(await get("namerica.wajidali.us", "/shajra"), /<footer/);
   // Live only: no video is ever embedded (the word appears only in comments).
-  assert.doesNotMatch(body, /our-sheikh|sheikh-stage|youtube\.com\/embed|youtube-nocookie|<iframe|naqshbandiaowaisiah\.us/i);
+  // No player in the markup itself: the page adds one only while the Halqah plays a YouTube video.
+  assert.doesNotMatch(body, /our-sheikh|sheikh-stage|<iframe|naqshbandiaowaisiah\.us/i);
   for (const code of scripts(body)) assert.doesNotThrow(() => new Function(code), "an inline script does not parse");
   const initial = JSON.parse(/<script type="application\/json" id="initial">([^<]*)<\/script>/.exec(body)[1]);
   assert.equal(initial.halqahID, "north-america");
@@ -155,4 +156,17 @@ test("the Tasbihat are set in the app's Quran face on the Method of Zikr and the
   assert.doesNotMatch(await get("oursheikh.wajidali.us", "/broadcast"), /IndoPakQuran/);
   const response = await sites.worker.fetch(new Request("https://oursheikh.wajidali.us/method-of-zikr"), platform.env);
   assert.match(response.headers.get("content-security-policy"), /font-src 'self'/);
+});
+
+test("north-america. alone is told the YouTube video its Halqah plays, and may let that player start (owner 2026-11-17)", async () => {
+  platform.state.playing = { videoID: "yuQSH_D2iMo", title: "Online Zikr", positionSeconds: 125, paused: false, at: new Date().toISOString(), mark: "0|0||0" };
+  const json = JSON.parse(await get("north-america.wajidali.us", "/data.json"));
+  assert.equal(json.halqahs[0].playing.videoID, "yuQSH_D2iMo");
+  assert.equal(JSON.parse(await get("namerica.wajidali.us", "/data.json")).halqahs[0].playing, undefined);
+  assert.doesNotMatch(await get("namerica.wajidali.us"), /youtube-nocookie\.com\/embed/);
+  const page = await sites.worker.fetch(new Request("https://north-america.wajidali.us/"), platform.env);
+  assert.match(page.headers.get("permissions-policy"), /autoplay=\(self "https:\/\/www\.youtube-nocookie\.com"\)/);
+  const other = await sites.worker.fetch(new Request("https://namerica.wajidali.us/"), platform.env);
+  assert.match(other.headers.get("permissions-policy"), /autoplay=\(self\)$/);
+  platform.state.playing = null;
 });

@@ -51,7 +51,8 @@ export function mockPlatform() {
         return Response.json({ halqahs: ids.map(id => ({ id, name: id === "our-sheikh" ? "Our Sheikh" : id,
           live: state.live && (id === "our-sheikh" || id === state.otherLive) ? { kind: "zikr", title: "Daily Zikr", startedAt: state.startedAt, sessionID: "session-fixture", ...(state.isTest ? { isTest: true } : {}) } : null,
           stage: state.live && (id === "our-sheikh" || id === state.otherLive) ? stage() : null,
-          ...(url.searchParams.get("times") === "1" ? { times: state.times ?? [] } : {}) })) });
+          ...(url.searchParams.get("times") === "1" ? { times: state.times ?? [] } : {}),
+          ...(url.searchParams.get("playback") === "1" ? { playing: state.playing ?? null } : {}) })) });
       }
       if (url.pathname === "/v1/public/sheikh-stage") return Response.json(state.picture ? { pictureHDURL: state.picture, pictureURL: state.picture } : {});
       if (url.pathname === "/v1/live") return Response.json({ room: null });

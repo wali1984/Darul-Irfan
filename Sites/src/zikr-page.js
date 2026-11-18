@@ -60,6 +60,8 @@ main{min-height:calc(100svh - 260px)}
 .local{color:var(--muted);font-size:14px}
 .local:empty,.sentence:empty{display:none}
 /* The Method of Zikr and the Shajra beside the stage, not in a footer (owner 2026-11-17). */
+.z-video{position:relative;aspect-ratio:16/9;background:#000}
+.z-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .z-links{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 @media (max-width:600px){.z-links .btn{flex:1}}
 .participants{padding:clamp(20px,3vw,28px)}
@@ -133,6 +135,7 @@ export function zikrPage(site, others, initial) {
         <div class="local" id="cdLocal"></div>
       </div>
       <div class="panel reveal" id="videoPanel" hidden>
+        <div class="z-video" id="zVideo" hidden></div>
         ${stageScreen("z-stage", "Zikr will start soon")}
       </div>
       <div class="z-links reveal"><a class="btn btn-gold" href="/method-of-zikr">Method of Zikr</a><a class="btn btn-gold" href="/shajra">Shajra</a></div>
@@ -248,7 +251,33 @@ const CLIENT = `
       } catch {}
     }, 30000);
   }
-  function leaveQuietly() { clearInterval(presence); presence = null; registered = null; people(null); }
+  function leaveQuietly() { clearInterval(presence); presence = null; registered = null; people(null); playVideo(null); }
+
+  // The YouTube video the Halqah's session is playing, at the moment the app is at
+  // (north-america. only, owner 2026-11-17). It is loaded again only when an admin
+  // pauses, seeks or moves on (the platform's mark), never on every refresh.
+  let videoMark = null;
+  function playVideo(p) {
+    const box = $("zVideo");
+    if (!p || !p.videoID) {
+      if (videoMark !== null) { box.textContent = ""; videoMark = null; }
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    const mark = p.videoID + "|" + (p.mark || "");
+    if (mark === videoMark) return;
+    videoMark = mark;
+    const since = p.at && !p.paused ? Math.max(0, (Date.now() - Date.parse(p.at)) / 1000) : 0;
+    const start = p.live ? 0 : Math.max(0, Math.floor((p.positionSeconds || 0) + since));
+    const frame = document.createElement("iframe");
+    frame.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(p.videoID) + "?autoplay=" + (p.paused ? 0 : 1) +
+      "&start=" + start + "&rel=0&playsinline=1";
+    frame.title = p.title || "Halqah Zikr";
+    frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    frame.allowFullscreen = true;
+    box.textContent = ""; box.append(frame);
+  }
   $("leaveBtn").addEventListener("click", () => { leaveQuietly(); go("landing"); });
 
   // Who is in the Zikr: names as they gave them, the admin who started it, and app listeners as a number.
@@ -328,6 +357,10 @@ const CLIENT = `
     badge(live);
     $("countdownPanel").hidden = !!live;
     $("videoPanel").hidden = !live;
+    // A video playing takes the stage's place, unless an admin is also calling the stages.
+    const video = live && screen === "joined" ? h.playing : null;
+    playVideo(video);
+    $("z-stage").hidden = !!(video && !h.stage);
     if (live) shownStage = showStage($("z-stage"), h.stage, live, { last: shownStage, picture: data.picture || data.pictureFallback, fallback: data.pictureFallback });
     else if (shownStage) { showStage($("z-stage"), null, null, { last: shownStage }); shownStage = null; }
     if (!live && registered) { endedAt = Date.now(); leaveQuietly(); }

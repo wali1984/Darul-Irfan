@@ -87,10 +87,12 @@ async function api(env, path, init) {
  *  D1 error mid-Zikr used to read as "not live" and ended every joined
  *  visitor's listening for good (audit 2026-11-13). The pages keep what they
  *  show on a failed answer; data.json answers it with a 503. */
+// withTimes: the Zikr page's extras (north-america.): the next Zikr from the Halqah's times, and the
+// YouTube video its session is playing (owner 2026-11-17: the one exception to live-only).
 async function data(env, key, withTimes = false) {
   const site = SITES[key];
   const [halqahs, room, sheikh] = await Promise.all([
-    api(env, `/v1/public/live?ids=${site.halqahs.map(h => h.id).join(",")}${withTimes ? "&times=1" : ""}`),
+    api(env, `/v1/public/live?ids=${site.halqahs.map(h => h.id).join(",")}${withTimes ? "&times=1&playback=1" : ""}`),
     api(env, "/v1/live"),
     api(env, "/v1/public/sheikh-stage"),
   ]);
@@ -102,7 +104,7 @@ async function data(env, key, withTimes = false) {
       const live = found.get(h.id);
       return { id: h.id, name: live?.name ?? h.name, description: h.description, live: live?.live ?? null, stage: live?.stage ?? null,
         // The Zikr now on or next to come, from the Halqah's Zikr times (the Zikr page's countdown).
-        ...(withTimes ? { next: nextZikr(live?.times) } : {}) };
+        ...(withTimes ? { next: nextZikr(live?.times), playing: live?.playing ?? null } : {}) };
     }),
     // Hazrat ji's picture, as the app shows it on Our Sheikh's stage.
     picture: sheikh.body?.pictureHDURL ?? sheikh.body?.pictureURL ?? null,
@@ -150,9 +152,11 @@ const SECURITY = {
   ].join("; "),
 };
 
-const html = (body, maxAge = 60) => new Response(body, {
-  headers: { "content-type": "text/html; charset=utf-8", "cache-control": `public, max-age=${maxAge}`, ...SECURITY },
+const html = (body, maxAge = 60, headers = {}) => new Response(body, {
+  headers: { "content-type": "text/html; charset=utf-8", "cache-control": `public, max-age=${maxAge}`, ...SECURITY, ...headers },
 });
+// The Zikr page plays its Halqah's YouTube video, so that player may start by itself.
+const VIDEO_PERMISSIONS = { "permissions-policy": 'camera=(), microphone=(), geolocation=(), autoplay=(self "https://www.youtube-nocookie.com")' };
 const jsonResponse = (status, body) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...SECURITY },
 });
@@ -256,7 +260,7 @@ export default {
     if (url.pathname === "/method-of-zikr") return html(methodPage(site, others, { footer: !zikrInterface }), 3600);
     if (url.pathname === "/shajra") return html(shajraPage(site, others, { footer: !zikrInterface }), 3600);
     if (url.pathname !== "/" && url.pathname !== "/index.html") return Response.redirect(new URL("/", url).toString(), 302);
-    if (zikrInterface) return html(zikrPage(site, others, await data(env, key, true)), 30);
+    if (zikrInterface) return html(zikrPage(site, others, await data(env, key, true)), 30, VIDEO_PERMISSIONS);
     const feed = env.LIVE_FEED_BASE ? { base: env.LIVE_FEED_BASE, key: env.LIVE_FEED_KEY ?? "" } : null;
     return html(homePage(site, others, await data(env, key), feed), 30);
   },
