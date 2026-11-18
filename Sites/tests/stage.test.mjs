@@ -105,7 +105,13 @@ test("north-america. is the North America Halqah in the owner's Zikr interface (
   assert.match(body, /<img src="\/seal.webp"/, "the Silsila's logo");
   // No footer and no caption under the stage; the Method of Zikr and the Shajra sit beside the stage (owner 2026-11-17).
   assert.doesNotMatch(body, /<footer|Follow along with the Halqah/);
-  assert.match(body, /class="z-links[^"]*"><a class="btn btn-ghost" href="\/method-of-zikr">Method of Zikr<\/a><a class="btn btn-ghost" href="\/shajra">Shajra<\/a>/);
+  // Golden, beside the stage; the main page itself carries no Method of Zikr button (owner 2026-11-17).
+  assert.match(body, /class="z-links[^"]*"><a class="btn btn-gold" href="\/method-of-zikr">Method of Zikr<\/a><a class="btn btn-gold" href="\/shajra">Shajra<\/a>/);
+  assert.equal(body.slice(body.indexOf('id="screen-landing"'), body.indexOf('id="screen-name"')).includes("/method-of-zikr"), false);
+  // The Sheikh's saying in the Method of Zikr is an upright card, not an italic quotation.
+  const method = await get("north-america.wajidali.us", "/method-of-zikr");
+  assert.doesNotMatch(method, /<blockquote|font-style:italic/);
+  assert.match(method, /class="entry saying"/);
   for (const path of ["/method-of-zikr", "/shajra"]) assert.doesNotMatch(await get("north-america.wajidali.us", path), /<footer/, path);
   assert.match(await get("namerica.wajidali.us", "/shajra"), /<footer/);
   // Live only: no video is ever embedded (the word appears only in comments).

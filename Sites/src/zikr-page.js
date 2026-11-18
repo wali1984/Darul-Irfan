@@ -94,7 +94,6 @@ export function zikrPage(site, others, initial) {
       <div class="when reveal" style="--d:220ms" id="landing-when"></div>
       <div class="cta reveal" style="--d:260ms">
         <a href="#name" class="btn btn-gold" id="landing-join">Join the Zikr →</a>
-        <a class="btn btn-ghost" href="/method-of-zikr">Method of Zikr</a>
       </div>
       <div class="as reveal" style="--d:280ms" id="landing-as" hidden>Joining as <b id="landing-name"></b> · <a href="#name" data-change-name>Change name</a></div>
     </div>
@@ -135,7 +134,7 @@ export function zikrPage(site, others, initial) {
       <div class="panel reveal" id="videoPanel" hidden>
         ${stageScreen("z-stage", "Zikr will start soon")}
       </div>
-      <div class="z-links reveal"><a class="btn btn-ghost" href="/method-of-zikr">Method of Zikr</a><a class="btn btn-ghost" href="/shajra">Shajra</a></div>
+      <div class="z-links reveal"><a class="btn btn-gold" href="/method-of-zikr">Method of Zikr</a><a class="btn btn-gold" href="/shajra">Shajra</a></div>
       <div class="panel participants reveal" style="--d:120ms">
         <h3>Participants <span id="pCount">0</span></h3>
         <p class="none" id="pNone">Participants show here when the Zikr begins.</p>
