@@ -54,9 +54,13 @@ export const SITES = {
   },
 };
 
+// Further names a site answers on (owner 2026-11-17: north-america.wajidali.us = the North America site).
+export const ALIASES = { "north-america": "namerica" };
+
 function siteFor(url) {
   const { name } = place(url);
   if (name && SITES[name]) return name;
+  if (name && ALIASES[name]) return ALIASES[name];
   // The workers.dev address previews any site with ?site=.
   const asked = url.searchParams.get("site");
   return asked && SITES[asked] ? asked : "oursheikh";

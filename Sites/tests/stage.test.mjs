@@ -92,3 +92,10 @@ test("the return to the 1st Latifa is the 1st Latifa on the stage, and the Shajr
   assert.equal(ended.status, 200);
   assert.match(await ended.text(), /"title":"The Zikr has ended"/);
 });
+
+test("north-america. serves the North America site (owner 2026-11-17)", async () => {
+  const body = await get("north-america.wajidali.us");
+  assert.equal(body, await get("namerica.wajidali.us"));
+  assert.match(body, /data-join="north-america"/);
+  assert.doesNotMatch(body, /data-join="our-sheikh"/);
+});

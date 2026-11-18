@@ -17,6 +17,7 @@ routes = [
   { pattern = "reporting.naqshbandiaowaisiah.us", custom_domain = true },
   { pattern = "oursheikh.wajidali.us", custom_domain = true },
   { pattern = "namerica.wajidali.us", custom_domain = true },
+  { pattern = "north-america.wajidali.us", custom_domain = true },
   { pattern = "uk.wajidali.us", custom_domain = true },
   { pattern = "app-demo.wajidali.us", custom_domain = true },
   { pattern = "reporting.wajidali.us", custom_domain = true },
