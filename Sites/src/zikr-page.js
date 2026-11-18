@@ -7,7 +7,7 @@
 // header, footer, countdown, stage text, Method of Zikr or Shajra here. Drawn in
 // the sites' own dark theme with its motion. Everything from the API is set with
 // textContent.
-import { animatedLogo, esc, shell } from "./layout.js";
+import { esc, shell } from "./layout.js";
 
 const STYLE = `
 .screen{display:none}.screen.active{display:block}
@@ -68,7 +68,6 @@ export function zikrPage(site, others, initial) {
   const body = `
   <section class="screen active" id="screen-name" aria-labelledby="name-title"><div class="wrap name-wrap">
     <form class="panel name-card reveal" id="name-form" novalidate>
-      ${animatedLogo("72px", "mini")}
       <h1 class="shine" id="name-title">${esc(name)}</h1>
       <label class="field">Your name<input id="nameInput" name="name" type="text" placeholder="e.g. Fatima" maxlength="40" autocomplete="name" required></label>
       <div class="err" id="name-error" role="alert"></div>

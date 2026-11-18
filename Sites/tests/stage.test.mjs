@@ -114,7 +114,8 @@ test("north-america. is the North America Halqah in the owner's Zikr interface (
   assert.match(body, /\.participants\{padding:0/);
   // The sites' own dark theme with its motion: aurora, rising motes, pattern, shining gold.
   for (const part of ['<div class="aurora">', '<canvas id="sky"', '<svg class="pattern"', 'class="shine"']) assert.ok(body.includes(part), part);
-  assert.match(body, /<img src="\/seal.webp"/, "the Silsila's logo");
+  // No emblem on the page for now (owner 2026-11-18).
+  assert.doesNotMatch(body, /seal\.webp"|class="emblem/);
   // The other sites keep their header.
   assert.match(await get("uk.wajidali.us"), /<nav class="top">/);
   // The Sheikh's saying in the Method of Zikr is an upright card, not an italic quotation.
