@@ -116,8 +116,11 @@ test("north-america. is the North America Halqah in the owner's Zikr interface (
   assert.match(body, /\.participants\{padding:0/);
   // The screen stays on while a visitor is in the Zikr (owner 2026-11-18).
   assert.match(body, /navigator\.wakeLock\.request\("screen"\)/);
-  // "Tap for sound" only when the browser kept the sound off (owner 2026-11-18: Safari).
-  assert.match(body, /<button type="button" class="btn btn-gold sound" id="zSound" hidden>Tap for sound<\/button>/);
+  // One sound button under the video, never hidden: Unmute Audio / Mute Audio (owner 2026-11-18).
+  assert.match(body, /<\/div><\/div>\s*<div class="sound-row"><button type="button" class="btn btn-gold off" id="zSound">Unmute Audio<\/button>/);
+  assert.doesNotMatch(body, /id="zSound"[^>]*hidden/);
+  assert.match(body, /"Mute Audio" : "Unmute Audio"/);
+  assert.doesNotMatch(body, /Tap for sound/);
   // The sites' own dark theme with its motion: aurora, rising motes, pattern, shining gold.
   for (const part of ['<div class="aurora">', '<canvas id="sky"', '<svg class="pattern"', 'class="shine"']) assert.ok(body.includes(part), part);
   // No emblem on the page for now (owner 2026-11-18).
