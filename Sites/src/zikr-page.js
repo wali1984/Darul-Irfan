@@ -42,10 +42,11 @@ const STYLE = `
 .soon{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;
   background:radial-gradient(90% 90% at 50% 40%,rgba(16,185,129,.18),transparent 70%),#03130d;transition:opacity .5s}
 .soon[hidden]{display:grid;opacity:0;pointer-events:none}
-/* Under the video, always there: "Unmute Audio" while the sound is off, "Mute Audio" while it plays (owner 2026-11-18). */
+/* Under the video, only while it plays with no sound: "Unmute Audio" (owner 2026-11-18). */
 .sound-row{display:grid;justify-items:center;gap:6px;padding:12px 0 2px}
 .sound-row .btn{min-width:190px}
-.sound-row .btn.off{box-shadow:0 10px 30px -10px rgba(217,181,106,.7);animation:beckon 2.4s ease-in-out infinite}
+.sound-row[hidden],.sound-row .btn[hidden]{display:none}
+.sound-row .btn{box-shadow:0 10px 30px -10px rgba(217,181,106,.7);animation:beckon 2.4s ease-in-out infinite}
 .sound-hint{margin:0;color:var(--muted);font-size:13px;text-align:center}.sound-hint[hidden]{display:none}
 .z-video.open .shield{display:none}
 .soon .eyebrow{letter-spacing:.24em}
@@ -94,7 +95,7 @@ export function zikrPage(site, others, initial) {
     <div class="z-grid">
       <div class="panel reveal" id="videoPanel">
         <div class="z-video" id="zVideo"><div class="shield" aria-hidden="true"></div><div class="soon" id="zSoon"><div class="eyebrow">${esc(h.name)} Schedule</div><div class="lines" id="zLines"><b>Starting soon</b></div><div class="local" id="zLocal"></div></div></div>
-        <div class="sound-row"><button type="button" class="btn btn-gold off" id="zSound">Unmute Audio</button><p class="sound-hint" id="zHint" hidden>Tap the video to turn the sound on</p></div>
+        <div class="sound-row" id="zSoundRow" hidden><button type="button" class="btn btn-gold" id="zSound" hidden>Unmute Audio</button><p class="sound-hint" id="zHint" hidden>Tap the video to turn the sound on</p></div>
       </div>
       <div class="participants reveal" style="--d:120ms">
         <h3>Participants <span id="pCount">0</span></h3>
@@ -218,14 +219,12 @@ const CLIENT = `
   // Driven through YouTube's embed messages (enablejsapi), no outside script.
   const YT = "https://www.youtube-nocookie.com";
   let player = null;
-  let wantSound = true, primed = false, refused = false;
+  // Phones (and Safari) start every video MUTED on purpose (owner 2026-11-18: on an iPhone
+  // the video played silent while YouTube said the sound was on, and nothing showed it).
+  // Muted by us means the page knows the sound is off, so "Unmute Audio" shows.
   const ua = navigator.userAgent || "";
-  const strict = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ||
-    (/Safari/.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Android/.test(ua));
-  // Phones (and Safari) start every video MUTED on purpose (owner 2026-11-18: on a phone the
-  // video played silent while YouTube said the sound was on, and nothing showed it). Muted
-  // by us means the page knows the sound is off: "Unmute Audio" is always true there.
-  const startMuted = strict || /Android|Mobi/i.test(ua);
+  const startMuted = /iPhone|iPad|iPod|Android|Mobi/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ||
+    (/Safari/.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR/.test(ua));
   function command(func, args) {
     try { player && player.frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: func, args: args || [], id: 1, channel: "widget" }), YT); } catch {}
   }
@@ -267,15 +266,15 @@ const CLIENT = `
       if (player) player.frame.remove();
       const frame = document.createElement("iframe");
       frame.src = YT + "/embed/" + encodeURIComponent(p.videoID) + "?enablejsapi=1&autoplay=1&controls=0&disablekb=1&fs=0&rel=0&playsinline=1&iv_load_policy=3&cc_load_policy=0" +
-        "&start=" + Math.floor(p.live ? 0 : sessionAt(p)) + (wantSound && !startMuted ? "" : "&mute=1") + "&origin=" + encodeURIComponent(location.origin);
+        "&start=" + Math.floor(p.live ? 0 : sessionAt(p)) + (startMuted ? "&mute=1" : "") + "&origin=" + encodeURIComponent(location.origin);
       frame.title = p.title || "Halqah Zikr";
       frame.allow = "autoplay; encrypted-media";
       frame.tabIndex = -1;
       player = { frame: frame, videoID: p.videoID, mark: p.mark, state: -1, time: 0, muted: false, ready: false, heard: false, played: false, born: Date.now(), p: p,
-        silenced: wantSound && startMuted };
+        silenced: startMuted };
       frame.addEventListener("load", () => {
         try { frame.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), YT); } catch {}
-        if (wantSound && !player.silenced) { command("unMute"); command("setVolume", [100]); } else command("mute");
+        if (!player.silenced) { command("unMute"); command("setVolume", [100]); } else command("mute");
         command("playVideo");
       });
       $("zVideo").prepend(frame);
@@ -297,44 +296,33 @@ const CLIENT = `
     if (!p.live && (moved || (player.ready && player.state === 1 && Math.abs(player.time - sessionAt(p)) > 8))) command("seekTo", [sessionAt(p), true]);
     if (player.state !== 1 && player.state !== 3) {
       player.tries = (player.tries || 0) + 1;
-      if (wantSound && !player.silenced && $("zHint").hidden && player.tries >= 2 && Date.now() - player.born > 3000) { command("mute"); player.silenced = true; player.asked = 0; refused = true; soundButton(); }
+      if (!player.silenced && $("zHint").hidden && player.tries >= 2 && Date.now() - player.born > 3000) { command("mute"); player.silenced = true; player.asked = 0; soundButton(); }
       command("playVideo");
     } else player.tries = 0;
     cover();
   }
   setInterval(() => { if (player && !document.hidden) keepStreaming(false); }, 4000);
-  // The sound button under the video is always there (owner 2026-11-18): "Unmute Audio"
-  // while the sound is off, "Mute Audio" while it is on. Off means muted by the visitor,
-  // muted by us after the browser refused to start it, or reported muted by the player.
-  // Before a video plays, phones and Safari start at "Unmute Audio". A device's own volume
-  // or silent switch cannot be seen.
-  function audible() {
-    if (!wantSound) return false;
-    if (player && player.asked && Date.now() - player.asked < 2500) return true;
-    if (player && (player.silenced || player.state === 1 || player.state === 3)) {
-      const on = !player.silenced && !player.muted;
-      if (on && player.state === 1) refused = false;
-      return on;
-    }
-    return !refused && (!startMuted || primed);
-  }
+  // "Unmute Audio" under the video shows ONLY while a video plays with no sound (owner
+  // 2026-11-18: no mute/unmute toggle): muted by us (phones, or after the browser refused
+  // to start it with sound) or reported muted by the player. Once the sound is on it goes.
+  // A device's own volume or silent switch cannot be seen.
+  const soundOff = () => !!player && !player.p.paused && !(player.asked && Date.now() - player.asked < 2500) &&
+    (player.silenced || (player.muted && (player.state === 1 || player.state === 3)));
   function soundButton() {
-    const b = $("zSound"); if (!b) return;
-    const on = audible();
-    b.textContent = on ? "Mute Audio" : "Unmute Audio";
-    b.className = "btn " + (on ? "btn-ghost on" : "btn-gold off");
-    if (on && !$("zHint").hidden && !(player && player.asked)) hint(false);
+    const off = soundOff();
+    $("zSound").hidden = !off;
+    $("zSoundRow").hidden = !off && $("zHint").hidden;
+    if (!off && !$("zHint").hidden && player && !player.asked && !player.muted && player.state === 1) hint(false);
   }
   let hintTimer = 0;
   function hint(show) {
     clearTimeout(hintTimer);
     $("zVideo").classList.toggle("open", show); $("zHint").hidden = !show;
     if (show) hintTimer = setTimeout(() => hint(false), 15000);
-    cover();
+    cover(); soundButton();
   }
   function soundOn() {
-    wantSound = true; primed = true; refused = false;
-    if (!player) { soundButton(); return; }
+    if (!player) return;
     player.silenced = false; player.asked = Date.now();
     command("unMute"); command("setVolume", [100]); command("playVideo");
     soundButton();
@@ -343,15 +331,10 @@ const CLIENT = `
     setTimeout(() => {
       if (!player) return;
       player.asked = 0; soundButton();
-      if (wantSound && !player.p.paused && (player.muted || player.state !== 1)) hint(true);
+      if (!player.p.paused && (player.muted || player.state !== 1)) hint(true);
     }, 2500);
   }
-  function soundOff() {
-    wantSound = false; hint(false);
-    if (player) { player.asked = 0; player.silenced = false; command("mute"); }
-    soundButton();
-  }
-  $("zSound").addEventListener("click", () => { if (audible()) soundOff(); else soundOn(); });
+  $("zSound").addEventListener("click", soundOn);
   soundButton();
 
   // Who is in the Zikr: names as they gave them, the admin who started it, and app listeners as a number.

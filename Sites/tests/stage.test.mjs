@@ -116,10 +116,9 @@ test("north-america. is the North America Halqah in the owner's Zikr interface (
   assert.match(body, /\.participants\{padding:0/);
   // The screen stays on while a visitor is in the Zikr (owner 2026-11-18).
   assert.match(body, /navigator\.wakeLock\.request\("screen"\)/);
-  // One sound button under the video, never hidden: Unmute Audio / Mute Audio (owner 2026-11-18).
-  assert.match(body, /<\/div><\/div>\s*<div class="sound-row"><button type="button" class="btn btn-gold off" id="zSound">Unmute Audio<\/button>/);
-  assert.doesNotMatch(body, /id="zSound"[^>]*hidden/);
-  assert.match(body, /"Mute Audio" : "Unmute Audio"/);
+  // "Unmute Audio" under the video, only while it plays with no sound; no mute toggle (owner 2026-11-18).
+  assert.match(body, /<\/div><\/div>\s*<div class="sound-row" id="zSoundRow" hidden><button type="button" class="btn btn-gold" id="zSound" hidden>Unmute Audio<\/button>/);
+  assert.doesNotMatch(body, /Mute Audio"/);
   assert.doesNotMatch(body, /Tap for sound/);
   // The sites' own dark theme with its motion: aurora, rising motes, pattern, shining gold.
   for (const part of ['<div class="aurora">', '<canvas id="sky"', '<svg class="pattern"', 'class="shine"']) assert.ok(body.includes(part), part);
