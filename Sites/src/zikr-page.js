@@ -222,6 +222,10 @@ const CLIENT = `
   const ua = navigator.userAgent || "";
   const strict = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ||
     (/Safari/.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|OPR|Android/.test(ua));
+  // Phones (and Safari) start every video MUTED on purpose (owner 2026-11-18: on a phone the
+  // video played silent while YouTube said the sound was on, and nothing showed it). Muted
+  // by us means the page knows the sound is off: "Unmute Audio" is always true there.
+  const startMuted = strict || /Android|Mobi/i.test(ua);
   function command(func, args) {
     try { player && player.frame.contentWindow.postMessage(JSON.stringify({ event: "command", func: func, args: args || [], id: 1, channel: "widget" }), YT); } catch {}
   }
@@ -263,14 +267,15 @@ const CLIENT = `
       if (player) player.frame.remove();
       const frame = document.createElement("iframe");
       frame.src = YT + "/embed/" + encodeURIComponent(p.videoID) + "?enablejsapi=1&autoplay=1&controls=0&disablekb=1&fs=0&rel=0&playsinline=1&iv_load_policy=3&cc_load_policy=0" +
-        "&start=" + Math.floor(p.live ? 0 : sessionAt(p)) + (wantSound ? "" : "&mute=1") + "&origin=" + encodeURIComponent(location.origin);
+        "&start=" + Math.floor(p.live ? 0 : sessionAt(p)) + (wantSound && !startMuted ? "" : "&mute=1") + "&origin=" + encodeURIComponent(location.origin);
       frame.title = p.title || "Halqah Zikr";
       frame.allow = "autoplay; encrypted-media";
       frame.tabIndex = -1;
-      player = { frame: frame, videoID: p.videoID, mark: p.mark, state: -1, time: 0, muted: false, ready: false, heard: false, played: false, born: Date.now(), p: p };
+      player = { frame: frame, videoID: p.videoID, mark: p.mark, state: -1, time: 0, muted: false, ready: false, heard: false, played: false, born: Date.now(), p: p,
+        silenced: wantSound && startMuted };
       frame.addEventListener("load", () => {
         try { frame.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), YT); } catch {}
-        if (wantSound) { command("unMute"); command("setVolume", [100]); } else command("mute");
+        if (wantSound && !player.silenced) { command("unMute"); command("setVolume", [100]); } else command("mute");
         command("playVideo");
       });
       $("zVideo").prepend(frame);
@@ -301,8 +306,7 @@ const CLIENT = `
   // The sound button under the video is always there (owner 2026-11-18): "Unmute Audio"
   // while the sound is off, "Mute Audio" while it is on. Off means muted by the visitor,
   // muted by us after the browser refused to start it, or reported muted by the player.
-  // Before a video plays, browsers that refuse sound without a tap on the video itself
-  // (iPhone and iPad browsers, Safari) start at "Unmute Audio". A device's own volume
+  // Before a video plays, phones and Safari start at "Unmute Audio". A device's own volume
   // or silent switch cannot be seen.
   function audible() {
     if (!wantSound) return false;
@@ -312,7 +316,7 @@ const CLIENT = `
       if (on && player.state === 1) refused = false;
       return on;
     }
-    return !refused && (!strict || primed);
+    return !refused && (!startMuted || primed);
   }
   function soundButton() {
     const b = $("zSound"); if (!b) return;
