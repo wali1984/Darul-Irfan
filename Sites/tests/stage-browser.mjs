@@ -269,11 +269,11 @@ try {
   });
 
   await check("another Halqah (North America site): its stage and the order of the Zikr, without Hazrat ji's picture", async () => {
-    state.live = true; state.otherLive = "north-america"; go("latifa-3");
+    state.live = true; state.otherLive = "north-america-evening-zikr"; go("latifa-3");
     const page = await open(namerica.base, "/?site=namerica");
     // The North America site lists its own Halqah alone, no Our Sheikh stage (owner 2026-11-17).
     assert.equal(await page.locator("#sheikh-stage").count(), 0);
-    await join(page, '[data-join="north-america"]', "Worcester");
+    await join(page, '[data-join="north-america-evening-zikr"]', "Worcester");
     await said(page, "p-stage", "Now: 3rd Latifa");
     const f = await stageFacts(page, "p-stage");
     assert.ok(f.on && !f.duo && !f.photo && f.rail && f.current === "latifa-3", JSON.stringify(f));

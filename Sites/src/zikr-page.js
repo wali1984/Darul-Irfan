@@ -242,20 +242,33 @@ const CLIENT = `
     }
     if (player.state === 1) { player.played = true; if (!player.since) player.since = Date.now(); }
     else if (player.state !== 3) player.since = 0;
+    // A clip stops at its End at: the player is never let run past it.
+    const end = player.p.endSeconds;
+    if (!player.p.live && typeof end === "number" && player.state === 1 && player.time >= end - 0.25) command("pauseVideo");
     cover(); soundButton();
   });
   function cover() {
-    if (!$("zHint").hidden && player && !player.p.paused) { $("zSoon").hidden = true; return; }
+    if (!$("zHint").hidden && player && !held(player.p)) { $("zSoon").hidden = true; return; }
     // YouTube draws its title and a play sign over the first moments: the cover stays 6 s more.
-    const showing = !!player && !player.p.paused && (((player.state === 1 || (player.state === 3 && player.played)) && player.since && Date.now() - player.since > 6000) ||
+    const showing = !!player && !held(player.p) && (((player.state === 1 || (player.state === 3 && player.played)) && player.since && Date.now() - player.since > 6000) ||
       (!player.heard && Date.now() - player.born > 8000));
     $("zSoon").hidden = showing;
   }
-  // Where the session is now, in seconds into the video.
-  function sessionAt(p) {
+  // Where the session is now, in seconds into the video (the platform sends the video's own
+  // time). A clip (owner 2026-11-19: Start at / End at) is never sought before its start or past its end.
+  function clockAt(p) {
     const since = p.at && !p.paused ? Math.max(0, (Date.now() - Date.parse(p.at)) / 1000) : 0;
     return Math.max(0, (p.positionSeconds || 0) + since);
   }
+  function sessionAt(p) {
+    let at = clockAt(p);
+    if (typeof p.startSeconds === "number") at = Math.max(p.startSeconds, at);
+    if (typeof p.endSeconds === "number") at = Math.min(p.endSeconds, at);
+    return at;
+  }
+  // The clip has reached its End at: the video holds there under the schedule, as when paused.
+  function ended(p) { return !p.live && typeof p.endSeconds === "number" && clockAt(p) >= p.endSeconds - 0.5; }
+  function held(p) { return !!p.paused || ended(p); }
   function playVideo(p) {
     if (!p || !p.videoID) {
       if (player) { player.frame.remove(); player = null; }
@@ -266,7 +279,7 @@ const CLIENT = `
       if (player) player.frame.remove();
       const frame = document.createElement("iframe");
       frame.src = YT + "/embed/" + encodeURIComponent(p.videoID) + "?enablejsapi=1&autoplay=1&controls=0&disablekb=1&fs=0&rel=0&playsinline=1&iv_load_policy=3&cc_load_policy=0" +
-        "&start=" + Math.floor(p.live ? 0 : sessionAt(p)) + (startMuted ? "&mute=1" : "") + "&origin=" + encodeURIComponent(location.origin);
+        "&start=" + Math.floor(p.live ? 0 : sessionAt(p)) + (!p.live && typeof p.endSeconds === "number" ? "&end=" + Math.ceil(p.endSeconds) : "") + (startMuted ? "&mute=1" : "") + "&origin=" + encodeURIComponent(location.origin);
       frame.title = p.title || "Halqah Zikr";
       frame.allow = "autoplay; encrypted-media";
       frame.tabIndex = -1;
@@ -292,7 +305,7 @@ const CLIENT = `
   function keepStreaming(moved) {
     if (!player) return;
     const p = player.p;
-    if (p.paused) { command("pauseVideo"); if (moved) command("seekTo", [sessionAt(p), true]); cover(); return; }
+    if (held(p)) { command("pauseVideo"); if (moved) command("seekTo", [sessionAt(p), true]); cover(); soundButton(); return; }
     if (!p.live && (moved || (player.ready && player.state === 1 && Math.abs(player.time - sessionAt(p)) > 8))) command("seekTo", [sessionAt(p), true]);
     if (player.state !== 1 && player.state !== 3) {
       player.tries = (player.tries || 0) + 1;
@@ -306,7 +319,7 @@ const CLIENT = `
   // 2026-11-18: no mute/unmute toggle): muted by us (phones, or after the browser refused
   // to start it with sound) or reported muted by the player. Once the sound is on it goes.
   // A device's own volume or silent switch cannot be seen.
-  const soundOff = () => !!player && !player.p.paused && !(player.asked && Date.now() - player.asked < 2500) &&
+  const soundOff = () => !!player && !held(player.p) && !(player.asked && Date.now() - player.asked < 2500) &&
     (player.silenced || (player.muted && (player.state === 1 || player.state === 3)));
   function soundButton() {
     const off = soundOff();
@@ -331,7 +344,7 @@ const CLIENT = `
     setTimeout(() => {
       if (!player) return;
       player.asked = 0; soundButton();
-      if (!player.p.paused && (player.muted || player.state !== 1)) hint(true);
+      if (!held(player.p) && (player.muted || player.state !== 1)) hint(true);
     }, 2500);
   }
   $("zSound").addEventListener("click", soundOn);

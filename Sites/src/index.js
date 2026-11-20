@@ -10,6 +10,7 @@ import { zikrPage } from "./zikr-page.js";
 import { methodPage, shajraPage } from "./content.js";
 import { demoFile, demoPage, SHOWCASE } from "./demo.js";
 import { reportingRequest } from "./reporting/server.js";
+import { adminRequest } from "./admin/server.js";
 import LOGO from "../assets/logo.webp";
 // The seal uncut, as the main website serves it: the pages draw the logo's badge around it.
 import SEAL from "../assets/seal.webp";
@@ -44,7 +45,9 @@ export const SITES = {
     tagline: "The North America Halqah",
     intro: "Join the Zikr of the North America Halqah live, whenever it is held.",
     // Owner 2026-11-17: the North America Halqah only, no Our Sheikh Zikr on this site.
-    halqahs: [{ id: "north-america", name: "North America", description: "Naqshbandia Owaisiah | North America" }],
+    // Owner 2026-11-19: the North America Evening Zikr Halqah (north-america-evening-zikr), the one its
+    // admin console (/admin) runs; it replaced the old "north-america" Halqah on this site.
+    halqahs: [{ id: "north-america-evening-zikr", name: "North America", description: "Naqshbandia Owaisiah | North America" }],
   },
   uk: {
     region: "United Kingdom",
@@ -200,6 +203,9 @@ export default {
       if (url.pathname !== "/" && url.pathname !== "/index.html") return new Response("Not found", { status: 404 });
       return html(demoPage({ region: "App showcase" }, all, domain), 300);
     }
+    // north-america./admin (and /Admin): the North America - Evening Zikr Halqah's admin console,
+    // signed in from the app, with Google or (once set up) Apple (owner 2026-11-19).
+    if (name === "north-america" && /^\/admin(\/|$)/i.test(url.pathname)) return adminRequest(request, env);
     // A page opened on a moved name goes to its new one. Its data.json, joining and staying
     // counted keep answering, so a page already open there is never cut off mid-Zikr.
     if (name && MOVED[name] && (request.method === "GET" || request.method === "HEAD") && url.pathname !== "/data.json" && url.pathname !== "/broadcast") {
@@ -250,7 +256,8 @@ export default {
     if (url.pathname === "/favicon.ico" || url.pathname === "/favicon.svg") {
       return new Response(FAVICON, { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" } });
     }
-    if (url.pathname === "/robots.txt") return new Response("User-agent: *\nAllow: /\n", { headers: { "content-type": "text/plain" } });
+    // north-america.'s admin console is never indexed (it also answers noindex itself).
+    if (url.pathname === "/robots.txt") return new Response(`User-agent: *\n${name === "north-america" ? "Disallow: /admin\nDisallow: /Admin\n" : ""}Allow: /\n`, { headers: { "content-type": "text/plain" } });
     // The stage alone for the YouTube/Facebook stream's picture (?halqah=, default Our Sheikh).
     if (url.pathname === "/broadcast") {
       const halqah = url.searchParams.get("halqah") ?? "our-sheikh";

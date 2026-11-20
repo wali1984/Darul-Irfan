@@ -29,7 +29,7 @@ test("every live site shows its stage with the picture slot, the order of the Zi
     const body = name === "namerica" ? await get(PREVIEW, "/?site=namerica") : await get(`${name}.wajidali.us`);
     assert.equal(body.includes('id="sheikh-stage"'), withSheikh, `${name}: Our Sheikh's stage`);
     assert.equal(body.includes('data-join="our-sheikh"'), withSheikh, `${name}: Our Sheikh's Join button`);
-    if (name === "namerica") assert.match(body, /data-join="north-america"/);
+    if (name === "namerica") assert.match(body, /data-join="north-america-evening-zikr"/);
     for (const id of withSheikh ? ["sheikh-stage", "p-stage"] : ["p-stage"]) {
       const screen = body.slice(body.indexOf(`id="${id}"`));
       assert.match(screen, /class="photo"><img alt="Hazrat Ameer Abdul Qadeer Awan \(MZA\)"/, `${name} ${id} picture`);
@@ -137,12 +137,12 @@ test("north-america. is the North America Halqah in the owner's Zikr interface (
   assert.doesNotMatch(body, /our-sheikh|sheikh-stage|<iframe|naqshbandiaowaisiah\.us/i);
   for (const code of scripts(body)) assert.doesNotThrow(() => new Function(code), "an inline script does not parse");
   const initial = JSON.parse(/<script type="application\/json" id="initial">([^<]*)<\/script>/.exec(body)[1]);
-  assert.equal(initial.halqahID, "north-america");
+  assert.equal(initial.halqahID, "north-america-evening-zikr");
   assert.match(initial.halqahs[0].next.label, /^Every day at 7:00 PM P[SD]T$/);
   assert.deepEqual(initial.halqahs[0].schedule.map(l => l.replace(/P[SD]T/, "PT")), ["Every day at 7:00 PM PT"]);
   // namerica.'s own page (a preview now: the name itself sends visitors to north-america.).
   const namerica = await get(PREVIEW, "/?site=namerica");
-  assert.match(namerica, /data-join="north-america"/);
+  assert.match(namerica, /data-join="north-america-evening-zikr"/);
   assert.doesNotMatch(namerica, /screen-landing/);
   // data.json carries the next Zikr there only.
   const json = JSON.parse(await get("north-america.wajidali.us", "/data.json"));
@@ -151,9 +151,9 @@ test("north-america. is the North America Halqah in the owner's Zikr interface (
 });
 
 test("the Zikr page joins with a name alone: the place comes from Cloudflare", async () => {
-  const join = (host, body, cf) => sites.worker.fetch(Object.assign(new Request(`https://${host}/join/north-america`,
+  const join = (host, body, cf) => sites.worker.fetch(Object.assign(new Request(`https://${host}/join/north-america-evening-zikr`,
     { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), {}), platform.env);
-  const request = new Request("https://north-america.wajidali.us/join/north-america",
+  const request = new Request("https://north-america.wajidali.us/join/north-america-evening-zikr",
     { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "Fatima", guestSecret: "a".repeat(64), participants: true }) });
   Object.defineProperty(request, "cf", { value: { country: "CA", city: "Toronto" } });
   assert.equal((await sites.worker.fetch(request, platform.env)).status, 200);
@@ -200,7 +200,7 @@ test("namerica. sends its visitors to north-america., keeping what an open page 
     assert.equal(r.headers.get("location"), to);
   }
   assert.equal((await at("https://namerica.wajidali.us/data.json")).status, 200);
-  const joined = await at("https://namerica.wajidali.us/join/north-america", { method: "POST", headers: { "content-type": "application/json" },
+  const joined = await at("https://namerica.wajidali.us/join/north-america-evening-zikr", { method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ name: "Omar", city: "Boston", countryCode: "US", guestSecret: "a".repeat(64) }) });
   assert.equal(joined.status, 200);
   // The other sites and the app's showcase link north-america. itself.
