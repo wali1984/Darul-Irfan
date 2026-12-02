@@ -61,6 +61,11 @@ struct MarkazService: Sendable {
         try await get(MarkazReportingSessionList.self, "v1/markaz/reporting-sessions").sessions
     }
 
+    /// Safety reports members made; `status` is "open", "resolved" or "dismissed".
+    func moderationReports(status: String) async throws -> [MarkazModerationReport] {
+        try await get(MarkazModerationList.self, "v1/markaz/moderation", [("status", status)]).reports
+    }
+
     /// A spreadsheet (CSV) of `type` - sessions, attendance, halqahs or
     /// people - saved where the share sheet can send it.
     func export(type: String, from: String, to: String, scope: String = "all") async throws -> URL {
@@ -112,6 +117,14 @@ struct MarkazService: Sendable {
 
     func signOutComputer(_ sessionID: String) async throws {
         _ = try await groups.markaz("DELETE", path: "v1/markaz/reporting-sessions/\(sessionID)", expecting: [200, 204])
+    }
+
+    /// Closes an open safety report as "resolved" or "dismissed", with the
+    /// action taken (required). A report already reviewed answers 409 with
+    /// the server's own words.
+    func reviewReport(_ reportID: String, status: String, note: String) async throws {
+        let payload: [String: Any] = ["status": status, "note": note]
+        _ = try await groups.markaz("POST", path: "v1/markaz/moderation/\(reportID)", payload: payload, expecting: [200])
     }
 
     // MARK: Plumbing

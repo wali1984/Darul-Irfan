@@ -387,6 +387,16 @@ actor MemberGroupService {
         try await send("DELETE", path: "v1/groups/\(groupID)/duas/\(duaID)", payload: nil, expecting: [204])
     }
 
+    /// Reports a post, a stage chat message or a dua request to the Silsila's
+    /// officers. Keep `requestID` for every retry of the same report: the
+    /// server files it once.
+    func report(_ kind: CommunityReportKind, targetID: String, reason: CommunityReportReason,
+                details: String?, requestID: UUID, in groupID: String) async throws {
+        let payload = CommunityReport.payload(requestID: requestID, kind: kind, targetID: targetID,
+                                              reason: reason, details: details)
+        try await send("POST", path: "v1/groups/\(groupID)/reports", payload: payload, expecting: [201])
+    }
+
     func sessionHistory(in groupID: String) async throws -> GroupSessionHistory {
         try await authorized(GroupSessionHistory.self, path: "v1/groups/\(groupID)/history")
     }

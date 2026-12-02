@@ -837,6 +837,8 @@ struct GroupDuaRequestsView: View {
     @State private var working = false
     /// The dua request an admin asked to remove, awaiting confirmation.
     @State private var removing: GroupDuaRequest?
+    /// A dua request an admin asked to report.
+    @State private var reporting: CommunityReportTarget?
 
     var body: some View {
         List {
@@ -883,6 +885,7 @@ struct GroupDuaRequestsView: View {
                             Button("Remove", role: .destructive) { removing = request }
                                 .disabled(working)
                         }
+                        .contextMenu { reportButton(request) }
                     }
                 } else if !failed {
                     ProgressView()
@@ -911,6 +914,18 @@ struct GroupDuaRequestsView: View {
             Button("Cancel", role: .cancel) { removing = nil }
         } message: { _ in
             Text("It is taken off the list for every admin. This cannot be undone.")
+        }
+        .sheet(item: $reporting) { (target: CommunityReportTarget) in
+            CommunityReportSheet(target: target, service: service)
+        }
+    }
+
+    /// Report, in the dua request's context menu (press and hold).
+    private func reportButton(_ request: GroupDuaRequest) -> some View {
+        Button {
+            reporting = CommunityReportTarget(groupID: groupID, kind: .dua, targetID: request.id)
+        } label: {
+            Label("Report", systemImage: "flag")
         }
     }
 

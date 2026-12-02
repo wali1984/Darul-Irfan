@@ -1007,3 +1007,64 @@ struct MarkazReportingSessionList: Decodable, Sendable {
         sessions = c.markazList(MarkazReportingSession.self, .sessions)
     }
 }
+
+// MARK: - Safety reports
+
+/// A member's report of a post, a stage chat message or a dua request, for
+/// the Markaz's officers (`GET /v1/markaz/moderation`).
+struct MarkazModerationReport: Decodable, Sendable, Equatable, Identifiable {
+    var id: String
+    var groupID: String
+    var groupName: String
+    var reporterName: String?
+    /// "post", "stage-chat", "dua" (also "group", "participant", "chat").
+    var targetKind: String
+    var targetID: String
+    /// "harassment", "inappropriate", "privacy", "spam" or "other".
+    var reason: String
+    var details: String?
+    /// "open", "resolved" or "dismissed".
+    var status: String
+    var createdAt: Date?
+    var resolvedAt: Date?
+    var reviewNote: String?
+    /// The reported text, while the item still exists.
+    var targetPreview: String?
+    var targetUnavailable: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case id, groupID, groupName, reporterName, targetKind, targetID, reason, details, status
+        case createdAt, resolvedAt, reviewNote, targetPreview, targetUnavailable
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = c.markazString(.id) ?? ""
+        groupID = c.markazString(.groupID) ?? ""
+        groupName = c.markazString(.groupName) ?? ""
+        reporterName = c.markazString(.reporterName)
+        targetKind = c.markazString(.targetKind) ?? ""
+        targetID = c.markazString(.targetID) ?? ""
+        reason = c.markazString(.reason) ?? ""
+        details = c.markazString(.details)
+        status = c.markazString(.status) ?? "open"
+        createdAt = c.markazDate(.createdAt)
+        resolvedAt = c.markazDate(.resolvedAt)
+        reviewNote = c.markazString(.reviewNote)
+        let preview: String? = c.markazString(.targetPreview)
+        targetPreview = preview
+        targetUnavailable = c.markazBool(.targetUnavailable) ?? (preview == nil)
+    }
+}
+
+struct MarkazModerationList: Decodable, Sendable {
+    var reports: [MarkazModerationReport]
+
+    enum CodingKeys: String, CodingKey { case reports }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        // A report without an id could not be reviewed: it is left out.
+        reports = c.markazList(MarkazModerationReport.self, .reports).filter { !$0.id.isEmpty }
+    }
+}

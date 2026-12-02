@@ -80,6 +80,8 @@ struct GroupDetailView: View {
     @State private var failure: String?
     @State private var actionFailure: String?
     @State private var postToRemove: MemberGroupPost?
+    /// A post a member asked to report.
+    @State private var reportTarget: CommunityReportTarget?
     @State private var removingPost = false
     private struct ScheduleRemoval {
         let id: String
@@ -776,7 +778,21 @@ struct GroupDetailView: View {
             }
             ForEach(posts) { post in
                 postCard(post)
+                    .contextMenu { postMenu(post) }
             }
+        }
+        .sheet(item: $reportTarget) { (target: CommunityReportTarget) in
+            CommunityReportSheet(target: target, service: service)
+        }
+    }
+
+    /// Report, in the post's context menu (press and hold).
+    @ViewBuilder
+    private func postMenu(_ post: MemberGroupPost) -> some View {
+        Button {
+            reportTarget = CommunityReportTarget(groupID: group.id, kind: .post, targetID: post.id)
+        } label: {
+            Label("Report", systemImage: "flag")
         }
     }
 

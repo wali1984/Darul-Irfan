@@ -38,6 +38,17 @@ struct HalqahAccountSection: View {
                 }
                 .buttonStyle(.plain)
                 HalqahRowDivider()
+                // People whose live stage messages this member hid.
+                NavigationLink {
+                    HiddenStagePeopleView(service: model.service)
+                } label: {
+                    HalqahListRowLabel(
+                        titleKey: "Hidden people",
+                        systemImage: "eye.slash"
+                    )
+                }
+                .buttonStyle(.plain)
+                HalqahRowDivider()
                 Button {
                     Task { await model.signOut() }
                 } label: {

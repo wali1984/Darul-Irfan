@@ -164,9 +164,45 @@ final class ZikrStageModel {
         let fromVoice: Bool
     }
 
+    /// The signed-in member: their own messages are never offered Report or
+    /// Hide this person.
+    let viewerID: String?
+    /// Authors this member hid on this phone (Hide this person).
+    private(set) var hiddenAuthors: Set<String> = []
+
     init(groupID: String, service: MemberGroupService) {
         self.groupID = groupID
         self.service = service
+        let viewer: String? = service.memberID
+        self.viewerID = viewer
+        self.hiddenAuthors = HiddenStagePeople.authorIDs(memberID: viewer)
+    }
+
+    /// The chat as this member sees it: without the people they hid.
+    var shownMessages: [HalqaStageMessage] {
+        if hiddenAuthors.isEmpty { return messages }
+        return messages.filter { !hiddenAuthors.contains($0.authorID) }
+    }
+
+    /// A message someone else wrote, which this member may report or hide.
+    func isFromSomeoneElse(_ message: HalqaStageMessage) -> Bool {
+        guard let viewerID, !viewerID.isEmpty else { return false }
+        return message.authorID != viewerID
+    }
+
+    /// Hides every message by `authorID` on this phone, at once and from then on.
+    func hide(authorID: String, name: String) {
+        guard let viewerID, !viewerID.isEmpty, authorID != viewerID else { return }
+        HiddenStagePeople.hide(authorID, name: name, memberID: viewerID)
+        hiddenAuthors.insert(authorID)
+    }
+
+    /// Keeps a hidden person's name as last seen.
+    private func refreshHiddenNames(_ new: [HalqaStageMessage]) {
+        guard let viewerID, !hiddenAuthors.isEmpty else { return }
+        for message in new where hiddenAuthors.contains(message.authorID) {
+            HiddenStagePeople.rename(message.authorID, to: message.authorName, memberID: viewerID)
+        }
     }
 
     var current: HalqaZikrCue? { cues.last }
@@ -193,6 +229,7 @@ final class ZikrStageModel {
             let known = Set(messages.map(\.id))
             messages = (messages + update.messages.filter { !known.contains($0.id) })
                 .filter { !hidden.contains($0.id) }.suffix(150).map { $0 }
+            refreshHiddenNames(update.messages)
             cueCursor = max(cueCursor ?? 0, update.nextCue)
             chatCursor = max(chatCursor ?? 0, update.nextChat)
             loaded = true
@@ -414,6 +451,10 @@ struct ZikrStageView: View {
     @State private var addingMuraqaba = false
     /// The stage announcement an admin asked to remove, awaiting confirmation.
     @State private var cueToRemove: HalqaZikrCue?
+    /// A chat message from someone else being reported.
+    @State private var reporting: CommunityReportTarget?
+    /// A chat message whose author the member asked to hide, awaiting confirmation.
+    @State private var hiding: HalqaStageMessage?
     @State private var liveAudio: LiveAudioMode?
     @State private var liveAudioToken = ""
     /// Our Sheikh's live sound, heard on the stage itself (the live
@@ -548,6 +589,7 @@ struct ZikrStageView: View {
         } message: { cue in
             Text(verbatim: cueTitle(cue) + "\n\n" + String(localized: "It is taken off the stage for everyone."))
         }
+        .modifier(StageChatSafety(model: model, reporting: $reporting, hiding: $hiding))
     }
 
     private func cueTitle(_ cue: HalqaZikrCue) -> String {
@@ -1035,16 +1077,16 @@ struct ZikrStageView: View {
             ScrollViewReader { reader in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: DISpacing.sm) {
-                        if model.messages.isEmpty {
+                        if model.shownMessages.isEmpty {
                             Text("Messages from those joining appear here.")
                                 .diInterfaceFont(.footnote).foregroundStyle(DIColor.onPrimary.opacity(0.6))
                         }
-                        ForEach(model.messages) { message in
+                        ForEach(model.shownMessages) { message in
                             bubble(message).id(message.id)
                         }
                     }
                 }
-                .onChange(of: model.messages.last?.id) { _, last in
+                .onChange(of: model.shownMessages.last?.id) { _, last in
                     guard let last else { return }
                     withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { reader.scrollTo(last, anchor: .bottom) }
                 }
@@ -1069,12 +1111,30 @@ struct ZikrStageView: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .background(DIColor.onPrimary.opacity(message.presetID == nil ? 0.16 : 0.08), in: RoundedRectangle(cornerRadius: 14))
-        .contextMenu {
-            if model.canModerate {
-                Button("Remove", role: .destructive) { Task { await model.remove(message) } }
+        .contextMenu { bubbleMenu(message) }
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
+    /// Report and Hide this person on someone else's message; Remove for
+    /// the Halqah's admins.
+    @ViewBuilder
+    private func bubbleMenu(_ message: HalqaStageMessage) -> some View {
+        if model.isFromSomeoneElse(message) {
+            Button {
+                reporting = CommunityReportTarget(groupID: model.groupID, kind: .stageChat, targetID: message.id,
+                                                  authorID: message.authorID, authorName: message.authorName)
+            } label: {
+                Label("Report", systemImage: "flag")
+            }
+            Button {
+                hiding = message
+            } label: {
+                Label("Hide this person", systemImage: "eye.slash")
             }
         }
-        .transition(.move(edge: .bottom).combined(with: .opacity))
+        if model.canModerate {
+            Button("Remove", role: .destructive) { Task { await model.remove(message) } }
+        }
     }
 
     private var composer: some View {
@@ -1114,6 +1174,45 @@ struct ZikrStageView: View {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, text.count <= 200 else { return }
         Task { if await model.send(text: text) { draft = "" } }
+    }
+}
+
+// MARK: - Report and Hide this person
+
+/// The stage chat's Report sheet, and the question before a person's
+/// messages are hidden on this phone.
+@MainActor
+private struct StageChatSafety: ViewModifier {
+    let model: ZikrStageModel
+    @Binding var reporting: CommunityReportTarget?
+    @Binding var hiding: HalqaStageMessage?
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $reporting) { (target: CommunityReportTarget) in
+                CommunityReportSheet(target: target, service: model.service, onHide: { (reported: CommunityReportTarget) in
+                    hideAuthor(of: reported)
+                })
+            }
+            .confirmationDialog("Hide this person", isPresented: hidingShown,
+                                titleVisibility: .visible, presenting: hiding) { (message: HalqaStageMessage) in
+                Button("Hide this person", role: .destructive) {
+                    hiding = nil
+                    model.hide(authorID: message.authorID, name: message.authorName)
+                }
+                Button("Cancel", role: .cancel) { hiding = nil }
+            } message: { (_: HalqaStageMessage) in
+                Text("You will no longer see messages from this person.")
+            }
+    }
+
+    private var hidingShown: Binding<Bool> {
+        Binding(get: { hiding != nil }, set: { if !$0 { hiding = nil } })
+    }
+
+    private func hideAuthor(of target: CommunityReportTarget) {
+        guard let authorID = target.authorID else { return }
+        model.hide(authorID: authorID, name: target.authorName ?? "")
     }
 }
 

@@ -27,7 +27,7 @@ struct MarkazAnalyticsView: View {
     @State private var exportError: String?
 
     enum Route: String, Hashable, Identifiable {
-        case daily, monthly, computers
+        case daily, monthly, computers, safety
         var id: String { rawValue }
     }
 
@@ -74,6 +74,7 @@ struct MarkazAnalyticsView: View {
             case .daily: MarkazDailyReportView(service: service)
             case .monthly: MarkazMonthlyReportView(service: service)
             case .computers: MarkazComputerSignInView(service: service)
+            case .safety: MarkazModerationView(service: service)
             }
         }
         .sheet(item: $shared) { item in
@@ -182,6 +183,7 @@ struct MarkazAnalyticsView: View {
                 Button { route = .daily } label: { Label("Daily report", systemImage: "sun.max") }
                 Button { route = .monthly } label: { Label("Monthly report", systemImage: "calendar.badge.clock") }
                 Button { route = .computers } label: { Label("Sign in on a computer", systemImage: "desktopcomputer") }
+                Button { route = .safety } label: { Label("Safety reports", systemImage: "exclamationmark.shield") }
             }
         } label: {
             if exporting {
