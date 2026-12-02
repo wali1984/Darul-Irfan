@@ -574,8 +574,7 @@ Prepare:
 - No tracking.
 - Clear location permission purpose.
 - Clear notification permission purpose.
-- Copyright/licensing checklist.
-- Open-source license acknowledgements.
+- Copyright/licensing records kept in the repository (not shown in the app).
 - Screenshots plan.
 - App description draft.
 

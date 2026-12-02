@@ -40,14 +40,19 @@ are enabled in the submitted binary, even though collection is optional:
   alert delivery.
 - **Diagnostics — App Functionality, not linked to identity, not used for
   tracking:** consent-gated MetricKit diagnostic and performance payloads.
-- **Precise/Coarse Location — recheck before submission:** prayer times and
-  Qibla use it on the device, but the weather and nearby-masjid requests above
-  send a rounded location to the Darul Irfan service. "Not collected" holds
-  only while neither the service nor its logs keep those coordinates longer
-  than the request needs.
-- **User Content — recheck before submission:** Halqah chat, pictures, files,
-  du'a requests and recorded meetings exist. So do the city and country given
-  to join Our Sheikh, and attendance: choose their data types then too.
+- **Coarse Location — App Functionality, LINKED to identity, not used for
+  tracking:** prayer times and Qibla use location on the device only; the
+  weather and nearby-masjid requests above send the chosen place's rounded
+  coordinates to the Darul Irfan service, and the service's request logs keep
+  them for a few days, so they count as collected (no identifier is sent with
+  them). Linked because the city and country a visitor gives to join Our
+  Sheikh are part of the profile. Declared in the privacy manifest since
+  2 December 2026.
+- **Other User Content, Photos or Videos, Audio Data — App Functionality,
+  LINKED to identity, not used for tracking:** Halqah stage messages, du'a
+  requests and reports; administrators' pictures and videos on posts; meetings
+  an administrator records. Declared in the privacy manifest since
+  2 December 2026.
 - **Usage Data — Not collected:** no product analytics or reading/prayer event
   telemetry.
 - **Identifiers / User ID, Name and Email Address — App Functionality,
