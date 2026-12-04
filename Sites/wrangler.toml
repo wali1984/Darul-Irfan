@@ -1,4 +1,4 @@
-# The public websites: oursheikh., namerica. and uk., with app-demo. and reporting.,
+# The public websites: oursheikh., namerica. and uk., with app-demo., reporting. and markaz. (the console),
 # each on wajidali.us (shared for now) and naqshbandiaowaisiah.us (kept for
 # production). One Worker; the page is chosen by subdomain. Live data comes from the platform
 # Worker through a service binding (no CORS, no public API host needed).
@@ -21,6 +21,7 @@ routes = [
   { pattern = "uk.wajidali.us", custom_domain = true },
   { pattern = "app-demo.wajidali.us", custom_domain = true },
   { pattern = "reporting.wajidali.us", custom_domain = true },
+  { pattern = "markaz.wajidali.us", custom_domain = true },
 ]
 
 # app-demo.'s showcase files (PowerPoint, screenshots, admin screens) are served

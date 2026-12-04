@@ -1,0 +1,830 @@
+// markaz.wajidali.us: the Silsila Markaz's console. Plain script, no libraries. Everything from
+// the platform is set as text (never as HTML), and every request goes to this site's /api/
+// (the session is an HttpOnly cookie the script never sees).
+(() => {
+  "use strict";
+  const root = document.getElementById("app");
+  const CONF = { google: root.dataset.google || "", apple: root.dataset.apple || "", appleRedirect: root.dataset.appleRedirect || "", reports: root.dataset.reports || "" };
+  const state = { access: null, works: null, polling: 0, chunks: new Map(), view: null };
+  const KINDS = { h: "Heading", p: "Text", v: "Verse", a: "Arabic", f: "Footnote", t: "Table", c: "Caption" };
+  const KIND_NAMES = { translation: "Translations", book: "Books", hadith: "Hadith" };
+  const STATUS = {
+    submitted: "Waiting for the Markaz", returned: "Returned", "awaiting-admin": "Waiting for the app's admins", approved: "Approved, to be published",
+    published: "Published", rejected: "Not accepted", withdrawn: "Taken back",
+  };
+  const ROLE = { appadmin: "App admin", manager: "Manager", approver: "Approver", reviewer: "Reviewer" };
+
+  // What this browser remembers for its reader: the Urdu face, the size and the paper look.
+  const prefs = (() => {
+    const saved = { face: "nastaliq", size: 19, paper: false };
+    try { Object.assign(saved, JSON.parse(localStorage.getItem("markaz.reader") || "{}")); } catch { /* a private window */ }
+    return saved;
+  })();
+  function savePrefs() {
+    try { localStorage.setItem("markaz.reader", JSON.stringify(prefs)); } catch { /* as above */ }
+    document.body.classList.toggle("paper", !!prefs.paper);
+    document.body.classList.toggle("naskh", prefs.face === "naskh");
+    document.body.style.setProperty("--read", `${Math.min(30, Math.max(14, Number(prefs.size) || 19))}px`);
+  }
+
+  // MARK: - Helpers
+  function h(tag, attrs, ...children) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs || {})) {
+      if (value === null || value === undefined || value === false) continue;
+      if (key === "class") node.className = value;
+      else if (key.startsWith("on") && typeof value === "function") node.addEventListener(key.slice(2), value);
+      else if (key === "value") node.value = value;
+      else node.setAttribute(key, value === true ? "" : String(value));
+    }
+    for (const child of children.flat(Infinity)) {
+      if (child === null || child === undefined || child === false) continue;
+      node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    }
+    return node;
+  }
+  const put = (node, ...items) => node.replaceChildren(...items.flat(Infinity).filter(item => item !== null && item !== undefined && item !== false));
+  let uid = 0;
+  const id = prefix => `${prefix}-${++uid}`;
+  function toast(text, bad = false) {
+    document.querySelectorAll(".toast").forEach(node => node.remove());
+    const node = h("div", { class: `toast${bad ? " bad" : ""}`, role: "status" }, text);
+    document.body.append(node);
+    setTimeout(() => node.remove(), bad ? 6000 : 3600);
+  }
+  async function call(url, options = {}) {
+    const write = options.method && options.method !== "GET";
+    const response = await fetch(url, { credentials: "same-origin", cache: "no-store", ...options,
+      headers: { accept: "application/json", ...(options.body ? { "content-type": "application/json" } : {}), ...(write ? { "x-markaz": "1" } : {}) } });
+    const body = response.status === 204 ? {} : await response.json().catch(() => ({}));
+    return { response, body };
+  }
+  class SignedOut extends Error {}
+  class Refused extends Error { constructor(message, status, body) { super(message); this.status = status; this.body = body; } }
+  async function api(path, options = {}) {
+    const { response, body } = await call(`/api/${path}`, options);
+    if (response.status === 401) { signIn(); throw new SignedOut("Sign in"); }
+    if (!response.ok) throw new Refused(body.error || `Something went wrong (${response.status}). Try again.`, response.status, body);
+    return body;
+  }
+  const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body) });
+  const failed = error => { if (!(error instanceof SignedOut)) toast((error && error.message) || "Something went wrong. Try again.", true); };
+  const when = iso => { try { return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)); } catch { return ""; } };
+  const num = value => new Intl.NumberFormat("en-US").format(Number(value) || 0);
+  const percent = (part, whole) => whole ? Math.min(100, Math.round((part / whole) * 100)) : 0;
+  async function sha256(text) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+  const query = params => Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== "")
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join("&");
+  /** How a script is set: its direction and the class that gives its face. */
+  const scriptOf = name => name === "urdu" ? { dir: "rtl", cls: "urdu" } : name === "arabic" ? { dir: "rtl", cls: "arabic" } : name === "quran" ? { dir: "rtl", cls: "quran" } : { dir: "ltr", cls: "latin" };
+
+  function dialog(title, build) {
+    return new Promise(resolve => {
+      const heading = id("dialog");
+      const node = h("dialog", { "aria-labelledby": heading });
+      const done = value => { node.close(); node.remove(); resolve(value); };
+      node.append(h("div", { class: "sheet" }, h("h2", { id: heading }, title), build(done)));
+      node.addEventListener("cancel", event => { event.preventDefault(); done(null); });
+      document.body.append(node);
+      node.showModal();
+    });
+  }
+  const confirmDialog = (title, text, action, danger = false) => dialog(title, done => [
+    text ? h("p", { class: "quiet" }, text) : null,
+    h("div", { class: "actions" }, h("button", { class: `btn sm ${danger ? "btn-danger" : "btn-gold"}`, type: "button", onclick: () => done(true) }, action),
+      h("button", { class: "btn sm btn-ghost", type: "button", onclick: () => done(null) }, "Cancel")),
+  ]);
+  /** Asks for a note; resolves to its text, or null when cancelled. */
+  const noteDialog = (title, label, action, required = true) => dialog(title, done => {
+    const field = h("textarea", { rows: "4", class: "field", dir: "auto", "aria-label": label, placeholder: label });
+    const message = h("p", { class: "msg err", role: "alert" });
+    return [field, message, h("div", { class: "actions" },
+      h("button", { class: "btn sm btn-gold", type: "button", onclick: () => {
+        const text = field.value.trim();
+        if (required && !text) { message.textContent = "Please write a few words."; field.focus(); return; }
+        done(text);
+      } }, action),
+      h("button", { class: "btn sm btn-ghost", type: "button", onclick: () => done(null) }, "Cancel"))];
+  });
+
+  /** A text box as tall as its text, so a whole part is seen while it is corrected. */
+  function grow(area) {
+    const fit = () => { area.style.height = "auto"; area.style.height = `${Math.min(900, area.scrollHeight + 4)}px`; };
+    area.addEventListener("input", fit);
+    requestAnimationFrame(fit);
+    return area;
+  }
+
+  // MARK: - What changed between two texts, word by word
+  function diffWords(before, after) {
+    const A = before.split(/(\s+)/).filter(Boolean), B = after.split(/(\s+)/).filter(Boolean);
+    let start = 0;
+    while (start < A.length && start < B.length && A[start] === B[start]) start += 1;
+    let endA = A.length, endB = B.length;
+    while (endA > start && endB > start && A[endA - 1] === B[endB - 1]) { endA -= 1; endB -= 1; }
+    const a = A.slice(start, endA), b = B.slice(start, endB);
+    const out = [];
+    const push = (kind, text) => { const last = out[out.length - 1]; if (last && last.kind === kind) last.text += text; else out.push({ kind, text }); };
+    if (start) push("same", A.slice(0, start).join(""));
+    if (a.length * b.length > 4_000_000) { if (a.length) push("del", a.join("")); if (b.length) push("ins", b.join("")); }
+    else {
+      const rows = a.length + 1, cols = b.length + 1;
+      const table = new Uint32Array(rows * cols);
+      for (let i = a.length - 1; i >= 0; i -= 1) for (let j = b.length - 1; j >= 0; j -= 1) {
+        table[i * cols + j] = a[i] === b[j] ? table[(i + 1) * cols + j + 1] + 1 : Math.max(table[(i + 1) * cols + j], table[i * cols + j + 1]);
+      }
+      let i = 0, j = 0;
+      while (i < a.length && j < b.length) {
+        if (a[i] === b[j]) { push("same", a[i]); i += 1; j += 1; }
+        else if (table[(i + 1) * cols + j] >= table[i * cols + j + 1]) { push("del", a[i]); i += 1; }
+        else { push("ins", b[j]); j += 1; }
+      }
+      while (i < a.length) { push("del", a[i]); i += 1; }
+      while (j < b.length) { push("ins", b[j]); j += 1; }
+    }
+    if (endA < A.length) push("same", A.slice(endA).join(""));
+    return out;
+  }
+  /** The change set out for reading: what went struck through, what came marked. Long unchanged stretches are shortened. */
+  function diffView(before, after, script, whole = false) {
+    const { dir, cls } = scriptOf(script);
+    const box = h("div", { class: `diff text ${cls}`, dir });
+    const pieces = diffWords(before, after);
+    pieces.forEach((piece, index) => {
+      if (piece.kind === "same") {
+        let text = piece.text;
+        if (!whole && text.length > 260) {
+          const head = index === 0 ? "" : text.slice(0, 110), tail = index === pieces.length - 1 ? "" : text.slice(-110);
+          text = `${head} … ${tail}`;
+        }
+        box.append(text);
+      } else box.append(h(piece.kind === "del" ? "del" : "ins", {}, piece.text));
+    });
+    if (!pieces.some(piece => piece.kind !== "same")) box.append(h("span", { class: "quiet" }, " (only the parts' kinds changed)"));
+    return box;
+  }
+
+  // MARK: - Sign-in
+  function signInShell(...content) {
+    clearTimeout(state.polling);
+    put(root, h("main", { id: "main", class: "wrap signin", tabindex: "-1" },
+      h("div", { class: "panel signin-card" }, h("div", { class: "emblem big" }, h("span"), h("img", { src: "/seal.webp", alt: "", width: "560", height: "560" })),
+        h("div", {}, h("div", { class: "eyebrow" }, "Silsila Markaz"), h("h1", { class: "shine" }, "Console")), ...content)));
+  }
+  function signIn() {
+    const choices = h("div", { class: "choices" });
+    const message = h("p", { class: "msg err", role: "alert" });
+    signInShell(h("p", { class: "sub" }, "Sign in to read the Silsila's texts, propose corrections and decide them."), choices, message,
+      h("p", { class: "fine" }, "For the people the Markaz has given a role. Use the same account you use in the Darul Irfan app."));
+    choices.append(h("button", { class: "btn btn-gold choice", type: "button", onclick: approveFromApp }, "Approve from the app"));
+    if (CONF.google || CONF.apple) choices.append(h("div", { class: "or" }, "or"));
+    if (CONF.google) choices.append(googleButton(message));
+    if (CONF.apple) {
+      choices.append(h("button", { class: "btn apple-btn choice", type: "button", onclick: () => appleSignIn(message) }, "Sign in with Apple"));
+      appleReady().catch(() => {});
+    }
+    document.getElementById("main").focus();
+  }
+  async function approveFromApp() {
+    const code = h("div", { class: "code", "aria-live": "polite", "aria-label": "Your code" }, "· · · ·");
+    const wait = h("div", { class: "wait", role: "status" }, h("span", { class: "dot" }), h("span", {}, "Getting a code…"));
+    const left = h("p", { class: "fine" });
+    signInShell(h("p", { class: "sub" }, "Approve this computer from the Darul Irfan app."), code,
+      h("ol", { class: "steps" },
+        h("li", {}, "Open Darul Irfan on your phone and go to the ", h("b", {}, "Halqah"), " tab."),
+        h("li", {}, "Tap ", h("b", {}, "Approve a computer"), "."),
+        h("li", {}, "Type the code above and tap ", h("b", {}, "Approve"), ".")),
+      wait, left, h("button", { class: "linkish", type: "button", onclick: signIn }, "Use another way to sign in"));
+    try {
+      const { response, body } = await call("/auth/start", { method: "POST", body: "{}" });
+      if (!response.ok || !body.code) throw new Error(body.error || "Sign-in is unavailable. Try again in a moment.");
+      code.textContent = body.code;
+      put(wait, h("span", { class: "dot" }), h("span", {}, "Waiting for approval in the app…"));
+      const expires = Date.parse(body.expiresAt), interval = Math.max(2, Number(body.pollInterval) || 3) * 1000;
+      const expired = () => {
+        code.textContent = "– – – –"; left.textContent = "";
+        put(wait, h("span", {}, "That code has expired. "), h("button", { class: "linkish", type: "button", onclick: approveFromApp }, "Get a new code"));
+      };
+      const tick = async () => {
+        const secondsLeft = Math.max(0, Math.round((expires - Date.now()) / 1000));
+        left.textContent = `This code works for ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")} more.`;
+        if (secondsLeft <= 0) return expired();
+        const poll = await call("/auth/poll", { method: "POST", body: JSON.stringify({ pollToken: body.pollToken }) }).catch(() => ({ body: { status: "pending" } }));
+        if (poll.body.status === "approved") { toast("Signed in"); return boot(); }
+        if (poll.body.status === "expired") return expired();
+        state.polling = setTimeout(tick, interval);
+      };
+      state.polling = setTimeout(tick, 1500);
+    } catch (error) { put(wait, h("span", { class: "err" }, error.message)); }
+  }
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const found = [...document.scripts].find(s => s.src === src);
+      if (found) { if (found.dataset.ready) resolve(); else { found.addEventListener("load", () => resolve()); found.addEventListener("error", reject); } return; }
+      const script = h("script", { src, async: true });
+      script.addEventListener("load", () => { script.dataset.ready = "1"; resolve(); });
+      script.addEventListener("error", reject);
+      document.head.append(script);
+    });
+  }
+  function googleButton(message) {
+    const slot = h("div", {});
+    const box = h("div", { class: "gbox" }, slot);
+    loadScript("https://accounts.google.com/gsi/client").then(() => {
+      const gid = window.google && window.google.accounts && window.google.accounts.id;
+      if (!gid) throw new Error("missing");
+      gid.initialize({ client_id: CONF.google, ux_mode: "popup", auto_select: false, context: "signin",
+        callback: async answer => {
+          message.textContent = "";
+          const { response, body } = await call("/auth/google", { method: "POST", body: JSON.stringify({ credential: answer && answer.credential }) })
+            .catch(() => ({ response: { ok: false }, body: {} }));
+          if (response.ok) { toast("Signed in"); boot(); } else message.textContent = body.error || "Google sign-in did not work. Try Approve from the app.";
+        } });
+      gid.renderButton(slot, { theme: "filled_black", size: "large", shape: "pill", text: "signin_with", logo_alignment: "left", width: 300 });
+    }).catch(() => {
+      put(box, h("p", { class: "fine" }, "Google sign-in could not be loaded here. Use Approve from the app."));
+    });
+    return box;
+  }
+  let appleInit = null;
+  function appleReady() {
+    if (!appleInit) {
+      appleInit = loadScript("https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js").then(() => {
+        window.AppleID.auth.init({ clientId: CONF.apple, scope: "name email", redirectURI: CONF.appleRedirect || location.origin, usePopup: true });
+      });
+      appleInit.catch(() => { appleInit = null; });
+    }
+    return appleInit;
+  }
+  async function appleSignIn(message) {
+    message.textContent = "";
+    try {
+      await appleReady().catch(() => { throw new Error("Apple sign-in could not be loaded here. Use Approve from the app."); });
+      const answer = await window.AppleID.auth.signIn();
+      const name = answer.user && answer.user.name ? [answer.user.name.firstName, answer.user.name.lastName].filter(Boolean).join(" ") : "";
+      const { response, body } = await call("/auth/apple", { method: "POST", body: JSON.stringify({ credential: answer.authorization.id_token, name }) });
+      if (!response.ok) throw new Error(body.error || "Apple sign-in did not work.");
+      toast("Signed in"); boot();
+    } catch (error) {
+      if (error && error.error === "popup_closed_by_user") return;
+      message.textContent = (error && error.message) || "Apple sign-in did not work. Try Approve from the app.";
+    }
+  }
+  async function signOut() {
+    await call("/auth/signout", { method: "POST", body: "{}" }).catch(() => null);
+    state.access = null; state.works = null; state.chunks.clear();
+    toast("Signed out"); signIn();
+  }
+
+  // MARK: - Boot and the frame every screen sits in
+  async function boot() {
+    clearTimeout(state.polling);
+    try { state.access = await api("access"); } catch (error) {
+      if (!(error instanceof SignedOut)) put(root, h("main", { id: "main", class: "wrap boot" }, h("p", { class: "err" }, error.message), h("button", { class: "btn btn-ghost", type: "button", onclick: boot }, "Try again")));
+      return;
+    }
+    if (!state.access.can.review) return noRole();
+    try { await loadWorks(); } catch (error) { failed(error); }
+    render();
+  }
+  function noRole() {
+    put(root, h("main", { id: "main", class: "wrap signin" }, h("div", { class: "panel signin-card" },
+      h("div", {}, h("div", { class: "eyebrow" }, "Silsila Markaz"), h("h1", {}, "No role yet")),
+      h("p", { class: "sub" }, `You are signed in as ${state.access.member.name}, but the Markaz has not given this account a role in the console.`),
+      h("p", { class: "fine" }, "Ask the Markaz to add you, with the email address of the account you signed in with."),
+      h("button", { class: "btn btn-ghost", type: "button", onclick: signOut }, "Sign out"))));
+  }
+  async function loadWorks() {
+    const answer = await api("works");
+    state.works = answer.works;
+    state.baseline = answer.baseline;
+  }
+  async function refreshAccess() {
+    try { state.access = await api("access"); drawNav(); } catch { /* the next action will say */ }
+  }
+  const workOf = workID => (state.works || []).find(work => work.id === workID);
+
+  function route() {
+    const [path, search = ""] = location.hash.replace(/^#\/?/, "").split("?");
+    const parts = path.split("/").filter(Boolean).map(decodeURIComponent);
+    return { name: parts[0] || "texts", parts: parts.slice(1), params: new URLSearchParams(search) };
+  }
+  const go = hash => { if (location.hash === hash) render(); else location.hash = hash; };
+  window.addEventListener("hashchange", () => { if (state.access && state.access.can.review) render(); });
+
+  function drawNav() {
+    const nav = document.getElementById("nav");
+    if (!nav) return;
+    const { can, counts } = state.access;
+    const current = route().name;
+    const tab = (name, label, count) => h("a", { class: "tab", href: `#/${name}`, "aria-current": current === name || (name === "texts" && current === "text") ? "page" : null },
+      label, count ? h("span", { class: "count" }, num(count)) : null);
+    const toDecide = counts.submitted + (can.approveArabic ? counts.awaitingAdmin : 0);
+    put(nav, tab("texts", "Texts"), tab("decide", can.approve ? "To decide" : "My corrections", can.approve ? toDecide : counts.returned),
+      tab("publish", "Publish", counts.approved), can.managePeople ? tab("people", "People") : null, can.settings ? tab("settings", "Settings") : null,
+      CONF.reports ? h("a", { class: "tab out", href: CONF.reports, target: "_blank", rel: "noopener" }, "Reports ↗") : null);
+  }
+  function frame() {
+    if (document.getElementById("view")) { drawNav(); return document.getElementById("view"); }
+    savePrefs();
+    const access = state.access;
+    put(root,
+      h("header", { class: "bar" }, h("div", { class: "wrap wide" },
+        h("a", { class: "brand", href: "#/texts" }, h("div", { class: "emblem mini", style: "--s:2.6rem" }, h("img", { src: "/seal.webp", alt: "", width: "80", height: "80" })),
+          h("div", {}, h("small", {}, "Silsila Markaz"), h("b", {}, "Console"))),
+        h("nav", { id: "nav", class: "tabs", "aria-label": "Sections" }),
+        h("div", { class: "who" }, h("span", {}, h("b", {}, access.member.name), " · ", ROLE[access.role] || "Reader"),
+          h("button", { class: "linkish", type: "button", onclick: signOut }, "Sign out")))),
+      h("main", { id: "main", class: "wrap wide", tabindex: "-1" }, h("div", { id: "view", class: "view" })));
+    drawNav();
+    return document.getElementById("view");
+  }
+  function render() {
+    const view = frame();
+    const at = route();
+    state.view = at.name;
+    const screens = { texts: textsScreen, text: textScreen, decide: decideScreen, publish: publishScreen, people: peopleScreen, settings: settingsScreen };
+    (screens[at.name] || textsScreen)(view, at).catch(failed);
+  }
+  const loading = text => h("p", { class: "quiet loading", role: "status" }, text || "Loading…");
+  const bar = (part, whole, cls = "") => h("span", { class: `meter ${cls}`, role: "img", "aria-label": `${percent(part, whole)}%` }, h("span", { style: `width:${percent(part, whole)}%` }));
+
+  // MARK: - Texts: every work, by group, with how far its reading has come
+  async function textsScreen(view) {
+    if (!state.works) { put(view, loading("Loading the texts…")); await loadWorks(); }
+    const search = h("input", { class: "field search", type: "search", placeholder: "Find a text by its name", "aria-label": "Find a text by its name" });
+    const language = h("select", { class: "field", "aria-label": "Language" }, h("option", { value: "" }, "All languages"), h("option", { value: "ur" }, "Urdu"), h("option", { value: "en" }, "English"));
+    const list = h("div", { class: "groups" });
+    const totals = state.works.reduce((sum, work) => ({ units: sum.units + work.units, checked: sum.checked + work.checked, approved: sum.approved + work.approved, open: sum.open + work.open }),
+      { units: 0, checked: 0, approved: 0, open: 0 });
+    const draw = () => {
+      const needle = search.value.trim().toLowerCase();
+      const shown = state.works.filter(work => (!language.value || work.language === language.value) &&
+        (!needle || work.title.toLowerCase().includes(needle) || (work.titleUrdu || "").includes(search.value.trim()) || work.id.includes(needle)));
+      const groups = new Map();
+      for (const work of shown) { if (!groups.has(work.group)) groups.set(work.group, []); groups.get(work.group).push(work); }
+      put(list, [...groups.entries()].map(([name, works]) => {
+        const units = works.reduce((sum, work) => sum + work.units, 0), read = works.reduce((sum, work) => sum + work.checked, 0);
+        return h("details", { class: "panel group", open: groups.size <= 2 || !!needle || works.length <= 12 },
+          h("summary", {}, h("span", { class: "gname" }, name), h("span", { class: "quiet" }, `${num(works.length)} texts · ${num(units)} parts · ${percent(read, units)}% read`)),
+          h("div", { class: "works" }, works.map(work => h("a", { class: "work", href: `#/text/${encodeURIComponent(work.id)}` },
+            h("span", { class: "wtitle" }, h("b", {}, work.title), work.titleUrdu ? h("span", { class: "urdu", dir: "rtl", lang: "ur" }, work.titleUrdu) : null),
+            h("span", { class: "wmeta" }, h("span", { class: "chip off" }, work.language === "ur" ? "Urdu" : work.language === "en" ? "English" : work.language),
+              h("span", { class: "quiet" }, `${num(work.units)} parts`)),
+            h("span", { class: "wbars" }, h("span", { class: "quiet" }, `${percent(work.checked, work.units)}% read · ${percent(work.approved, work.units)}% approved`),
+              h("span", { class: "meters" }, bar(work.checked, work.units), bar(work.approved, work.units, "gold"))),
+            work.open ? h("span", { class: "badge" }, `${num(work.open)} waiting`) : h("span", {})))));
+      }), shown.length ? null : h("p", { class: "quiet" }, "No text has that name."));
+    };
+    search.addEventListener("input", draw); language.addEventListener("change", draw);
+    put(view,
+      h("div", { class: "head-row" }, h("div", {}, h("div", { class: "eyebrow" }, "Texts"), h("h1", {}, "The Silsila's texts")),
+        h("div", { class: "stats" }, stat(num(totals.units), "parts"), stat(`${percent(totals.checked, totals.units)}%`, "read"),
+          stat(`${percent(totals.approved, totals.units)}%`, "approved"), stat(num(totals.open), "corrections waiting"))),
+      h("div", { class: "filters" }, search, language), list);
+    draw();
+  }
+  const stat = (value, label) => h("div", { class: "stat" }, h("b", {}, value), h("span", {}, label));
+
+  // MARK: - One text: its chunks beside, the chunk's units to read and correct
+  async function chunkData(work, chunkID, fresh = false) {
+    const key = `${work.id}|${chunkID}`;
+    const kept = state.chunks.get(key);
+    const base = kept && kept.units ? kept.units : (await api(`chunk?${query({ work: work.id, chunk: chunkID })}`)).units;
+    const over = kept && !fresh ? kept.over : await api(`state?${query({ work: work.id, chunk: chunkID })}`);
+    const data = { units: base, over };
+    state.chunks.set(key, data);
+    if (state.chunks.size > 60) state.chunks.delete(state.chunks.keys().next().value);
+    return data;
+  }
+  /** What the apps show for a field now: the published correction, or the baseline. */
+  function liveOf(unit, field, over) {
+    const published = over.published.find(item => item.key === unit.key && item.field === field);
+    if (published) return { text: published.text, layout: field === "text" ? published.layout || null : null, rev: published.rev };
+    return { text: unit.fields[field], layout: field === "text" ? unit.layout || null : null, rev: 0 };
+  }
+
+  async function textScreen(view, at) {
+    if (!state.works) await loadWorks();
+    const work = workOf(at.parts[0]);
+    if (!work) { put(view, h("p", { class: "quiet" }, "That text is not in your part of the console."), h("a", { class: "linkish", href: "#/texts" }, "All texts")); return; }
+    const chunkID = work.chunks.some(chunk => chunk.id === at.parts[1]) ? at.parts[1] : work.chunks[0].id;
+    const focus = at.params.get("u");
+    const side = h("nav", { class: "chunks", "aria-label": "Parts of this text" });
+    const body = h("div", { class: "units" }, loading());
+    const find = h("input", { class: "field search", type: "search", placeholder: "Find words in this text", "aria-label": "Find words in this text" });
+    const found = h("div", { class: "found" });
+    const tools = h("div", { class: "reader-tools" },
+      h("button", { class: "tool", type: "button", title: "Smaller text", onclick: () => { prefs.size = (Number(prefs.size) || 19) - 1; savePrefs(); } }, "A−"),
+      h("button", { class: "tool", type: "button", title: "Larger text", onclick: () => { prefs.size = (Number(prefs.size) || 19) + 1; savePrefs(); } }, "A+"),
+      h("button", { class: "tool", type: "button", title: "Nastaliq or Naskh", onclick: () => { prefs.face = prefs.face === "naskh" ? "nastaliq" : "naskh"; savePrefs(); } }, "نستعلیق / نسخ"),
+      h("button", { class: "tool", type: "button", title: "Light or dark page", onclick: () => { prefs.paper = !prefs.paper; savePrefs(); } }, "Paper"));
+    put(view,
+      h("div", { class: "head-row" },
+        h("div", {}, h("a", { class: "linkish back", href: "#/texts" }, "← All texts"), h("h1", {}, work.title),
+          work.titleUrdu ? h("div", { class: "urdu sub", dir: "rtl", lang: "ur" }, work.titleUrdu) : null),
+        h("form", { class: "finder", onsubmit: event => { event.preventDefault(); findInWork(work, find.value, found); } }, find,
+          h("button", { class: "btn sm btn-ghost", type: "submit" }, "Find")), tools),
+      found,
+      h("div", { class: "reader" }, side, body));
+
+    const drawSide = async () => {
+      let progress = null;
+      try { progress = (await api(`progress?${query({ work: work.id })}`)).chunks; } catch { /* shown without counts */ }
+      const of = new Map((progress || []).map(item => [item.id, item]));
+      put(side, work.chunks.map(chunk => {
+        const p = of.get(chunk.id) || { checked: 0, approved: 0, open: 0 };
+        return h("a", { class: "chunk", href: `#/text/${encodeURIComponent(work.id)}/${encodeURIComponent(chunk.id)}`, "aria-current": chunk.id === chunkID ? "true" : null },
+          h("span", { class: "clabel" }, chunk.label), h("span", { class: "cmeta" }, p.open ? h("span", { class: "dot wait" }) : null, `${p.checked}/${chunk.units}`),
+          bar(p.checked, chunk.units), bar(p.approved, chunk.units, "gold"));
+      }));
+      const current = side.querySelector("[aria-current]");
+      if (current && side.scrollHeight > side.clientHeight) side.scrollTop = Math.max(0, current.offsetTop - side.clientHeight / 3);
+    };
+    const drawChunk = async (fresh = false) => {
+      const data = await chunkData(work, chunkID, fresh);
+      const index = work.chunks.findIndex(chunk => chunk.id === chunkID);
+      const link = (chunk, label) => chunk ? h("a", { class: "btn sm btn-ghost", href: `#/text/${encodeURIComponent(work.id)}/${encodeURIComponent(chunk.id)}` }, label) : h("span", {});
+      const reload = async () => { await drawChunk(true); drawSide(); refreshAccess(); };
+      const can = state.access.can;
+      const unread = data.units.filter(unit => { const s = unitStatus(unit, data.over); return s.code === "new"; }).map(unit => unit.key);
+      const readOnly = data.units.filter(unit => unitStatus(unit, data.over).code === "read").map(unit => unit.key);
+      const mark = async (keys, as, done) => { try { await post("checks", { work: work.id, chunk: chunkID, keys, mark: as }); toast(done); await reload(); } catch (error) { failed(error); } };
+      put(body,
+        h("div", { class: "chunk-head" }, h("h2", {}, work.chunks[index].label),
+          h("div", { class: "actions" },
+            unread.length ? h("button", { class: "btn sm btn-ghost", type: "button", onclick: async () => {
+              if (await confirmDialog("Mark all as read", `You have read all ${unread.length} unread parts here and found nothing to correct.`, "Mark as read")) mark(unread, "checked", "Marked as read");
+            } }, `Mark ${unread.length} as read`) : null,
+            can.approve && readOnly.length ? h("button", { class: "btn sm btn-ghost", type: "button", onclick: async () => {
+              if (await confirmDialog("Approve what was read", `The ${readOnly.length} parts here that were read with nothing to correct are approved as they stand.`, "Approve")) mark(readOnly, "approved", "Approved");
+            } }, `Approve ${readOnly.length} read`) : null)),
+        data.units.map(unit => unitCard(work, chunkID, unit, data.over, reload)),
+        h("div", { class: "pager" }, link(work.chunks[index - 1], "← Before"), link(work.chunks[index + 1], "Next →")));
+      if (focus) {
+        const target = [...body.querySelectorAll(".unit")].find(node => node.dataset.key === focus);
+        if (target) { target.classList.add("lit"); target.scrollIntoView({ block: "start" }); }
+      } else if (!fresh) window.scrollTo(0, 0);
+    };
+    await Promise.all([drawSide(), drawChunk()]);
+  }
+
+  /** Where a unit stands: a correction under way, signed off, read, or not yet read. */
+  function unitStatus(unit, over) {
+    const edits = over.edits.filter(edit => edit.key === unit.key);
+    const order = ["returned", "submitted", "awaiting-admin", "approved"];
+    const edit = edits.sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status))[0];
+    if (edit) return { code: edit.status, label: STATUS[edit.status], cls: edit.status === "approved" ? "ok" : edit.status === "returned" ? "bad" : "wait" };
+    const check = over.checks.find(item => item.key === unit.key);
+    if (check && check.approvedAt) return { code: "approved-read", label: `Approved · ${check.approvedBy || ""}`, cls: "ok" };
+    if (check && check.checkedAt) return { code: "read", label: `Read · ${check.checkedBy || ""}`, cls: "read" };
+    return { code: "new", label: "Not read yet", cls: "off" };
+  }
+
+  function textBlocks(text, layout, script) {
+    const { dir, cls } = scriptOf(script);
+    const pieces = text.split("\n\n");
+    const kinds = layout && layout.length === pieces.length ? [...layout] : null;
+    return h("div", { class: `text ${cls}`, dir }, pieces.map((piece, index) => {
+      const kind = kinds ? kinds[index] : "p";
+      return h("p", { class: `part k-${kind}`, title: kinds ? KINDS[kind] : null, dir: kind === "a" ? "rtl" : null }, piece);
+    }));
+  }
+
+  function unitCard(work, chunkID, unit, over, reload) {
+    const card = h("article", { class: "unit panel", "data-key": unit.key });
+    const can = state.access.can;
+    const me = state.access.member.id;
+    const draw = () => {
+      const status = unitStatus(unit, over);
+      const edits = over.edits.filter(edit => edit.key === unit.key);
+      const check = over.checks.find(item => item.key === unit.key);
+      const corrected = work.fields.some(field => typeof unit.fields[field.name] === "string" && liveOf(unit, field.name, over).rev);
+      const mark = async (as, done) => { try { await post("checks", { work: work.id, chunk: chunkID, keys: [unit.key], mark: as }); toast(done); await reload(); } catch (error) { failed(error); } };
+      put(card,
+        h("header", { class: "unit-head" },
+          h("h3", {}, unit.label || unit.key),
+          h("span", { class: `state ${status.cls}` }, status.label),
+          corrected ? h("span", { class: "state tag" }, "Corrected") : null,
+          h("span", { class: "grow" }),
+          work.print && work.kind === "book" ? h("a", { class: "linkish", href: `${work.print}#page=${encodeURIComponent(unit.key)}`, target: "_blank", rel: "noopener" }, "Printed page ↗") : null,
+          h("button", { class: "linkish", type: "button", onclick: () => showHistory(work, unit) }, "History"),
+          status.code === "new" ? h("button", { class: "btn sm btn-ghost", type: "button", onclick: () => mark("checked", "Marked as read") }, "Mark as read") : null,
+          can.approve && (status.code === "read" || status.code === "new") ? h("button", { class: "btn sm btn-ghost", type: "button", onclick: () => mark("approved", "Approved") }, "Approve") : null,
+          can.approve && check && !edits.length && (status.code === "read" || status.code === "approved-read") ? h("button", { class: "linkish", type: "button", onclick: () => mark("clear", "Mark removed") }, "Unmark") : null,
+          !edits.length || edits.every(edit => edit.author.id === me || can.approve) ? h("button", { class: "btn sm btn-gold", type: "button", onclick: edit }, edits.length ? "Change the correction" : "Correct") : null),
+        unit.context && unit.context.length ? h("div", { class: "context" }, unit.context.map(item => item.text ? (item.script === "quran"
+          ? h("div", { class: "text quran", dir: "rtl", lang: "ar" }, item.text)
+          : h("details", {}, h("summary", {}, item.label), h("div", { class: `text ${scriptOf(item.script).cls}`, dir: scriptOf(item.script).dir }, item.text))) : null)) : null,
+        work.fields.filter(field => typeof unit.fields[field.name] === "string").map(field => {
+          const live = liveOf(unit, field.name, over);
+          const open = edits.find(item => item.field === field.name);
+          return h("section", { class: "fieldbox" },
+            work.fields.length > 1 ? h("div", { class: "flabel" }, field.label) : null,
+            textBlocks(live.text, live.layout, field.script),
+            open ? editPanel(work, open, field.script, reload, false) : null);
+        }));
+    };
+    const edit = () => put(card, editor(work, chunkID, unit, over, () => draw(), reload));
+    draw();
+    return card;
+  }
+
+  /** A correction as proposed: who, why, what changes, and what may be done with it. */
+  function editPanel(work, edit, script, reload, withPlace) {
+    const can = state.access.can, mine = edit.author.id === state.access.member.id;
+    const whole = h("button", { class: "linkish", type: "button" }, "Show the whole text");
+    const holder = h("div", {}, diffView(edit.baseText, edit.text, script));
+    whole.addEventListener("click", () => { put(holder, diffView(edit.baseText, edit.text, script, true)); whole.remove(); });
+    const act = async (action, extra = {}, done = "Done") => {
+      try { await post(`edits/${edit.id}`, { action, ...extra }); toast(done); await reload(); } catch (error) { failed(error); if (error.status === 409) reload(); }
+    };
+    const decide = can.approve && (edit.status === "submitted" || edit.status === "returned" || (edit.status === "awaiting-admin" && can.approveArabic));
+    return h("div", { class: `edit s-${edit.status}` },
+      h("div", { class: "edit-head" },
+        withPlace ? h("a", { class: "place", href: `#/text/${encodeURIComponent(edit.work)}/${encodeURIComponent(edit.chunk)}?u=${encodeURIComponent(edit.key)}` },
+          `${edit.workTitle || edit.work} · ${placeLabel(edit)}`) : null,
+        h("span", { class: `state ${edit.status === "approved" || edit.status === "published" ? "ok" : edit.status === "returned" || edit.status === "rejected" ? "bad" : "wait"}` }, STATUS[edit.status] || edit.status),
+        edit.arabicChanged ? h("span", { class: "state bad" }, "Touches Arabic") : null,
+        (edit.layout || "") !== (edit.baseLayout || "") ? h("span", { class: "state tag" }, "Parts changed") : null,
+        h("span", { class: "quiet" }, `${edit.author.name} · ${when(edit.updatedAt)}`)),
+      edit.note ? h("p", { class: "note", dir: "auto" }, edit.note) : null,
+      holder, whole,
+      edit.reviewNote ? h("p", { class: "note review", dir: "auto" }, `${edit.reviewer ? edit.reviewer.name : "The Markaz"}: ${edit.reviewNote}`) : null,
+      h("div", { class: "actions" },
+        decide ? h("button", { class: "btn sm btn-gold", type: "button", onclick: () => act("approve", {}, edit.arabicChanged && !can.approveArabic ? "Approved. It now waits for the app's admins." : "Approved") }, "Approve") : null,
+        decide ? h("button", { class: "btn sm btn-ghost", type: "button", onclick: async () => {
+          const note = await noteDialog("Return for another look", "What should be changed?", "Return");
+          if (note !== null) act("return", { note }, "Returned to its author");
+        } }, "Return") : null,
+        decide ? h("button", { class: "btn sm btn-danger", type: "button", onclick: async () => {
+          const note = await noteDialog("Not accepted", "Why is it not accepted?", "Do not accept");
+          if (note !== null) act("reject", { note }, "Not accepted");
+        } }, "Do not accept") : null,
+        can.approve && (edit.status === "approved" || (edit.status === "awaiting-admin" && !can.approveArabic)) ? h("button", { class: "linkish", type: "button", onclick: () => act("reopen", {}, "Approval taken back") }, "Take the approval back") : null,
+        mine && (edit.status === "submitted" || edit.status === "returned") ? h("button", { class: "linkish", type: "button", onclick: async () => {
+          if (await confirmDialog("Take this correction back", "It will not be decided or published.", "Take it back", true)) act("withdraw", {}, "Taken back");
+        } }, "Take it back") : null));
+  }
+  const placeLabel = edit => edit.work.startsWith("book:") ? `Page ${edit.key}` : edit.work.startsWith("hadith:") ? `No. ${(edit.key.split("|")[1] || edit.key)}` : edit.key;
+
+  /** The editor of one unit: a page part by part, or a field as one text. */
+  function editor(work, chunkID, unit, over, cancel, reload) {
+    const can = state.access.can;
+    const fields = work.fields.filter(field => typeof unit.fields[field.name] === "string").map(field => {
+      const live = liveOf(unit, field.name, over);
+      const open = over.edits.find(item => item.key === unit.key && item.field === field.name);
+      const from = open ? { text: open.text, layout: open.layout || null } : live;
+      const { dir, cls } = scriptOf(field.script);
+      const model = { field, live, open, rows: null, area: null };
+      let body;
+      if (work.kind === "book" && field.name === "text" && from.layout && from.layout.length === from.text.split("\n\n").length) {
+        // A page with a layout: one box per part, each with its kind. A blank line inside a box makes two parts of that kind.
+        model.rows = from.text.split("\n\n").map((text, index) => ({ original: text, kind: from.layout[index] }));
+        const list = h("div", { class: "parts" });
+        const drawRows = () => put(list, model.rows.map((row, index) => {
+          row.area = grow(h("textarea", { class: `field text ${row.kind === "a" ? "arabic" : cls}`, dir: row.kind === "a" ? "rtl" : dir, rows: "1",
+            readonly: row.kind === "a" && !row.unlocked, "aria-label": `${KINDS[row.kind]} ${index + 1}`, value: row.value ?? row.original, oninput: () => { row.value = row.area.value; } }));
+          row.select = h("select", { class: "field kind", "aria-label": "Kind of this part", onchange: () => { row.kind = row.select.value; drawRows(); } },
+            Object.entries(KINDS).map(([value, label]) => h("option", { value, selected: value === row.kind }, label)));
+          return h("div", { class: `prow k-${row.kind}` }, h("div", { class: "pside" }, row.select,
+            row.kind === "a" && !row.unlocked ? h("button", { class: "linkish", type: "button", onclick: () => { row.unlocked = true; drawRows(); row.area.focus(); } }, "Unlock the Arabic") : null,
+            h("button", { class: "linkish", type: "button", title: "Add an empty part after this one", onclick: () => { model.rows.splice(index + 1, 0, { original: "", value: "", kind: "p", added: true }); drawRows(); } }, "+ part")),
+            row.area);
+        }));
+        drawRows();
+        body = list;
+      } else {
+        model.area = grow(h("textarea", { class: `field text ${cls}`, dir, rows: "2", "aria-label": field.label, value: from.text }));
+        body = model.area;
+      }
+      model.result = () => {
+        if (!model.rows) return { text: model.area.value.replace(/\r\n?/g, "\n"), layout: null };
+        const texts = [], kinds = [];
+        for (const row of model.rows) {
+          const value = (row.value ?? row.original).replace(/\r\n?/g, "\n");
+          // An untouched part stays exactly as it is; a changed one may have become several, or none.
+          const pieces = value === row.original && !row.added ? [value] : value.split(/\n{2,}/).map(piece => piece.replace(/^\n+|\n+$/g, "")).filter(piece => piece.trim());
+          for (const piece of pieces) { texts.push(piece); kinds.push(row.kind); }
+        }
+        return { text: texts.join("\n\n"), layout: kinds.join("") };
+      };
+      return { model, node: h("section", { class: "fieldbox" }, work.fields.length > 1 ? h("div", { class: "flabel" }, field.label) : null, body) };
+    });
+    const note = h("textarea", { class: "field", rows: "2", dir: "auto", placeholder: "A note for the Markaz (optional): the reason, or where the print reads so", "aria-label": "Note" });
+    const message = h("p", { class: "msg err", role: "alert" });
+    const save = h("button", { class: "btn sm btn-gold", type: "button" }, can.approve ? "Save as approved" : "Send to the Markaz");
+    save.addEventListener("click", async () => {
+      message.textContent = ""; save.disabled = true;
+      try {
+        let sent = 0;
+        for (const { model } of fields) {
+          const result = model.result();
+          const start = model.open ? { text: model.open.text, layout: model.open.layout || null } : model.live;
+          if (result.text === start.text && (result.layout || null) === (model.rows ? start.layout || null : null)) continue;
+          if (!result.text.trim()) throw new Error("The text cannot be left empty.");
+          await post("edits", { work: work.id, chunk: chunkID, key: unit.key, field: model.field.name, text: result.text,
+            ...(model.rows ? { layout: result.layout } : {}), note: note.value.trim() || undefined, baseHash: await sha256(model.live.text) });
+          sent += 1;
+        }
+        if (!sent) { message.textContent = "Nothing was changed."; save.disabled = false; return; }
+        toast(can.approve ? "Saved as approved" : "Sent to the Markaz");
+        await reload();
+      } catch (error) {
+        save.disabled = false;
+        if (error instanceof SignedOut) return;
+        message.textContent = error.message;
+        if (error.status === 409) message.append(" ", h("button", { class: "linkish", type: "button", onclick: reload }, "Open it again"));
+      }
+    });
+    return [
+      h("header", { class: "unit-head" }, h("h3", {}, unit.label || unit.key), h("span", { class: "state wait" }, "Correcting")),
+      unit.context && unit.context.length ? h("div", { class: "context" }, unit.context.map(item => item.text ? h("div", { class: `text ${scriptOf(item.script).cls}`, dir: scriptOf(item.script).dir }, item.text) : null)) : null,
+      fields.map(item => item.node),
+      work.kind === "book" ? h("p", { class: "fine" }, "A blank line inside a box makes two parts. Empty a box to remove its part. Arabic quotations stay locked until you unlock them; a change to Arabic is decided by the app's admins as well.") : null,
+      note, message,
+      h("div", { class: "actions" }, save, h("button", { class: "btn sm btn-ghost", type: "button", onclick: cancel }, "Cancel")),
+    ];
+  }
+
+  async function showHistory(work, unit) {
+    let edits = [];
+    try { edits = (await api(`history?${query({ work: work.id, key: unit.key })}`)).edits; } catch (error) { return failed(error); }
+    const script = field => (work.fields.find(item => item.name === field) || {}).script;
+    await dialog(`${work.title} · ${unit.label || unit.key}`, done => [
+      edits.length ? h("div", { class: "history" }, edits.map(edit => h("div", { class: `edit s-${edit.status}` },
+        h("div", { class: "edit-head" }, h("span", { class: "state tag" }, STATUS[edit.status] || edit.status), edit.publishedRev ? h("span", { class: "quiet" }, `revision ${edit.publishedRev}`) : null,
+          h("span", { class: "quiet" }, `${edit.author.name} · ${when(edit.createdAt)}`)),
+        edit.note ? h("p", { class: "note", dir: "auto" }, edit.note) : null,
+        diffView(edit.baseText, edit.text, script(edit.field)),
+        edit.reviewer ? h("p", { class: "quiet" }, `Decided by ${edit.reviewer.name}${edit.reviewNote ? `: ${edit.reviewNote}` : ""}`) : null)))
+        : h("p", { class: "quiet" }, "Nothing was ever proposed for this part."),
+      h("div", { class: "actions" }, h("button", { class: "btn sm btn-ghost", type: "button", onclick: () => done(null) }, "Close")),
+    ]);
+  }
+
+  // Words are found whatever their vowel marks or joiners.
+  const fold = text => text.toLowerCase().replace(/[ً-ٰٕۖ-ۭـ​-‏]/g, "").replace(/[يى]/g, "ی").replace(/ك/g, "ک").replace(/[ةۃ]/g, "ہ");
+  async function findInWork(work, text, box) {
+    const needle = fold(text.trim());
+    if (needle.length < 2) { put(box); return; }
+    const mine = (state.finding = (state.finding || 0) + 1);
+    const results = [];
+    put(box, loading(`Looking through ${work.chunks.length} parts…`));
+    for (let index = 0; index < work.chunks.length && results.length < 200; index += 1) {
+      if (state.finding !== mine) return;
+      const chunk = work.chunks[index];
+      let data; try { data = await chunkData(work, chunk.id); } catch { continue; }
+      for (const unit of data.units) {
+        for (const field of work.fields) {
+          if (typeof unit.fields[field.name] !== "string") continue;
+          const live = liveOf(unit, field.name, data.over).text;
+          const folded = fold(live), found = folded.indexOf(needle);
+          if (found < 0) continue;
+          // The fold drops marks, so the place in the folded text is only near the place in the original.
+          const rough = Math.round(found * (live.length / Math.max(1, folded.length)));
+          results.push({ chunk: chunk.id, key: unit.key, label: unit.label || unit.key, snippet: live.slice(Math.max(0, rough - 70), rough + 110), script: field.script });
+          break;
+        }
+      }
+      if (index % 4 === 3) box.firstChild.textContent = `Looking… ${index + 1} of ${work.chunks.length}, ${results.length} found`;
+    }
+    if (state.finding !== mine) return;
+    put(box, h("div", { class: "panel results" },
+      h("div", { class: "head-row" }, h("b", {}, results.length ? `${results.length}${results.length >= 200 ? "+" : ""} places` : "Not found in this text"),
+        h("button", { class: "linkish", type: "button", onclick: () => put(box) }, "Close")),
+      results.map(item => h("a", { class: "result", href: `#/text/${encodeURIComponent(work.id)}/${encodeURIComponent(item.chunk)}?u=${encodeURIComponent(item.key)}` },
+        h("span", { class: "rlabel" }, item.label), h("span", { class: `text ${scriptOf(item.script).cls}`, dir: scriptOf(item.script).dir }, `… ${item.snippet} …`)))));
+  }
+
+  // MARK: - To decide: the corrections, by where they stand
+  async function decideScreen(view, at) {
+    const can = state.access.can, counts = state.access.counts;
+    const lists = can.approve
+      ? [["submitted", `Waiting for the Markaz (${counts.submitted})`], ["awaiting-admin", `Arabic, for the app's admins (${counts.awaitingAdmin})`], ["returned", "Returned"], ["rejected", "Not accepted"]]
+      : [["returned", `Returned to me (${counts.returned})`], ["submitted", "Sent, waiting"], ["approved", "Approved"], ["published", "Published"], ["rejected", "Not accepted"]];
+    const status = lists.some(([value]) => value === at.parts[0]) ? at.parts[0] : lists[0][0];
+    const mine = !can.approve || at.params.get("mine") === "1";
+    const list = h("div", { class: "queue" }, loading());
+    put(view,
+      h("div", { class: "head-row" }, h("div", {}, h("div", { class: "eyebrow" }, can.approve ? "To decide" : "My corrections"), h("h1", {}, can.approve ? "Corrections" : "What I proposed"))),
+      h("div", { class: "tabs sub" }, lists.map(([value, label]) => h("a", { class: "tab", href: `#/decide/${value}`, "aria-current": value === status ? "page" : null }, label))),
+      list);
+    const reload = async () => { await refreshAccess(); render(); };
+    const load = async before => {
+      const answer = await api(`edits?${query({ status, mine: mine ? 1 : undefined, before })}`);
+      const scriptFor = edit => { const work = workOf(edit.work); return ((work && work.fields.find(field => field.name === edit.field)) || {}).script; };
+      const cards = answer.edits.map(edit => h("article", { class: "panel qitem" }, editPanel(workOf(edit.work) || { fields: [] }, edit, scriptFor(edit), reload, true)));
+      if (!before) put(list, cards.length ? cards : h("p", { class: "quiet" }, "Nothing here."));
+      else list.append(...cards);
+      list.querySelectorAll(".more").forEach(node => node.remove());
+      if (answer.next) list.append(h("button", { class: "btn sm btn-ghost more", type: "button", onclick: () => load(answer.next).catch(failed) }, "Show more"));
+      if (!before && can.approve && status === "submitted" && answer.edits.filter(edit => !edit.arabicChanged).length > 1) {
+        const plain = answer.edits.filter(edit => !edit.arabicChanged);
+        list.prepend(h("div", { class: "actions" }, h("button", { class: "btn sm btn-ghost", type: "button", onclick: async () => {
+          if (!await confirmDialog("Approve all shown", `You have read these ${plain.length} corrections and approve each of them. Corrections that touch Arabic are left for a decision of their own.`, "Approve all")) return;
+          let done = 0;
+          for (const edit of plain) { try { await post(`edits/${edit.id}`, { action: "approve" }); done += 1; } catch { /* decided meanwhile */ } }
+          toast(`${done} approved`); reload();
+        } }, `Approve all ${plain.length} shown`)));
+      }
+    };
+    await load();
+  }
+
+  // MARK: - Publish
+  async function publishScreen(view) {
+    const can = state.access.can;
+    put(view, loading());
+    const [approved, history] = await Promise.all([api(`edits?${query({ status: "approved" })}`), api("revisions")]);
+    const reload = async () => { await refreshAccess(); render(); };
+    const scriptFor = edit => { const work = workOf(edit.work); return ((work && work.fields.find(field => field.name === edit.field)) || {}).script; };
+    const count = state.access.counts.approved;
+    put(view,
+      h("div", { class: "head-row" }, h("div", {}, h("div", { class: "eyebrow" }, "Publish"), h("h1", {}, "To the apps")),
+        h("div", { class: "stats" }, stat(num(count), "approved, waiting"), stat(num(state.access.revision), "revisions published"))),
+      h("div", { class: "panel card" },
+        count ? h("p", {}, `${num(count)} approved correction${count === 1 ? " is" : "s are"} ready. Publishing sends them to every phone and computer within minutes, with no new build.`)
+          : h("p", { class: "quiet" }, "Nothing approved is waiting. Corrections appear here once the Markaz has approved them."),
+        can.publish
+          ? h("div", { class: "actions" }, h("button", { class: "btn btn-gold", type: "button", disabled: !count, onclick: async () => {
+            if (!await confirmDialog("Publish to the apps", `${num(count)} correction${count === 1 ? "" : "s"} will replace the text readers see, on every platform. This is done at once.`, "Publish")) return;
+            try { const done = await post("publish", {}); toast(`Published ${done.published} as revision ${done.revision}`); reload(); } catch (error) { failed(error); }
+          } }, count ? `Publish ${num(count)}` : "Publish"))
+          : h("p", { class: "fine" }, state.access.settings.markazPublishes ? "Publishing is for the Markaz's approvers and the app's admins." : "The app's admins publish. They have been told on their phones.")),
+      approved.edits.length ? h("h2", {}, "Ready") : null,
+      h("div", { class: "queue" }, approved.edits.map(edit => h("article", { class: "panel qitem" }, editPanel(workOf(edit.work) || { fields: [] }, edit, scriptFor(edit), reload, true)))),
+      h("h2", {}, "Published"),
+      history.revisions.length ? h("div", { class: "panel table" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Revision"), h("th", {}, "When"), h("th", {}, "Corrections"), h("th", {}, "By"))),
+        h("tbody", {}, history.revisions.map(item => h("tr", {}, h("td", {}, item.revision), h("td", {}, when(item.publishedAt)), h("td", {}, num(item.changes)), h("td", {}, item.publishedBy))))))
+        : h("p", { class: "quiet" }, "Nothing has been published yet."));
+  }
+
+  // MARK: - People
+  async function peopleScreen(view) {
+    if (!state.access.can.managePeople) { put(view, h("p", { class: "quiet" }, "This part is for the people who give the roles.")); return; }
+    put(view, loading());
+    const draw = data => {
+      const email = h("input", { class: "field", type: "email", placeholder: "Email address of their Google or Apple account", "aria-label": "Email address", autocomplete: "off" });
+      const name = h("input", { class: "field", type: "text", placeholder: "Name", "aria-label": "Name", maxlength: "120" });
+      const role = h("select", { class: "field", "aria-label": "Role" }, h("option", { value: "reviewer" }, "Reviewer: reads and proposes"),
+        h("option", { value: "approver" }, "Approver: also decides (the Markaz)"), state.access.isSuperAdmin ? h("option", { value: "manager" }, "Manager: also gives roles") : null);
+      const boxes = { kinds: Object.entries(KIND_NAMES).map(([value, label]) => ({ value, label, node: h("input", { type: "checkbox", value }) })),
+        languages: [["ur", "Urdu"], ["en", "English"]].map(([value, label]) => ({ value, label, node: h("input", { type: "checkbox", value }) })) };
+      const message = h("p", { class: "msg err", role: "alert" });
+      const give = async body => { try { draw(await post("people", body)); toast("Saved"); } catch (error) { if (!(error instanceof SignedOut)) message.textContent = error.message; } };
+      const scopeText = scope => {
+        const kinds = (scope.kinds || []).map(kind => KIND_NAMES[kind] || kind), languages = (scope.languages || []).map(code => code === "ur" ? "Urdu" : code === "en" ? "English" : code);
+        return [...kinds, ...languages].join(", ") || "Everything";
+      };
+      put(view,
+        h("div", { class: "head-row" }, h("div", {}, h("div", { class: "eyebrow" }, "People"), h("h1", {}, "Who may do what"))),
+        h("div", { class: "panel card" }, h("h2", {}, "Give a role"),
+          h("p", { class: "quiet" }, "The person signs in to the console with that email address. If they have not signed in yet, the role waits for them."),
+          h("div", { class: "form" }, email, name, role),
+          h("div", { class: "scopes" }, h("span", { class: "quiet" }, "Limited to (leave empty for everything):"),
+            [...boxes.kinds, ...boxes.languages].map(item => h("label", { class: "check" }, item.node, item.label))),
+          message,
+          h("div", { class: "actions" }, h("button", { class: "btn sm btn-gold", type: "button", onclick: () => give({ email: email.value.trim(), name: name.value.trim() || undefined, role: role.value,
+            scope: { kinds: boxes.kinds.filter(item => item.node.checked).map(item => item.value), languages: boxes.languages.filter(item => item.node.checked).map(item => item.value) } }) }, "Give the role"))),
+        h("div", { class: "panel table" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Name"), h("th", {}, "Email"), h("th", {}, "Role"), h("th", {}, "May work on"), h("th", {}, "Signed in"), h("th", {}))),
+          h("tbody", {},
+            data.appAdmins.map(admin => h("tr", {}, h("td", {}, admin), h("td", {}), h("td", {}, "App admin"), h("td", {}, "Everything"), h("td", {}, "Yes"), h("td", {}))),
+            data.people.map(person => h("tr", {}, h("td", {}, person.name), h("td", {}, person.email || ""), h("td", {}, ROLE[person.role] || person.role), h("td", {}, scopeText(person.scope)),
+              h("td", {}, person.signedIn ? "Yes" : "Not yet"),
+              h("td", {}, person.role !== "manager" || state.access.isSuperAdmin ? h("button", { class: "linkish", type: "button", onclick: async () => {
+                if (!await confirmDialog("Remove this role", `${person.name} will no longer be able to open the console's texts.`, "Remove", true)) return;
+                try { draw(await api(`people/${person.id}`, { method: "DELETE" })); toast("Removed"); } catch (error) { failed(error); }
+              } }, "Remove") : null))),
+            data.people.length || data.appAdmins.length ? null : h("tr", {}, h("td", { colspan: "6", class: "quiet" }, "Nobody has a role yet."))))));
+    };
+    draw(await api("people"));
+  }
+
+  // MARK: - Settings (the app's admins)
+  async function settingsScreen(view) {
+    if (!state.access.can.settings) { put(view, h("p", { class: "quiet" }, "These settings are for the app's admins.")); return; }
+    const rules = state.access.settings;
+    const toggle = (key, title, text) => {
+      const box = h("input", { type: "checkbox", checked: rules[key] ? true : null });
+      box.checked = !!rules[key];
+      box.addEventListener("change", async () => {
+        try { const answer = await api("settings", { method: "PUT", body: JSON.stringify({ [key]: box.checked }) }); state.access.settings = answer.settings; toast("Saved"); refreshAccess(); }
+        catch (error) { box.checked = !box.checked; failed(error); }
+      });
+      return h("label", { class: "switch" }, box, h("span", {}, h("b", {}, title), h("span", { class: "quiet" }, text)));
+    };
+    put(view,
+      h("div", { class: "head-row" }, h("div", {}, h("div", { class: "eyebrow" }, "Settings"), h("h1", {}, "How corrections go out"))),
+      h("div", { class: "panel card" },
+        toggle("markazPublishes", "The Markaz publishes", "Off: the Markaz approves, and the app's admins publish. On: the Markaz's approvers publish what they approve, straight to the apps."),
+        toggle("arabicNeedsAppAdmin", "Arabic needs an app admin", "On: a correction that touches Arabic waits for an app admin after the Markaz approves it. Off: the Markaz's approval is enough. The Qur'an's own text can never be changed here."),
+        h("p", { class: "fine" }, state.baseline ? `The texts are those of content ${state.baseline.version}. Published revision: ${state.access.revision}.` : "")));
+  }
+
+  savePrefs();
+  boot();
+})();

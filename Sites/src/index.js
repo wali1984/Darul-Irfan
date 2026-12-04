@@ -11,6 +11,7 @@ import { methodPage, shajraPage } from "./content.js";
 import { demoFile, demoPage, SHOWCASE } from "./demo.js";
 import { reportingRequest } from "./reporting/server.js";
 import { adminRequest } from "./admin/server.js";
+import { markazRequest } from "./markaz/server.js";
 import LOGO from "../assets/logo.webp";
 // The seal uncut, as the main website serves it: the pages draw the logo's badge around it.
 import SEAL from "../assets/seal.webp";
@@ -183,6 +184,9 @@ export default {
       return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
     }
     const hostOf = key => `${MOVED[key] ?? key}.${domain}`;
+    // markaz.: the Silsila Markaz's console (its text review), signed in from the app, with Google or Apple.
+    // ONLY_SITE=markaz serves it on any host, for a local preview.
+    if (name === "markaz" || env.ONLY_SITE === "markaz") return markazRequest(request, env, { logo: LOGO, seal: SEAL, quranFace: QURAN_FACE });
     // reporting.: the Silsila Markaz's reports, signed in from the app (and ?site=reporting on workers.dev).
     if (name === "reporting" || url.searchParams.get("site") === "reporting") return reportingRequest(request, env, LOGO);
     // app-demo.: the app's showcase for an audience (and ?site=demo on workers.dev).

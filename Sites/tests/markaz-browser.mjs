@@ -1,0 +1,297 @@
+// markaz.wajidali.us in a real browser, with the real platform Worker behind it (see
+// markaz-harness.mjs): sign-in by a code approved from the app, a member with no role, a reviewer
+// reading, marking and correcting (a translation and a page part by part), the Markaz returning
+// and approving, a change to Arabic going on to the app's admins, publishing, what the apps are
+// then sent, People and Settings; with screenshots at desktop and phone width. The site's
+// requests are answered by the Worker itself (Playwright routes https://markaz.wajidali.us to
+// it), so cookies are real HTTPS cookies. Never contacts the platform.
+//
+//   $env:DARUL_PLAYWRIGHT_MODULE = 'C:/path/to/playwright/index.mjs'
+//   $env:DARUL_PLATFORM_SRC = 'C:/path/to/Server'        # the platform source with /v1/console
+//   $env:DARUL_MARKAZ_SHOTS = 'C:/path/to/screenshots'   # optional
+//   node Sites/tests/markaz-browser.mjs
+import { mkdir } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import assert from "node:assert/strict";
+import { APPROVER, loadConsole, OUTSIDER, OWNER, REVIEWER } from "./markaz-harness.mjs";
+
+if (!process.env.DARUL_PLAYWRIGHT_MODULE) throw new Error("Set DARUL_PLAYWRIGHT_MODULE to an existing Playwright index.mjs");
+const { chromium } = await import(pathToFileURL(resolve(process.env.DARUL_PLAYWRIGHT_MODULE)).href);
+const shots = resolve(process.env.DARUL_MARKAZ_SHOTS ?? "markaz-shots");
+await mkdir(shots, { recursive: true });
+const rig = await loadConsole();
+const ORIGIN = "https://markaz.wajidali.us";
+const problems = [];
+const check = async (name, run) => { await run(); console.log("ok -", name); };
+const TARAJUM = "translation:akram-ut-tarajum-ur", BOOK = "book:test-book";
+
+const browser = await chromium.launch({ ...(process.env.DARUL_BROWSER_CHANNEL ? { channel: process.env.DARUL_BROWSER_CHANNEL } : {}) });
+async function open({ width = 1440, height = 900 } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, timezoneId: "Asia/Karachi", locale: "en-GB" });
+  await context.route("**/*", async route => {
+    const request = route.request(), url = new URL(request.url());
+    if (url.origin === ORIGIN) {
+      const body = request.postDataBuffer();
+      const response = await rig.sites.fetch(new Request(url, { method: request.method(), headers: await request.allHeaders(), ...(body ? { body } : {}) }), rig.sitesEnv);
+      const headers = {};
+      response.headers.forEach((value, key) => { headers[key] = value; });
+      return route.fulfill({ status: response.status, headers, body: Buffer.from(await response.arrayBuffer()) });
+    }
+    // The fonts load when the network allows; nothing else leaves the machine.
+    if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") return route.continue().catch(() => route.abort());
+    return route.abort();
+  });
+  const page = await context.newPage();
+  page.on("console", message => { if (message.type() === "error" && !/Failed to load resource|ERR_FAILED|net::/.test(message.text())) problems.push(`console: ${message.text()}`); });
+  page.on("pageerror", error => problems.push(`page error: ${error.message}`));
+  return { context, page };
+}
+/** Signs a browser in as a member: the page shows a code, the member approves it on their phone. */
+async function signIn(page, member) {
+  await page.goto(ORIGIN + "/");
+  await page.getByRole("button", { name: "Approve from the app" }).click();
+  await page.waitForFunction(() => /^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(document.querySelector(".code")?.textContent ?? ""));
+  const code = await page.locator(".code").textContent();
+  const approved = await rig.asPhone(member, "POST", "/v1/members/computer-link/approve", { code });
+  assert.equal(approved.status, 200, JSON.stringify(approved.body));
+}
+const shot = (page, name) => page.screenshot({ path: join(shots, `${name}.png`), fullPage: false });
+
+try {
+  await check("the page is closed to other sites and keeps its session from scripts", async () => {
+    const response = await rig.sites.fetch(new Request(ORIGIN + "/"), rig.sitesEnv);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-security-policy"), /default-src 'none'/);
+    assert.match(response.headers.get("x-robots-tag"), /noindex/);
+    assert.equal((await rig.sites.fetch(new Request(ORIGIN + "/api/works"), rig.sitesEnv)).status, 401);
+    const forged = await rig.sites.fetch(new Request(ORIGIN + "/api/publish", { method: "POST", headers: { cookie: `__Host-di_markaz=${"a".repeat(64)}` }, body: "{}" }), rig.sitesEnv);
+    assert.equal(forged.status, 403);
+    assert.equal((await rig.sites.fetch(new Request(ORIGIN + "/api/members"), rig.sitesEnv)).status, 401);
+  });
+
+  // The app's admin gives the roles first (from the console itself, below, the owner adds one more).
+  assert.equal((await rig.asPhone(OWNER, "POST", "/v1/console/people", { memberID: REVIEWER, role: "reviewer" })).status, 200);
+  assert.equal((await rig.asPhone(OWNER, "POST", "/v1/console/people", { memberID: APPROVER, role: "approver" })).status, 200);
+
+  await check("a member without a role is told so and sees no text", async () => {
+    const { context, page } = await open();
+    await page.goto(ORIGIN + "/");
+    await shot(page, "01-sign-in");
+    await signIn(page, OUTSIDER);
+    await page.getByRole("heading", { name: "No role yet" }).waitFor();
+    assert.equal(await page.locator(".work").count(), 0);
+    await shot(page, "02-no-role");
+    await context.close();
+  });
+
+  const reviewer = await open();
+  await check("a reviewer signs in and finds the texts by group", async () => {
+    await signIn(reviewer.page, REVIEWER);
+    await reviewer.page.getByRole("heading", { name: "The Silsila's texts" }).waitFor();
+    await reviewer.page.locator(".work").first().waitFor();
+    const cookies = await reviewer.context.cookies(ORIGIN);
+    const session = cookies.find(cookie => cookie.name === "__Host-di_markaz");
+    assert.ok(session && session.httpOnly && session.secure && session.sameSite === "Strict");
+    assert.equal(await reviewer.page.getByRole("link", { name: "People" }).count(), 0);
+    assert.equal(await reviewer.page.getByRole("link", { name: "Settings" }).count(), 0);
+    await shot(reviewer.page, "03-texts");
+  });
+
+  if (!rig.usesBuiltBaseline) {
+    await check("a reviewer marks an ayah read and corrects another", async () => {
+      const page = reviewer.page;
+      await page.goto(`${ORIGIN}/#/text/${encodeURIComponent(TARAJUM)}`);
+      const first = page.locator(".unit").filter({ has: page.getByRole("heading", { name: "1:1", exact: true }) });
+      await first.waitFor();
+      assert.match(await first.locator(".text.quran").textContent(), /بِسْمِ/);
+      await first.getByRole("button", { name: "Mark as read" }).click();
+      await first.locator(".state.read").waitFor();
+      const second = page.locator(".unit").filter({ has: page.getByRole("heading", { name: "1:2", exact: true }) });
+      await second.getByRole("button", { name: "Correct" }).click();
+      const area = second.locator("textarea.text");
+      assert.equal(await area.inputValue(), "سب تعریفیں اللہ کے لیے ہیں جو تمام جہانوں کے پروردگار ہے۔");
+      await area.fill("سب تعریفیں اللہ کے لیے ہیں جو تمام جہانوں کے پروردگار ہیں۔");
+      await second.getByPlaceholder(/A note for the Markaz/).fill("ہے کی جگہ ہیں، مطبوعہ نسخے کے مطابق");
+      await shot(page, "04-correcting-a-translation");
+      await second.getByRole("button", { name: "Send to the Markaz" }).click();
+      await second.locator(".state.wait").filter({ hasText: "Waiting for the Markaz" }).first().waitFor();
+      assert.equal(await second.locator(".diff ins").textContent(), "ہیں۔");
+      assert.equal(await second.locator(".diff del").textContent(), "ہے۔");
+      await shot(page, "05-correction-waiting");
+    });
+
+    await check("a reviewer corrects a page part by part, and the Arabic stays locked", async () => {
+      const page = reviewer.page;
+      await page.goto(`${ORIGIN}/#/text/${encodeURIComponent(BOOK)}`);
+      const first = page.locator(".unit").filter({ has: page.getByRole("heading", { name: "Page 1", exact: true }) });
+      await first.waitFor();
+      assert.equal(await first.locator(".part").count(), 4);
+      assert.equal(await first.getByRole("link", { name: /Printed page/ }).getAttribute("href"), "https://example.org/test.pdf#page=1");
+      await first.getByRole("button", { name: "Correct" }).click();
+      const rows = first.locator(".prow");
+      assert.equal(await rows.count(), 4);
+      assert.equal(await rows.nth(2).locator("textarea").getAttribute("readonly"), "");
+      // A blank line in the second part makes it two parts of the same kind.
+      await rows.nth(1).locator("textarea").fill("اللہ کریم نے ارشاد فرمایا کہ میرا ذکر کرو میں تمہارا ذکر کروں گا۔\n\nیہ بہت بڑی سعادت ہے جو بندے کو نصیب ہوتی ہے۔");
+      await shot(page, "06-correcting-a-page");
+      await first.getByRole("button", { name: "Send to the Markaz" }).click();
+      await first.locator(".state").filter({ hasText: "Parts changed" }).waitFor();
+      const sent = await rig.asPhone(REVIEWER, "GET", `/v1/console/state?work=${BOOK}&chunk=1`);
+      assert.equal(sent.body.edits[0].layout, "hppap");
+      assert.equal(sent.body.edits[0].arabicChanged, false);
+    });
+
+    await check("a second correction by the reviewer touches the Arabic and says so", async () => {
+      const page = reviewer.page;
+      const second = page.locator(".unit").filter({ has: page.getByRole("heading", { name: "Page 2", exact: true }) });
+      await second.getByRole("button", { name: "Correct" }).click();
+      await second.locator(".prow textarea").fill("دوسرا صفحہ جس میں ایک ہی پیراگراف ہے اور بِسْمِ اللّٰہِ بھی۔");
+      await second.getByRole("button", { name: "Send to the Markaz" }).click();
+      await second.locator(".state.bad").filter({ hasText: "Touches Arabic" }).waitFor();
+    });
+
+    const approver = await open();
+    await check("the Markaz sees what waits, returns one and approves the rest", async () => {
+      const page = approver.page;
+      await signIn(page, APPROVER);
+      await page.getByRole("link", { name: /To decide/ }).click();
+      await page.locator(".qitem").nth(2).waitFor();
+      assert.equal(await page.locator(".qitem").count(), 3);
+      assert.match(await page.locator("#nav .count").first().textContent(), /3/);
+      await shot(page, "07-to-decide");
+      const ayah = page.locator(".qitem").filter({ has: page.locator(".place", { hasText: "Akram-ut-Tarajum" }) });
+      await ayah.getByRole("button", { name: "Return" }).click();
+      await page.locator("dialog textarea").fill("مطبوعہ نسخہ دوبارہ دیکھ لیں");
+      await page.locator("dialog").getByRole("button", { name: "Return" }).click();
+      await page.locator(".qitem").nth(1).waitFor();
+      await page.waitForFunction(() => document.querySelectorAll(".qitem").length === 2);
+      const pageOne = page.locator(".qitem").filter({ has: page.locator(".place", { hasText: "Page 1" }) });
+      await pageOne.getByRole("button", { name: "Approve" }).click();
+      await page.waitForFunction(() => document.querySelectorAll(".qitem").length === 1);
+      // The change to Arabic is approved by the Markaz, and then waits for the app's admins.
+      await page.locator(".qitem").getByRole("button", { name: "Approve" }).click();
+      await page.getByText("Nothing here.").waitFor();
+      const state = await rig.asPhone(APPROVER, "GET", "/v1/console/access");
+      assert.deepEqual({ approved: state.body.counts.approved, admin: state.body.counts.awaitingAdmin }, { approved: 1, admin: 1 });
+      await page.getByRole("link", { name: /Publish/ }).click();
+      await page.getByText("The app's admins publish.").waitFor();
+      assert.equal(await page.getByRole("button", { name: /^Publish/ }).count(), 0);
+      await shot(page, "08-markaz-publish-waits");
+    });
+
+    await check("the reviewer finds the returned correction, changes it and sends it again", async () => {
+      const page = reviewer.page;
+      await page.goto(`${ORIGIN}/#/decide`);
+      const returned = page.locator(".qitem").filter({ hasText: "Returned" });
+      await returned.waitFor();
+      assert.match(await returned.textContent(), /مطبوعہ نسخہ دوبارہ دیکھ لیں/);
+      await returned.locator(".place").click();
+      const unit = page.locator(".unit.lit");
+      await unit.waitFor();
+      await unit.getByRole("button", { name: "Change the correction" }).click();
+      await unit.locator("textarea.text").fill("سب تعریفیں اللہ ہی کے لیے ہیں جو تمام جہانوں کے پروردگار ہیں۔");
+      await unit.getByRole("button", { name: "Send to the Markaz" }).click();
+      await unit.locator(".state.wait").filter({ hasText: "Waiting for the Markaz" }).first().waitFor();
+    });
+
+    await check("the Markaz approves it; the app's admin decides the Arabic and publishes", async () => {
+      await approver.page.goto(`${ORIGIN}/#/decide/submitted`);
+      await approver.page.locator(".qitem").getByRole("button", { name: "Approve" }).click();
+      await approver.page.getByText("Nothing here.").waitFor();
+      await approver.context.close();
+
+      const owner = await open();
+      const page = owner.page;
+      await signIn(page, OWNER);
+      await page.getByRole("link", { name: /To decide/ }).click();
+      await page.getByRole("link", { name: /Arabic, for the app's admins \(1\)/ }).click();
+      await page.locator(".qitem").getByRole("button", { name: "Approve" }).click();
+      await page.getByText("Nothing here.").waitFor();
+      await page.getByRole("link", { name: /Publish/ }).click();
+      await page.getByRole("button", { name: "Publish 3" }).waitFor();
+      await shot(page, "09-publish");
+      await page.getByRole("button", { name: "Publish 3" }).click();
+      await page.locator("dialog").getByRole("button", { name: "Publish" }).click();
+      await page.getByRole("cell", { name: "Wajid Ali" }).waitFor();
+      const feed = await rig.asPhone(null, "GET", "/v1/content/updates?since=0");
+      assert.equal(feed.body.revision, 1);
+      assert.deepEqual(feed.body.updates.map(update => `${update.work}|${update.key}|${update.layout ?? ""}`).sort(),
+        [`${BOOK}|1|hppap`, `${BOOK}|2|p`, `${TARAJUM}|1:2|`]);
+      assert.equal(feed.body.updates.find(update => update.key === "1:2").text, "سب تعریفیں اللہ ہی کے لیے ہیں جو تمام جہانوں کے پروردگار ہیں۔");
+
+      // The text in the console is now the published one, signed off, with its history kept.
+      await page.goto(`${ORIGIN}/#/text/${encodeURIComponent(TARAJUM)}`);
+      const unit = page.locator(".unit").filter({ has: page.getByRole("heading", { name: "1:2", exact: true }) });
+      await unit.locator(".state.tag").filter({ hasText: "Corrected" }).waitFor();
+      assert.match(await unit.locator(".fieldbox .text").first().textContent(), /اللہ ہی کے لیے/);
+      await unit.getByRole("button", { name: "History" }).click();
+      await page.locator("dialog .edit").first().waitFor();
+      await shot(page, "10-history");
+      await page.locator("dialog").getByRole("button", { name: "Close" }).click();
+
+      await check("the app's admin gives a role by email and sets who publishes", async () => {
+        await page.getByRole("link", { name: "People" }).click();
+        await page.getByPlaceholder(/Email address/).fill("new.reader@example.com");
+        await page.getByPlaceholder("Name").fill("Qari Sahib");
+        await page.getByLabel("Urdu").check();
+        await page.getByRole("button", { name: "Give the role" }).click();
+        await page.getByRole("cell", { name: "new.reader@example.com" }).waitFor();
+        assert.match(await page.locator("tbody tr").filter({ hasText: "Qari Sahib" }).textContent(), /Reviewer.*Urdu.*Not yet/);
+        await shot(page, "11-people");
+        await page.getByRole("link", { name: "Settings" }).click();
+        await page.getByText("The Markaz publishes").waitFor();
+        await shot(page, "12-settings");
+        await page.locator(".switch input").first().check();
+        await page.waitForFunction(() => document.querySelector(".toast")?.textContent === "Saved");
+        assert.equal((await rig.asPhone(APPROVER, "GET", "/v1/console/access")).body.can.publish, true);
+      });
+
+      await check("the texts fit a phone", async () => {
+        const phone = await open({ width: 390, height: 844 });
+        await signIn(phone.page, REVIEWER);
+        await phone.page.locator(".work").first().waitFor();
+        assert.ok(await phone.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "the texts list scrolls sideways on a phone");
+        await shot(phone.page, "13-phone-texts");
+        await phone.page.goto(`${ORIGIN}/#/text/${encodeURIComponent(BOOK)}`);
+        await phone.page.locator(".unit").first().waitFor();
+        assert.ok(await phone.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "a page scrolls sideways on a phone");
+        await shot(phone.page, "14-phone-page");
+        await phone.context.close();
+      });
+      await owner.context.close();
+    });
+  } else {
+    // With the built baseline: the real texts, for looking at.
+    await check("the real texts open: a surah, a tafsir page, a narration, and words are found", async () => {
+      const page = reviewer.page;
+      await page.locator(".group summary").first().waitFor();
+      await shot(page, "20-real-texts");
+      await page.goto(`${ORIGIN}/#/text/${encodeURIComponent(TARAJUM)}/2`);
+      await page.locator(".unit").nth(5).waitFor();
+      await shot(page, "21-real-al-baqara");
+      await page.goto(`${ORIGIN}/#/text/${encodeURIComponent("book:tafaseer-parah-1")}/2`);
+      await page.locator(".unit").nth(3).waitFor();
+      await shot(page, "22-real-tafsir-page");
+      await page.locator(".unit").nth(1).getByRole("button", { name: "Correct" }).click();
+      await page.locator(".unit").nth(1).locator(".prow").first().waitFor();
+      await page.locator(".unit").nth(1).scrollIntoViewIfNeeded();
+      await shot(page, "23-real-tafsir-editor");
+      await page.goto(`${ORIGIN}/#/text/${encodeURIComponent("hadith:bukhari")}`);
+      await page.locator(".unit").nth(2).waitFor();
+      await shot(page, "24-real-hadith");
+      await page.goto(`${ORIGIN}/#/text/${encodeURIComponent("book:book-dalael-us-salook-urdu")}`);
+      await page.locator(".unit").first().waitFor();
+      await page.getByPlaceholder("Find words in this text").fill("تصوف");
+      await page.getByRole("button", { name: "Find" }).click();
+      await page.locator(".result").first().waitFor({ timeout: 120_000 });
+      await shot(page, "25-real-find");
+    });
+  }
+  await reviewer.context.close();
+} finally {
+  await browser.close();
+  await rig.close();
+}
+if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
+console.log(`all checks passed; screenshots in ${shots}`);
