@@ -215,7 +215,7 @@ try {
       await page.locator("dialog").getByRole("button", { name: "Publish" }).click();
       await page.getByRole("cell", { name: "Wajid Ali" }).waitFor();
       const feed = await rig.asPhone(null, "GET", "/v1/content/updates?since=0");
-      assert.equal(feed.body.revision, 1);
+      assert.ok(feed.body.revision > 400_000, "revisions are numbered by the clock");
       assert.deepEqual(feed.body.updates.map(update => `${update.work}|${update.key}|${update.layout ?? ""}`).sort(),
         [`${BOOK}|1|hppap`, `${BOOK}|2|p`, `${TARAJUM}|1:2|`]);
       assert.equal(feed.body.updates.find(update => update.key === "1:2").text, "سب تعریفیں اللہ ہی کے لیے ہیں جو تمام جہانوں کے پروردگار ہیں۔");
