@@ -42,6 +42,7 @@ import { dailyMediaFor, deleteDailyMedia, manageDailyMedia, updateDailyMedia, up
 import { uploadPostMedia } from "./postMedia";
 import { libraryPDFRoute } from "./pdfProxy";
 import { acceptCommunityConsent, moderationReports, reportCommunityContent, resolveCommunityReport } from "./communitySafety";
+import { consoleRequest, contentUpdates } from "./content";
 
 const allowedTopics = new Set(["liveZikr", "broadcasts", "announcements", "events"]);
 
@@ -164,6 +165,14 @@ async function route(request: Request, env: Env): Promise<Response> {
   // A bayan's timed transcript: public, read-only, held long at the edge.
   if ((request.method === "GET" || request.method === "HEAD") && path.startsWith("/v1/transcripts/")) {
     return transcript(request, env, path.slice("/v1/transcripts/".length));
+  }
+  // Text corrections the Markaz published since the revision an app holds: public, like the texts.
+  if ((request.method === "GET" || request.method === "HEAD") && path === "/v1/content/updates") return contentUpdates(env, url);
+  // The Markaz console's text review: reviewers, approvers and the app's admins, by their role in it.
+  if (path.startsWith("/v1/console/")) {
+    const member = await authenticatedMember(request, env);
+    if (!member) return json({ error: "Member sign-in required" }, { status: 401 });
+    return consoleRequest(request, env, member, path.slice("/v1/console/".length), url, () => withinWriteLimit(request, env, "console-write", 3000));
   }
   // The newest app build out to testers, for the update banner on Today.
   if ((request.method === "GET" || request.method === "HEAD") && path === "/v1/app/releases") return appReleases(env);
@@ -491,7 +500,7 @@ export default {
       const response = await route(request, env);
       // Public, read-only feeds are intentionally available to web companions.
       // Administrative and device routes never receive browser CORS permission.
-      if (request.method === "GET" && (["/v1/live", "/v1/bootstrap", "/v1/feed", "/v1/audio/quran/manifest"].includes(new URL(request.url).pathname) || new URL(request.url).pathname.startsWith("/v1/audio/quran/") || new URL(request.url).pathname.startsWith("/v1/transcripts/") || new URL(request.url).pathname.startsWith("/v1/live/audio/"))) response.headers.set("access-control-allow-origin", "*");
+      if (request.method === "GET" && (["/v1/live", "/v1/bootstrap", "/v1/feed", "/v1/audio/quran/manifest", "/v1/content/updates"].includes(new URL(request.url).pathname) || new URL(request.url).pathname.startsWith("/v1/audio/quran/") || new URL(request.url).pathname.startsWith("/v1/transcripts/") || new URL(request.url).pathname.startsWith("/v1/live/audio/"))) response.headers.set("access-control-allow-origin", "*");
       return response;
     }
     catch (error) {
