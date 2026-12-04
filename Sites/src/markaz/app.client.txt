@@ -444,8 +444,9 @@
       const current = side.querySelector("[aria-current]");
       if (current && side.scrollHeight > side.clientHeight) side.scrollTop = Math.max(0, current.offsetTop - side.clientHeight / 3);
     };
-    const drawChunk = async (fresh = false) => {
-      const data = await chunkData(work, chunkID, fresh);
+    // What lies over the baseline is asked for every time the chunk is opened; the baseline itself is kept.
+    const drawChunk = async (again = false) => {
+      const data = await chunkData(work, chunkID, true);
       const index = work.chunks.findIndex(chunk => chunk.id === chunkID);
       const link = (chunk, label) => chunk ? h("a", { class: "btn sm btn-ghost", href: `#/text/${encodeURIComponent(work.id)}/${encodeURIComponent(chunk.id)}` }, label) : h("span", {});
       const reload = async () => { await drawChunk(true); drawSide(); refreshAccess(); };
@@ -466,8 +467,8 @@
         h("div", { class: "pager" }, link(work.chunks[index - 1], "← Before"), link(work.chunks[index + 1], "Next →")));
       if (focus) {
         const target = [...body.querySelectorAll(".unit")].find(node => node.dataset.key === focus);
-        if (target) { target.classList.add("lit"); target.scrollIntoView({ block: "start" }); }
-      } else if (!fresh) window.scrollTo(0, 0);
+        if (target) { target.classList.add("lit"); if (!again) target.scrollIntoView({ block: "start" }); }
+      } else if (!again) window.scrollTo(0, 0);
     };
     await Promise.all([drawSide(), drawChunk()]);
   }
