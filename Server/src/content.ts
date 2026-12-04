@@ -368,6 +368,7 @@ async function propose(env: Env, who: Who, base: Baseline, input: Record<string,
   if (!unit || typeof unit.fields?.[field] !== "string") return notFound();
   const text = cleanUnitText(input.text);
   if (text === null) return badRequest("That text cannot be saved.");
+  if (!text.trim()) return badRequest("The text cannot be left empty.");
   const note = cleanText(input.note, 2_000) ?? null;
 
   const live = await env.DB.prepare("SELECT text,layout FROM content_published WHERE work_id=? AND unit_key=? AND field=? AND rev>?")
@@ -461,7 +462,7 @@ async function decide(env: Env, who: Who, base: Baseline, id: string, input: Rec
     let text = edit.text, layout = edit.layout;
     if (input.text !== undefined) {
       const mended = cleanUnitText(input.text);
-      if (mended === null) return badRequest("That text cannot be saved.");
+      if (mended === null || !mended.trim()) return badRequest("That text cannot be saved.");
       text = mended;
       if (work.kind === "book" && edit.field === "text") {
         const given = typeof input.layout === "string" && input.layout ? input.layout : layout;
@@ -537,6 +538,13 @@ async function unitKeys(env: Env, base: Baseline, work: Work, chunkID: string): 
 
 // MARK: - Publishing
 
+/** Revisions are numbered by the clock (minutes since 2026 began), so a number is never given
+ *  twice: not even after the platform's records are restored to an earlier state, when counting
+ *  1, 2, 3 would hand an app a new text under a number it already holds an older text for. */
+export function revisionFloor(now: Date): number {
+  return Math.max(0, Math.floor((now.getTime() - Date.UTC(2026, 0, 1)) / 60_000));
+}
+
 /** POST publish {ids?, note?} - every approved correction (or the chosen ones) goes out as one revision. */
 async function publish(env: Env, who: Who, base: Baseline, input: Record<string, unknown>): Promise<Response> {
   const rights = can(who, await settings(env));
@@ -549,7 +557,7 @@ async function publish(env: Env, who: Who, base: Baseline, input: Record<string,
   const now = new Date().toISOString();
   const note = cleanText(input.note, 500) ?? null;
   const head = await env.DB.prepare("SELECT COALESCE(MAX(rev),0) AS rev FROM content_revisions").first<{ rev: number }>();
-  const rev = Math.max(Number(head?.rev ?? 0), base.corrections) + 1;
+  const rev = Math.max(Number(head?.rev ?? 0), base.corrections, revisionFloor(new Date())) + 1;
   // The revision's number is taken first: two people publishing at once cannot share one. It
   // is marked unfinished (changes -1) until every correction in it is written, and the apps
   // are sent nothing of a revision that is not finished.

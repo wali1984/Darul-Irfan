@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import type { Env } from "../src/contracts";
-import { arabicTouched, forgetBaseline } from "../src/content";
+import { arabicTouched, forgetBaseline, revisionFloor } from "../src/content";
 import { sqliteD1 } from "./sqlite-d1";
 
 async function sha256(value: string): Promise<string> {
@@ -144,16 +144,22 @@ describe("A correction", () => {
     // Nothing reaches the apps before it is published, and the Markaz does not publish until allowed to.
     expect((await call(null, "GET", "/v1/content/updates?since=0")).body).toEqual({ revision: 0, updates: [] });
     expect((await call(APPROVER, "POST", "/v1/console/publish", {})).status).toBe(403);
-    expect((await call(SUPER, "POST", "/v1/console/publish", {})).body).toMatchObject({ revision: 1, published: 1 });
+    const floor = revisionFloor(new Date());
+    const out = (await call(SUPER, "POST", "/v1/console/publish", {})).body;
+    expect(out).toMatchObject({ published: 1 });
+    // Revisions are numbered by the clock, so a number is never given twice.
+    const rev: number = out.revision;
+    expect(rev).toBeGreaterThan(floor);
+    expect(rev).toBeLessThanOrEqual(floor + 2);
     const feed = await call(null, "GET", "/v1/content/updates?since=0");
-    expect(feed.body).toEqual({ revision: 1, updates: [{ work: TARAJUM, key: "1:1", field: "text", text: "شروع اللہ کے نام سے", rev: 1 }] });
-    expect((await call(null, "GET", "/v1/content/updates?since=1")).body).toEqual({ revision: 1, updates: [] });
+    expect(feed.body).toEqual({ revision: rev, updates: [{ work: TARAJUM, key: "1:1", field: "text", text: "شروع اللہ کے نام سے", rev }] });
+    expect((await call(null, "GET", `/v1/content/updates?since=${rev}`)).body).toEqual({ revision: rev, updates: [] });
     // The console now shows the published text over the baseline, and the unit as signed off.
     const state = (await call(REVIEWER, "GET", `/v1/console/state?work=${TARAJUM}&chunk=1`)).body;
-    expect(state.published).toEqual([{ key: "1:1", field: "text", text: "شروع اللہ کے نام سے", layout: null, rev: 1 }]);
+    expect(state.published).toEqual([{ key: "1:1", field: "text", text: "شروع اللہ کے نام سے", layout: null, rev }]);
     expect(state.edits).toEqual([]);
     expect(state.checks).toEqual([expect.objectContaining({ key: "1:1", approvedBy: "Markaz Sahib" })]);
-    expect((await call(SUPER, "GET", "/v1/console/revisions")).body.revisions).toEqual([expect.objectContaining({ revision: 1, changes: 1, publishedBy: "Owner" })]);
+    expect((await call(SUPER, "GET", "/v1/console/revisions")).body.revisions).toEqual([expect.objectContaining({ revision: rev, changes: 1, publishedBy: "Owner" })]);
     expect((await call(SUPER, "POST", "/v1/console/publish", {})).status).toBe(400);
   });
 
@@ -210,7 +216,7 @@ describe("A correction", () => {
     await propose(APPROVER, BOOK, "2", "دوسرا صفحہ ہے", "دوسرا صفحہ");
     expect((await call(APPROVER, "POST", "/v1/console/publish", {})).status).toBe(403);
     expect((await call(SUPER, "PUT", "/v1/console/settings", { markazPublishes: true })).body.settings).toMatchObject({ markazPublishes: true, arabicNeedsAppAdmin: true });
-    expect((await call(APPROVER, "POST", "/v1/console/publish", { note: "first" })).body).toMatchObject({ revision: 1, published: 1 });
+    expect((await call(APPROVER, "POST", "/v1/console/publish", { note: "first" })).body).toMatchObject({ published: 1 });
   });
 });
 
@@ -224,8 +230,8 @@ describe("Pages and Arabic", () => {
     const made = await propose(REVIEWER, BOOK, "1", split, PAGE_ONE, { layout: "hppa" });
     expect(made.body.edit).toMatchObject({ status: "submitted", layout: "hppa", baseLayout: "hpa", arabicChanged: false });
     await call(SUPER, "POST", `/v1/console/edits/${made.body.edit.id}`, { action: "approve" });
-    await call(SUPER, "POST", "/v1/console/publish", {});
-    expect((await call(null, "GET", "/v1/content/updates?since=0")).body.updates).toEqual([{ work: BOOK, key: "1", field: "text", text: split, layout: "hppa", rev: 1 }]);
+    const { revision } = (await call(SUPER, "POST", "/v1/console/publish", {})).body;
+    expect((await call(null, "GET", "/v1/content/updates?since=0")).body.updates).toEqual([{ work: BOOK, key: "1", field: "text", text: split, layout: "hppa", rev: revision }]);
   });
 
   it("sends a change to Arabic on to the app's admins", async () => {
@@ -298,8 +304,12 @@ describe("The apps' updates", () => {
     raw.prepare("UPDATE content_revisions SET changes=1 WHERE rev=4").run();
     expect((await call(null, "GET", "/v1/content/updates?since=3")).body).toEqual({ revision: 4, updates: [{ work: BOOK, key: "999", field: "text", text: "half written", rev: 4 }] });
     // The next revision is numbered after both what was published and what the baseline already carries.
-    const { call: fresh, propose } = await setup(7);
+    const { call: fresh, propose } = await setup(90_000_000);
     await propose(SUPER, BOOK, "2", "دوسرا صفحہ ہے", "دوسرا صفحہ");
-    expect((await fresh(SUPER, "POST", "/v1/console/publish", {})).body).toMatchObject({ revision: 8 });
+    expect((await fresh(SUPER, "POST", "/v1/console/publish", {})).body).toMatchObject({ revision: 90_000_001 });
+    // And a second publish in the same minute still gets a number of its own.
+    await propose(SUPER, TARAJUM, "1:1", "شروع اللہ کے نام سے", "اللہ کے نام سے شروع");
+    expect((await fresh(SUPER, "POST", "/v1/console/publish", {})).body).toMatchObject({ revision: 90_000_002 });
+    expect((await propose(SUPER, TARAJUM, "1:2", "   ", "سب تعریفیں اللہ کے لیے ہیں")).status).toBe(400);
   });
 });
