@@ -289,6 +289,14 @@ describe("The apps' updates", () => {
     expect(new Set(seen).size).toBe(300);
     expect((await call(null, "GET", "/v1/content/updates?since=-1")).status).toBe(400);
     expect((await call(null, "GET", "/v1/content/updates?since=0&after=nonsense")).status).toBe(400);
+    // A revision still being written is not sent, nor counted, until all of it is there.
+    raw.prepare("INSERT INTO content_revisions(rev,published_by,published_at,changes) VALUES(4,'x','2026-12-02',-1)").run();
+    insert.run(BOOK, "1", "999", "text", "half written", 4, "2026-12-02");
+    expect((await call(null, "GET", "/v1/content/updates?since=3")).body).toEqual({ revision: 3, updates: [] });
+    expect((await call(SUPER, "GET", "/v1/console/access")).body.revision).toBe(3);
+    expect((await call(SUPER, "GET", "/v1/console/revisions")).body.revisions.map((item: any) => item.revision)).toEqual([3]);
+    raw.prepare("UPDATE content_revisions SET changes=1 WHERE rev=4").run();
+    expect((await call(null, "GET", "/v1/content/updates?since=3")).body).toEqual({ revision: 4, updates: [{ work: BOOK, key: "999", field: "text", text: "half written", rev: 4 }] });
     // The next revision is numbered after both what was published and what the baseline already carries.
     const { call: fresh, propose } = await setup(7);
     await propose(SUPER, BOOK, "2", "دوسرا صفحہ ہے", "دوسرا صفحہ");

@@ -197,7 +197,7 @@ async function access(env: Env, who: Who): Promise<Response> {
       SUM(CASE WHEN status='returned' AND author_id=? THEN 1 ELSE 0 END) AS returned
     FROM content_edits WHERE status IN ('submitted','awaiting-admin','approved','returned')`).bind(who.memberID)
     .first<{ submitted: number | null; awaitingAdmin: number | null; approved: number | null; returned: number | null }>() : null;
-  const head = await env.DB.prepare("SELECT COALESCE(MAX(rev),0) AS rev FROM content_revisions").first<{ rev: number }>();
+  const head = await env.DB.prepare("SELECT COALESCE(MAX(rev),0) AS rev FROM content_revisions WHERE changes>=0").first<{ rev: number }>();
   return json({
     member: { id: who.memberID, name: who.name },
     role: who.superAdmin ? "appadmin" : who.role, isSuperAdmin: who.superAdmin, scope: who.scope,
@@ -550,10 +550,12 @@ async function publish(env: Env, who: Who, base: Baseline, input: Record<string,
   const note = cleanText(input.note, 500) ?? null;
   const head = await env.DB.prepare("SELECT COALESCE(MAX(rev),0) AS rev FROM content_revisions").first<{ rev: number }>();
   const rev = Math.max(Number(head?.rev ?? 0), base.corrections) + 1;
-  // The revision's number is taken first: two people publishing at once cannot share one.
+  // The revision's number is taken first: two people publishing at once cannot share one. It
+  // is marked unfinished (changes -1) until every correction in it is written, and the apps
+  // are sent nothing of a revision that is not finished.
   try {
-    await env.DB.prepare("INSERT INTO content_revisions(rev,published_by,published_at,changes,note) VALUES(?,?,?,?,?)")
-      .bind(rev, who.memberID, now, edits.length, note).run();
+    await env.DB.prepare("INSERT INTO content_revisions(rev,published_by,published_at,changes,note) VALUES(?,?,?,-1,?)")
+      .bind(rev, who.memberID, now, note).run();
   } catch { return conflict("Someone else is publishing. Try again in a moment."); }
   let published = 0;
   for (let start = 0; start < edits.length; start += 25) {
@@ -567,14 +569,14 @@ async function publish(env: Env, who: Who, base: Baseline, input: Record<string,
     ]));
     published += group.length;
   }
-  if (published !== edits.length) await env.DB.prepare("UPDATE content_revisions SET changes=? WHERE rev=?").bind(published, rev).run();
+  await env.DB.prepare("UPDATE content_revisions SET changes=? WHERE rev=?").bind(published, rev).run();
   await audit(env, who, "publish", "content-revision", String(rev), { changes: published });
   return json({ ok: true, revision: rev, published });
 }
 
 async function revisions(env: Env): Promise<Response> {
   const rows = await env.DB.prepare(`SELECT r.rev,r.published_at,r.changes,r.note,
-      (SELECT COALESCE(display_name,email,'Member') FROM members WHERE id=r.published_by) AS name FROM content_revisions r ORDER BY r.rev DESC LIMIT 200`)
+      (SELECT COALESCE(display_name,email,'Member') FROM members WHERE id=r.published_by) AS name FROM content_revisions r WHERE r.changes>=0 ORDER BY r.rev DESC LIMIT 200`)
     .all<{ rev: number; published_at: string; changes: number; note: string | null; name: string | null }>();
   return json({ revisions: (rows.results ?? []).map(row => ({ revision: row.rev, publishedAt: row.published_at, changes: row.changes,
     note: row.note ?? undefined, publishedBy: row.name ?? "Member" })) });
@@ -594,19 +596,21 @@ export async function contentUpdates(env: Env, url: URL): Promise<Response> {
     } catch { return badRequest("Invalid cursor"); }
   }
   const LIMIT = 150;
-  const [head, rows] = await Promise.all([
-    env.DB.prepare("SELECT COALESCE(MAX(rev),0) AS rev FROM content_revisions").first<{ rev: number }>(),
-    env.DB.prepare(`SELECT work_id,unit_key,field,text,layout,rev FROM content_published
-        WHERE rev>? AND (rev,work_id,unit_key,field)>(?,?,?,?) ORDER BY rev,work_id,unit_key,field LIMIT ?`)
-      .bind(since, ...position, LIMIT + 1).all<{ work_id: string; unit_key: string; field: string; text: string; layout: string | null; rev: number }>(),
-  ]);
+  // The newest finished revision is read first, and nothing newer than it is sent: an app that
+  // records a revision has been given every correction up to it, whatever is being published
+  // at that moment.
+  const head = await env.DB.prepare("SELECT COALESCE(MAX(rev),0) AS rev FROM content_revisions WHERE changes>=0").first<{ rev: number }>();
+  const newest = Number(head?.rev ?? 0);
+  const rows = await env.DB.prepare(`SELECT work_id,unit_key,field,text,layout,rev FROM content_published
+      WHERE rev>? AND rev<=? AND (rev,work_id,unit_key,field)>(?,?,?,?) ORDER BY rev,work_id,unit_key,field LIMIT ?`)
+    .bind(since, newest, ...position, LIMIT + 1).all<{ work_id: string; unit_key: string; field: string; text: string; layout: string | null; rev: number }>();
   const list = rows.results ?? [];
   const page = list.slice(0, LIMIT);
   const last = page[page.length - 1];
   const next = list.length > LIMIT && last
     ? btoa(JSON.stringify([last.rev, last.work_id, last.unit_key, last.field])).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") : undefined;
   const body = JSON.stringify({
-    revision: Number(head?.rev ?? 0),
+    revision: newest,
     updates: page.map(row => ({ work: row.work_id, key: row.unit_key, field: row.field, text: row.text, ...(row.layout !== null ? { layout: row.layout } : {}), rev: row.rev })),
     ...(next ? { next } : {}),
   });
