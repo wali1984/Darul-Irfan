@@ -181,6 +181,12 @@ final class AppUpdateChecker {
     @ObservationIgnored private(set) var lastChecked: Date?
     @ObservationIgnored private var isChecking = false
     private let check: @Sendable () async -> AppRelease?
+    /// Asked of the platform each time the release is: the text it has
+    /// published since this build's content was bundled
+    /// (`ContentUpdatesService`). Set once the app is ready. It runs in a
+    /// task of its own, so it neither delays the release check nor can fail
+    /// it.
+    @ObservationIgnored var alongside: (@Sendable () async -> Void)?
 
     init(check: @escaping @Sendable () async -> AppRelease? = { await AppReleaseCheck.newerRelease() }) {
         self.check = check
@@ -228,6 +234,9 @@ final class AppUpdateChecker {
     func checkIfDue(_ event: AppUpdateTiming.Event, now: Date = Date()) -> Bool {
         guard !isChecking, AppUpdateTiming.isDue(lastChecked: lastChecked, now: now, event: event) else { return false }
         isChecking = true
+        if let alongside = alongside {
+            Task { await alongside() }
+        }
         Task {
             await refresh()
             isChecking = false

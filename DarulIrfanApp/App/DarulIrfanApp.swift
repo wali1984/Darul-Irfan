@@ -199,6 +199,7 @@ struct DarulIrfanApp: App {
             // The first activation came before the app was ready, so the
             // update check for this launch starts here.
             AppUpdateChecker.shared.appBecameActive()
+            startContentUpdates(dependencies: dependencies, appState: appState)
 
             // Initial refresh of place, notifications, and widgets. Skipped
             // until onboarding is complete: resolving the device place would
@@ -220,6 +221,30 @@ struct DarulIrfanApp: App {
         } catch {
             launchState = .failed(error.localizedDescription)
         }
+    }
+
+    // MARK: - Published text updates
+
+    /// The text the platform has published since this build's content was
+    /// bundled is asked for now, and from here on each time the release is
+    /// checked: on return to the front and every five minutes in front
+    /// (`AppUpdateChecker`). It is written into the tables the readers,
+    /// search and Today read, and nothing is shown about it.
+    @MainActor
+    private func startContentUpdates(dependencies: AppDependencies, appState: AppState) {
+        let quranRepository = dependencies.quranRepository
+        let contentUpdates = ContentUpdatesService(
+            database: dependencies.database,
+            searchIndex: dependencies.searchIndex,
+            translationsChanged: {
+                // The widgets keep the Ayah of the Day for the days ahead,
+                // with its translation: written again from the new text.
+                let language = await MainActor.run { appState.settings.language.contentLanguageCode }
+                await WidgetAyahSync.refresh(repository: quranRepository, language: language, rewrite: true)
+            }
+        )
+        AppUpdateChecker.shared.alongside = { _ = await contentUpdates.check() }
+        Task { _ = await contentUpdates.check() }
     }
 
     // MARK: - Lifecycle side effects

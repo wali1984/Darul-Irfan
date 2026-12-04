@@ -102,6 +102,14 @@ There are four version numbers; know which one you are bumping:
 Keep the wire schema stable and versioned; the seed and remote versions are
 cheap monotonic counters you bump routinely.
 
+`manifest.json` may also carry `"corrections"` (integer, absent = 0): the
+revision of the platform's published text updates (`GET /v1/content/updates`)
+that the seed's text already contains. It is not bumped by hand:
+`Tools/Content/console_corrections.py --write` sets it when it folds those
+updates into the seed. The app keeps the updates published after it, lays them
+over the bundled text after every import, and drops the ones at or below it
+(`ContentUpdatesStore`).
+
 ## Updating the bundled seed data, step by step
 
 The seed bundle is a **curated subset** of pipeline output plus

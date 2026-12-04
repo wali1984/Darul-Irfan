@@ -12,6 +12,22 @@ struct SeedManifest: Codable, Sendable, Equatable {
     var generatedAt: Date?
     /// Release the seed was cut for, e.g. "1.9.4". Reporting only.
     var contentVersion: String?
+    /// The revision of the platform's published text updates this seed's
+    /// text already contains (`GET /v1/content/updates`). Absent means none.
+    var corrections: Int?
+}
+
+extension SeedManifest {
+    /// As the synthesized decoding, except that a `corrections` that is not
+    /// a whole number reads as absent instead of making the whole manifest
+    /// unreadable: the seed import is decided by this file.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        version = try container.decode(Int.self, forKey: .version)
+        generatedAt = try container.decodeIfPresent(Date.self, forKey: .generatedAt)
+        contentVersion = try container.decodeIfPresent(String.self, forKey: .contentVersion)
+        corrections = try? container.decodeIfPresent(Int.self, forKey: .corrections)
+    }
 }
 
 // MARK: - Seed bundle loaders

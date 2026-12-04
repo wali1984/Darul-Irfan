@@ -6,7 +6,7 @@ final class AppDatabase: Sendable {
     let connection: SQLiteDatabase
 
     /// Current schema version. Bump alongside a new migration script.
-    static let schemaVersion = 11
+    static let schemaVersion = 12
 
     /// User-owned tables that no content migration may ever disturb. Migration
     /// v4 asserts their row counts are identical before and after it runs; a
@@ -113,7 +113,42 @@ final class AppDatabase: Sendable {
             // size until it is truncated.
             try? await connection.executeScript("PRAGMA wal_checkpoint(TRUNCATE)")
         }
+        if version < 12 {
+            // Only once v11 is in place: a v11 that could not be written is
+            // tried again at the next launch, and a version above it would
+            // end those retries. Until then the app runs without the table,
+            // and `ContentUpdatesStore` keeps nothing.
+            if try await connection.schemaVersion() >= 11 {
+                try await connection.migrate(to: 12, script: Self.migrationV12)
+            }
+        }
     }
+
+    // MARK: - Schema v12 (published text updates the device holds)
+
+    /// Adds `content_updates`: the text the platform published after this
+    /// build's content was bundled (`GET /v1/content/updates`), one row per
+    /// field of a unit, the newest only, with the revision it was published
+    /// in. `ContentUpdatesStore` writes each into the table its text is read
+    /// from, and again after the bundled content is imported over it.
+    ///
+    /// Its own table, which no import stage touches, so the updates outlast a
+    /// re-import of the content they correct. The revision held is a
+    /// `key_value` row. Not user-owned: every row can be fetched again.
+    ///
+    /// Additive only: one new table, no content table rewritten and nothing
+    /// user-owned touched.
+    static let migrationV12 = """
+    CREATE TABLE IF NOT EXISTS content_updates (
+        work TEXT NOT NULL,
+        unit_key TEXT NOT NULL,
+        field TEXT NOT NULL,
+        text TEXT NOT NULL,
+        layout TEXT,
+        rev INTEGER NOT NULL,
+        PRIMARY KEY (work, unit_key, field)
+    );
+    """
 
     // MARK: - Schema v11 (retired book page and hadith columns cleared)
 

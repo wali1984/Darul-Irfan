@@ -11,11 +11,15 @@ enum WidgetAyahSync {
     /// Days written ahead: the nine the prayer snapshot covers.
     static let days = 9
 
+    /// - Parameter rewrite: reads every day again, the ones already written
+    ///   too: the text of a translation was replaced
+    ///   (`ContentUpdatesService`).
     static func refresh(
         repository: any QuranRepositoryProtocol,
         language: String,
         reference: Date = Date(),
-        phoneTimeZone: TimeZone = .autoupdatingCurrent
+        phoneTimeZone: TimeZone = .autoupdatingCurrent,
+        rewrite: Bool = false
     ) async {
         let ayat = SeedBundle.dailyAyat()
         guard !ayat.isEmpty, let existing = PrayerWidgetSnapshot.load() else { return }
@@ -33,7 +37,8 @@ enum WidgetAyahSync {
 
         // Days already written in this language are kept; only the rest
         // are read from the database.
-        let kept = (existing.dailyAyahs ?? [:]).filter { key, value in
+        let written: [String: WidgetDailyAyah] = rewrite ? [:] : (existing.dailyAyahs ?? [:])
+        let kept = written.filter { key, value in
             value.languageCode == language && wanted.contains { $0.key == key }
         }
         var resolved = kept

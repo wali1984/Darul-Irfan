@@ -166,18 +166,25 @@ struct ContentSyncService: ContentSyncServicing {
 
     @discardableResult
     func importSeedDataIfNeeded(progress: @escaping @Sendable (SeedImportStep) async -> Void) async throws -> Int {
-        let targetVersion = SeedBundle.manifest()?.version ?? 1
+        let manifest = SeedBundle.manifest()
+        let targetVersion = manifest?.version ?? 1
         let installedVersion = try await readIntValue(forKey: Keys.seedVersion) ?? 0
         let installedRevisions = try await readValue(forKey: Keys.stageRevisions)
 
         var imported = 0
         var stagesRan = false
         var firstError: Error?
+        let textUpdates = ContentUpdatesStore(database: database)
 
         // Files can differ from what was imported only when the manifest
         // version or the import logic moved, so the fingerprints (which read
         // every seed file) are taken only then.
         if installedVersion < targetVersion || installedRevisions != Self.stageRevisionsStamp {
+            // A stage that imports writes the bundled text over the text
+            // updates the platform published since (`ContentUpdatesStore`).
+            // Noted before any stage runs, so they go back even when the
+            // import is cut short.
+            await textUpdates.seedImportWillRun()
             let outcome = await importChangedStages(progress: progress)
             imported = outcome.imported
             stagesRan = outcome.ran
@@ -187,6 +194,14 @@ struct ContentSyncService: ContentSyncServicing {
                 try await writeValue(Self.stageRevisionsStamp, forKey: Keys.stageRevisions)
             }
         }
+
+        // The published text updates the device holds go back over whatever
+        // a stage just imported, before search is built from the tables; the
+        // ones the bundled text now contains are dropped.
+        await textUpdates.seedImportDidRun(
+            stagesRan: stagesRan,
+            bundledCorrections: manifest?.corrections ?? 0
+        )
 
         // Search covers whatever did land, so a failed stage never hides the
         // content that imported. The index is also rebuilt once per app
