@@ -7,8 +7,9 @@ of 15-30 s in every minute and its garbage collections stop every thread for
 up to 3.8 s; the follower's sound queue was a second deep, so its sound was
 dropped (170 blocks in the four minutes before the 1st Latifa on 4 December)
 and its readings ran three to four times late. From 24 November to 4 December
-the opening was shown in 3 of 22 sessions; the same recordings read with
-nothing else in the process give the opening.
+a card of the opening was shown in 6 of 21 sessions, the whole opening in 3;
+the recordings still kept (8), read with nothing else in the process, all
+give the whole opening.
 
 Here the follower has its own interpreter: nothing the relay's process does
 can hold it, and no sound is ever dropped on the way to it - sound that
