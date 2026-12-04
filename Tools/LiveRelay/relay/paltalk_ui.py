@@ -1578,6 +1578,10 @@ HEAD_CHECK_FIRST, HEAD_CHECK_EVERY = 3, 150   # the walk check as on 14 November
 _head_looks = 0
 _head_disagreed = 0
 _head_slow_only = False
+_head_slow_until = 0.0   # "the old way" ends then, and the quick walk is tried again
+_head_due = False        # a check that fell on a window whose tabs were changing: made at the next steady look
+HEAD_STEADY = 600.0      # ... which is this long into the room: the check is an old walk more (10-30 s in a full
+                         # room), kept out of the minutes the Tahajjud's opening is recited in
 _switch_said = ""   # the switch as the log last named it ("" off)
 
 
@@ -1628,10 +1632,22 @@ def switches() -> str:
 
 def _head_cross_check(view: View, quick_seconds: float) -> None:
     """The walk check as on 14 November (git a925138), with its own counts."""
-    global _head_looks, _head_disagreed, _head_slow_only
+    global _head_looks, _head_disagreed, _head_slow_only, _head_slow_until, _head_due
     _head_looks += 1
-    if _head_looks > HEAD_CHECK_FIRST and _head_looks % HEAD_CHECK_EVERY:
+    if _head_looks > HEAD_CHECK_FIRST and _head_looks % HEAD_CHECK_EVERY and not _head_due:
         return
+    now = time.time()
+    if not (_steady(now) and now - _in_since >= HEAD_STEADY):
+        # The two walks are seconds apart: while the room's tab opens and
+        # closes (a join try every few seconds with the room closed) they
+        # differ by that tab's controls, which says nothing of the quick walk.
+        # 17 November 18:15: 22-24 of 349 controls apart at two join tries in
+        # a row, and every read of the next 17 days was the old walk - 11.7 s
+        # for a window the quick walk read in 1.3 s, 10-30 s in a full room.
+        # Checked only in the room (HEAD_STEADY s into it), with no join tried for CHECK_STEADY s.
+        _head_due = True
+        return
+    _head_due = False
     from collections import Counter
     started = time.time()
     try:
@@ -1654,15 +1670,16 @@ def _head_cross_check(view: View, quick_seconds: float) -> None:
     _head_disagreed += 1
     log(f"walk check: the walks DISAGREE ({len(view.elements)} quick, {len(old)} old, {apart} apart)")
     if _head_disagreed >= 2:
-        _head_slow_only = True
-        log("walk check: twice in a row: reading Paltalk the old way from now on")
+        _head_slow_only, _head_slow_until = True, time.time() + SLOW_ONLY_SECONDS
+        log(f"walk check: twice in a row: reading Paltalk the old way for {SLOW_ONLY_SECONDS / 60:.0f} min")
     else:
         _head_looks = 0  # check the next walk as well
 
 
 def _look_head() -> View:
-    """look() as on 14 November (git a925138); only the walks counters added."""
-    global looked
+    """look() as on 14 November (git a925138); only the walks counters added
+    (and, 4 December, an end to "the old way" after a walk check)."""
+    global looked, _head_slow_only, _head_disagreed
     view = View()
     started = time.time()
     try:
@@ -1676,6 +1693,9 @@ def _look_head() -> View:
         walks["none"] += 1
         return view
     try:
+        if _head_slow_only and time.time() >= _head_slow_until:
+            _head_slow_only, _head_disagreed = False, 0
+            log(f"walk check: {SLOW_ONLY_SECONDS / 60:.0f} min on the old walk: trying the quick walk again")
         if _head_slow_only:
             raise RuntimeError("the two walks disagreed earlier")
         # Paltalk redrawing under the walk (a tab opening, a chat line) fails

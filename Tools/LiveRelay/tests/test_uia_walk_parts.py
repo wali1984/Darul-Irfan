@@ -2018,29 +2018,60 @@ def _switched_look() -> None:
     view = pt.look()
     check(not view.ok and view.error.startswith("walk: ") and pt.room_status(view, M, R)[0] == "unknown", "the old walk failing: no view")
 
-    # The walk check is that day's: the first three quick walks, steady in the room or not.
+    # The walk check is that day's: the first three quick walks - but only on a window that
+    # holds still (4 December): in the room, with no join tried for CHECK_STEADY s.
     switch(False)
     root, parts, window = setup()
     switch(True)
-    in_room_for(500)
+    in_room_for(900)
     for _ in range(5):
         pt.look()
         clock.now += 2
     check(window.slow_walks == 3 and sum("agrees with the old one" in line for line in logged) == 3 and pt._checks == 0,
           "the walk check as on 14 November: the first three quick walks, and not the new check")
+    # 17 November 18:15: the room closed, a join try every few seconds, the room's tab opening
+    # and closing between the two walks: 22-24 of 349 controls apart twice in a row, and every
+    # read of the next 17 days was the old walk. A window that is changing gives no verdict.
     switch(False)
     root, parts, window = setup()
     switch(True)
-    window.descendants = lambda **kw: [Wrapper(e) for e in root.everything()[:600]]
+    old_walks = [0]
+
+    def short_old(**kw):
+        old_walks[0] += 1
+        return [Wrapper(e) for e in root.everything()[:600]]
+
+    window.descendants = short_old
+    for _ in range(6):
+        pt.try_join.__globals__["_join_try_at"] = clock.now - 3   # a join try a moment ago
+        pt.look()
+        clock.now += 5
+    check(not pt._head_slow_only and old_walks[0] == 0 and not any("DISAGREE" in line for line in logged),
+          "walks that differ while the room's tab opens and closes (join tries): no check, the quick walk stays")
+    pt._join_try_at = 0.0
+    in_room_for(300)
+    pt.look()
+    clock.now += 2
+    check(not pt._head_slow_only and old_walks[0] == 0, "nor in the room's first ten minutes (the opening's): the check waits")
+    in_room_for(900)
     for _ in range(4):
         pt.look()
         clock.now += 2
     check(pt._head_slow_only and not pt._slow_only and sum("DISAGREE" in line for line in logged) == 2
-          and any("twice in a row: reading Paltalk the old way from now on" in line for line in logged),
-          "two disagreements in a row: the old walk only, as then (the new walk's own state untouched)")
+          and any("twice in a row: reading Paltalk the old way for 30 min" in line for line in logged),
+          "two disagreements in a row on a steady window: the old walk only (the new walk's own state untouched)")
     reset_calls()
     pt.look()
     check(Fake.calls["root"] == 0, "and the quick walk is not tried while it is on")
+    clock.now += pt.SLOW_ONLY_SECONDS + 1
+    del window.descendants      # the old walk reads the whole window again
+    in_room_for(900)
+    reset_calls()
+    pt.look()
+    check(not pt._head_slow_only and Fake.calls["root"] > 0
+          and any("30 min on the old walk: trying the quick walk again" in line for line in logged),
+          "after 30 min the quick walk is tried again (17 November: never again, for 17 days)")
+    pt._in_since = 0.0
     switch(False)
     reset_calls()
     view = pt.look()
@@ -2061,6 +2092,11 @@ def _switched_like_production() -> None:
         fresh(window)
         module.main_window = lambda: window
         head._looks, head._disagreed, head._slow_only = 0, 0, False
+        # Since 4 December the walk check judges only a steady window (in the room, no join
+        # tried lately) and "the old way" ends after 30 min: on a steady window, inside those
+        # 30 min, the looks are still that day's.
+        pt._head_due, pt._head_slow_until, pt._join_try_at = False, 0.0, 0.0
+        in_room_for(900)
         lines = logged if module is pt else head_logged
         lines.clear()
         index = {id(e): i for i, e in enumerate([root, *root.everything()])}
@@ -2074,7 +2110,8 @@ def _switched_like_production() -> None:
                          window.slow_walks, [index.get(id(element_of(e))) for e in view.elements],
                          type(view.elements[0]).__name__ if view.elements else "", module.looked[1]))
             clock.now += 2
-        return rows, [line for line in lines if "reading Paltalk the old way, as on 14 November" not in line]
+        return rows, [line.replace("the old way for 30 min", "the old way from now on") for line in lines
+                      if "reading Paltalk the old way, as on 14 November" not in line]
 
     def failing(n):
         def step(root, parts, window):

@@ -222,6 +222,8 @@ def switch_checks(window) -> None:  # noqa: ANN001
         return real[1](element)
     pt.main_window, pt.log, pt.WALK_FLAG = (lambda: window), lines.append, flag
     pt._head_looks, pt._head_disagreed, pt._head_slow_only = 0, 0, False
+    # The walk check judges only a steady window (4 December): in the room, no join tried lately.
+    pt._head_due, pt._in_since, pt._join_try_at = False, time.time() - 900, 0.0
     try:
         flag.parent.mkdir(exist_ok=True)
         flag.write_text("old walk\n", encoding="utf-8")
@@ -258,6 +260,7 @@ def switch_checks(window) -> None:  # noqa: ANN001
             flag.parent.rmdir()
         pt._slow_at, pt._switch_said = 0.0, ""
         pt._head_looks, pt._head_disagreed, pt._head_slow_only = 0, 0, False
+        pt._head_due, pt._in_since = False, 0.0
         for table in (pt._split, pt._skip, pt._recs):
             table.clear()
 
