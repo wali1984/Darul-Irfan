@@ -35,14 +35,23 @@ _NAMED = [
 ]
 
 
+def unquoted(text: str) -> str:
+    """A host's line that passes on another's cue - "ameer_imam: 2nd", typed
+    by siqarian2 on 22 and 25 November while the leader's own line did not
+    reach the room - is that cue: one name and a colon before it are left
+    out. Whose line it is, is still the host's who typed it."""
+    match = re.fullmatch(r"\s*[^\s:]{2,32}\s*:\s*(\S.*)", text, re.DOTALL)
+    return match.group(1) if match else text
+
+
 def is_dua(text: str) -> bool:
     """A host announcing the closing dua ("Dua", "دعا")."""
-    folded = re.sub(r"\s+", " ", text.strip().lower())
+    folded = re.sub(r"\s+", " ", unquoted(text).strip().lower())
     return bool(re.fullmatch(r"(dua|du'a|duaa|doa|دعا|دُعا)[.!]*", folded))
 
 
 def stage_id(text: str) -> str | None:
-    folded = re.sub(r"\s+", " ", text.strip().lower())
+    folded = re.sub(r"\s+", " ", unquoted(text).strip().lower())
     if not folded or len(folded) > 40:
         return None  # a cue is a word or two, never a sentence
     # "1st Latifa", "3rd", "L-3", "latifa 5", "7th latifa"

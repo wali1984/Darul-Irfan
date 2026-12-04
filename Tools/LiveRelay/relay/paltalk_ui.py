@@ -2201,6 +2201,8 @@ def messages_in(view: View, known: dict[str, tuple[str, str]] | None = None) -> 
     already gives every message's place and key, so only new ones cost a
     trip into Paltalk (before, every message on screen did, every round)."""
     items = view.all(suffix="ui::chatlog::TextMessageWidget")
+    if getattr(view, "scope", "") != "chat":
+        _note_chat(items)  # the chat's own container is found from these (look_chat)
     found = []
     try:
         items.sort(key=lambda i: i.rect[1] if type(i) is Node else i.rectangle().top)
@@ -2236,6 +2238,90 @@ def messages_in(view: View, known: dict[str, tuple[str, str]] | None = None) -> 
         known.clear()
         known.update(seen)
     return found
+
+
+# MARK: - The chat on its own (4 December)
+#
+# The chat was read once a round, with the whole window: 56 s apart at the
+# median in a full room and up to 237 s (24 November - 4 December), so a
+# host's typed cue reached the platform one to four minutes late, two cues
+# often in one read, and a line could scroll past between two reads. On the
+# days the leader's microphone did not work (22, 25 and 27 November, 2
+# December) the typed cues were all there was. look_chat() reads only the
+# chat log - some hundred controls of the window's 1,500-3,000 - every few
+# seconds, whatever the round is doing. Its container is found from the chat
+# messages of the last whole read (messages_in notes them): the nearest
+# ancestor that holds most of them, never the room's panel itself.
+CHAT_LEVELS = 3          # how far up from a message its container is looked for
+CHAT_MOST = 0.6          # of the last whole read's messages the container must hold
+CHAT_MAX = 900           # controls: a "container" this large is the room's panel, not the chat
+_chat_seed = None        # one chat message's element from the last whole read
+_chat_count = 0          # how many messages that read showed
+_chat_box = None         # the chat log's container, while it can be read
+chat_fast = {"reads": 0, "misses": 0, "seconds": 0.0, "controls": 0}
+
+
+def _note_chat(items: list) -> None:
+    global _chat_seed, _chat_count
+    for item in items:
+        try:
+            element = item.el if type(item) is Node else item.element_info.element
+        except Exception:  # noqa: BLE001
+            continue
+        if element is not None:
+            _chat_seed, _chat_count = element, len(items)
+            return
+
+
+def forget_chat() -> None:
+    """A new join: the chat log is found again from its first whole read."""
+    global _chat_seed, _chat_count, _chat_box
+    _chat_seed, _chat_count, _chat_box = None, 0, None
+
+
+def look_chat() -> View | None:
+    """Only the chat log, as a view messages_in() reads; None when it cannot
+    be read on its own now (no whole read has shown a message yet, or Paltalk
+    rebuilt the chat: the next whole read finds it again)."""
+    global _chat_box
+    started = time.time()
+    select = PARTS["chat"]
+    try:
+        nodes = None
+        if _chat_box is not None:
+            nodes = walk(_chat_box)
+            if not any(select(n) for n in nodes):
+                nodes, _chat_box = None, None
+        if nodes is None:
+            if _chat_seed is None:
+                chat_fast["misses"] += 1
+                return None
+            climb = _uia_parts()[0].iuia.RawViewWalker
+            element = _chat_seed
+            need = max(1, int(CHAT_MOST * _chat_count))
+            for _ in range(CHAT_LEVELS):
+                element = climb.GetParentElement(element)
+                if not element or (element.CurrentAutomationId or "").endswith("ui::rooms::RoomWidget"):
+                    break
+                inside = walk(element)
+                if len(inside) > CHAT_MAX:
+                    break
+                if sum(1 for n in inside if select(n)) >= need:
+                    nodes, _chat_box = inside, element
+                    break
+            if nodes is None:
+                chat_fast["misses"] += 1
+                return None
+    except Exception:  # noqa: BLE001 - Paltalk rebuilt that part: found again from the next whole read
+        _chat_box = None
+        chat_fast["misses"] += 1
+        return None
+    view = View()
+    view.elements, view.ok, view.raw, view.scope = nodes, True, True, "chat"
+    view.seconds = time.time() - started
+    chat_fast["reads"] += 1
+    chat_fast["seconds"], chat_fast["controls"] = view.seconds, len(nodes)
+    return view
 
 
 class MessageFollower:

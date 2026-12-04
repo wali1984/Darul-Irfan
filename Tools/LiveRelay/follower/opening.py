@@ -805,6 +805,13 @@ class OpeningDetector:
         r = self.p.get("revoke", {})
         if not r or self.level is None or self.now < self.check_from or self.now > self.check_until:
             return []
+        if self.from_onset:
+            # As with confirmation (_confirm_on): only an opening found in running voice (a Bayan
+            # going on, where a quoted Kalimah could be) is taken back. One found from the voice
+            # after a quiet is the Zikr's - and the Zikr after it can be loud in the leader's open
+            # microphone: on 30 November 12 s of the Zikr's own sound within 15 dB of a 74 dB
+            # opening took back the real opening and its 1st Latifa, live and in the replay.
+            return []
         line = self.level - float(r.get("db", 15.0))
         since = max(self.check_from, self.now - float(r.get("window_s", 10.0)))
         loud = sum(1 for t, db in self.levels if t >= since and db >= line)

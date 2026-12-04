@@ -2119,6 +2119,129 @@ for turns in (1, 3):
     check(f"a typed cue on its way, then the picker's same stage: one cue (staging call {turns} loop turns)",
           cues == ["latifa-2"], f"cues={cues}")
 
+
+# The chat on its own (4 December). In a full room a round - one whole read of
+# Paltalk's window - took 56 s at the median and up to 237 s, and the chat was
+# read once a round: a host's typed cue reached the platform minutes late. On
+# the days the leader's microphone did not work (22, 25, 27 November) the typed
+# cues were all there was, and siqarian2's "ameer_imam: 2nd" was not taken for
+# a cue at all. watch_chat reads the chat alone every few seconds.
+class Done(BaseException):
+    pass
+
+
+async def chat_alone(mode, lines):
+    relay, calls, clock = build([IN] * 3, platform_live=True, stage="latifa-1")
+    try:
+        await relay.watch_room()
+    except Stop:
+        pass
+    script = [list(lines), []]
+    looks = {"n": 0}
+
+    def look_chat():
+        looks["n"] += 1
+        return types.SimpleNamespace(ok=True, seconds=0.4, elements=[None] * 120, scope="chat")
+
+    follower = types.SimpleNamespace(new=lambda v: script.pop(0) if script else [], primed=True, seconds=0.0)
+    relay.chat = relay.chat_shadow = follower
+    pt.look_chat = look_chat
+    ra.chat_fast_mode = lambda cfg=None: mode
+    sleeps = {"n": 0}
+
+    async def few(seconds):
+        sleeps["n"] += 1
+        if sleeps["n"] > 4:
+            raise Done
+        clock.now += seconds
+
+    ra.asyncio.sleep = few
+    try:
+        await relay.watch_chat()
+    except Done:
+        pass
+    await settle()
+    # The round's whole read comes later and shows the same line: the one follower gives it once.
+    await relay._read_chat(types.SimpleNamespace(ok=True, seconds=20.0, first=lambda **k: None))
+    await settle()
+    return calls["cues"], looks["n"]
+
+
+ra.log = _capture
+said_lines.clear()
+cues, looks = asyncio.run(chat_alone("on", [("ghazi_faiz", "ameer_imam: 2nd"), ("ghazi_faiz", "subhan Allah")]))
+check("the chat read on its own: a cue passed on by another host reaches the platform, once",
+      cues == ["latifa-2"] and looks == 4 and said("cue from ghazi_faiz: 'ameer_imam: 2nd' -> latifa-2"), f"cues={cues} looks={looks}")
+said_lines.clear()
+cues, looks = asyncio.run(chat_alone("shadow", [("ghazi_faiz", "ameer_imam: 3rd"), ("ghazi_faiz", "subhan Allah")]))
+check("chat-fast in shadow: the line is read and said, and nothing is taken from it",
+      cues == [] and looks == 4 and said("[chat-fast] shadow: ghazi_faiz: 'ameer_imam: 3rd' -> latifa-3")
+      and said("[chat-fast] shadow: ghazi_faiz: 'subhan Allah' (not a cue)"), f"cues={cues} looks={looks}")
+cues, looks = asyncio.run(chat_alone("off", [("ghazi_faiz", "ameer_imam: 4th")]))
+check("chat-fast off: the chat is not read on its own (the round's read takes the line)", looks == 0 and cues == ["latifa-4"], f"cues={cues} looks={looks}")
+
+
+# The Zikr's start is looked at every second (watch_session), not once a round:
+# the speaker came on at the room's link (the relay is in the room), sound is
+# heard, and the round that would have started the Zikr is still reading the window.
+async def start_between_rounds():
+    relay, calls, clock = build([OUT] * 2)
+    try:
+        await relay.watch_room()
+    except Stop:
+        pass
+    relay.join_serial += 1
+    relay.in_since, relay.in_streak = clock.now, 2
+    relay._entered("the room is open: its speaker came on", None)
+    relay.speaker_state, relay.speaker_was_on = True, True
+    clock.now += 3
+    relay.room_audio.last_sound = clock.now      # the room is heard
+    sleeps = {"n": 0}
+
+    async def few(seconds):
+        sleeps["n"] += 1
+        if sleeps["n"] > 3:
+            raise Done
+        clock.now += seconds
+
+    ra.asyncio.sleep = few
+    try:
+        await relay.watch_session()
+    except Done:
+        pass
+    await settle()
+    return calls["start"]
+
+
+check("the Zikr starts between two rounds once the room is in and heard (watch_session)", asyncio.run(start_between_rounds()) == 1)
+
+
+# 21, 22 and 28 November: the follower gave a 1st Latifa from the room's sound
+# alone, the real opening began a moment later, the follower took the 1st
+# Latifa back ("waiting") - and the relay refused the Tasbih as behind it.
+async def opening_after_taken_back():
+    relay, calls, clock = build([IN] * 3, platform_live=True)
+    try:
+        await relay.watch_room()
+    except Stop:
+        pass
+    relay.loop = asyncio.get_running_loop()
+    answers = [relay._picked("latifa-1", "the Zikr's own sound for 58 s after a quiet, no opening heard")]
+    await settle()
+    answers.append(relay._picked("waiting", "the latifa-1 shown was not the Zikr's opening"))
+    answers.append(relay._picked("tasbih", "the Tasbih heard"))
+    await settle()
+    answers.append(relay._picked("latifa-1", "the 1st Latifa: its words"))
+    await settle()
+    answers.append(relay._picked("tasbih", "a second reading"))  # behind the 1st Latifa now: refused as before
+    await settle()
+    return calls["cues"], answers
+
+
+cues, answers = asyncio.run(opening_after_taken_back())
+check("an opening after a 1st Latifa the follower took back is shown (and the order holds again after it)",
+      cues == ["latifa-1", "waiting", "tasbih", "latifa-1"] and answers == [None, None, None, None, False], f"cues={cues} answers={answers}")
+
 ra.log = _real_log
 
 ra.DUA_FILE.unlink(missing_ok=True)

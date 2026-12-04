@@ -325,6 +325,50 @@ class SessionRecorder:
             log(f"old recordings not removed: {error}")
 
 
+FOLLOWER_FLAG = Path(__file__).resolve().parent / "follower-inside.flag"
+CHAT_FLAG = Path(__file__).resolve().parent / "chat-fast.flag"
+_chat_mode = ("on", 0.0)
+
+
+def chat_fast_mode(cfg: dict | None = None) -> str:
+    """How the chat is read between rounds (paltalk_ui.look_chat): "on" (its
+    lines are taken as the round's are), "shadow" (read and logged, nothing
+    taken) or "off". The first word of the file chat-fast.flag (or .txt)
+    beside the relay, else CHAT_FAST, else on. Looked at every few seconds
+    while running: no restart."""
+    global _chat_mode
+    now = time.monotonic()
+    if now - _chat_mode[1] < 5.0:
+        return _chat_mode[0]
+    mode = ((cfg or {}).get("CHAT_FAST") or os.environ.get("CHAT_FAST") or "on").strip().lower()
+    for path in (CHAT_FLAG, CHAT_FLAG.with_name(CHAT_FLAG.name + ".txt")):
+        try:
+            if path.exists():
+                words = path.read_text(encoding="utf-8", errors="replace").split()
+                mode = words[0].lower() if words else "off"
+                break
+        except OSError:
+            pass
+    if mode not in ("on", "shadow", "off"):
+        mode = "off"
+    _chat_mode = (mode, now)
+    return mode
+
+
+def follower_switch(cfg: dict | None = None) -> str:
+    """"" when the follower runs in its own process (the default), else what
+    keeps it inside the relay's: the file follower-inside.flag (or .txt)
+    beside the relay, or FOLLOWER_PROCESS=0. Read when the relay starts."""
+    for path in (FOLLOWER_FLAG, FOLLOWER_FLAG.with_name(FOLLOWER_FLAG.name + ".txt")):
+        try:
+            if path.exists():
+                return path.name
+        except OSError:
+            pass
+    value = ((cfg or {}).get("FOLLOWER_PROCESS") or os.environ.get("FOLLOWER_PROCESS") or "").strip().lower()
+    return "FOLLOWER_PROCESS" if value in ("0", "off", "no", "false") else ""
+
+
 def typed_stage(text: str) -> str | None:
     """A host's typed cue: a Latifa or a Muraqaba, never a recitation."""
     stage = stage_id(text)
@@ -522,6 +566,9 @@ class Relay:
         self.pull_task: asyncio.Task | None = None
         self.posted_seq = 0
         self.chat = pt.MessageFollower()
+        self.chat_shadow = pt.MessageFollower()  # chat-fast in "shadow": what the chat's own read would have given
+        self.chat_lock = asyncio.Lock()          # the round's read and the chat's own never at once
+        self.chat_fast_at = 0.0
         # A host's cue that was on screen at the first chat read of the join:
         # (stage, text, sender, when read), posted once the Zikr is live.
         self.backlog_cue: tuple | None = None
@@ -665,8 +712,11 @@ class Relay:
         self.heard_at: dict[str, float] = {}  # stage -> when the picker gave it
         self.loop: asyncio.AbstractEventLoop | None = None
         self.picker = None
-        # A second of 20 ms blocks: when the picker falls behind, the oldest
-        # block goes rather than the delay growing without end.
+        # 20 ms blocks on their way to the follower. A second of them while it
+        # ran in this process (the oldest block went when it fell behind: 170
+        # blocks in the four minutes before the 1st Latifa on 4 December, and
+        # the opening with them); a minute now that it has its own process,
+        # which takes them as they come - sound late is read late, in order.
         self.picker_audio: queue.Queue = queue.Queue(maxsize=50)
         self.picker_drops = 0
         self.picker_drops_logged = 0
@@ -676,16 +726,23 @@ class Relay:
             # audio_picker_v2.py (same module names and stage ids); anything
             # else runs the follower (v3, audio_picker.py + stages, opening,
             # evidence, decoder and params/).
-            if cfg.get("PICKER_VERSION", "v3").strip().lower() == "v2":
-                from audio_picker_v2 import Picker  # loads its Whisper models when a session begins
-            else:
-                from audio_picker import Picker  # loads its Whisper models when a session begins
+            module = "audio_picker_v2" if cfg.get("PICKER_VERSION", "v3").strip().lower() == "v2" else "audio_picker"
             # PICKER_MODEL reads talk before the Zikr and after the Shajra;
             # PICKER_CALL_MODEL checks each call against the call phrases.
-            self.picker = Picker(self._from_picker, lambda: self.platform_stage, model_name=cfg.get("PICKER_MODEL", "base"),
-                                 call_model=cfg.get("PICKER_CALL_MODEL", "small"),
-                                 # Four of the server's eight processors: a call check takes 3.6 s there, 5 s with two.
-                                 threads=int(cfg.get("PICKER_THREADS", "4")))
+            # Four of the server's eight processors: a call check takes 3.6 s there, 5 s with two.
+            settings = {"model_name": cfg.get("PICKER_MODEL", "base"), "call_model": cfg.get("PICKER_CALL_MODEL", "small"),
+                        "threads": int(cfg.get("PICKER_THREADS", "4"))}
+            self.follower_own = follower_switch(cfg) == ""
+            if self.follower_own:
+                # In a process of its own (follower_process.py): the reading of
+                # Paltalk's window in this one cannot hold it or cost it sound.
+                from follower_process import FollowerProcess
+                self.picker_audio = queue.Queue(maxsize=3000)
+                self.picker = FollowerProcess(self._from_picker, lambda: self.platform_stage, module=module,
+                                              priority=cfg.get("FOLLOWER_PRIORITY", "same").strip().lower(), **settings)
+            else:
+                Picker = __import__(module).Picker  # loads its Whisper models when a session begins
+                self.picker = Picker(self._from_picker, lambda: self.platform_stage, **settings)
             # PICKER_SHADOW=1: the picker hears and logs what it would post,
             # and posts nothing (a trial alongside the hosts' typed cues).
             self.picker_shadow = cfg.get("PICKER_SHADOW", "0") == "1"
@@ -1151,6 +1208,8 @@ class Relay:
             self._lost_step()
         # Its first read keeps the newest host cue on screen (_read_chat).
         self.chat = pt.MessageFollower()
+        self.chat_shadow = pt.MessageFollower()
+        pt.forget_chat()  # the chat's own container is found again from this join's first whole read
         self.backlog_cue = None
         # Paltalk joins rooms muted: look this very round (an icon not drawn
         # yet is looked at again 2 s later, in _check_speaker).
@@ -1557,6 +1616,42 @@ class Relay:
         return False
 
     async def _read_chat(self, view) -> None:  # noqa: ANN001
+        """The room's chat, from the round's whole read or from the chat's own
+        (watch_chat): one at a time, each line taken once (self.chat)."""
+        async with self.chat_lock:
+            await self._read_chat_now(view)
+
+    async def watch_chat(self, every: float = 3.0) -> None:
+        """The chat read on its own every few seconds while a Zikr is carried
+        (paltalk_ui.look_chat: only the chat log's controls), whatever the
+        round is doing: a host's typed cue reaches the platform seconds after
+        it is typed, not a round later - one to four minutes in a full room,
+        and all there is when the leader's microphone does not work (22, 25,
+        27 November, 2 December). chat-fast.flag: on, shadow (read and
+        logged, nothing taken) or off, looked at while running."""
+        while True:
+            await asyncio.sleep(every)
+            mode = chat_fast_mode(self.cfg)
+            if mode == "off" or not (self.joined and self.carrying) or self.mode == "app":
+                continue
+            try:
+                view = await asyncio.to_thread(pt.look_chat)
+                if view is None:
+                    continue  # not found yet, or rebuilt: the round's whole read finds it again
+                self.chat_fast_at = time.time()
+                if mode == "on":
+                    await self._read_chat(view)
+                    continue
+                for sender, text in await asyncio.to_thread(self.chat_shadow.new, view):
+                    if sender.lower() in self.cue_hosts:
+                        stage = "dua" if is_dua(text) else typed_stage(text)
+                        log(f"[chat-fast] shadow: {sender}: {text[:60]!r}" + (f" -> {stage}" if stage else " (not a cue)")
+                            + f" (the chat alone, read in {view.seconds:.2f} s, {len(view.elements)} controls)")
+            except Exception as error:  # noqa: BLE001 - the round's read remains
+                log(f"[chat-fast] failed ({error!r}): the round's read remains")
+                await asyncio.sleep(30)
+
+    async def _read_chat_now(self, view) -> None:  # noqa: ANN001
         """The room's chat: hosts' typed cues (the backup to the sound), a
         host's "Dua", and the members' "aameen" that means the dua is on."""
         me = self.cfg.get("PALTALK_USER", "").lower()
@@ -1739,6 +1834,14 @@ class Relay:
         timed to the second from the Shajra's chant."""
         while True:
             await self._session_end(time.time())
+            if self.joined and not (self.platform_is_live or self.platform_live):
+                # The Zikr's start, looked at every second too: it waited for
+                # the end of a round (14-96 s after the join on the Tahajjud
+                # nights of 17 November - 3 December, while the opening is
+                # recited 36-150 s after it; on 30 November the opening was
+                # heard before the session was live, and no card of it shown).
+                # The same rules decide (_track_on_air); only sooner.
+                await self._track_on_air()
             await asyncio.sleep(1)
 
     async def _session_end(self, now: float) -> None:
@@ -2123,7 +2226,7 @@ class Relay:
                 f"stage={self.platform_stage} dua={'shown' if self.dua_shown else 'no'} "
                 f"youtube={self.programme.state if self.programme else '-'}/{self.youtube_life} cpu={cpu:.0f}% "
                 f"round={self.round_seconds:.1f}s(max {self.round_max:.1f}s) walk={self.walk_seconds:.1f}s "
-                f"elements={pt.looked[1]} walks={self._walks_health()} chat={getattr(self.chat, 'seconds', 0.0):.2f}s "
+                f"elements={pt.looked[1]} walks={self._walks_health()} chat={getattr(self.chat, 'seconds', 0.0):.2f}s {self._chat_fast_health()}"
                 f"lost={change['lost']:.1f}s(total {lost:.1f}s) overflows={change['overflows']} "
                 f"listener-gaps={change['listener']:.1f}s/{change['listener-n']} yt-gaps={change['yt']:.1f}s "
                 f"slowed={change['slowed']:.1f}s(voice {change['slowed-voice']:.1f}s) "
@@ -2726,6 +2829,18 @@ class Relay:
             else:
                 recorder.write(mono)
 
+    def _chat_fast_health(self) -> str:
+        """The chat's own read in the health line: its mode, how long the last
+        read took over how many controls, and reads/misses since the last line."""
+        mode = chat_fast_mode(self.cfg)
+        if mode == "off":
+            return "chat-fast=off "
+        now = dict(pt.chat_fast)
+        last = getattr(self, "chat_fast_last", {"reads": 0, "misses": 0})
+        self.chat_fast_last = now
+        return (f"chat-fast={mode}({now['seconds']:.2f}s/{now['controls']}, "
+                f"{now['reads'] - last['reads']} reads, {now['misses'] - last['misses']} misses) ")
+
     def _picker_health(self) -> str:
         """The picker's part of the health line: its call model, and how long
         its last call checks took (the 15 s target holds while a check takes
@@ -2736,7 +2851,11 @@ class Relay:
         times = sorted(getattr(picker, "check_seconds", []) or [])
         checks = f"{times[len(times) // 2]:.1f}/{times[-1]:.1f}s" if times else "-"
         model = "ok" if getattr(picker, "scorer", None) is not None else ("MISSING" if getattr(picker, "load_problem", None) else "loading")
-        return f"call-model={model} call-check={checks}{' picker=shadow' if getattr(self, 'picker_shadow', False) else ''} "
+        own = ""
+        if getattr(self, "follower_own", False):
+            # Its own process: how much sound it has still to read, and how many times it was started.
+            own = f" follower=own(behind {getattr(picker, 'behind', 0.0):.1f}s, starts {getattr(picker, 'starts', 0)})"
+        return f"call-model={model} call-check={checks}{own}{' picker=shadow' if getattr(self, 'picker_shadow', False) else ''} "
 
     def _picked(self, stage: str | None, why: str) -> bool | None:
         """From the picker's thread: a stage it heard, or why it gave none.
@@ -2781,6 +2900,13 @@ class Relay:
             log(f"[picker] shadow: would post {cue_stage} ({stage}): {why}")
             return None
         if stage in ORDER:
+            self.picked = (stage, time.time(), self.generation)
+        elif stage in (WAITING, BAYAN) and last:
+            # The follower took back what it gave (a 1st Latifa from the room's
+            # sound alone, then the real opening began: 21, 22 and 28 November,
+            # when the Tasbih that followed was refused as "behind" that 1st
+            # Latifa and the opening never shown). The order starts again from
+            # this phase; the platform's own forward-only rule still holds.
             self.picked = (stage, time.time(), self.generation)
         log(f"[picker] {stage}{f' (posted as {cue_stage})' if cue_stage != stage else ''}: {why}")
         generation = self.generation
@@ -2866,6 +2992,10 @@ class Relay:
             log(f"[switches] not read ({error!r})")
         log(f"[switches] the listeners' sound played slower over the server's freezes, not with holes: "
             f"{HERE / 'elastic-off.flag'} (or ELASTIC=off) turns it off - {elastic_switch() or 'on'}")
+        log(f"[switches] the chat read on its own every few seconds: {CHAT_FLAG} holding on, shadow or off "
+            f"(or CHAT_FAST), looked at while running - {chat_fast_mode(self.cfg)}")
+        log(f"[switches] the follower in a process of its own: {FOLLOWER_FLAG} (or FOLLOWER_PROCESS=0) keeps it "
+            f"inside the relay's, read at the start - {follower_switch(self.cfg) or 'on'}")
         check_pywin32()
         self.loop = asyncio.get_running_loop()
         # Platform calls wait up to 10 s each; with the default six threads on
@@ -2879,7 +3009,7 @@ class Relay:
             self.follow_platform, self.open_devices, self.keep_lease, self.follow_state, self.report,
             self.watch_room, self.watch_session, self.publish_room, self.carry_app,
             self.post_cues, self.mirror_platform_stage, self.run_programme, self.watch_loop, self.watch_health,
-            self.watch_joining_speaker)))
+            self.watch_joining_speaker, self.watch_chat)))
 
     async def watch_loop(self, every: float = 0.5) -> None:
         """How late the event loop wakes: it also paces the listeners' sound,
