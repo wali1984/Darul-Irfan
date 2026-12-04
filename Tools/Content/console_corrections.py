@@ -15,7 +15,10 @@ the same bytes from Tools/Release/sync_seeds.py, which also bumps the version.
 
 A corrected tafsir-volume page is carried into the per-ayah tafsir rows cut
 from it only where the changed part is found there exactly once; the rest is
-listed, to be carried by re-running the segmentation.
+listed, to be carried by re-running the segmentation. Today's ayah cards
+(daily_ayat.json) carry their own copy of the Akram-ut-Tarajum text: a card
+whose copy is exactly the translations of its range joined by one space is
+rebuilt from the corrected translations, as the apps do; any other is left.
 
 After the release: Tools/Content/console_baseline.py --upload, so the console's
 baseline is again what ships.
@@ -36,6 +39,7 @@ FEED = "https://darul-irfan-platform.wajidmahmoodali1984-e23.workers.dev/v1/cont
 HADITH_FIELDS = {"text_ur", "urduSanad", "urduText", "chapterTitleUrdu"}
 ARTICLE_FIELDS = {"title", "titleUrdu", "bodyPlainText", "bodyHtml", "excerpt"}
 LAYOUT_LETTERS = set("hpvaftc")
+DAILY_AYAT = {"urdu": "akram-ut-tarajum-ur", "english": "akram-ut-tarajum-en"}
 
 
 def fetch(since: int) -> tuple[int, list[dict]]:
@@ -87,6 +91,10 @@ def apply(seed: Seed, updates: list[dict]) -> tuple[list[str], list[str], list[s
         return indexes[name]
 
     page_changes = []
+    # The translations as bundled, before any update: Today's cards are compared with these.
+    bundled = None
+    if any(update["work"].startswith("translation:") for update in updates):
+        bundled = {(row["editionID"], row["surahNumber"], row["ayahNumber"]): row["text"] for row in seed.rows("quran_translations.json") or []}
     for update in updates:
         work, key, field, text = update["work"], update["key"], update["field"], update["text"]
         kind, _, ident = work.partition(":")
@@ -134,6 +142,24 @@ def apply(seed: Seed, updates: list[dict]) -> tuple[list[str], list[str], list[s
             row[field] = text
             seed.touch(name)
             done.append(label)
+
+    # Today's ayah cards follow the translations they were made from.
+    if bundled is not None:
+        now = {(row["editionID"], row["surahNumber"], row["ayahNumber"]): row["text"] for row in seed.rows("quran_translations.json") or []}
+        rebuilt = 0
+        for card in seed.rows("daily_ayat.json") or []:
+            span = range(int(card["ayahStart"]), int(card["ayahEnd"]) + 1)
+            for field, edition in DAILY_AYAT.items():
+                keys = [(edition, int(card["surah"]), ayah) for ayah in span]
+                if any(key not in bundled for key in keys):
+                    continue
+                before, after = " ".join(bundled[key] for key in keys), " ".join(now[key] for key in keys)
+                if before != after and card.get(field) == before:
+                    card[field] = after
+                    seed.touch("daily_ayat.json")
+                    rebuilt += 1
+        if rebuilt:
+            notes.append(f"Today's ayah cards: {rebuilt} text(s) rebuilt from the corrected translations")
 
     # A tafsir volume's page and the per-ayah rows cut from it say the same words.
     if page_changes:
