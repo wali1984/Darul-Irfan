@@ -2,13 +2,16 @@
 
     pools_zikr_start.py             check every reference against the seed and list the pool
     pools_zikr_start.py --sql f     also write the statements that load it (wrangler d1 execute --file f)
+    pools_zikr_start.py --sql f --again   the same, replacing what this tool loaded before
 
 The pool is the Markaz's to keep from the console; this only gives it a start,
 once. What was chosen:
 
   Qur'an   every place where Akram-ut-Tarajum speaks of Allah's Zikr as something
            done, commanded, praised or neglected. An ayah that reads as half a
-           sentence stands with the ayat it belongs to (a run of at most ten).
+           sentence stands with the ayat it belongs to, where the run is short
+           enough for the apps' panel to show whole (120 Arabic letters); a longer
+           run is not used, and its ayat stand singly where each reads complete.
   Hadith   the chapters on the virtue of Zikr, of its gatherings and of tasbih and
            tahlil in Bukhari, Muslim, Tirmidhi, Abu Dawud and Ibn Majah: each
            narration once (where the collections repeat one, the first in that
@@ -36,9 +39,9 @@ HADITH_PER_CHUNK = 50   # as Tools/Content/console_baseline.py cuts a collection
 TARAJUM = ("akram-ut-tarajum-ur", "akram-ut-tarajum-en")
 
 AYAT = """
-13:28 2:114 2:152 2:198 2:200 2:203 2:239 3:41 3:135 3:190-191 4:103 4:142 5:91 7:201 7:205 8:2 8:45
-18:23-24 18:28 18:100-101 20:14 20:33-34 20:42 20:124 22:34-35 24:36-37 26:224-227 29:45 33:21 33:35
-33:41-42 38:17-19 39:22-23 43:36 53:29 57:16 58:19 62:9-10 63:9 72:16-17 73:6-8 76:25-26 87:14-15
+13:28 2:114 2:152 2:198 2:200 2:203 2:239 3:41 3:135 3:191 4:103 4:142 5:91 7:201 7:205 8:2 8:45
+18:23-24 18:28 18:100-101 20:14 20:33-34 20:42 20:124 22:35 24:36 24:37 29:45 33:21 33:35
+33:41-42 38:17-19 39:22 39:23 43:36 53:29 57:16 58:19 62:9 62:10 63:9 72:16-17 73:6-8 76:25-26 87:14-15
 """.split()
 
 HADITH = """
@@ -130,10 +133,12 @@ def build():
     return rows, problems
 
 
-def statements(rows, now: datetime) -> str:
+def statements(rows, now: datetime, again: bool = False) -> str:
     at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     floor = max(0, int((now - datetime(2026, 1, 1, tzinfo=timezone.utc)).total_seconds() // 60))
-    out = []
+    # --again: the items this tool loaded are taken out first, so the pool is this list in this
+    # order. Only for before the Markaz has touched the pool; what they added is never removed.
+    out = [f"DELETE FROM content_pool_items WHERE pool_id={sql(POOL)} AND added_by='system';"] if again else []
     for position, row in enumerate(rows, start=1):
         values = [row["id"], POOL, row["kind"], row.get("ref"), row.get("chunk"), row.get("text_urdu"), row.get("text_english"),
                   row.get("attribution_urdu"), row.get("attribution_english"), row.get("link"), None, 1, position, "system", at, at]
@@ -149,6 +154,7 @@ def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--sql", type=Path, help="write the statements that load the pool to this file")
+    parser.add_argument("--again", action="store_true", help="first take out what this tool loaded before (before the Markaz has touched the pool)")
     args = parser.parse_args()
     rows, problems = build()
     count = lambda kind: sum(1 for row in rows if row["kind"] == kind)
@@ -160,7 +166,7 @@ def main() -> int:
             print(f"  {problem}")
         return 1
     if args.sql:
-        args.sql.write_text(statements(rows, datetime.now(timezone.utc)), encoding="utf-8", newline="\n")
+        args.sql.write_text(statements(rows, datetime.now(timezone.utc), args.again), encoding="utf-8", newline="\n")
         print(f"written: {args.sql}")
     return 0
 
