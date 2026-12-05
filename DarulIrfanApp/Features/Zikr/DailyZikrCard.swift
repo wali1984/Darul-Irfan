@@ -1,33 +1,43 @@
 import AudioToolbox
 import SwiftUI
 
-/// Daily Zikr on the Zikr tab: one card for the broadcast and its session,
-/// where a live card and a "Daily Zikr" schedule card used to stand one under
-/// the other with two Join buttons and two bells.
+/// Our Sheikh's card on the Zikr tab: one card for Daily Zikr and the
+/// Tahajjud zikr (owner, 2026-12-05: "Our Sheikh widget serve both Daily Zikr
+/// and Tahajjud Zikr"), where the Tahajjud zikr had a panel of its own under
+/// it.
 ///
-/// Before the session, the time left on a ring, in this phone's time and
-/// Pakistan's; while it is live, "On air now" and the stage being followed.
-/// One Join, greyed until Our Sheikh's Daily Zikr is live and then gold,
-/// opening Our Sheikh's live stage with the app's own live sound (owner,
-/// 2026-11-06: "we use our stream for daily zikr"; never the YouTube stream);
-/// one who leads Our Sheikh can start it from there. One Reminders menu
-/// holding both existing choices, and the recorded zikr folded under Join.
-/// The screen keeps the live state current (`ZikrHomeViewModel.followLive`),
-/// so the card does not ask itself.
+/// While Our Sheikh's Zikr is not live it counts to whichever of the two
+/// sessions begins next, or is in its scheduled time now: that session's name
+/// as the small heading, the time left on a ring, this phone's time and
+/// Pakistan's, and under them one line with the other session's next start.
+/// While it is live, in either session's hours, the heading names the session
+/// that is live, with "On air now" and the stage being followed. One Join,
+/// greyed until Our Sheikh's Zikr is live and then gold, opening Our Sheikh's
+/// live stage with the app's own live sound (owner, 2026-11-06: "we use our
+/// stream for daily zikr and our relay for tahajjud zikr"; never the YouTube
+/// stream, never Paltalk); one who leads Our Sheikh can start it from there.
+/// One Reminders menu holding the existing choices, and the recorded zikr
+/// folded under Join. The screen keeps the live state current
+/// (`ZikrHomeViewModel.followLive`), so the card does not ask itself.
 struct DailyZikrCard: View {
     let broadcast: LiveBroadcast
-    /// Our Sheikh's Daily Zikr while it is live; nil otherwise. This alone
-    /// makes the card live.
+    /// Our Sheikh's Zikr while it is live, in Daily Zikr's hours or the
+    /// Tahajjud zikr's; nil otherwise. This alone makes the card live.
     let sheikhLive: SheikhLiveZikr?
     /// Daily Zikr's session in the schedule, for the countdown and the
     /// reminder before it; nil when the schedule has none.
-    let session: ZikrSession?
+    let dailySession: ZikrSession?
+    /// The Tahajjud zikr's session in the schedule, likewise.
+    let tahajjudSession: ZikrSession?
     /// The channel's recordings of earlier sessions, newest first.
     let recordings: [OfficialFeedItem]
-    /// The official "Daily Zikr has started" notification (push).
+    /// The official notification when the Zikr goes live (push), which
+    /// covers both sessions.
     let alertsWhenLive: Binding<Bool>
-    /// The local reminder before each session; nil without a session.
-    let reminderBeforeSession: Binding<Bool>?
+    /// The local reminder before Daily Zikr; nil without that session.
+    let reminderBeforeDaily: Binding<Bool>?
+    /// The local reminder before the Tahajjud zikr; nil without that session.
+    let reminderBeforeTahajjud: Binding<Bool>?
     /// Opens Our Sheikh's live stage with the live sound.
     let join: () -> Void
     /// Plays one recording.
@@ -47,63 +57,11 @@ struct DailyZikrCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            header
-            if openSheikh != nil {
-                Text("Our Sheikh").diInterfaceFont(.title2, weight: .heavy).foregroundStyle(DIColor.goldGlow)
-            } else { headline }
-            if isLive {
-                onAirPanel
-                if let stage = sheikhLive?.stage(urdu: inUrdu) {
-                    ZikrCueBanner(cue: LiveCue(text: stage, sender: nil, at: sheikhLive?.stageAt ?? Date()))
-                }
-            } else if let session {
-                DailyZikrCountdown(session: session)
-            }
-            if broadcast.state == .scheduled, let start = broadcast.scheduledStart {
-                Label(start.formatted(date: .abbreviated, time: .shortened), systemImage: "calendar")
-                    .diInterfaceFont(.subheadline, weight: .semibold)
-                    .foregroundStyle(.white)
-            }
-            if let note = DailyZikrPresentation.note(for: broadcast) {
-                Text(verbatim: note)
-                    .diInterfaceFont(.subheadline)
-                    .foregroundStyle(.white.opacity(0.82))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            joinButton
-            if joinState == .unavailable, let openSheikh {
-                // Our Sheikh's Halqah stays one tap away while nothing is live.
-                Button {
-                    DIHaptics.light()
-                    openSheikh()
-                } label: {
-                    Label("Our Sheikh", systemImage: "person.3.fill")
-                        .diInterfaceFont(.subheadline, weight: .semibold)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(DIPressableStyle())
-            }
-            if !isLive {
-                // Says only what the server reports: nothing here claims the
-                // zikr is on before Our Sheikh's Zikr is live.
-                Text("Daily Zikr appears here, live, when the session begins. Turn on a reminder below to be told when.")
-                    .diInterfaceFont(.caption, weight: .medium)
-                    .foregroundStyle(.white.opacity(0.78))
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            DailyZikrRemindersMenu(alertsWhenLive: alertsWhenLive, reminderBeforeSession: reminderBeforeSession)
-            if !recordings.isEmpty {
-                Rectangle()
-                    .fill(Color.white.opacity(0.16))
-                    .frame(height: 1)
-                    .accessibilityHidden(true)
-                recordingsList
-            }
+        // Re-read every thirty seconds: which session the card stands for
+        // and the countdown's state; the digits count each second by
+        // themselves.
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            content(at: context.date)
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -129,14 +87,84 @@ struct DailyZikrCard: View {
         }
     }
 
+    private func content(at now: Date) -> some View {
+        // Not live: the session that begins next, or is in its time now.
+        let counting = isLive ? nil : OurSheikhCard.counting(daily: dailySession, tahajjud: tahajjudSession, at: now)
+        let named = OurSheikhCard.named(isLive: isLive, counting: counting, at: now)
+        return VStack(alignment: .leading, spacing: 14) {
+            header(named)
+            if openSheikh != nil {
+                Text("Our Sheikh").diInterfaceFont(.title2, weight: .heavy).foregroundStyle(DIColor.goldGlow)
+            } else { headline }
+            if isLive {
+                onAirPanel
+                if let stage = sheikhLive?.stage(urdu: inUrdu) {
+                    ZikrCueBanner(cue: LiveCue(text: stage, sender: nil, at: sheikhLive?.stageAt ?? Date()))
+                }
+            } else if let counting {
+                OurSheikhCountdown(counting: counting, now: now)
+            }
+            if broadcast.state == .scheduled, let start = broadcast.scheduledStart {
+                Label(start.formatted(date: .abbreviated, time: .shortened), systemImage: "calendar")
+                    .diInterfaceFont(.subheadline, weight: .semibold)
+                    .foregroundStyle(.white)
+            }
+            if let note = DailyZikrPresentation.note(for: broadcast) {
+                Text(verbatim: note)
+                    .diInterfaceFont(.subheadline)
+                    .foregroundStyle(.white.opacity(0.82))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            joinButton(named)
+            if joinState == .unavailable, let openSheikh {
+                // Our Sheikh's Halqah stays one tap away while nothing is live.
+                Button {
+                    DIHaptics.light()
+                    openSheikh()
+                } label: {
+                    Label("Our Sheikh", systemImage: "person.3.fill")
+                        .diInterfaceFont(.subheadline, weight: .semibold)
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(DIPressableStyle())
+            }
+            if !isLive {
+                // Says only what the server reports: nothing here claims the
+                // zikr is on before Our Sheikh's Zikr is live.
+                Text("The Zikr appears here, live, when it begins. Turn on a reminder below to be told when.")
+                    .diInterfaceFont(.caption, weight: .medium)
+                    .foregroundStyle(.white.opacity(0.78))
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            OurSheikhRemindersMenu(
+                alertsWhenLive: alertsWhenLive,
+                reminderBeforeDaily: reminderBeforeDaily,
+                reminderBeforeTahajjud: reminderBeforeTahajjud
+            )
+            if !recordings.isEmpty {
+                Rectangle()
+                    .fill(Color.white.opacity(0.16))
+                    .frame(height: 1)
+                    .accessibilityHidden(true)
+                recordingsList
+            }
+        }
+    }
+
     // MARK: Header
 
-    private var header: some View {
+    /// The small heading names the session: the one that is live, or the
+    /// one the card counts to.
+    private func header(_ named: SheikhLiveZikr.Session) -> some View {
         HStack(spacing: DISpacing.sm) {
             if isLive {
                 DILivePulse(color: Color(hex: 0xFF5C5C), size: 9)
             }
-            Text("Daily Zikr")
+            Text(LocalizedStringKey(OurSheikhCard.nameKey(named)))
                 .diInterfaceFont(.caption, weight: .heavy)
                 .tracking(inUrdu ? 0 : 1.7)
                 .textCase(.uppercase)
@@ -155,7 +183,7 @@ struct DailyZikrCard: View {
 
     private var headline: some View {
         let name = DailyZikrPresentation.headline(for: broadcast)
-        let subtitle = DailyZikrPresentation.subtitle(host: name.host, durationMinutes: session?.durationMinutes)
+        let subtitle = DailyZikrPresentation.subtitle(host: name.host, durationMinutes: dailySession?.durationMinutes)
         return VStack(alignment: .leading, spacing: 3) {
             Text(verbatim: name.title)
                 .diInterfaceFont(.title3, weight: .heavy)
@@ -202,10 +230,10 @@ struct DailyZikrCard: View {
 
     // MARK: Join
 
-    /// Always shown; greyed until Our Sheikh's Daily Zikr is live, then gold,
-    /// opening its live stage with the live sound. One who leads Our Sheikh
-    /// sees "Start Daily Zikr" before it begins.
-    private var joinButton: some View {
+    /// Always shown; greyed until Our Sheikh's Zikr is live, then gold,
+    /// opening its live stage with the live sound. It names the session the
+    /// heading names; one who leads Our Sheikh sees "Start" before it begins.
+    private func joinButton(_ named: SheikhLiveZikr.Session) -> some View {
         let state = joinState
         let available = state != .unavailable
         return Button {
@@ -216,7 +244,7 @@ struct DailyZikrCard: View {
             case .unavailable: break
             }
         } label: {
-            Label(state == .start ? "Start Daily Zikr" : "Join Daily Zikr", systemImage: "headphones")
+            Label(LocalizedStringKey(OurSheikhCard.joinKey(named, starts: state == .start)), systemImage: "headphones")
                 .diInterfaceFont(.subheadline, weight: .bold)
                 .foregroundStyle(available ? Color(hex: 0x064B34) : Color.white.opacity(0.62))
                 .frame(maxWidth: .infinity, minHeight: 50)
@@ -225,7 +253,7 @@ struct DailyZikrCard: View {
         }
         .buttonStyle(DIPressableStyle())
         .disabled(!available)
-        .accessibilityHint(available ? Text("") : Text("Available when Daily Zikr is live"))
+        .accessibilityHint(available ? Text("") : Text("Available when the Zikr is live"))
     }
 
     @ViewBuilder
@@ -317,44 +345,62 @@ struct DailyZikrCard: View {
 
 // MARK: - Countdown
 
-/// The time left before Daily Zikr, on a gold ring that fills through the
-/// day, then this phone's time and Pakistan's. The digits count each second;
-/// the rest is re-read every thirty.
-private struct DailyZikrCountdown: View {
-    let session: ZikrSession
+/// The time left before the session the card counts to, on a gold ring that
+/// fills through the day, then this phone's time and Pakistan's; under them
+/// the other session's next start, and the Tahajjud zikr's note when it is
+/// the one counted to. The digits count each second; the rest is re-read
+/// every thirty, with the card.
+private struct OurSheikhCountdown: View {
+    let counting: OurSheikhCard.Counting
+    let now: Date
     @Environment(\.locale) private var locale
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { context in
-            if let window = ZikrCountdown.window(for: session, at: context.date) {
-                let active = window.isActive(at: context.date)
-                HStack(spacing: DISpacing.md) {
-                    ZikrCountdownRing(progress: ZikrCountdown.ringProgress(window, at: context.date), active: active)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(active ? "Zikr in progress" : "Next Zikr begins in")
-                            .diInterfaceFont(.footnote, weight: .medium)
-                            .foregroundStyle(.white.opacity(0.82))
-                        Text(active ? window.end : window.start, style: .timer)
-                            .font(.system(.title, design: .rounded).weight(.bold).monospacedDigit())
-                            .foregroundStyle(DIColor.goldGlow)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                            .contentTransition(.numericText())
-                            .diGoldGlow(radius: 10, opacity: 0.7)
-                        Text(verbatim: ZikrTimeLine.text(for: window.start, session: session, locale: locale))
-                            .diInterfaceFont(.caption, weight: .medium)
-                            .foregroundStyle(.white.opacity(0.85))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
+        let window = counting.window
+        let active = window.isActive(at: now)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: DISpacing.md) {
+                ZikrCountdownRing(progress: ZikrCountdown.ringProgress(window, at: now), active: active)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(active ? "Zikr in progress" : "Next Zikr begins in")
+                        .diInterfaceFont(.footnote, weight: .medium)
+                        .foregroundStyle(.white.opacity(0.82))
+                    Text(active ? window.end : window.start, style: .timer)
+                        .font(.system(.title, design: .rounded).weight(.bold).monospacedDigit())
+                        .foregroundStyle(DIColor.goldGlow)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .contentTransition(.numericText())
+                        .diGoldGlow(radius: 10, opacity: 0.7)
+                    Text(verbatim: ZikrTimeLine.text(for: window.start, session: counting.session, locale: locale))
+                        .diInterfaceFont(.caption, weight: .medium)
+                        .foregroundStyle(.white.opacity(0.85))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .accessibilityElement(children: .combine)
+                Spacer(minLength: 0)
+            }
+            .accessibilityElement(children: .combine)
+            if let other = counting.other {
+                // The other of the two sessions, in this phone's time.
+                Text(verbatim: OurSheikhCard.otherLine(other, locale: locale))
+                    .diInterfaceFont(.caption, weight: .semibold)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if counting.which == .tahajjud,
+               let note = counting.session.displayAvailabilityNote(urdu: DIBrand.readsUrdu(locale)) {
+                // The Tahajjud zikr's note, as its own panel showed it.
+                Text(verbatim: note)
+                    .diInterfaceFont(.caption)
+                    .italic()
+                    .foregroundStyle(.white.opacity(0.78))
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 }
 
-/// A small gold ring that fills as Daily Zikr comes near, with a glowing bead
+/// A small gold ring that fills as the session comes near, with a glowing bead
 /// at its tip and the night's crescent inside. It fills clockwise in both
 /// reading directions, as a clock's hand turns.
 private struct ZikrCountdownRing: View {
@@ -411,16 +457,20 @@ private struct ZikrCountdownRing: View {
 
 // MARK: - Reminders
 
-/// One menu for Daily Zikr's two existing choices: the official notification
-/// when it goes live (push), and the reminder before each session (local).
-/// Each stays the setting it was; the menu only puts them together.
-private struct DailyZikrRemindersMenu: View {
+/// One menu for the card's existing choices: the official notification when
+/// the Zikr goes live (push, for both sessions), the reminder before Daily
+/// Zikr and the reminder before the Tahajjud zikr (local, each with its own
+/// lead time as before). Each stays the setting it was, so a reminder a
+/// member already has on stays on; the menu only puts them together.
+private struct OurSheikhRemindersMenu: View {
     let alertsWhenLive: Binding<Bool>
-    let reminderBeforeSession: Binding<Bool>?
+    let reminderBeforeDaily: Binding<Bool>?
+    let reminderBeforeTahajjud: Binding<Bool>?
 
     private var summary: String {
         ZikrReminderSummary.text(
-            beforeEachSession: reminderBeforeSession?.wrappedValue,
+            beforeDaily: reminderBeforeDaily?.wrappedValue,
+            beforeTahajjud: reminderBeforeTahajjud?.wrappedValue,
             whenLive: alertsWhenLive.wrappedValue
         )
     }
@@ -430,9 +480,14 @@ private struct DailyZikrRemindersMenu: View {
             Toggle(isOn: alertsWhenLive) {
                 Label("When it goes live", systemImage: "bell.badge")
             }
-            if let reminderBeforeSession {
-                Toggle(isOn: reminderBeforeSession) {
-                    Label("\(ZikrReminders.leadMinutes) minutes before each session", systemImage: "clock")
+            if let reminderBeforeDaily {
+                Toggle(isOn: reminderBeforeDaily) {
+                    Label("\(ZikrReminders.leadMinutes) minutes before Daily Zikr", systemImage: "clock")
+                }
+            }
+            if let reminderBeforeTahajjud {
+                Toggle(isOn: reminderBeforeTahajjud) {
+                    Label("\(ZikrReminders.leadMinutes) minutes before Tahajjud Zikr", systemImage: "moon")
                 }
             }
         } label: {

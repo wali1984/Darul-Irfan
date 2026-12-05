@@ -594,7 +594,7 @@ final class RedesignScreenshotTests: XCTestCase {
         selectTab(2)
         pause(4)
         scrollToTop()
-        // The button sits under the Tahajjud panel, below the first screen.
+        // The button sits under the Our Sheikh card, below the first screen.
         let shajraButtons = app.buttons.matching(NSPredicate(
             format: "label BEGINSWITH %@", label("Chain of Transmission")
         ))

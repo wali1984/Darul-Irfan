@@ -341,23 +341,6 @@
         }
       }
     },
-    "Available when Tahajjud Zikr is live": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Available when Tahajjud Zikr is live"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تہجد ذکر براہِ راست ہونے پر دستیاب"
-          }
-        }
-      }
-    },
     "Stop listening": {
       "extractionState": "manual",
       "localizations": {
@@ -3392,23 +3375,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "رابطہ"
-          }
-        }
-      }
-    },
-    "Watch in Darul Irfan": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Watch in Darul Irfan"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "دارالعرفان میں دیکھیں"
           }
         }
       }
@@ -17387,23 +17353,6 @@
         }
       }
     },
-    "Recent Bayans": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recent Bayans"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تازہ بیانات"
-          }
-        }
-      }
-    },
     "Recitation": {
       "extractionState": "manual",
       "localizations": {
@@ -30800,23 +30749,6 @@
         }
       }
     },
-    "%lld minutes before each session": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld minutes before each session"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ہر نشست سے %lld منٹ پہلے"
-          }
-        }
-      }
-    },
     "When live": {
       "extractionState": "manual",
       "localizations": {
@@ -39944,6 +39876,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "زیرِ غور"
+          }
+        }
+      }
+    },
+    "Qur'an": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qur'an"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قرآن"
+          }
+        }
+      }
+    },
+    "The Zikr appears here, live, when it begins. Turn on a reminder below to be told when.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Zikr appears here, live, when it begins. Turn on a reminder below to be told when."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ذکر شروع ہوتے ہی یہیں براہِ راست نظر آئے گا۔ اطلاع کے لیے نیچے یاد دہانی آن کر لیں۔"
+          }
+        }
+      }
+    },
+    "Available when the Zikr is live": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Available when the Zikr is live"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ذکر براہِ راست ہونے پر دستیاب"
+          }
+        }
+      }
+    },
+    "%lld minutes before Daily Zikr": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld minutes before Daily Zikr"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روزانہ ذکر سے %lld منٹ پہلے"
+          }
+        }
+      }
+    },
+    "%lld minutes before Tahajjud Zikr": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld minutes before Tahajjud Zikr"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تہجد ذکر سے %lld منٹ پہلے"
+          }
+        }
+      }
+    },
+    "Start Tahajjud Zikr": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Tahajjud Zikr"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تہجد ذکر شروع کریں"
           }
         }
       }

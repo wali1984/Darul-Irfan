@@ -4,7 +4,7 @@ import Observation
 /// State for the Zikr home screen: the online zikr schedule (from bundled
 /// seed data, remotely updatable via the content manifest), per-session
 /// reminder toggles persisted in UserDefaults, the live broadcast, the
-/// recorded zikr and recent bayans, and the Tasbih tile's last counter.
+/// recorded zikr, and the Tasbih tile's last counter.
 @Observable
 @MainActor
 final class ZikrHomeViewModel {
@@ -23,11 +23,8 @@ final class ZikrHomeViewModel {
     /// Our Sheikh's own live Zikr (nil while it is not live): what Daily
     /// Zikr's and the Tahajjud zikr's Join follow (owner, 2026-11-06).
     private(set) var sheikhLive: SheikhLiveZikr?
-    /// Latest official videos, shown as in-app playable "Recent Bayans" so the
-    /// section is useful even when no live session is on air.
-    private(set) var recentBayans: [OfficialFeedItem] = []
     /// The channel's recordings of the daily online zikr, newest first,
-    /// listed under the Daily Zikr Join button for anyone who wants to play one.
+    /// listed under the Our Sheikh card's Join for anyone who wants to play one.
     private(set) var recordedZikr: [OfficialFeedItem] = []
     /// The signed-in member's groups where zikr (or a meeting) is live now.
     private(set) var liveGroups: [MemberGroup] = []
@@ -49,16 +46,22 @@ final class ZikrHomeViewModel {
         self.trackerRepository = trackerRepository
     }
 
-    /// Daily Zikr's session, shown inside the Daily Zikr card. It stays in
+    /// Daily Zikr's session, shown on the Our Sheikh card. It stays in
     /// `sessions`, which the reminders, widgets and Today follow.
     var dailySession: ZikrSession? { ZikrSessionRoles.dailySession(in: sessions) }
 
-    /// The sessions with a card of their own: the Tahajjud zikr, and any
-    /// further one the administrators publish.
+    /// The Tahajjud zikr's session, shown on the same card.
+    var tahajjudSession: ZikrSession? { ZikrSessionRoles.tahajjudSession(in: sessions) }
+
+    /// The sessions with a panel of their own: any the administrators
+    /// publish that is neither of those two.
     var otherSessions: [ZikrSession] { ZikrSessionRoles.otherSessions(in: sessions) }
 
+    /// How many recordings the card lists.
+    private static let recordingsListed = 10
+
     /// A recording of the daily online zikr, which the channel uploads every
-    /// day; "Recent Bayans" lists everything else.
+    /// day; Discover's Bayans list everything else.
     static func isZikrRecording(_ item: OfficialFeedItem) -> Bool {
         item.title.localizedCaseInsensitiveContains("online zikr")
     }
@@ -67,24 +70,21 @@ final class ZikrHomeViewModel {
         let bootstrap = await platform.bootstrap(forceRefresh: forceRefresh)
         live = await platform.currentLiveBroadcast(forceRefresh: forceRefresh)
         sheikhLive = await platform.sheikhLiveZikr()
-        // The channel's uploads are mostly the daily zikr streams: they are
-        // listed as recordings under the Join button, not as bayans, and the
-        // feed is read on (three pages at most) until six bayans are found.
-        // When no page loads, both lists keep what they showed.
-        var bayans: [OfficialFeedItem]?
-        var recordings: [OfficialFeedItem] = []
+        // The channel's uploads are mostly the daily zikr streams, which are
+        // listed as recordings under the Join button. The feed is read on
+        // (three pages at most) until the list is full. When no page loads,
+        // the list keeps what it showed.
+        var recordings: [OfficialFeedItem]?
         var cursor: String?
         for _ in 0..<3 {
             guard let page = try? await platform.feed(after: cursor, forceRefresh: forceRefresh) else { break }
-            let videos = page.items.filter { $0.videoID != nil }
-            bayans = (bayans ?? []) + videos.filter { !Self.isZikrRecording($0) }
-            recordings += videos.filter { Self.isZikrRecording($0) }
-            guard (bayans?.count ?? 0) < 6, let next = page.nextCursor else { break }
+            let found = page.items.filter { $0.videoID != nil && Self.isZikrRecording($0) }
+            recordings = (recordings ?? []) + found
+            guard (recordings?.count ?? 0) < Self.recordingsListed, let next = page.nextCursor else { break }
             cursor = next
         }
-        if let bayans {
-            recentBayans = Array(bayans.prefix(6))
-            recordedZikr = Array(recordings.sorted { $0.publishedAt > $1.publishedAt }.prefix(10))
+        if let recordings {
+            recordedZikr = Array(recordings.sorted { $0.publishedAt > $1.publishedAt }.prefix(Self.recordingsListed))
         }
         let remote = bootstrap.schedules.map { schedule in
             ZikrSession(

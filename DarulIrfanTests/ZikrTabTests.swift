@@ -2,10 +2,10 @@ import Foundation
 import XCTest
 @testable import DarulIrfan
 
-/// The Zikr tab of the October 2026 redesign: one Daily Zikr card for the
-/// broadcast and its session and the Tahajjud zikr, both joined on Our
-/// Sheikh's live stage, one Reminders menu over the two existing switches,
-/// this phone's time and Pakistan's, and the Tasbih tile.
+/// The Zikr tab: one Our Sheikh card for Daily Zikr and the Tahajjud zikr
+/// (owner, 2026-12-05), both joined on Our Sheikh's live stage, one Reminders
+/// menu over the existing switches, this phone's time and Pakistan's, and the
+/// Tasbih tile.
 final class ZikrTabTests: XCTestCase {
 
     func testLegacyScheduleNotesFollowUrduButExplicitTranslationWins() {
@@ -57,35 +57,162 @@ final class ZikrTabTests: XCTestCase {
         session(id: "zikr-tahajjud", title: "Tahajjud Zikr", hour: 4, minute: 0, anchor: "beforeFajr")
     }
 
-    // MARK: - One Daily Zikr card
+    // MARK: - One Our Sheikh card
 
-    /// Daily Zikr's session goes inside the Daily Zikr card; only the
-    /// Tahajjud zikr keeps a card of its own. The schedule itself keeps both,
-    /// for the reminders, the widgets and Today.
-    func testDailyZikrSessionShowsInsideTheDailyZikrCard() {
+    /// Daily Zikr's session and the Tahajjud zikr's are both on the Our
+    /// Sheikh card: neither has a panel of its own. The schedule itself keeps
+    /// both, for the reminders, the widgets and Today.
+    func testDailyZikrAndTheTahajjudZikrShareTheOurSheikhCard() {
         let sessions = [daily, tahajjud]
         XCTAssertEqual(ZikrSessionRoles.dailySession(in: sessions)?.id, "zikr-after-isha")
-        XCTAssertEqual(ZikrSessionRoles.otherSessions(in: sessions).map(\.id), ["zikr-tahajjud"])
+        XCTAssertEqual(ZikrSessionRoles.tahajjudSession(in: sessions)?.id, "zikr-tahajjud")
+        XCTAssertTrue(ZikrSessionRoles.otherSessions(in: sessions).isEmpty)
         XCTAssertEqual(sessions.count, 2, "Nothing is taken out of the schedule")
     }
 
     /// A schedule the administrators publish names its sessions itself: the
-    /// first one that is not the Tahajjud zikr is Daily Zikr's.
-    func testPublishedScheduleFindsDailyZikrByHowItIsJoined() {
+    /// first one that is not the Tahajjud zikr is Daily Zikr's, and a
+    /// session that is neither keeps a panel of its own.
+    func testPublishedScheduleFindsItsSessionsByHowTheyAreJoined() {
         let evening = session(id: "evening", title: "Online Zikr", hour: 21, minute: 15)
+        let friday = session(id: "friday", title: "Friday Zikr", hour: 15, minute: 0)
         XCTAssertEqual(ZikrSessionRoles.dailySession(in: [tahajjud, evening])?.id, "evening")
-        XCTAssertEqual(ZikrSessionRoles.otherSessions(in: [tahajjud, evening]).map(\.id), ["zikr-tahajjud"])
+        XCTAssertEqual(ZikrSessionRoles.tahajjudSession(in: [tahajjud, evening])?.id, "zikr-tahajjud")
+        XCTAssertTrue(ZikrSessionRoles.otherSessions(in: [tahajjud, evening]).isEmpty)
+        XCTAssertEqual(ZikrSessionRoles.otherSessions(in: [evening, tahajjud, friday]).map(\.id), ["friday"])
         XCTAssertNil(ZikrSessionRoles.dailySession(in: [tahajjud]))
-        XCTAssertEqual(ZikrSessionRoles.otherSessions(in: [tahajjud]).map(\.id), ["zikr-tahajjud"])
+        XCTAssertNil(ZikrSessionRoles.tahajjudSession(in: [evening]))
+        XCTAssertTrue(ZikrSessionRoles.otherSessions(in: [tahajjud]).isEmpty)
     }
 
-    /// A link to Daily Zikr's session lands on the Daily Zikr card, one to
-    /// the Tahajjud zikr on its own card.
-    func testSessionLinksScrollToTheirCards() {
-        let sessions = [daily, tahajjud]
-        XCTAssertEqual(ZikrSessionRoles.scrollTarget(forSessionNamed: "tahajjud", in: sessions, dailyTarget: "live"), "zikr-tahajjud")
-        XCTAssertEqual(ZikrSessionRoles.scrollTarget(forSessionNamed: "zikr-after-isha", in: sessions, dailyTarget: "live"), "live")
-        XCTAssertNil(ZikrSessionRoles.scrollTarget(forSessionNamed: "friday", in: sessions, dailyTarget: "live"))
+    /// A link to Daily Zikr's session or to the Tahajjud zikr lands on the
+    /// Our Sheikh card; one to a further session on that session's panel.
+    func testSessionLinksScrollToTheOurSheikhCard() {
+        let friday = session(id: "friday", title: "Friday Zikr", hour: 15, minute: 0)
+        let sessions = [daily, tahajjud, friday]
+        XCTAssertEqual(ZikrSessionRoles.scrollTarget(forSessionNamed: "tahajjud", in: sessions, cardTarget: "live"), "live")
+        XCTAssertEqual(ZikrSessionRoles.scrollTarget(forSessionNamed: "zikr-tahajjud", in: sessions, cardTarget: "live"), "live")
+        XCTAssertEqual(ZikrSessionRoles.scrollTarget(forSessionNamed: "zikr-after-isha", in: sessions, cardTarget: "live"), "live")
+        XCTAssertEqual(ZikrSessionRoles.scrollTarget(forSessionNamed: "friday", in: sessions, cardTarget: "live"), "friday")
+        XCTAssertNil(ZikrSessionRoles.scrollTarget(forSessionNamed: "sunday", in: sessions, cardTarget: "live"))
+        XCTAssertEqual(
+            ZikrSessionRoles.scrollTarget(forSessionNamed: "tahajjud", in: [daily], cardTarget: "live"), "live",
+            "The card stands for the Tahajjud zikr whatever the schedule holds"
+        )
+    }
+
+    // MARK: - Which session the card names
+
+    /// Not live, the card counts to whichever of the two sessions begins
+    /// next, with the other's next start under it.
+    func testTheCardCountsToTheSessionThatBeginsNext() throws {
+        let noon = TestDates.make(year: 2026, month: 1, day: 15, hour: 12, minute: 0, timeZone: TestDates.karachi)
+        let beforeDaily = try XCTUnwrap(OurSheikhCard.counting(daily: daily, tahajjud: tahajjud, at: noon))
+        XCTAssertEqual(beforeDaily.which, .daily)
+        XCTAssertEqual(beforeDaily.session.id, "zikr-after-isha")
+        XCTAssertEqual(
+            beforeDaily.window.start,
+            TestDates.make(year: 2026, month: 1, day: 15, hour: 21, minute: 15, timeZone: TestDates.karachi)
+        )
+        XCTAssertFalse(beforeDaily.window.isActive(at: noon))
+        XCTAssertEqual(beforeDaily.other, OurSheikhCard.Other(
+            which: .tahajjud,
+            start: TestDates.make(year: 2026, month: 1, day: 16, hour: 4, minute: 0, timeZone: TestDates.karachi)
+        ))
+
+        let lateEvening = TestDates.make(year: 2026, month: 1, day: 15, hour: 22, minute: 0, timeZone: TestDates.karachi)
+        let beforeTahajjud = try XCTUnwrap(OurSheikhCard.counting(daily: daily, tahajjud: tahajjud, at: lateEvening))
+        XCTAssertEqual(beforeTahajjud.which, .tahajjud)
+        XCTAssertEqual(beforeTahajjud.session.id, "zikr-tahajjud")
+        XCTAssertEqual(
+            beforeTahajjud.window.start,
+            TestDates.make(year: 2026, month: 1, day: 16, hour: 4, minute: 0, timeZone: TestDates.karachi)
+        )
+        XCTAssertEqual(beforeTahajjud.other, OurSheikhCard.Other(
+            which: .daily,
+            start: TestDates.make(year: 2026, month: 1, day: 16, hour: 21, minute: 15, timeZone: TestDates.karachi)
+        ))
+    }
+
+    /// A session in its scheduled time is the one the card shows, before
+    /// the other that begins later.
+    func testTheCardStaysWithTheSessionInItsScheduledTime() throws {
+        let duringTahajjud = TestDates.make(year: 2026, month: 1, day: 15, hour: 4, minute: 10, timeZone: TestDates.karachi)
+        let dawn = try XCTUnwrap(OurSheikhCard.counting(daily: daily, tahajjud: tahajjud, at: duringTahajjud))
+        XCTAssertEqual(dawn.which, .tahajjud)
+        XCTAssertTrue(dawn.window.isActive(at: duringTahajjud))
+        XCTAssertEqual(dawn.other, OurSheikhCard.Other(
+            which: .daily,
+            start: TestDates.make(year: 2026, month: 1, day: 15, hour: 21, minute: 15, timeZone: TestDates.karachi)
+        ))
+
+        let duringDaily = TestDates.make(year: 2026, month: 1, day: 15, hour: 21, minute: 20, timeZone: TestDates.karachi)
+        let evening = try XCTUnwrap(OurSheikhCard.counting(daily: daily, tahajjud: tahajjud, at: duringDaily))
+        XCTAssertEqual(evening.which, .daily)
+        XCTAssertTrue(evening.window.isActive(at: duringDaily))
+        XCTAssertEqual(evening.other?.which, .tahajjud)
+    }
+
+    /// A schedule with only one of the two sessions counts to it, with no
+    /// line for the other; with neither there is nothing to count to.
+    func testTheCardCountsToTheOnlySessionTheScheduleHas() throws {
+        let noon = TestDates.make(year: 2026, month: 1, day: 15, hour: 12, minute: 0, timeZone: TestDates.karachi)
+        let onlyDaily = try XCTUnwrap(OurSheikhCard.counting(daily: daily, tahajjud: nil, at: noon))
+        XCTAssertEqual(onlyDaily.which, .daily)
+        XCTAssertNil(onlyDaily.other)
+        let onlyTahajjud = try XCTUnwrap(OurSheikhCard.counting(daily: nil, tahajjud: tahajjud, at: noon))
+        XCTAssertEqual(onlyTahajjud.which, .tahajjud)
+        XCTAssertNil(onlyTahajjud.other)
+        XCTAssertNil(OurSheikhCard.counting(daily: nil, tahajjud: nil, at: noon))
+    }
+
+    /// Live, the heading names the session that is live: the Tahajjud zikr
+    /// before 07:00 in Pakistan, Daily Zikr otherwise, whatever the schedule
+    /// counts to. Not live, it names the session counted to.
+    func testTheHeadingNamesTheSessionLiveOrCountedTo() throws {
+        let beforeDawn = TestDates.make(year: 2026, month: 1, day: 15, hour: 4, minute: 10, timeZone: TestDates.karachi)
+        let evening = TestDates.make(year: 2026, month: 1, day: 15, hour: 21, minute: 20, timeZone: TestDates.karachi)
+        let lateEvening = TestDates.make(year: 2026, month: 1, day: 15, hour: 22, minute: 0, timeZone: TestDates.karachi)
+
+        XCTAssertEqual(OurSheikhCard.named(isLive: true, counting: nil, at: beforeDawn), .tahajjud)
+        XCTAssertEqual(OurSheikhCard.named(isLive: true, counting: nil, at: evening), .daily)
+
+        let counting = try XCTUnwrap(OurSheikhCard.counting(daily: daily, tahajjud: tahajjud, at: lateEvening))
+        XCTAssertEqual(OurSheikhCard.named(isLive: false, counting: counting, at: lateEvening), .tahajjud)
+        XCTAssertEqual(OurSheikhCard.named(isLive: true, counting: counting, at: lateEvening), .daily,
+                       "Live in the evening is Daily Zikr, though the Tahajjud zikr begins next")
+        XCTAssertEqual(OurSheikhCard.named(isLive: false, counting: nil, at: lateEvening), .daily)
+
+        XCTAssertEqual(OurSheikhCard.nameKey(.daily), "Daily Zikr")
+        XCTAssertEqual(OurSheikhCard.nameKey(.tahajjud), "Tahajjud Zikr")
+    }
+
+    /// The one Join names the session the heading names; one who leads Our
+    /// Sheikh sees Start.
+    func testTheJoinNamesTheSessionTheHeadingNames() {
+        XCTAssertEqual(OurSheikhCard.joinKey(.daily, starts: false), "Join Daily Zikr")
+        XCTAssertEqual(OurSheikhCard.joinKey(.daily, starts: true), "Start Daily Zikr")
+        XCTAssertEqual(OurSheikhCard.joinKey(.tahajjud, starts: false), "Join Tahajjud Zikr")
+        XCTAssertEqual(OurSheikhCard.joinKey(.tahajjud, starts: true), "Start Tahajjud Zikr")
+    }
+
+    /// Under the countdown: the other session and its next start in this
+    /// phone's time.
+    func testTheOtherSessionsNextStartIsGivenInThisPhonesTime() {
+        let start = TestDates.make(year: 2026, month: 1, day: 16, hour: 4, minute: 0, timeZone: TestDates.karachi)
+        let other = OurSheikhCard.Other(which: .tahajjud, start: start)
+        let locale = Locale(identifier: "en_US")
+        let clock = start.formatted(Date.FormatStyle(locale: locale, timeZone: TestDates.newYork).hour().minute())
+        XCTAssertEqual(
+            OurSheikhCard.otherLine(other, timeZone: TestDates.newYork, locale: locale),
+            "\(String(localized: "Tahajjud Zikr")) · \(clock)"
+        )
+        let karachiClock = start.formatted(Date.FormatStyle(locale: locale, timeZone: TestDates.karachi).hour().minute())
+        XCTAssertTrue(OurSheikhCard.otherLine(other, timeZone: TestDates.karachi, locale: locale).hasSuffix(karachiClock))
+        XCTAssertNotEqual(clock, karachiClock)
+
+        let urdu = OurSheikhCard.otherLine(other, timeZone: TestDates.newYork, locale: Locale(identifier: "ur"))
+        XCTAssertTrue(urdu.contains("\u{2066}"), "In Urdu the clock is a left-to-right run of its own")
     }
 
     // MARK: - Joining
@@ -107,21 +234,13 @@ final class ZikrTabTests: XCTestCase {
         XCTAssertEqual(DailyZikrPresentation.statusKey(sheikhLive: false, broadcast: .ended), "OFF AIR")
     }
 
-    /// The Tahajjud zikr is our relay: joined on Our Sheikh's stage, only
-    /// while that Zikr is live before dawn in Pakistan (the same room carries
-    /// Daily Zikr in the evening); an open Paltalk room alone never turns it on.
-    /// A further published session still follows the channel's live video.
-    func testTahajjudJoinsOurSheikhsStageBeforeDawnInPakistan() {
-        let beforeDawn = TestDates.make(year: 2026, month: 10, day: 30, hour: 4, minute: 10, timeZone: TestDates.karachi)
-        let evening = TestDates.make(year: 2026, month: 10, day: 30, hour: 21, minute: 20, timeZone: TestDates.karachi)
-        let sheikh = SheikhLiveZikr(startedAt: beforeDawn)
-
+    /// The Tahajjud zikr is our relay, joined like Daily Zikr from the Our
+    /// Sheikh card; an open Paltalk room or the channel's live video never
+    /// joins it. A further published session still follows the channel's
+    /// live video.
+    func testOnlyAFurtherSessionFollowsTheChannelsLiveVideo() {
         XCTAssertTrue(ZikrSessionJoin.isTahajjud(tahajjud))
         XCTAssertFalse(ZikrSessionJoin.isTahajjud(daily))
-        XCTAssertTrue(ZikrSessionJoin.joinsSheikhStage(for: tahajjud, sheikh: sheikh, at: beforeDawn))
-        XCTAssertFalse(ZikrSessionJoin.joinsSheikhStage(for: tahajjud, sheikh: nil, at: beforeDawn), "Greyed until live")
-        XCTAssertFalse(ZikrSessionJoin.joinsSheikhStage(for: tahajjud, sheikh: sheikh, at: evening), "The evening Zikr is Daily Zikr")
-        XCTAssertFalse(ZikrSessionJoin.joinsSheikhStage(for: daily, sheikh: sheikh, at: beforeDawn))
 
         var live = LiveBroadcast.offline
         live.room = LiveRoom(platform: "paltalk", listeners: 12, since: nil, url: URL(string: "https://paltalk.im/room"))
@@ -254,14 +373,26 @@ final class ZikrTabTests: XCTestCase {
 
     // MARK: - One Reminders menu
 
-    /// The menu's line says which of the two existing switches is on.
+    /// The menu's line says which of the existing switches are on: both
+    /// sessions' reminders together, or the one session named.
     func testRemindersSummaryNamesWhatIsOn() {
         let before = String(localized: "\(ZikrReminders.leadMinutes) minutes before")
+        let beforeDaily = String(localized: "\(ZikrReminders.leadMinutes) minutes before Daily Zikr")
+        let beforeTahajjud = String(localized: "\(ZikrReminders.leadMinutes) minutes before Tahajjud Zikr")
         let whenLive = String(localized: "When live")
-        XCTAssertEqual(ZikrReminderSummary.text(beforeEachSession: true, whenLive: true), before + " · " + whenLive)
-        XCTAssertEqual(ZikrReminderSummary.text(beforeEachSession: true, whenLive: false), before)
-        XCTAssertEqual(ZikrReminderSummary.text(beforeEachSession: false, whenLive: true), whenLive)
-        XCTAssertEqual(ZikrReminderSummary.text(beforeEachSession: nil, whenLive: false), String(localized: "Off"))
+        XCTAssertEqual(
+            ZikrReminderSummary.text(beforeDaily: true, beforeTahajjud: true, whenLive: true),
+            before + " · " + whenLive
+        )
+        XCTAssertEqual(ZikrReminderSummary.text(beforeDaily: true, beforeTahajjud: true, whenLive: false), before)
+        XCTAssertEqual(ZikrReminderSummary.text(beforeDaily: true, beforeTahajjud: false, whenLive: false), beforeDaily)
+        XCTAssertEqual(ZikrReminderSummary.text(beforeDaily: true, beforeTahajjud: nil, whenLive: false), beforeDaily)
+        XCTAssertEqual(
+            ZikrReminderSummary.text(beforeDaily: false, beforeTahajjud: true, whenLive: true),
+            beforeTahajjud + " · " + whenLive
+        )
+        XCTAssertEqual(ZikrReminderSummary.text(beforeDaily: false, beforeTahajjud: false, whenLive: true), whenLive)
+        XCTAssertEqual(ZikrReminderSummary.text(beforeDaily: nil, beforeTahajjud: nil, whenLive: false), String(localized: "Off"))
     }
 
     // MARK: - Tasbih tile

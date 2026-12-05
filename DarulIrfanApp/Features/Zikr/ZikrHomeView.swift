@@ -2,14 +2,25 @@ import SwiftUI
 import UIKit
 
 /// The Zikr tab: practice, live sessions and the member's own zikr. At its
-/// head Qur'an 13:28, centred; then Daily Zikr, one card for the broadcast
-/// and its session, and the Tahajjud zikr, both joined on Our Sheikh's live
-/// stage with the app's own live sound; any halqah where zikr is live now; the member's own
-/// practice (Tasbih and the illustrated Method of Zikr); and the recent
-/// bayans.
+/// head the day's ayah, hadith and saying on Zikr from the pool the Markaz
+/// keeps (Qur'an 13:28 while the pool has nothing to show); then the Our
+/// Sheikh card, one card for Daily Zikr and the Tahajjud zikr, both joined on
+/// Our Sheikh's live stage with the app's own live sound; the Shajra;
+/// Personal zikr; any halqah where zikr is live now; and the member's own
+/// practice (Tasbih and the illustrated Method of Zikr).
 @MainActor
 struct ZikrHomeView: View {
     @State private var viewModel: ZikrHomeViewModel
+    /// The day's items of pool `zikr`, for the panel at the head.
+    @State private var poolModel: ZikrPoolPanelModel
+    /// The face of that panel asked for. Qur'an whenever the page is opened.
+    @State private var poolFace: ZikrPoolFace = .quran
+    /// The narration the panel opened in its collection's reader.
+    @State private var poolHadith: ZikrPoolHadith?
+    @State private var showPoolHadith = false
+    /// Set while the reader the panel opened is on top, so coming back from
+    /// it finds the face that was left.
+    @State private var keepsPoolFace = false
     @State private var presentedVideo: ZikrPresentedVideo?
     @State private var liveAlertsDenied = false
     @State private var isSearchPresented = false
@@ -26,10 +37,11 @@ struct ZikrHomeView: View {
     @State private var linkedTasbihID: UUID?
     @State private var showLinkedTasbih = false
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let dependencies: AppDependencies
     private let appState: AppState
     private let groupService = MemberGroupService()
+    /// The copy of the Markaz's pools in use.
+    private var pools: ContentPoolsLibrary { .shared }
 
     private enum Focus: Equatable {
         /// The Daily Zikr broadcast.
@@ -40,8 +52,8 @@ struct ZikrHomeView: View {
         case top
     }
 
-    /// The Daily Zikr card, where a link to the broadcast, or to Daily
-    /// Zikr's own session, scrolls.
+    /// The Our Sheikh card, where a link to the broadcast, to Daily Zikr's
+    /// session or to the Tahajjud zikr scrolls.
     private static let liveAnchor = "zikr.live"
 
     init(dependencies: AppDependencies, appState: AppState) {
@@ -54,7 +66,15 @@ struct ZikrHomeView: View {
             prayerCalculation: dependencies.prayerCalculation,
             trackerRepository: dependencies.trackerRepository
         ))
+        _poolModel = State(initialValue: ZikrPoolPanelModel(
+            quranRepository: dependencies.quranRepository,
+            hadithRepository: dependencies.hadithRepository,
+            document: ContentPoolsLibrary.shared.document
+        ))
     }
+
+    /// Urdu content, including "System" on an Urdu phone, as the readers.
+    private var readsUrdu: Bool { appState.settings.language.contentLanguageCode == "ur" }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -65,6 +85,7 @@ struct ZikrHomeView: View {
                     // Also on returning from the counters, so the tile shows
                     // the count left there.
                     Task { await viewModel.refreshPractice() }
+                    poolPanelAppeared()
                 }
                 .onChange(of: viewModel.isLoaded) { _, _ in scrollToFocus(proxy) }
                 .onDisappear {
@@ -99,7 +120,7 @@ struct ZikrHomeView: View {
             target = ZikrSessionRoles.scrollTarget(
                 forSessionNamed: name,
                 in: viewModel.sessions,
-                dailyTarget: Self.liveAnchor
+                cardTarget: Self.liveAnchor
             )
         }
         self.focus = nil
@@ -116,10 +137,21 @@ struct ZikrHomeView: View {
     private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DISpacing.md) {
-                ZikrAyahBlock()
-                    .diAppear()
+                ZikrHeadPanel(
+                    shown: poolModel.shown,
+                    face: $poolFace,
+                    openHadith: { hadith in
+                        poolHadith = hadith
+                        keepsPoolFace = true
+                        showPoolHadith = true
+                    },
+                    playVideo: { videoID, title in
+                        presentedVideo = ZikrPresentedVideo(id: videoID, title: title)
+                    }
+                )
+                .diAppear()
 
-                dailyZikrCard
+                ourSheikhCard
                     .id(Self.liveAnchor)
                     .diAppear(delay: 0.06)
 
@@ -128,30 +160,21 @@ struct ZikrHomeView: View {
                         .diAppear(delay: 0.1)
                 }
 
-                // The Tahajjud zikr, and any further session published.
+                // A session the administrators publish that is neither Daily
+                // Zikr nor the Tahajjud zikr keeps a panel of its own.
                 ForEach(Array(viewModel.otherSessions.enumerated()), id: \.element.id) { index, session in
                     ZikrSessionPanel(
                         session: session,
                         live: viewModel.live,
-                        sheikhLive: viewModel.sheikhLive,
                         reminder: reminderBinding(for: session),
-                        playVideo: { videoID in playLiveVideo(videoID) },
-                        joinSheikh: { openSheikh(joinLive: true) }
+                        playVideo: { videoID in playLiveVideo(videoID) }
                     )
                     .id(session.id)
                     .diAppear(delay: 0.1 + 0.04 * Double(index))
-
-                    if session.id == viewModel.otherSessions.first(where: { ZikrReminders.isTahajjud($0) })?.id {
-                        ZikrShajraLink()
-                            .diAppear(delay: 0.14)
-                    }
                 }
 
-                // Keep the chain available even if the published schedule omits Tahajjud.
-                if !viewModel.otherSessions.contains(where: { ZikrReminders.isTahajjud($0) }) {
-                    ZikrShajraLink()
-                        .diAppear(delay: 0.14)
-                }
+                ZikrShajraLink()
+                    .diAppear(delay: 0.14)
 
                 PersonalZikrLink()
 
@@ -161,17 +184,6 @@ struct ZikrHomeView: View {
                     .padding(.top, DISpacing.xs)
                 practiceTiles
                     .diAppear(delay: 0.16)
-
-                // Recent Bayans stay on the Zikr tab (owner).
-                if !viewModel.recentBayans.isEmpty {
-                    bayansHeader
-                        .padding(.top, DISpacing.xs)
-                    ZikrBayanCarousel(items: viewModel.recentBayans) { item in
-                        if let videoID = item.videoID {
-                            presentedVideo = ZikrPresentedVideo(id: videoID, title: item.title)
-                        }
-                    }
-                }
             }
             .padding(DISpacing.md)
             .diResponsiveWidth()
@@ -179,6 +191,16 @@ struct ZikrHomeView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $personalZikr) { PersonalZikrView() }
+        .navigationDestination(isPresented: $showPoolHadith) {
+            if let hadith = poolHadith {
+                HadithBookView(
+                    book: hadith.book,
+                    repository: dependencies.hadithRepository,
+                    appState: appState,
+                    initialHadith: hadith.id
+                )
+            }
+        }
         .navigationDestination(isPresented: $showOurSheikh) {
             OurSheikhEntryView(service: groupService, dependencies: dependencies, joinLive: joinSheikhLive)
         }
@@ -214,6 +236,13 @@ struct ZikrHomeView: View {
             }
         }
         .task { await viewModel.load() }
+        // The pools' copy in use changed (the Markaz changed a pool): the
+        // panel follows, with nothing said about it.
+        .onChange(of: pools.document) { _, _ in loadPoolPanel() }
+        // Back in front: a new day's items, when the day has changed.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { loadPoolPanel() }
+        }
         // Followed while the app is in front only: in the background, with a
         // lecture playing, this screen kept asking the server for nothing.
         .task(id: scenePhase == .active) {
@@ -249,22 +278,44 @@ struct ZikrHomeView: View {
         }
     }
 
-    // MARK: - Daily Zikr
+    // MARK: - The pool panel
 
-    /// The screen keeps the live state current itself (the session panels
-    /// need it too), so the card does not ask a second time.
-    private var dailyZikrCard: some View {
-        let session = viewModel.dailySession
-        // Live only while Our Sheikh's Zikr is, in Daily Zikr's hours (before
-        // dawn in Pakistan the same Zikr is the Tahajjud zikr's).
-        let dailyLive = SheikhLiveZikr.liveSession(viewModel.sheikhLive, at: Date()) == .daily
+    /// The page came into view: the panel opens on Qur'an, except on the way
+    /// back from the reader it opened itself, and the day's items are found
+    /// again when the day has changed since they were.
+    private func poolPanelAppeared() {
+        if keepsPoolFace {
+            keepsPoolFace = false
+        } else {
+            poolFace = .quran
+        }
+        loadPoolPanel()
+    }
+
+    private func loadPoolPanel() {
+        let document = pools.document
+        let urdu = readsUrdu
+        Task { await poolModel.load(document: document, urdu: urdu) }
+    }
+
+    // MARK: - Our Sheikh
+
+    /// One card for Daily Zikr and the Tahajjud zikr: live whenever Our
+    /// Sheikh's Zikr is, in either session's hours. The screen keeps the live
+    /// state current itself (a further session's panel needs it too), so the
+    /// card does not ask a second time.
+    private var ourSheikhCard: some View {
+        let daily = viewModel.dailySession
+        let tahajjud = viewModel.tahajjudSession
         return DailyZikrCard(
             broadcast: viewModel.live,
-            sheikhLive: dailyLive ? viewModel.sheikhLive : nil,
-            session: session,
+            sheikhLive: viewModel.sheikhLive,
+            dailySession: daily,
+            tahajjudSession: tahajjud,
             recordings: viewModel.recordedZikr,
             alertsWhenLive: liveAlertsBinding,
-            reminderBeforeSession: session.map { reminderBinding(for: $0) },
+            reminderBeforeDaily: daily.map { reminderBinding(for: $0) },
+            reminderBeforeTahajjud: tahajjud.map { reminderBinding(for: $0) },
             join: { openSheikh(joinLive: true) },
             playRecording: { item in
                 if let videoID = item.videoID {
@@ -289,8 +340,9 @@ struct ZikrHomeView: View {
 
     // MARK: - Reminders
 
-    /// The official "Daily Zikr has started" notification. It is the same
-    /// consented choice as Settings > Official Alerts, offered where it matters.
+    /// The official notification when the Zikr goes live, which covers Daily
+    /// Zikr and the Tahajjud zikr. It is the same consented choice as
+    /// Settings > Official Alerts, offered where it matters.
     private var liveAlertsBinding: Binding<Bool> {
         Binding(
             get: { appState.settings.push.isEnabled && appState.settings.push.topics.contains(.liveZikr) },
@@ -393,26 +445,6 @@ struct ZikrHomeView: View {
                 } label: { Text("Counters") }
                 .buttonStyle(DICompactButtonStyle(minimumHeight: 48))
             }
-        }
-    }
-
-    /// "Recent Bayans", with See all to Discover › Bayans (the `media` route).
-    private var bayansHeader: some View {
-        let layout = dynamicTypeSize >= .xxLarge
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: DISpacing.sm))
-            : AnyLayout(HStackLayout(spacing: DISpacing.sm))
-        return layout {
-            DISectionHeader(titleKey: "Recent Bayans", systemImage: "play.rectangle.on.rectangle")
-            Button {
-                DIHaptics.soft()
-                DeepLinkRouter.shared.open(.media)
-            } label: {
-                Text("See all")
-                    .diInterfaceFont(.subheadline, weight: .semibold)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(DICompactButtonStyle())
         }
     }
 }

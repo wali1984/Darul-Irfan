@@ -1,10 +1,10 @@
 import Foundation
 
 // What the Zikr tab decides from data rather than draws: which official
-// session each card shows, how a session is joined, the Daily Zikr card's
-// headline and Join, the time line under a countdown, the ring's fill, the
-// Reminders menu's summary and the Tasbih tile. Kept apart from the views so
-// each rule has a test.
+// session each card shows, how a session is joined, the Our Sheikh card's
+// headline and Join and which of its two sessions it names, the time line
+// under a countdown, the ring's fill, the Reminders menu's summary and the
+// Tasbih tile. Kept apart from the views so each rule has a test.
 
 // MARK: - Which card shows which session
 
@@ -14,29 +14,39 @@ enum ZikrSessionRoles {
 
     /// Daily Zikr's session: the bundled "zikr-after-isha", or in a schedule
     /// the administrators publish, the first session that is not the Tahajjud
-    /// zikr. The Daily Zikr card shows its countdown and reminder; the
+    /// zikr. The Our Sheikh card shows its countdown and reminder; the
     /// session itself stays in the schedule for reminders, widgets and Today.
     static func dailySession(in sessions: [ZikrSession]) -> ZikrSession? {
         sessions.first { $0.id == dailySessionID }
             ?? sessions.first { !ZikrSessionJoin.isTahajjud($0) }
     }
 
-    /// Every other session, in schedule order: the Tahajjud zikr, and any
-    /// further session the administrators publish.
+    /// The Tahajjud zikr's session, which the Our Sheikh card shows with
+    /// Daily Zikr's (owner, 2026-12-05); nil when the schedule has none.
+    static func tahajjudSession(in sessions: [ZikrSession]) -> ZikrSession? {
+        sessions.first { ZikrSessionJoin.isTahajjud($0) }
+    }
+
+    /// The sessions that keep a panel of their own, in schedule order: any
+    /// the administrators publish that is neither Daily Zikr's nor the
+    /// Tahajjud zikr's.
     static func otherSessions(in sessions: [ZikrSession]) -> [ZikrSession] {
-        guard let daily = dailySession(in: sessions) else { return sessions }
-        return sessions.filter { $0.id != daily.id }
+        let daily = dailySession(in: sessions)
+        return sessions.filter { $0.id != daily?.id && !ZikrSessionJoin.isTahajjud($0) }
     }
 
     /// Where a link to a session ("zikr/tahajjud", or a session's id) scrolls:
-    /// the Daily Zikr card for Daily Zikr's own session, that session's card
-    /// for any other; nil when none matches.
-    static func scrollTarget(forSessionNamed name: String, in sessions: [ZikrSession], dailyTarget: String) -> String? {
+    /// the Our Sheikh card for Daily Zikr's session and for the Tahajjud
+    /// zikr, that session's own panel for any other; nil when none matches.
+    static func scrollTarget(forSessionNamed name: String, in sessions: [ZikrSession], cardTarget: String) -> String? {
+        // The card stands for the Tahajjud zikr whatever the schedule holds.
+        if name == "tahajjud" { return cardTarget }
         let match = sessions.first { session in
-            session.id == name || session.id.contains(name) || (name == "tahajjud" && ZikrReminders.isTahajjud(session))
+            session.id == name || session.id.contains(name)
         }
         guard let match else { return nil }
-        return match.id == dailySession(in: sessions)?.id ? dailyTarget : match.id
+        if match.id == dailySession(in: sessions)?.id || ZikrSessionJoin.isTahajjud(match) { return cardTarget }
+        return match.id
     }
 }
 
@@ -48,13 +58,6 @@ enum ZikrSessionJoin {
     /// 2026-11-06: "our relay for tahajjud zikr"), never in the Paltalk app.
     static func isTahajjud(_ session: ZikrSession) -> Bool {
         session.zikrAnchor == .beforeFajr || session.zikrAnchor == .tahajjud || session.id.contains("tahajjud")
-    }
-
-    /// Whether the Tahajjud zikr's Join is on at `now`: only while Our
-    /// Sheikh's Zikr is actually live before dawn in Pakistan (the same room
-    /// carries Daily Zikr in the evening, joined from the Daily Zikr card).
-    static func joinsSheikhStage(for session: ZikrSession, sheikh: SheikhLiveZikr?, at now: Date) -> Bool {
-        isTahajjud(session) && SheikhLiveZikr.liveSession(sheikh, at: now) == .tahajjud
     }
 
     /// The channel's live video while it is on air, for a further session
@@ -86,7 +89,106 @@ enum ZikrSessionJoin {
     }
 }
 
-// MARK: - The Daily Zikr card
+// MARK: - The Our Sheikh card: Daily Zikr and the Tahajjud zikr
+
+/// What the one Our Sheikh card shows of its two sessions (owner,
+/// 2026-12-05: "Our Sheikh widget serve both Daily Zikr and Tahajjud Zikr").
+/// Live, it names the session that is live; otherwise it counts to whichever
+/// of the two begins next, or is in its scheduled time now, and gives the
+/// other's next start on one line under it.
+enum OurSheikhCard {
+    /// What the card counts to while Our Sheikh's Zikr is not live.
+    struct Counting: Equatable {
+        /// Which of the two sessions it is.
+        let which: SheikhLiveZikr.Session
+        let session: ZikrSession
+        /// Its occurrence under way, or else its next one.
+        let window: ZikrCountdown.Window
+        /// The other session's next start; nil when the schedule has only
+        /// one of the two.
+        let other: Other?
+    }
+
+    /// The session the card is not counting to, and when it next begins.
+    struct Other: Equatable {
+        let which: SheikhLiveZikr.Session
+        let start: Date
+    }
+
+    private struct Candidate {
+        let which: SheikhLiveZikr.Session
+        let session: ZikrSession
+        let window: ZikrCountdown.Window
+    }
+
+    private static func candidate(_ which: SheikhLiveZikr.Session, _ session: ZikrSession?, at now: Date) -> Candidate? {
+        guard let session, let window = ZikrCountdown.window(for: session, at: now) else { return nil }
+        return Candidate(which: which, session: session, window: window)
+    }
+
+    /// The session the card counts to at `now`: one in its scheduled time
+    /// comes first (the later begun, should both be), otherwise the one that
+    /// begins next. Nil when the schedule has neither.
+    static func counting(daily: ZikrSession?, tahajjud: ZikrSession?, at now: Date) -> Counting? {
+        let candidates = [candidate(.daily, daily, at: now), candidate(.tahajjud, tahajjud, at: now)].compactMap { $0 }
+        let underWay = candidates
+            .filter { $0.window.isActive(at: now) }
+            .max(by: { $0.window.start < $1.window.start })
+        let next = candidates.min(by: { $0.window.start < $1.window.start })
+        guard let chosen = underWay ?? next else { return nil }
+        var other: Other?
+        if let rest = candidates.first(where: { $0.which != chosen.which }),
+           let start = ZikrScheduleMath.nextOccurrence(of: rest.session, after: now) {
+            other = Other(which: rest.which, start: start)
+        }
+        return Counting(which: chosen.which, session: chosen.session, window: chosen.window, other: other)
+    }
+
+    /// The session the card's small heading and its Join name: the one that
+    /// is live ("Tahajjud Zikr" before 07:00 in Pakistan, "Daily Zikr"
+    /// otherwise), or else the one it counts to. Daily Zikr with neither.
+    static func named(isLive: Bool, counting: Counting?, at now: Date) -> SheikhLiveZikr.Session {
+        if isLive { return SheikhLiveZikr.session(at: now) }
+        return counting?.which ?? .daily
+    }
+
+    /// The session's name, as a catalogue key.
+    static func nameKey(_ which: SheikhLiveZikr.Session) -> String {
+        switch which {
+        case .daily: return "Daily Zikr"
+        case .tahajjud: return "Tahajjud Zikr"
+        }
+    }
+
+    /// The session's name in the app's language.
+    static func name(_ which: SheikhLiveZikr.Session) -> String {
+        switch which {
+        case .daily: return String(localized: "Daily Zikr")
+        case .tahajjud: return String(localized: "Tahajjud Zikr")
+        }
+    }
+
+    /// The Join's own words, as a catalogue key: it names the session the
+    /// heading names. One who leads Our Sheikh sees "Start" before it begins.
+    static func joinKey(_ which: SheikhLiveZikr.Session, starts: Bool) -> String {
+        switch which {
+        case .daily: return starts ? "Start Daily Zikr" : "Join Daily Zikr"
+        case .tahajjud: return starts ? "Start Tahajjud Zikr" : "Join Tahajjud Zikr"
+        }
+    }
+
+    /// The line under the countdown: the other session and its next start in
+    /// this phone's time, "Tahajjud Zikr · 6:00 PM".
+    static func otherLine(_ other: Other, timeZone: TimeZone = .current, locale: Locale = .current) -> String {
+        let clock = other.start.formatted(Date.FormatStyle(locale: locale, timeZone: timeZone).hour().minute())
+        // In Urdu the clock is a left-to-right run of its own, as in the
+        // time line above it.
+        let shown = locale.language.languageCode?.identifier == "ur" ? "\u{2066}\(clock)\u{2069}" : clock
+        return "\(name(other.which)) · \(shown)"
+    }
+}
+
+// MARK: - The card's headline, Join and status
 
 enum DailyZikrPresentation {
     /// The name the server gives the official broadcast
@@ -138,10 +240,11 @@ enum DailyZikrPresentation {
         return details
     }
 
-    /// What the Daily Zikr card's Join does: open Our Sheikh's live stage
-    /// with the app's own live sound while that Zikr is live; let one who
-    /// leads Our Sheikh start it; otherwise wait, greyed. Never the YouTube
-    /// stream or the Paltalk app (owner, 2026-11-06).
+    /// What the Our Sheikh card's Join does, for Daily Zikr and the Tahajjud
+    /// zikr alike: open Our Sheikh's live stage with the app's own live sound
+    /// while that Zikr is live; let one who leads Our Sheikh start it;
+    /// otherwise wait, greyed. Never the YouTube stream or the Paltalk app
+    /// (owner, 2026-11-06).
     enum Join: Equatable {
         case joinLive
         case start
@@ -153,9 +256,9 @@ enum DailyZikrPresentation {
         return canLead ? .start : .unavailable
     }
 
-    /// The status badge's catalogue key: live only while Our Sheikh's Daily
-    /// Zikr is; a broadcast the channel has scheduled says so; otherwise off
-    /// air (the channel's own live video no longer makes it live).
+    /// The status badge's catalogue key: live only while Our Sheikh's Zikr
+    /// is; a broadcast the channel has scheduled says so; otherwise off air
+    /// (the channel's own live video no longer makes it live).
     static func statusKey(sheikhLive: Bool, broadcast state: LiveBroadcastState) -> String {
         if sheikhLive { return statusKey(for: .live) }
         return state == .scheduled ? statusKey(for: .scheduled) : statusKey(for: .offline)
@@ -262,12 +365,21 @@ enum ZikrTimeLine {
 
 enum ZikrReminderSummary {
     /// The Reminders menu's own line, saying what is switched on: "10 minutes
-    /// before · When live", one of them, or "Off". `beforeEachSession` is nil
-    /// when the schedule has no Daily Zikr session to remind before.
-    static func text(beforeEachSession: Bool?, whenLive: Bool) -> String {
+    /// before · When live" with the reminders before both sessions on, the
+    /// session named when only one is ("10 minutes before Tahajjud Zikr"),
+    /// or "Off". A session's value is nil when the schedule has none to
+    /// remind before.
+    static func text(beforeDaily: Bool?, beforeTahajjud: Bool?, whenLive: Bool) -> String {
         var parts: [String] = []
-        if beforeEachSession == true {
+        switch (beforeDaily == true, beforeTahajjud == true) {
+        case (true, true):
             parts.append(String(localized: "\(ZikrReminders.leadMinutes) minutes before"))
+        case (true, false):
+            parts.append(String(localized: "\(ZikrReminders.leadMinutes) minutes before Daily Zikr"))
+        case (false, true):
+            parts.append(String(localized: "\(ZikrReminders.leadMinutes) minutes before Tahajjud Zikr"))
+        case (false, false):
+            break
         }
         if whenLive {
             parts.append(String(localized: "When live"))

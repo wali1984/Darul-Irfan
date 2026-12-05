@@ -3,7 +3,7 @@ import Observation
 
 /// The channel's recent videos that are bayans, for Discover › Bayans:
 /// every video in the official feed except the daily zikr recordings, by the
-/// rule the Zikr tab's Recent Bayans use (`ZikrHomeViewModel.isZikrRecording`).
+/// rule the Zikr tab's recorded zikr uses (`ZikrHomeViewModel.isZikrRecording`).
 /// The channel's uploads are mostly the daily zikr streams, so the feed is
 /// read on, a few pages at a time, until enough bayans are found.
 @Observable
