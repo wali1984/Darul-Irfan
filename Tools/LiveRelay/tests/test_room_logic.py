@@ -2181,6 +2181,34 @@ cues, looks = asyncio.run(chat_alone("off", [("ghazi_faiz", "ameer_imam: 4th")])
 check("chat-fast off: the chat is not read on its own (the round's read takes the line)", looks == 0 and cues == ["latifa-4"], f"cues={cues} looks={looks}")
 
 
+# 4 December Tahajjud: Haleem9 typed '1st latifa' at the start and again at the
+# return after the 7th; the second was left out unseen (the stage was "done").
+async def typed_return(stage, fresh, on_screen=None):
+    relay, calls, clock = build([IN] * 3, platform_live=True, stage=stage)
+    try:
+        await relay.watch_room()
+    except Stop:
+        pass
+    relay.cues_done.update({"latifa-1", "latifa-7"})
+    script = [list(fresh)]
+    relay.chat = types.SimpleNamespace(new=lambda v: script.pop(0) if script else [], primed=True, seconds=0.0,
+                                       read=dict(enumerate(on_screen or fresh)))
+    await relay._read_chat(types.SimpleNamespace(ok=True, seconds=0.3, scope="chat"))
+    await settle()
+    return calls["cues"]
+
+
+said_lines.clear()
+cues = asyncio.run(typed_return("latifa-7", [("ghazi_faiz", "1st latifa")]))
+check("a host's '1st latifa' after the 7th is the return, though the first one is done",
+      cues == ["latifa-1"] and said("cue from ghazi_faiz: '1st latifa' -> latifa-1 (the return)"), f"cues={cues}")
+cues = asyncio.run(typed_return("latifa-7", [("ghazi_faiz", "1st latifa")],
+                                on_screen=[("ghazi_faiz", "1st latifa"), ("", "bayshak"), ("ghazi_faiz", "7th")]))
+check("a redraw's old '1st latifa' with the 7th under it on screen is not the return", cues == [], f"cues={cues}")
+cues = asyncio.run(typed_return("latifa-3", [("ghazi_faiz", "1st latifa")]))
+check("a repeated '1st latifa' in the 3rd Latifa is not a cue", cues == [], f"cues={cues}")
+
+
 # The Zikr's start is looked at every second (watch_session), not once a round:
 # the speaker came on at the room's link (the relay is in the room), sound is
 # heard, and the round that would have started the Zikr is still reading the window.

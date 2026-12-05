@@ -192,7 +192,7 @@ class SessionRecorder:
     deleted when it stops, and costs no other recording its place. The
     newest KEEP are kept."""
 
-    KEEP = 8
+    KEEP = 120  # two months of both Zikrs, some 18 GB (4 December: 8 left four days to learn from)
     PREROLL = 120.0  # seconds kept while nothing is recorded, written first when a recording starts
     RATE = 16000
 
@@ -1684,10 +1684,18 @@ class Relay:
                 await self._show_dua(f"{sender} wrote it", "host")
                 continue
             stage = typed_stage(text)
-            if stage in self.cues_done:
+            # A host's "1st Latifa" after the 6th or the 7th is the return to
+            # it (_typed_cue), though the session's first "1st Latifa" is done
+            # already: 4 December Tahajjud, Haleem9's second '1st latifa' was
+            # left out here unseen - with the leader's microphone dead it is
+            # all there is. Only as the newest cue of this read and of the
+            # screen: a redraw's old "1st Latifa" has the 7th under it.
+            returning = (stage == "latifa-1" and self.platform_stage in ("latifa-6", "latifa-7")
+                         and (sender, text) == cues[-1] and self._last_cue_on_screen() in (None, "latifa-1"))
+            if stage in self.cues_done and not returning:
                 continue  # the same cue again (a redraw, or a repeat)
             self.cues_done.add(stage)
-            log(f"cue from {sender}: {text[:60]!r} -> {stage}")
+            log(f"cue from {sender}: {text[:60]!r} -> {stage}" + (" (the return)" if returning else ""))
             asyncio.ensure_future(self._typed_cue(stage, text, self.generation))
         for sender, text in fresh:
             if sender.lower() in self.cue_hosts and not (is_dua(text) or typed_stage(text)):
@@ -1704,6 +1712,19 @@ class Relay:
         if (not self.dua_shown and not no_card and self.platform_is_live and self.platform_stage in DUA_AFTER
                 and len(self.ameens) >= need and len(senders) >= members):
             await self._show_dua(f"{len(self.ameens)} aameen from {len(senders)} members after {self.platform_stage}", "aameen")
+
+    def _last_cue_on_screen(self) -> str | None:
+        """The newest host's cue among the chat lines on screen at the last
+        read, top to bottom (the follower's cache; Paltalk names only the
+        first line of a sender's run). None when that is not known."""
+        last, previous = None, ""
+        for sender, text in list((getattr(self.chat, "read", None) or {}).values()):
+            sender = (sender or "").strip() or previous
+            previous = sender
+            if sender.lower() in self.cue_hosts:
+                stage = "dua" if is_dua(text) else typed_stage(text)
+                last = stage or last
+        return last
 
     def _chat_backlog(self, view) -> tuple[list, list]:  # noqa: ANN001
         """The join's first chat read, in its thread: every message on
