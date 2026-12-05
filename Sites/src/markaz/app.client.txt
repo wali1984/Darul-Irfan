@@ -908,7 +908,10 @@
           const found = await api(`pools/lookup?${query(ask())}`);
           const button = h("button", { class: "btn sm btn-gold", type: "button" }, `Add to ${data.pool.title}`);
           button.addEventListener("click", async () => { button.disabled = true; if (!await add({ kind: found.kind, ref: found.ref, chunk: found.chunk }, message)) button.disabled = false; });
-          put(preview, h("article", { class: "unit panel" }, h("header", { class: "unit-head" }, h("h3", {}, found.label), h("span", { class: "grow" }), button), refText(found.kind, found)));
+          // The apps' panel shows a run whole up to 120 letters of Arabic (CONTENT_POOLS_CONTRACT 4.1).
+          const long = found.kind === "ayah" && found.ref.includes("-") && ((found.arabic || "").match(/\p{L}/gu) || []).length > 120;
+          put(preview, h("article", { class: "unit panel" }, h("header", { class: "unit-head" }, h("h3", {}, found.label), h("span", { class: "grow" }), button), refText(found.kind, found),
+            long ? h("p", { class: "fine pad" }, "This run is long. On the Zikr page the apps show its first ayah, and the reader opens for the rest. If the ayah you mean is not the first, add it by itself.") : null));
         } catch (error) { if (!(error instanceof SignedOut)) message.textContent = error.message; }
       };
       return h("form", { class: "panel card", onsubmit: event => { event.preventDefault(); show(); } }, h("h2", {}, title), h("p", { class: "quiet" }, text),
