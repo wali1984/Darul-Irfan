@@ -335,10 +335,16 @@ private struct ZikrPoolSayingFace: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// A video plays in the app's own player; any other address opens as
-    /// the system opens one.
+    /// A video plays in the app's own player. A link to a moment of one (it
+    /// carries a start time, which that player does not take) and any other
+    /// address open as the system opens one, so the saying is heard where it
+    /// was said.
     private func open(_ link: URL) {
-        if let videoID = VideoLink.id(from: link.absoluteString) {
+        let items = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let startsAtAMoment = items.contains { item in
+            (item.name == "t" || item.name == "start") && !(item.value ?? "").isEmpty
+        }
+        if !startsAtAMoment, let videoID = VideoLink.id(from: link.absoluteString) {
             playVideo(videoID, String(localized: "Aqwal-e-Sheikh"))
         } else {
             openURL(link)
