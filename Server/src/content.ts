@@ -2,6 +2,7 @@ import type { Env } from "./contracts";
 import { isSuperAdmin } from "./community";
 import { sendPushToInstallations } from "./apns";
 import { cleanText, json, sha256 } from "./util";
+import { poolsRequest } from "./pools";
 
 // The Markaz console's text review (owner 2026-12-04): the Silsila's texts are
 // read on the web by reviewers, their corrections are decided by the Markaz's
@@ -31,16 +32,16 @@ const NOTICE_MINUTES = 20;
 export type ContentRole = "reviewer" | "approver" | "manager";
 const ROLES: ContentRole[] = ["reviewer", "approver", "manager"];
 
-interface WorkChunk { id: string; label: string; units: number }
+export interface WorkChunk { id: string; label: string; units: number }
 interface WorkField { name: string; label: string; script: string }
 export interface Work {
   id: string; kind: string; group: string; title: string; titleUrdu?: string; language: string;
   units: number; chunks: WorkChunk[]; fields: WorkField[]; print?: string;
 }
 export interface Baseline { version: number; corrections: number; generatedAt?: string; works: Work[] }
-interface Unit { key: string; label?: string; context?: unknown; fields: Record<string, string>; layout?: string | null }
+export interface Unit { key: string; label?: string; context?: unknown; fields: Record<string, string>; layout?: string | null }
 interface Scope { kinds?: string[]; languages?: string[]; works?: string[] }
-interface Who { memberID: string; name: string; superAdmin: boolean; role: ContentRole | null; scope: Scope }
+export interface Who { memberID: string; name: string; superAdmin: boolean; role: ContentRole | null; scope: Scope }
 interface Settings { markazPublishes: boolean; arabicNeedsAppAdmin: boolean }
 interface EditRow {
   id: string; work_id: string; chunk_id: string; unit_key: string; field: string; base_text: string; base_layout: string | null;
@@ -63,7 +64,7 @@ let kept: { at: number; base: Baseline } | null = null;
 /** Tests start from nothing. */
 export function forgetBaseline(): void { kept = null; }
 
-async function stored<T>(env: Env, key: string): Promise<T | null> {
+export async function stored<T>(env: Env, key: string): Promise<T | null> {
   const object = await env.MEDIA?.get(key).catch(() => null);
   if (!object) return null;
   try { return JSON.parse(await new Response((object as R2ObjectBody).body).text()) as T; } catch { return null; }
@@ -83,7 +84,7 @@ export async function baseline(env: Env): Promise<Baseline | null> {
   return kept.base;
 }
 
-const chunkKey = (base: Baseline, workID: string, chunkID: string) => `${ROOT}/${base.version}/${workID.replace(":", "/")}/${chunkID}.json`;
+export const chunkKey = (base: Baseline, workID: string, chunkID: string) => `${ROOT}/${base.version}/${workID.replace(":", "/")}/${chunkID}.json`;
 
 async function unitOf(env: Env, base: Baseline, work: Work, chunkID: string, key: string): Promise<Unit | null> {
   if (!work.chunks.some(item => item.id === chunkID)) return null;
@@ -807,6 +808,8 @@ export async function consoleRequest(request: Request, env: Env, memberID: strin
     if (method === "DELETE" && /^cr-[0-9a-f]{16}$/.test(entity)) return revoke(env, who, rights, entity);
     return notFound();
   }
+  // The pools (pw/CONTENT_POOLS_CONTRACT.md): lists of ayat, narrations and sayings the Markaz keeps.
+  if (section === "pools") return poolsRequest(env, who, method, rest.split("/").slice(1), url, input);
   if (section === "settings" && method === "PUT") return saveSettings(env, who, rights, input);
   if (section === "revisions" && method === "GET") return revisions(env);
 
