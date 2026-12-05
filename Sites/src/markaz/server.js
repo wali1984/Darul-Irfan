@@ -85,8 +85,15 @@ const ROUTES = [
   { path: /^people\/search$/, methods: ["GET"] },
   { path: /^people\/cr-[0-9a-f]{16}$/, methods: ["DELETE"] },
   { path: /^settings$/, methods: ["PUT"] },
+  // The pools (lists of ayat, narrations and sayings the apps show).
+  { path: /^pools$/, methods: ["GET", "POST"] },
+  { path: /^pools\/lookup$/, methods: ["GET"] },
+  { path: /^pools\/[a-z0-9][a-z0-9-]{0,39}$/, methods: ["GET"] },
+  { path: /^pools\/[a-z0-9][a-z0-9-]{0,39}\/texts$/, methods: ["GET"] },
+  { path: /^pools\/[a-z0-9][a-z0-9-]{0,39}\/items$/, methods: ["POST"] },
+  { path: /^pools\/[a-z0-9][a-z0-9-]{0,39}\/items\/pi-[0-9a-f]{16}$/, methods: ["POST"] },
 ];
-const QUERY = ["work", "chunk", "key", "status", "mine", "before", "q"];
+const QUERY = ["work", "chunk", "key", "status", "mine", "before", "q", "kind", "ref", "book", "number", "ids"];
 
 const page = ({ google, apple, appleRedirect }) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

@@ -204,3 +204,19 @@ dialog::backdrop{background:rgba(1,10,7,.72);backdrop-filter:blur(3px)}
 .sheet{padding:22px;border-radius:20px;border:1px solid var(--line);background:#062018;display:grid;gap:14px}
 .toast{position:fixed;left:50%;bottom:26px;translate:-50% 0;z-index:60;padding:11px 20px;border-radius:999px;background:#0b3a2b;border:1px solid var(--line);box-shadow:0 14px 40px -10px #000;font-size:14px;max-width:min(560px,92vw)}
 .toast.bad{background:#451a1a;border-color:var(--danger-line)}
+/* Pools */
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.seg-tab{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font:600 14px/1.2 var(--sans);cursor:pointer}
+.seg-tab[aria-selected="true"]{color:var(--gold);border-color:var(--gold2);background:rgba(212,175,55,.10)}
+.seg-tab:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.seg-tab .count{font-weight:600;font-size:12px;opacity:.85}
+.stack{display:grid;gap:10px}
+.text.pre{white-space:pre-wrap}
+.by{font-size:.86em;opacity:.78;margin-top:2px}
+.pad{padding:14px 18px;margin:0}
+.unit.kept-back{opacity:.72}
+.ptitle{display:inline-block;margin-left:18px;font-size:.62em;color:var(--gold);vertical-align:middle}
+.field.urdu::placeholder{font-family:var(--sans);font-size:14px;line-height:1.6}
+textarea.field.urdu,input.field.urdu{font-family:"Noto Nastaliq Urdu",serif;line-height:2.2}
+body.naskh textarea.field.urdu,body.naskh input.field.urdu{font-family:"Noto Naskh Arabic",serif;line-height:1.9}
+.by.urdu,.ptitle.urdu{font-family:"Noto Nastaliq Urdu",serif;line-height:2}

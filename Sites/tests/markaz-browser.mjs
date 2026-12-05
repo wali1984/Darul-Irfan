@@ -247,6 +247,98 @@ try {
         assert.equal((await rig.asPhone(APPROVER, "GET", "/v1/console/access")).body.can.publish, true);
       });
 
+      await check("a pool is kept from the console: an ayah, a narration and a saying reach the apps at once", async () => {
+        const pools = async () => (await rig.asPhone(null, "GET", "/v1/content/pools")).body;
+        assert.deepEqual((await pools()).pools.map(pool => [pool.id, pool.items.length]), [["zikr", 0]]);
+        await page.getByRole("link", { name: "Pools" }).click();
+        await page.getByRole("heading", { name: /Zikr/, level: 1 }).waitFor();
+        // An ayah is shown before it is added: the mushaf's Arabic with the translation as it is published now.
+        await page.getByPlaceholder(/Surah and ayah/).fill("1:2");
+        await page.getByRole("button", { name: "Show it" }).click();
+        const preview = page.locator("form .unit");
+        await preview.getByRole("heading", { name: "Al-Faatiha 1:2" }).waitFor();
+        assert.match(await preview.locator(".text.quran").textContent(), /اَلْحَمْدُ لِلّٰهِ/);
+        assert.match(await preview.locator(".text.urdu").textContent(), /اللہ ہی کے لیے/, "the published correction shows in the pool");
+        assert.match(await preview.locator(".text.latin").textContent(), /Rabb of all the worlds/);
+        await preview.getByRole("button", { name: "Add to Zikr" }).click();
+        const ayah = page.locator(".pool-items > .unit").filter({ has: page.getByRole("heading", { name: "Al-Faatiha 1:2" }) });
+        await ayah.locator(".text.quran").waitFor();
+        let feed = await pools();
+        assert.ok(feed.revision > 400_000, "a pool's changes are numbered by the clock");
+        assert.deepEqual(feed.pools[0].items.map(({ id, ...item }) => item), [{ kind: "ayah", surah: 1, from: 2, to: 2 }]);
+        await page.getByPlaceholder(/Surah and ayah/).fill("1:2");
+        await page.getByRole("button", { name: "Show it" }).click();
+        await preview.getByRole("button", { name: "Add to Zikr" }).click();
+        await page.getByText("That is already in this pool.").waitFor();
+        await page.getByPlaceholder(/Surah and ayah/).fill("1:9");
+        await page.getByRole("button", { name: "Show it" }).click();
+        await page.getByText("There is no such ayah.").waitFor();
+        await shot(page, "15-pool-quran");
+
+        // A narration, by its collection and number.
+        await page.getByRole("tab", { name: /Hadith/ }).click();
+        await page.getByLabel("Collection").selectOption("muslim");
+        await page.getByLabel("Number").fill("2676");
+        await page.getByRole("button", { name: "Show it" }).click();
+        await preview.getByRole("heading", { name: "Sahih Muslim No. 2676" }).waitFor();
+        assert.match(await preview.locator(".text.urdu").textContent(), /^مفردون سبقت لے گئے۔$/, "a narration is shown without its chain");
+        await preview.getByRole("button", { name: "Add to Zikr" }).click();
+        await page.locator(".pool-items > .unit").filter({ has: page.getByRole("heading", { name: "Sahih Muslim No. 2676" }) }).locator(".text.urdu").waitFor();
+        await shot(page, "16-pool-hadith");
+
+        // A saying is typed, with who said it.
+        await page.getByRole("tab", { name: /Aqwal-e-Sheikh/ }).click();
+        await page.getByLabel("The saying in Urdu, in the Sheikh's own words").fill("ذکرِ الٰہی دل کی حیات ہے۔");
+        await page.getByLabel("Who said it and where, in Urdu").fill("حضرت امیر محمد اکرم اعوان رحمۃ اللہ علیہ");
+        await page.getByLabel("The saying in English").fill("The zikr of Allah is the life of the heart.");
+        await page.getByRole("button", { name: "Add to Zikr" }).click();
+        const saying = page.locator(".pool-items > .unit").filter({ hasText: "ذکرِ الٰہی دل کی حیات ہے۔" });
+        await saying.waitFor();
+        feed = await pools();
+        assert.deepEqual(feed.pools[0].items.map(item => item.kind), ["ayah", "hadith", "saying"]);
+        assert.deepEqual(feed.pools[0].items[1].ref, "muslim|6808|6809");
+        assert.equal(feed.pools[0].items[2].english, "The zikr of Allah is the life of the heart.");
+        assert.doesNotMatch(JSON.stringify(feed), /اَلْحَمْدُ|الْمُفَرِّدُونَ|مفردون/, "the feed carries no Qur'an Arabic and no narration text");
+        await shot(page, "17-pool-sayings");
+
+        // Hidden: kept here, gone from the apps. Changed, removed and brought back.
+        await saying.getByRole("button", { name: "Hide" }).click();
+        await saying.locator(".state.wait").filter({ hasText: "Hidden" }).waitFor();
+        assert.deepEqual((await pools()).pools[0].items.map(item => item.kind), ["ayah", "hadith"]);
+        await saying.getByRole("button", { name: "Show" }).click();
+        await saying.getByRole("button", { name: "Hide" }).waitFor();
+        await saying.getByRole("button", { name: "Change" }).click();
+        await page.locator("dialog").getByLabel("The saying in English").fill("Zikr of Allah is the heart's life.");
+        await page.locator("dialog").getByRole("button", { name: "Save" }).click();
+        await page.locator(".pool-items > .unit").filter({ hasText: "Zikr of Allah is the heart's life." }).waitFor();
+        await saying.getByRole("button", { name: "Remove" }).click();
+        await page.locator("dialog").getByRole("button", { name: "Remove" }).click();
+        await page.getByText("The pool has none of these yet.").waitFor();
+        await page.getByRole("tab", { name: "History" }).click();
+        const removed = page.locator("tbody tr").filter({ hasText: "Removed" });
+        assert.match(await removed.textContent(), /Wajid Ali.*ذکرِ الٰہی دل کی حیات ہے۔/);
+        await shot(page, "18-pool-history");
+        await removed.getByRole("button", { name: "Bring back" }).click();
+        await page.locator("tbody tr").filter({ hasText: "Brought back" }).waitFor();
+        assert.equal((await pools()).pools[0].items.find(item => item.kind === "saying").english, "Zikr of Allah is the heart's life.");
+
+        // From the Texts screen, an ayah goes into the pool where it is read.
+        await page.goto(`${ORIGIN}/#/text/${encodeURIComponent(TARAJUM)}`);
+        const third = page.locator(".unit").filter({ has: page.getByRole("heading", { name: "1:3", exact: true }) });
+        await third.getByRole("button", { name: "Add to a pool" }).click();
+        await page.locator("dialog").getByRole("button", { name: "Add" }).click();
+        await page.waitForFunction(() => document.querySelector(".toast")?.textContent === "Added to the pool");
+        assert.deepEqual((await pools()).pools[0].items.filter(item => item.kind === "ayah").map(item => `${item.surah}:${item.from}`), ["1:2", "1:3"]);
+        // A reviewer reads the pool and changes nothing.
+        assert.equal(await reviewer.page.getByRole("link", { name: "Pools" }).count(), 1);
+        await reviewer.page.goto(`${ORIGIN}/#/pools`);
+        await reviewer.page.getByText("You can read the pools.").waitFor();
+        await reviewer.page.locator(".pool-items > .unit").first().locator(".text.quran").waitFor();
+        assert.equal(await reviewer.page.getByRole("button", { name: "Remove" }).count(), 0);
+        assert.equal(await reviewer.page.getByPlaceholder(/Surah and ayah/).count(), 0);
+        assert.equal((await rig.asPhone(REVIEWER, "POST", "/v1/console/pools/zikr/items", { kind: "ayah", ref: "1:1" })).status, 403);
+      });
+
       await check("the texts fit a phone", async () => {
         const phone = await open({ width: 390, height: 844 });
         await signIn(phone.page, REVIEWER);

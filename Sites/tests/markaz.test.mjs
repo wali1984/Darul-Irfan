@@ -91,6 +91,17 @@ test("a member signs in by a code approved from the app, and reaches the console
   assert.equal((await write("/api/settings", cookie, { markazPublishes: true }, "PUT")).status, 403);
   const marked = await write("/api/checks", cookie, { work: work.id, chunk: work.chunks[0].id, keys: [chunk.units[0].key], mark: "checked" });
   assert.equal(marked.status, 200);
+  // The pools: a reviewer reads them through the site; changing one is refused by the platform.
+  const pools = await (await site("/api/pools", { headers: { cookie } })).json();
+  assert.deepEqual(pools.pools.map(pool => pool.id), ["zikr"]);
+  assert.equal(pools.canEdit, false);
+  assert.equal((await (await site("/api/pools/lookup?kind=ayah&ref=1:1", { headers: { cookie } })).json()).label, "Al-Faatiha 1:1");
+  assert.equal((await site("/api/pools/zikr", { headers: { cookie } })).status, 200);
+  assert.equal((await site("/api/pools/zikr/texts?ids=pi-0000000000000000", { headers: { cookie } })).status, 200);
+  assert.equal((await write("/api/pools/zikr/items", cookie, { kind: "ayah", ref: "1:1" })).status, 403);
+  for (const path of ["/api/pools/ZIKR", "/api/pools/zikr/items/pi-zz", "/api/pools/zikr/log", "/api/pools/zikr/../access"]) {
+    assert.equal((await site(path, { headers: { cookie } })).status, 404, path);
+  }
   // Signing out ends the session on the platform too.
   const out = await write("/auth/signout", cookie, {});
   assert.match(out.headers.get("set-cookie"), /Max-Age=0/);

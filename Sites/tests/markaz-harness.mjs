@@ -63,6 +63,22 @@ function smallBaseline() {
       chunks: [{ id: "1", label: "1. Al-Faatiha", units: 3 }], fields: [{ name: "text", label: "Translation", script: "urdu" }] },
     { id: "book:test-book", kind: "book", group: "Books", title: "Test Book", titleUrdu: "آزمائشی کتاب", language: "ur", units: 2, print: "https://example.org/test.pdf",
       chunks: [{ id: "1", label: "Pages 1–2", units: 2 }], fields: [{ name: "text", label: "Text", script: "urdu" }] },
+    // For the pools: the English of the same surah, and a collection of narrations.
+    { id: "translation:akram-ut-tarajum-en", kind: "translation", group: "Qur'an translations", title: "Akram-ut-Tarajum (English)", language: "en", units: 3,
+      chunks: [{ id: "1", label: "1. Al-Faatiha", units: 3 }], fields: [{ name: "text", label: "Translation", script: "latin" }] },
+    { id: "hadith:muslim", kind: "hadith", group: "Hadith (Urdu)", title: "Sahih Muslim", titleUrdu: "صحیح مسلم", language: "ur", units: 2,
+      chunks: [{ id: "137", label: "Nos. 2675–2676", units: 2 }], fields: [{ name: "urduSanad", label: "Chain (Urdu)", script: "urdu" }, { name: "urduText", label: "Text (Urdu)", script: "urdu" }] },
+  ] });
+  put("content/base/61/translation/akram-ut-tarajum-en/1.json", { units: [
+    { key: "1:1", label: "1:1", context: [{ label: "Arabic", text: "بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ", script: "quran" }], fields: { text: "Beginning with the Name of Allah, Who is Very Kind, Extremely Merciful." } },
+    { key: "1:2", label: "1:2", context: [{ label: "Arabic", text: "اَلْحَمْدُ لِلّٰهِ رَبِّ الْعٰلَمِيْنَ", script: "quran" }], fields: { text: "All Praiseworthy Attributes are for Allah, Who is the Rabb of all the worlds." } },
+    { key: "1:3", label: "1:3", context: [{ label: "Arabic", text: "الرَّحْمٰنِ الرَّحِيْمِ", script: "quran" }], fields: { text: "(He is) Very Kind, Extremely Merciful." } },
+  ] });
+  put("content/base/61/hadith/muslim/137.json", { units: [
+    { key: "muslim|6805|6806", label: "No. 2675", context: [{ label: "Arabic", text: "أَنَا عِنْدَ ظَنِّ عَبْدِي بِي", script: "arabic" }, { label: "English", text: "I am near to the thought of My servant as he thinks about Me.", script: "latin" }],
+      fields: { urduSanad: "حضرت ابوہریرہ رضی اللہ عنہ سے روایت ہے", urduText: "میں اپنے بندے کے گمان کے ساتھ ہوں۔" } },
+    { key: "muslim|6808|6809", label: "No. 2676", context: [{ label: "Arabic", text: "سَبَقَ الْمُفَرِّدُونَ", script: "arabic" }, { label: "English", text: "The Mufarridun have gone ahead.", script: "latin" }],
+      fields: { urduSanad: "حضرت ابوہریرہ رضی اللہ عنہ سے روایت ہے", urduText: "مفردون سبقت لے گئے۔" } },
   ] });
   put("content/base/61/translation/akram-ut-tarajum-ur/1.json", { units: [
     { key: "1:1", label: "1:1", context: [{ label: "Arabic", text: "بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ", script: "quran" }], fields: { text: "اللہ کے نام سے شروع جو بڑے مہربان نہایت رحم والے ہیں۔" } },

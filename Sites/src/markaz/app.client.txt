@@ -324,7 +324,7 @@
       label, count ? h("span", { class: "count" }, num(count)) : null);
     const toDecide = counts.submitted + (can.approveArabic ? counts.awaitingAdmin : 0);
     put(nav, tab("texts", "Texts"), tab("decide", can.approve ? "To decide" : "My corrections", can.approve ? toDecide : counts.returned),
-      tab("publish", "Publish", counts.approved), can.managePeople ? tab("people", "People") : null, can.settings ? tab("settings", "Settings") : null,
+      tab("publish", "Publish", counts.approved), tab("pools", "Pools"), can.managePeople ? tab("people", "People") : null, can.settings ? tab("settings", "Settings") : null,
       CONF.reports ? h("a", { class: "tab out", href: CONF.reports, target: "_blank", rel: "noopener" }, "Reports ↗") : null);
   }
   function frame() {
@@ -346,7 +346,7 @@
     const view = frame();
     const at = route();
     state.view = at.name;
-    const screens = { texts: textsScreen, text: textScreen, decide: decideScreen, publish: publishScreen, people: peopleScreen, settings: settingsScreen };
+    const screens = { texts: textsScreen, text: textScreen, decide: decideScreen, publish: publishScreen, pools: poolsScreen, people: peopleScreen, settings: settingsScreen };
     (screens[at.name] || textsScreen)(view, at).catch(failed);
   }
   const loading = text => h("p", { class: "quiet loading", role: "status" }, text || "Loading…");
@@ -513,6 +513,9 @@
           h("span", { class: "grow" }),
           work.print && work.kind === "book" ? h("a", { class: "linkish", href: `${work.print}#page=${encodeURIComponent(unit.key)}`, target: "_blank", rel: "noopener" }, "Printed page ↗") : null,
           h("button", { class: "linkish", type: "button", onclick: () => showHistory(work, unit) }, "History"),
+          canPools() && (work.kind === "hadith" || work.id.startsWith("translation:akram-ut-tarajum-")) ? h("button", { class: "linkish", type: "button",
+            onclick: () => addToPool(work.kind === "hadith" ? { kind: "hadith", ref: unit.key, chunk: chunkID } : { kind: "ayah", ref: unit.key },
+              work.kind === "hadith" ? `${work.title} ${unit.label || ""}` : `Qur'an ${unit.key}`) }, "Add to a pool") : null,
           status.code === "new" ? h("button", { class: "btn sm btn-ghost", type: "button", onclick: () => mark("checked", "Marked as read") }, "Mark as read") : null,
           can.approve && (status.code === "read" || status.code === "new") ? h("button", { class: "btn sm btn-ghost", type: "button", onclick: () => mark("approved", "Approved") }, "Approve") : null,
           can.approve && check && !edits.length && (status.code === "read" || status.code === "approved-read") ? h("button", { class: "linkish", type: "button", onclick: () => mark("clear", "Mark removed") }, "Unmark") : null,
@@ -762,6 +765,221 @@
       history.revisions.length ? h("div", { class: "panel table" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Revision"), h("th", {}, "When"), h("th", {}, "Corrections"), h("th", {}, "By"))),
         h("tbody", {}, history.revisions.map(item => h("tr", {}, h("td", {}, item.revision), h("td", {}, when(item.publishedAt)), h("td", {}, num(item.changes)), h("td", {}, item.publishedBy))))))
         : h("p", { class: "quiet" }, "Nothing has been published yet."));
+  }
+
+  // MARK: - Pools: the lists of ayat, narrations and sayings the apps show
+  const POOL_KINDS = [["ayah", "Qur'an"], ["hadith", "Hadith"], ["saying", "Aqwal-e-Sheikh"]];
+  const POOL_ACTIONS = { add: "Added", remove: "Removed", hide: "Hidden", show: "Shown again", edit: "Changed", restore: "Brought back", pool: "Pool made" };
+  const SHEIKHS = [["Hazrat Ameer Muhammad Akram Awan (RA)", "حضرت امیر محمد اکرم اعوان رحمۃ اللہ علیہ"], ["Hazrat Ameer Abdul Qadeer Awan (MZA)", "حضرت امیر عبدالقدیر اعوان مدظلہ العالی"]];
+  const canPools = () => !!state.access && (state.access.isSuperAdmin || state.access.role === "approver" || state.access.role === "manager");
+  async function poolsList(fresh = false) {
+    if (!state.pools || fresh) state.pools = await api("pools");
+    return state.pools;
+  }
+  /** From the Texts screen: this ayah or narration goes into a pool. */
+  async function addToPool(body, label) {
+    try {
+      const list = await poolsList();
+      if (!list.pools.length) { toast("There is no pool yet.", true); return; }
+      const pick = h("select", { class: "field", "aria-label": "Pool" }, list.pools.map(pool => h("option", { value: pool.id }, pool.title)));
+      const chosen = await dialog("Add to a pool", done => [
+        h("p", { class: "quiet" }, `${label} will show in the apps at once, wherever that pool is shown.`),
+        list.pools.length > 1 ? pick : h("p", {}, h("b", {}, list.pools[0].title)),
+        h("div", { class: "actions" }, h("button", { class: "btn sm btn-gold", type: "button", onclick: () => done(pick.value) }, "Add"),
+          h("button", { class: "btn sm btn-ghost", type: "button", onclick: () => done(null) }, "Cancel"))]);
+      if (!chosen) return;
+      await post(`pools/${encodeURIComponent(chosen)}/items`, body);
+      state.pools = null;
+      toast("Added to the pool");
+    } catch (error) { failed(error); }
+  }
+  /** A reference's text as a pool shows it: the Arabic, then the Urdu and the English the apps show under it. */
+  function refText(kind, shown) {
+    const part = (label, cls, dir, lang, text) => text ? h("section", { class: "fieldbox" }, h("div", { class: "flabel" }, label), h("div", { class: `text ${cls}`, dir, lang }, text)) : null;
+    return [part("Arabic", kind === "ayah" ? "quran" : "arabic", "rtl", "ar", shown.arabic), part(kind === "ayah" ? "Akram-ut-Tarajum, Urdu" : "Urdu", "urdu", "rtl", "ur", shown.urdu),
+      part(kind === "ayah" ? "Akram-ut-Tarajum, English" : "English", "latin", "ltr", "en", shown.english)];
+  }
+  function sayingText(item) {
+    const part = (label, cls, dir, lang, text, by) => text ? h("section", { class: "fieldbox" }, h("div", { class: "flabel" }, label),
+      h("div", { class: `text pre ${cls}`, dir, lang }, text), by ? h("div", { class: `by ${cls}`, dir, lang }, by) : null) : null;
+    return [part("Urdu", "urdu", "rtl", "ur", item.urdu, item.attributionUrdu), part("English", "latin", "ltr", "en", item.english, item.attributionEnglish),
+      item.link ? h("p", { class: "fine" }, h("a", { class: "linkish", href: item.link, target: "_blank", rel: "noopener noreferrer" }, "Where it was said ↗")) : null];
+  }
+  /** The fields of a saying, for adding one and for changing one. */
+  function sayingForm(item) {
+    const lists = [id("sheikh"), id("sheikh")];
+    const area = (label, dir, lang, value) => { const node = h("textarea", { class: `field ${lang === "ur" ? "urdu" : ""}`, rows: "4", dir, lang, "aria-label": label, placeholder: label, maxlength: "3000" }); node.value = value || ""; return node; };
+    const line = (label, dir, lang, value, list) => h("input", { class: `field ${lang === "ur" ? "urdu" : ""}`, type: "text", dir, lang, "aria-label": label, placeholder: label, maxlength: "300", value: value || "", list });
+    const fields = {
+      urdu: area("The saying in Urdu, in the Sheikh's own words", "rtl", "ur", item && item.urdu), attributionUrdu: line("Who said it and where, in Urdu", "rtl", "ur", item && item.attributionUrdu, lists[1]),
+      english: area("The saying in English", "ltr", "en", item && item.english), attributionEnglish: line("Who said it and where, in English", "ltr", "en", item && item.attributionEnglish, lists[0]),
+      link: h("input", { class: "field", type: "url", "aria-label": "Link to where it was said (optional)", placeholder: "Link to where it was said (optional), https://…", maxlength: "500", value: (item && item.link) || "" }),
+    };
+    const nodes = [fields.urdu, fields.attributionUrdu, fields.english, fields.attributionEnglish, fields.link,
+      h("datalist", { id: lists[0] }, SHEIKHS.map(names => h("option", { value: names[0] }))), h("datalist", { id: lists[1] }, SHEIKHS.map(names => h("option", { value: names[1] })))];
+    const values = () => ({ urdu: fields.urdu.value.trim(), english: fields.english.value.trim(), attributionUrdu: fields.attributionUrdu.value.trim(),
+      attributionEnglish: fields.attributionEnglish.value.trim(), link: fields.link.value.trim() });
+    return { nodes, values };
+  }
+
+  async function poolsScreen(view, at) {
+    put(view, loading());
+    const list = await poolsList(true);
+    if (!list.pools.length) { put(view, h("p", { class: "quiet" }, "There is no pool yet.")); return; }
+    const poolID = list.pools.some(pool => pool.id === at.parts[0]) ? at.parts[0] : list.pools[0].id;
+    const path = `pools/${encodeURIComponent(poolID)}`;
+    let data = await api(path);
+    let showing = "ayah";
+    const texts = new Map();
+    const head = h("div", {}), tabs = h("div", { class: "seg", role: "tablist", "aria-label": "What the pool holds" }), adder = h("div", {}), body = h("div", { class: "units pool-items" });
+
+    // A reference's text is asked for when its card comes into view, a few cards at a time.
+    const waiting = new Map();
+    let timer = 0;
+    const flush = async () => {
+      timer = 0;
+      const ids = [...waiting.keys()].slice(0, 10);
+      if (!ids.length || !body.isConnected) return;
+      const nodes = ids.map(itemID => [itemID, waiting.get(itemID)]);
+      ids.forEach(itemID => waiting.delete(itemID));
+      try {
+        const answer = await api(`${path}/texts?ids=${ids.join(",")}`);
+        for (const [itemID, fill] of nodes) { if (answer.texts[itemID]) texts.set(itemID, answer.texts[itemID]); fill(); }
+      } catch (error) { for (const [, fill] of nodes) fill(true); if (error instanceof SignedOut) return; }
+      if (waiting.size) timer = setTimeout(flush, 60);
+    };
+    const want = (itemID, fill) => { waiting.set(itemID, fill); if (!timer) timer = setTimeout(flush, 120); };
+    const seen = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) { seen.unobserve(entry.target); entry.target.dispatchEvent(new Event("seen")); }
+    }, { rootMargin: "500px" }) : null;
+
+    const reload = async () => { data = await api(path); state.pools = null; draw(); };
+    const change = async (item, bodyOf, done) => { try { await post(`${path}/items/${item.id}`, bodyOf); toast(done); await reload(); } catch (error) { failed(error); } };
+    const add = async (bodyOf, message) => {
+      try { await post(`${path}/items`, bodyOf); toast("Added. It is in the apps now."); await reload(); return true; }
+      catch (error) { if (!(error instanceof SignedOut)) message.textContent = error.message; return false; }
+    };
+
+    const itemCard = item => {
+      const holder = h("div", {});
+      const title = h("h3", {}, item.kind === "saying" ? "Saying" : item.kind === "ayah" ? `Qur'an ${item.ref}` : "Narration");
+      const fill = failedToLoad => {
+        const shown = texts.get(item.id);
+        if (shown) { title.textContent = shown.label; put(holder, refText(item.kind, shown)); }
+        else put(holder, h("p", { class: "quiet pad" }, failedToLoad ? "Its text could not be loaded. Open the page again." : "This is not in the console's texts."));
+      };
+      if (item.kind === "saying") put(holder, sayingText(item));
+      else if (texts.has(item.id)) fill();
+      else {
+        put(holder, h("p", { class: "quiet pad loading" }, "Loading…"));
+        holder.addEventListener("seen", () => want(item.id, fill), { once: true });
+        if (seen) seen.observe(holder); else want(item.id, fill);
+      }
+      const inTexts = item.kind === "hadith" ? `#/text/${encodeURIComponent(`hadith:${item.ref.split("|")[0]}`)}/${encodeURIComponent(item.chunk || "")}?u=${encodeURIComponent(item.ref)}`
+        : item.kind === "ayah" ? `#/text/${encodeURIComponent("translation:akram-ut-tarajum-ur")}/${item.surah}?u=${encodeURIComponent(`${item.surah}:${item.from}`)}` : null;
+      return h("article", { class: `unit panel${item.shown ? "" : " kept-back"}`, "data-id": item.id },
+        h("header", { class: "unit-head" }, title,
+          item.shown ? null : h("span", { class: "state wait" }, "Hidden: not in the apps"),
+          h("span", { class: "grow" }),
+          inTexts ? h("a", { class: "linkish", href: inTexts }, "In Texts") : null,
+          data.canEdit && item.kind === "saying" ? h("button", { class: "btn sm btn-ghost", type: "button", onclick: () => editSaying(item) }, "Change") : null,
+          data.canEdit ? h("button", { class: "btn sm btn-ghost", type: "button", onclick: () => change(item, { action: item.shown ? "hide" : "show" }, item.shown ? "Hidden. It has left the apps." : "Shown again") }, item.shown ? "Hide" : "Show") : null,
+          data.canEdit ? h("button", { class: "btn sm btn-danger", type: "button", onclick: async () => {
+            if (await confirmDialog("Remove from the pool", "It leaves the apps at once. It can be brought back from the pool's history.", "Remove", true)) change(item, { action: "remove" }, "Removed");
+          } }, "Remove") : null),
+        holder);
+    };
+    const editSaying = async item => {
+      const form = sayingForm(item), message = h("p", { class: "msg err", role: "alert" });
+      await dialog("Change the saying", done => [h("div", { class: "stack" }, form.nodes), message, h("div", { class: "actions" },
+        h("button", { class: "btn sm btn-gold", type: "button", onclick: async () => {
+          try { await post(`${path}/items/${item.id}`, { action: "edit", ...form.values() }); done(true); toast("Changed. The apps have it now."); await reload(); }
+          catch (error) { if (error instanceof SignedOut) done(null); else message.textContent = error.message; }
+        } }, "Save"),
+        h("button", { class: "btn sm btn-ghost", type: "button", onclick: () => done(null) }, "Cancel"))]);
+    };
+
+    /** Shows what a reference is before it is added. */
+    const finder = (title, text, inputs, ask) => {
+      const preview = h("div", { class: "units" }), message = h("p", { class: "msg err", role: "alert" });
+      const show = async () => {
+        message.textContent = ""; put(preview);
+        try {
+          const found = await api(`pools/lookup?${query(ask())}`);
+          const button = h("button", { class: "btn sm btn-gold", type: "button" }, `Add to ${data.pool.title}`);
+          button.addEventListener("click", async () => { button.disabled = true; if (!await add({ kind: found.kind, ref: found.ref, chunk: found.chunk }, message)) button.disabled = false; });
+          put(preview, h("article", { class: "unit panel" }, h("header", { class: "unit-head" }, h("h3", {}, found.label), h("span", { class: "grow" }), button), refText(found.kind, found)));
+        } catch (error) { if (!(error instanceof SignedOut)) message.textContent = error.message; }
+      };
+      return h("form", { class: "panel card", onsubmit: event => { event.preventDefault(); show(); } }, h("h2", {}, title), h("p", { class: "quiet" }, text),
+        h("div", { class: "form" }, inputs, h("button", { class: "btn sm btn-ghost", type: "submit" }, "Show it")), message, preview);
+    };
+    const adders = {
+      ayah: () => {
+        const ref = h("input", { class: "field", type: "text", placeholder: "Surah and ayah, as 13:28 or 33:41-42", "aria-label": "Surah and ayah", maxlength: "12", autocomplete: "off" });
+        return finder("Add an ayah", "One ayah, or a run of up to ten in one surah. The apps show the mushaf's Arabic with Akram-ut-Tarajum under it.", [ref, h("span", {})], () => ({ kind: "ayah", ref: ref.value.trim() }));
+      },
+      hadith: () => {
+        const book = h("select", { class: "field", "aria-label": "Collection" }, list.collections.map(item => h("option", { value: item.id }, item.title)));
+        const number = h("input", { class: "field", type: "text", placeholder: "Its number in the collection", "aria-label": "Number", maxlength: "20", autocomplete: "off" });
+        return finder("Add a narration", "From the collections the apps have in Arabic, Urdu and English. A narration can also be added from the Texts screen, where each has “Add to a pool”.",
+          [book, number], () => ({ kind: "hadith", book: book.value, number: number.value.trim() }));
+      },
+      saying: () => {
+        const form = sayingForm(null), message = h("p", { class: "msg err", role: "alert" });
+        const button = h("button", { class: "btn sm btn-gold", type: "submit" }, `Add to ${data.pool.title}`);
+        return h("form", { class: "panel card", onsubmit: async event => { event.preventDefault(); message.textContent = ""; button.disabled = true; if (!await add({ kind: "saying", ...form.values() }, message)) button.disabled = false; } },
+          h("h2", {}, "Add a saying"), h("p", { class: "quiet" }, "The Sheikh's own words, with who said them and where. Urdu, English, or both: a reader is shown the saying in the app's language."),
+          h("div", { class: "stack" }, form.nodes), message, h("div", { class: "actions" }, button));
+      },
+    };
+
+    const draw = () => {
+      const count = kind => data.items.filter(item => item.kind === kind).length;
+      const hidden = data.items.filter(item => !item.shown).length;
+      put(head,
+        h("div", { class: "head-row" },
+          h("div", {}, h("div", { class: "eyebrow" }, "Pools"), h("h1", {}, data.pool.title, data.pool.titleUrdu ? h("span", { class: "urdu ptitle", dir: "rtl", lang: "ur" }, data.pool.titleUrdu) : null),
+            data.pool.note ? h("p", { class: "sub" }, data.pool.note) : null),
+          h("div", { class: "stats" }, stat(num(count("ayah")), "ayat"), stat(num(count("hadith")), "narrations"), stat(num(count("saying")), "sayings"), hidden ? stat(num(hidden), "hidden") : null)),
+        h("p", { class: "fine" }, data.canEdit ? "What you add, hide or remove here changes in the apps at once: no build, no second approval. Each day the apps show the next item of each kind, in this order."
+          : "You can read the pools. The Markaz and the app's admins change them."),
+        list.pools.length > 1 || list.canCreate ? h("div", { class: "filters" },
+          list.pools.length > 1 ? h("select", { class: "field", "aria-label": "Pool", onchange: event => go(`#/pools/${encodeURIComponent(event.target.value)}`) },
+            list.pools.map(pool => h("option", { value: pool.id, selected: pool.id === poolID ? true : null }, pool.title))) : null,
+          list.canCreate ? h("button", { class: "btn sm btn-ghost", type: "button", onclick: newPool }, "New pool") : null) : null);
+      const tab = (name, label, total) => h("button", { class: "seg-tab", type: "button", role: "tab", "aria-selected": showing === name ? "true" : "false",
+        onclick: () => { showing = name; draw(); } }, label, total === null ? null : h("span", { class: "count" }, num(total)));
+      put(tabs, POOL_KINDS.map(([kind, label]) => tab(kind, label, count(kind))), tab("history", "History", null));
+      if (showing === "history") {
+        put(adder);
+        put(body, data.log.length ? h("div", { class: "panel table" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "When"), h("th", {}, "Who"), h("th", {}, "What"), h("th", {}, "Item"), h("th", {}))),
+          h("tbody", {}, data.log.map(entry => h("tr", {}, h("td", {}, when(entry.at)), h("td", {}, entry.by), h("td", {}, POOL_ACTIONS[entry.action] || entry.action),
+            h("td", { dir: "auto" }, entry.about),
+            h("td", {}, entry.canRestore && data.canEdit ? h("button", { class: "linkish", type: "button", onclick: () => change({ id: entry.itemID }, { action: "restore" }, "Brought back. It is in the apps again.") }, "Bring back") : null))))))
+          : h("p", { class: "quiet" }, "Nothing has been changed in this pool yet."));
+        return;
+      }
+      put(adder, data.canEdit ? adders[showing]() : null);
+      const items = data.items.filter(item => item.kind === showing);
+      put(body, items.length ? items.map(itemCard) : h("p", { class: "quiet" }, "The pool has none of these yet."));
+    };
+    const newPool = async () => {
+      const short = h("input", { class: "field", type: "text", placeholder: "Short name, as salah (lower-case letters, digits, hyphens)", "aria-label": "Short name", maxlength: "40" });
+      const title = h("input", { class: "field", type: "text", placeholder: "Title", "aria-label": "Title", maxlength: "80" });
+      const titleUrdu = h("input", { class: "field urdu", type: "text", dir: "rtl", lang: "ur", placeholder: "Title in Urdu", "aria-label": "Title in Urdu", maxlength: "80" });
+      const message = h("p", { class: "msg err", role: "alert" });
+      const made = await dialog("New pool", done => [h("p", { class: "quiet" }, "A pool is shown in the apps only where the apps are built to show it. Agree a new pool with the app's admins first."),
+        h("div", { class: "stack" }, short, title, titleUrdu), message, h("div", { class: "actions" },
+          h("button", { class: "btn sm btn-gold", type: "button", onclick: async () => {
+            try { state.pools = await post("pools", { id: short.value.trim(), title: title.value.trim(), titleUrdu: titleUrdu.value.trim() || undefined }); done(short.value.trim().toLowerCase()); }
+            catch (error) { if (error instanceof SignedOut) done(null); else message.textContent = error.message; }
+          } }, "Make the pool"),
+          h("button", { class: "btn sm btn-ghost", type: "button", onclick: () => done(null) }, "Cancel"))]);
+      if (made) go(`#/pools/${encodeURIComponent(made)}`);
+    };
+    put(view, head, tabs, adder, body);
+    draw();
   }
 
   // MARK: - People
