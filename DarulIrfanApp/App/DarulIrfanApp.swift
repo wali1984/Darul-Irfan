@@ -230,6 +230,10 @@ struct DarulIrfanApp: App {
     /// checked: on return to the front and every five minutes in front
     /// (`AppUpdateChecker`). It is written into the tables the readers,
     /// search and Today read, and nothing is shown about it.
+    ///
+    /// The pools the Markaz keeps (`ContentPoolsService`) are asked for on
+    /// the same schedule, each of the two by itself: a whole answer becomes
+    /// the copy the Zikr tab's head panel shows.
     @MainActor
     private func startContentUpdates(dependencies: AppDependencies, appState: AppState) {
         let quranRepository = dependencies.quranRepository
@@ -243,8 +247,16 @@ struct DarulIrfanApp: App {
                 await WidgetAyahSync.refresh(repository: quranRepository, language: language, rewrite: true)
             }
         )
-        AppUpdateChecker.shared.alongside = { _ = await contentUpdates.check() }
+        let contentPools = ContentPoolsService(changed: { document in
+            await MainActor.run { ContentPoolsLibrary.shared.use(document) }
+        })
+        AppUpdateChecker.shared.alongside = {
+            // The pools do not wait for the texts, nor the texts for them.
+            Task { _ = await contentPools.check() }
+            _ = await contentUpdates.check()
+        }
         Task { _ = await contentUpdates.check() }
+        Task { _ = await contentPools.check() }
     }
 
     // MARK: - Lifecycle side effects

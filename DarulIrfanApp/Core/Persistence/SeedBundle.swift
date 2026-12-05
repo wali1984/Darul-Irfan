@@ -149,6 +149,15 @@ enum SeedBundle {
         decodeArray(Topic.self, fromFile: "topics")
     }
 
+    /// The bundled copy of the Markaz's pools (`pools.json`, the shape of an
+    /// answer of `GET /v1/content/pools`), as its bytes: `ContentPoolsAnswer`
+    /// reads it item by item, as it reads the feed. Nil when the build has
+    /// no such file, which is the same as an empty one and is not logged.
+    static func poolsData() -> Data? {
+        guard let url = url(forFile: "pools") else { return nil }
+        return try? Data(contentsOf: url)
+    }
+
     static func islamicDays() -> [IslamicDay] {
         decodeArray(IslamicDay.self, fromFile: "islamic_days")
     }
