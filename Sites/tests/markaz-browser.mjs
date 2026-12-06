@@ -283,7 +283,16 @@ try {
         await preview.getByRole("heading", { name: "Sahih Muslim No. 2676" }).waitFor();
         assert.match(await preview.locator(".text.urdu").textContent(), /^مفردون سبقت لے گئے۔$/, "a narration is shown without its chain");
         await preview.getByRole("button", { name: "Add to Zikr" }).click();
-        await page.locator(".pool-items > .unit").filter({ has: page.getByRole("heading", { name: "Sahih Muslim No. 2676" }) }).locator(".text.urdu").waitFor();
+        const narration = page.locator(".pool-items > .unit").filter({ has: page.getByRole("heading", { name: "Sahih Muslim No. 2676" }) });
+        await narration.locator(".text.urdu").waitFor();
+        // A topic keeps a growing pool in order: set on an item, then the list is shown by it. The apps are not sent it.
+        await narration.getByRole("button", { name: "Add a topic" }).click();
+        await page.locator("dialog").getByLabel("Topic").fill("Zikr");
+        await page.locator("dialog").getByRole("button", { name: "Save" }).click();
+        await narration.locator(".state.tag").filter({ hasText: "Zikr" }).waitFor();
+        await page.getByLabel("Show a topic").selectOption("Zikr");
+        assert.equal(await page.locator(".pool-items > .unit").count(), 1);
+        assert.ok((await pools()).pools[0].items.every(item => !("note" in item)), "the apps are not sent an item's topic");
         await shot(page, "16-pool-hadith");
 
         // A saying is typed, with who said it.

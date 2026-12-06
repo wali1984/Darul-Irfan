@@ -829,8 +829,9 @@
     const poolID = list.pools.some(pool => pool.id === at.parts[0]) ? at.parts[0] : list.pools[0].id;
     const path = `pools/${encodeURIComponent(poolID)}`;
     let data = await api(path);
-    let showing = "ayah";
+    let showing = "ayah", topic = "";
     const texts = new Map();
+    const topicList = id("topics"), topicOptions = h("datalist", { id: topicList });
     const head = h("div", {}), tabs = h("div", { class: "seg", role: "tablist", "aria-label": "What the pool holds" }), adder = h("div", {}), body = h("div", { class: "units pool-items" });
 
     // A reference's text is asked for when its card comes into view, a few cards at a time.
@@ -880,8 +881,13 @@
       return h("article", { class: `unit panel${item.shown ? "" : " kept-back"}`, "data-id": item.id },
         h("header", { class: "unit-head" }, title,
           item.shown ? null : h("span", { class: "state wait" }, "Hidden: not in the apps"),
+          item.note ? h("span", { class: "state tag" }, item.note) : null,
           h("span", { class: "grow" }),
           inTexts ? h("a", { class: "linkish", href: inTexts }, "In Texts") : null,
+          data.canEdit && item.kind !== "saying" ? h("button", { class: "linkish", type: "button", onclick: async () => {
+            const topic = await topicDialog(item.note);
+            if (topic !== null) change(item, { action: "edit", note: topic }, topic ? "Topic set" : "Topic removed");
+          } }, item.note ? "Topic" : "Add a topic") : null,
           data.canEdit && item.kind === "saying" ? h("button", { class: "btn sm btn-ghost", type: "button", onclick: () => editSaying(item) }, "Change") : null,
           data.canEdit ? h("button", { class: "btn sm btn-ghost", type: "button", onclick: () => change(item, { action: item.shown ? "hide" : "show" }, item.shown ? "Hidden. It has left the apps." : "Shown again") }, item.shown ? "Hide" : "Show") : null,
           data.canEdit ? h("button", { class: "btn sm btn-danger", type: "button", onclick: async () => {
@@ -899,15 +905,24 @@
         h("button", { class: "btn sm btn-ghost", type: "button", onclick: () => done(null) }, "Cancel"))]);
     };
 
+    /** The topic an item is kept under: a word or two for the Markaz's own order; the apps do not show it. */
+    const topicField = () => h("input", { class: "field", type: "text", placeholder: "Topic (optional), as Patience", "aria-label": "Topic", maxlength: "60", list: topicList, autocomplete: "off" });
+    const topicDialog = current => dialog("Topic", done => {
+      const field = topicField();
+      field.value = current || "";
+      return [h("p", { class: "quiet" }, "A word or two to keep the pool in order, such as Patience or Parents. The apps do not show it."), field,
+        h("div", { class: "actions" }, h("button", { class: "btn sm btn-gold", type: "button", onclick: () => done(field.value.trim()) }, "Save"),
+          h("button", { class: "btn sm btn-ghost", type: "button", onclick: () => done(null) }, "Cancel"))];
+    });
     /** Shows what a reference is before it is added. */
     const finder = (title, text, inputs, ask) => {
-      const preview = h("div", { class: "units" }), message = h("p", { class: "msg err", role: "alert" });
+      const preview = h("div", { class: "units" }), message = h("p", { class: "msg err", role: "alert" }), topic = topicField();
       const show = async () => {
         message.textContent = ""; put(preview);
         try {
           const found = await api(`pools/lookup?${query(ask())}`);
           const button = h("button", { class: "btn sm btn-gold", type: "button" }, `Add to ${data.pool.title}`);
-          button.addEventListener("click", async () => { button.disabled = true; if (!await add({ kind: found.kind, ref: found.ref, chunk: found.chunk }, message)) button.disabled = false; });
+          button.addEventListener("click", async () => { button.disabled = true; if (!await add({ kind: found.kind, ref: found.ref, chunk: found.chunk, note: topic.value.trim() || undefined }, message)) button.disabled = false; });
           // The apps' panel shows a run whole up to 120 letters of Arabic (CONTENT_POOLS_CONTRACT 4.1).
           const long = found.kind === "ayah" && found.ref.includes("-") && ((found.arabic || "").match(/\p{L}/gu) || []).length > 120;
           put(preview, h("article", { class: "unit panel" }, h("header", { class: "unit-head" }, h("h3", {}, found.label), h("span", { class: "grow" }), button), refText(found.kind, found),
@@ -915,7 +930,7 @@
         } catch (error) { if (!(error instanceof SignedOut)) message.textContent = error.message; }
       };
       return h("form", { class: "panel card", onsubmit: event => { event.preventDefault(); show(); } }, h("h2", {}, title), h("p", { class: "quiet" }, text),
-        h("div", { class: "form" }, inputs, h("button", { class: "btn sm btn-ghost", type: "submit" }, "Show it")), message, preview);
+        h("div", { class: "form" }, inputs, h("button", { class: "btn sm btn-ghost", type: "submit" }, "Show it")), h("div", { class: "form" }, topic, h("span", {}), h("span", {})), message, preview);
     };
     const adders = {
       ayah: () => {
@@ -929,11 +944,11 @@
           [book, number], () => ({ kind: "hadith", book: book.value, number: number.value.trim() }));
       },
       saying: () => {
-        const form = sayingForm(null), message = h("p", { class: "msg err", role: "alert" });
+        const form = sayingForm(null), message = h("p", { class: "msg err", role: "alert" }), topic = topicField();
         const button = h("button", { class: "btn sm btn-gold", type: "submit" }, `Add to ${data.pool.title}`);
-        return h("form", { class: "panel card", onsubmit: async event => { event.preventDefault(); message.textContent = ""; button.disabled = true; if (!await add({ kind: "saying", ...form.values() }, message)) button.disabled = false; } },
+        return h("form", { class: "panel card", onsubmit: async event => { event.preventDefault(); message.textContent = ""; button.disabled = true; if (!await add({ kind: "saying", ...form.values(), note: topic.value.trim() || undefined }, message)) button.disabled = false; } },
           h("h2", {}, "Add a saying"), h("p", { class: "quiet" }, "The Sheikh's own words, with who said them and where. Urdu, English, or both: a reader is shown the saying in the app's language."),
-          h("div", { class: "stack" }, form.nodes), message, h("div", { class: "actions" }, button));
+          h("div", { class: "stack" }, form.nodes, topic), message, h("div", { class: "actions" }, button));
       },
     };
 
@@ -963,8 +978,16 @@
           : h("p", { class: "quiet" }, "Nothing has been changed in this pool yet."));
         return;
       }
-      put(adder, data.canEdit ? adders[showing]() : null);
-      const items = data.items.filter(item => item.kind === showing);
+      const ofKind = data.items.filter(item => item.kind === showing);
+      const topics = [...new Set(data.items.map(item => item.note).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      put(topicOptions, topics.map(name => h("option", { value: name })));
+      if (topic && !ofKind.some(item => item.note === topic)) topic = "";
+      const named = [...new Set(ofKind.map(item => item.note).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      put(adder, data.canEdit ? adders[showing]() : null,
+        named.length ? h("div", { class: "filters" }, h("select", { class: "field", "aria-label": "Show a topic", onchange: event => { topic = event.target.value; draw(); } },
+          h("option", { value: "" }, `All topics (${num(ofKind.length)})`),
+          named.map(name => h("option", { value: name, selected: name === topic ? true : null }, `${name} (${num(ofKind.filter(item => item.note === name).length)})`)))) : null);
+      const items = topic ? ofKind.filter(item => item.note === topic) : ofKind;
       put(body, items.length ? items.map(itemCard) : h("p", { class: "quiet" }, "The pool has none of these yet."));
     };
     const newPool = async () => {
@@ -981,7 +1004,7 @@
           h("button", { class: "btn sm btn-ghost", type: "button", onclick: () => done(null) }, "Cancel"))]);
       if (made) go(`#/pools/${encodeURIComponent(made)}`);
     };
-    put(view, head, tabs, adder, body);
+    put(view, head, tabs, adder, body, topicOptions);
     draw();
   }
 
