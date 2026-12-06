@@ -291,6 +291,10 @@ try {
         await page.getByLabel("The saying in Urdu, in the Sheikh's own words").fill("ذکرِ الٰہی دل کی حیات ہے۔");
         await page.getByLabel("Who said it and where, in Urdu").fill("حضرت امیر محمد اکرم اعوان رحمۃ اللہ علیہ");
         await page.getByLabel("The saying in English").fill("The zikr of Allah is the life of the heart.");
+        // Whose words they are is asked for in each language the saying is written in.
+        await page.getByRole("button", { name: "Add to Zikr" }).click();
+        await page.getByText("Say whose words they are, in each language the saying is written in.").waitFor();
+        await page.getByLabel("Who said it and where, in English").fill("Hazrat Ameer Muhammad Akram Awan (RA)");
         await page.getByRole("button", { name: "Add to Zikr" }).click();
         const saying = page.locator(".pool-items > .unit").filter({ hasText: "ذکرِ الٰہی دل کی حیات ہے۔" });
         await saying.waitFor();
