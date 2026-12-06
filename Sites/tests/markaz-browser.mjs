@@ -337,6 +337,24 @@ try {
         assert.equal(await reviewer.page.getByRole("button", { name: "Remove" }).count(), 0);
         assert.equal(await reviewer.page.getByPlaceholder(/Surah and ayah/).count(), 0);
         assert.equal((await rig.asPhone(REVIEWER, "POST", "/v1/console/pools/zikr/items", { kind: "ayah", ref: "1:1" })).status, 403);
+
+        // A second pool (Today's cards draw from their own): made by an app admin, chosen from the list, kept apart.
+        await page.goto(`${ORIGIN}/#/pools`);
+        await page.getByRole("button", { name: "New pool" }).click();
+        await page.locator("dialog").getByLabel("Short name").fill("today");
+        await page.locator("dialog").getByLabel("Title", { exact: true }).fill("Today");
+        await page.locator("dialog").getByRole("button", { name: "Make the pool" }).click();
+        await page.getByRole("heading", { name: /Today/, level: 1 }).waitFor();
+        await page.getByText("The pool has none of these yet.").waitFor();
+        await page.getByPlaceholder(/Surah and ayah/).fill("1:1");
+        await page.getByRole("button", { name: "Show it" }).click();
+        await page.locator("form .unit").getByRole("button", { name: "Add to Today" }).click();
+        await page.locator(".pool-items > .unit").filter({ has: page.getByRole("heading", { name: "Al-Faatiha 1:1" }) }).waitFor();
+        await shot(page, "19-pool-today");
+        await page.getByLabel("Pool", { exact: true }).selectOption("zikr");
+        await page.getByRole("heading", { name: /Zikr/, level: 1 }).waitFor();
+        await page.locator(".pool-items > .unit").nth(1).waitFor();
+        assert.deepEqual((await pools()).pools.map(pool => [pool.id, pool.items.length]), [["zikr", 4], ["today", 1]]);
       });
 
       await check("the texts fit a phone", async () => {
