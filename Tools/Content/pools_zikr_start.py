@@ -1,10 +1,12 @@
-"""The Zikr pool's first items (pw/CONTENT_POOLS_CONTRACT.md), as SQL for the platform.
+"""The first items of the pools `zikr` and `today` (pw/CONTENT_POOLS_CONTRACT.md), as SQL for the platform.
 
     pools_zikr_start.py             check every reference against the seed and list the pool
     pools_zikr_start.py --sql f     also write the statements that load it (wrangler d1 execute --file f)
     pools_zikr_start.py --sql f --again   the same, replacing what this tool loaded before
+    pools_zikr_start.py --pool today ...  the pool Today's daily cards draw from: made if it is
+                                          not there, with the same items in another order
 
-The pool is the Markaz's to keep from the console; this only gives it a start,
+A pool is the Markaz's to keep from the console; this only gives each a start,
 once. What was chosen:
 
   Qur'an   every place where Akram-ut-Tarajum speaks of Allah's Zikr as something
@@ -35,6 +37,14 @@ from pathlib import Path
 
 SEEDS = Path(__file__).resolve().parents[2] / "DarulIrfanApp/Resources/SeedData"
 POOL = "zikr"
+# The pools this tool starts. `today` (Today's Ayah of the Day, Hadith of the Day and
+# Aqwal-e-Sheikh cards) begins with the same items (the owner: "start with all Zikr related"),
+# each kind turned half-way round, so the two screens do not show the same item on the same day.
+POOLS = {
+    "zikr": None,
+    "today": {"title": "Today", "title_urdu": "آج", "position": 2,
+              "note": "The day's ayah, narration and saying on Today: Ayah of the Day, Hadith of the Day and Aqwal-e-Sheikh."},
+}
 HADITH_PER_CHUNK = 50   # as Tools/Content/console_baseline.py cuts a collection
 TARAJUM = ("akram-ut-tarajum-ur", "akram-ut-tarajum-en")
 
@@ -130,6 +140,12 @@ def build():
             problems.append(f"saying {key}: its link is not https")
         rows.append({"id": item_id("saying", key), "kind": "saying", "text_urdu": clean(urdu[key]["text"]), "text_english": clean(english[key]["text"]),
                      "attribution_urdu": clean(urdu[key]["attribution"]), "attribution_english": clean(english[key]["attribution"]), "link": link})
+    if POOLS[POOL]:
+        turned = []
+        for kind in ("ayah", "hadith", "saying"):
+            of_kind = [row for row in rows if row["kind"] == kind]
+            turned += of_kind[len(of_kind) // 2:] + of_kind[:len(of_kind) // 2]
+        rows = turned
     return rows, problems
 
 
@@ -139,6 +155,10 @@ def statements(rows, now: datetime, again: bool = False) -> str:
     # --again: the items this tool loaded are taken out first, so the pool is this list in this
     # order. Only for before the Markaz has touched the pool; what they added is never removed.
     out = [f"DELETE FROM content_pool_items WHERE pool_id={sql(POOL)} AND added_by='system';"] if again else []
+    made = POOLS[POOL]
+    if made:
+        out.append("INSERT OR IGNORE INTO content_pools(id,title,title_urdu,note,position,created_by,created_at,updated_at) "
+                   f"VALUES({sql(POOL)},{sql(made['title'])},{sql(made['title_urdu'])},{sql(made['note'])},{made['position']},'system',{sql(at)},{sql(at)});")
     for position, row in enumerate(rows, start=1):
         values = [row["id"], POOL, row["kind"], row.get("ref"), row.get("chunk"), row.get("text_urdu"), row.get("text_english"),
                   row.get("attribution_urdu"), row.get("attribution_english"), row.get("link"), None, 1, position, "system", at, at]
@@ -151,11 +171,14 @@ def statements(rows, now: datetime, again: bool = False) -> str:
 
 
 def main() -> int:
+    global POOL
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--sql", type=Path, help="write the statements that load the pool to this file")
     parser.add_argument("--again", action="store_true", help="first take out what this tool loaded before (before the Markaz has touched the pool)")
+    parser.add_argument("--pool", choices=sorted(POOLS), default=POOL, help="the pool to start (default: zikr)")
     args = parser.parse_args()
+    POOL = args.pool
     rows, problems = build()
     count = lambda kind: sum(1 for row in rows if row["kind"] == kind)
     print(f"pool {POOL}: {count('ayah')} ayat items, {count('hadith')} narrations, {count('saying')} sayings")
