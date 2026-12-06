@@ -210,9 +210,11 @@ enum ZikrPoolRules {
 
 // MARK: - Finding the day's items
 
-/// Finds the day's items of a pool in the app's own text. For each kind it
-/// starts at the day's item and goes forward, wrapping, to the first that
-/// can be shown to this reader: it resolves, and has the reading language.
+/// Finds the day's items of a pool in the app's own text: pool `zikr` for the
+/// Zikr tab's head panel, and pool `today` for Today's daily cards
+/// (`TodayDailyItems`). For each kind it starts at the day's item and goes
+/// forward, wrapping, to the first that can be shown to this reader: it
+/// resolves, and has the reading language.
 struct ZikrPoolResolver: Sendable {
     let quranRepository: any QuranRepositoryProtocol
     let hadithRepository: any HadithRepositoryProtocol
@@ -228,10 +230,23 @@ struct ZikrPoolResolver: Sendable {
         return ZikrPoolFaces(ayah: dayAyah, hadith: dayHadith, saying: daySaying)
     }
 
+    func ayah(in items: [ContentPoolItem], day: Int, urdu: Bool) async -> ZikrPoolAyah? {
+        await Self.ayah(in: items, day: day, urdu: urdu, repository: quranRepository)
+    }
+
+    func hadith(in items: [ContentPoolItem], day: Int, urdu: Bool) async -> ZikrPoolHadith? {
+        await Self.hadith(in: items, day: day, urdu: urdu, repository: hadithRepository)
+    }
+
     /// The day's ayah: the mushaf's Arabic for every ayah of the run, and
     /// Akram-ut-Tarajum in the reading language for every one of them, read
     /// from the database as the reader reads it.
-    func ayah(in items: [ContentPoolItem], day: Int, urdu: Bool) async -> ZikrPoolAyah? {
+    static func ayah(
+        in items: [ContentPoolItem],
+        day: Int,
+        urdu: Bool,
+        repository: any QuranRepositoryProtocol
+    ) async -> ZikrPoolAyah? {
         let edition = "akram-ut-tarajum-\(urdu ? "ur" : "en")"
         // A surah is read once, however many of the pool's ayat are in it.
         var mushaf: [Int: [Int: String]] = [:]
@@ -239,9 +254,9 @@ struct ZikrPoolResolver: Sendable {
         for item in ContentPoolDay.order(items, day: day) {
             guard case .ayah(let surah, let from, let to) = item.content, from >= 1, to >= from else { continue }
             if mushaf[surah] == nil {
-                let ayat = (try? await quranRepository.ayahs(inSurah: surah)) ?? []
+                let ayat = (try? await repository.ayahs(inSurah: surah)) ?? []
                 mushaf[surah] = Dictionary(ayat.map { ($0.ayahNumber, $0.textArabic) }, uniquingKeysWith: { first, _ in first })
-                let rows = (try? await quranRepository.translations(editionID: edition, surahNumber: surah)) ?? []
+                let rows = (try? await repository.translations(editionID: edition, surahNumber: surah)) ?? []
                 tarajum[surah] = Dictionary(rows.map { ($0.ayahNumber, $0.text) }, uniquingKeysWith: { first, _ in first })
             }
             let numbers = Array(from...to)
@@ -258,19 +273,24 @@ struct ZikrPoolResolver: Sendable {
     /// The day's narration, from its bundled collection. An Urdu reader is
     /// shown one only when it has Urdu, another reader only when it has
     /// English: the same texts Today's Hadith of the Day chooses between.
-    func hadith(in items: [ContentPoolItem], day: Int, urdu: Bool) async -> ZikrPoolHadith? {
+    static func hadith(
+        in items: [ContentPoolItem],
+        day: Int,
+        urdu: Bool,
+        repository: any HadithRepositoryProtocol
+    ) async -> ZikrPoolHadith? {
         let refs = ContentPoolDay.order(items, day: day).compactMap { item -> String? in
             guard case .hadith(let ref) = item.content else { return nil }
             return ref
         }
         guard !refs.isEmpty else { return nil }
-        let books = (try? await hadithRepository.books()) ?? []
+        let books = (try? await repository.books()) ?? []
         var start = 0
         while start < refs.count {
-            let asked = Array(refs[start..<min(start + Self.narrationsAtATime, refs.count)])
+            let asked = Array(refs[start..<min(start + narrationsAtATime, refs.count)])
             // They come back in the order asked for; one the collection does
             // not have is left out.
-            let entries = (try? await hadithRepository.entries(canonicalIDs: asked)) ?? []
+            let entries = (try? await repository.entries(canonicalIDs: asked)) ?? []
             for entry in entries {
                 guard let book = books.first(where: { $0.id == entry.bookID }),
                       let text = Self.given(urdu ? entry.textUrdu : entry.textEnglish) else { continue }

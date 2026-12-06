@@ -2,44 +2,51 @@ import Foundation
 import WidgetKit
 
 /// Writes the Ayah of the Day for the phone's next days into the widget
-/// snapshot, exactly as Today shows it (TodayDailyViewModel): the same pick
-/// (DailySelector, the phone's day), the mushaf's own Arabic, the Silsila's
-/// Akram-ut-Tarajum in the reading language and the full reference. The
-/// widgets cannot open the Quran database themselves.
+/// snapshot, exactly as Today shows it (TodayDailyViewModel): the same day's
+/// ayah for each day (`TodayDailyItems.ayah(on:)`: pool `today`'s, else the
+/// bundled list's), the mushaf's own Arabic, the Silsila's Akram-ut-Tarajum
+/// in the reading language and the full reference. The widgets cannot open
+/// the Quran database themselves.
 @MainActor
 enum WidgetAyahSync {
     /// Days written ahead: the nine the prayer snapshot covers.
     static let days = 9
 
-    /// - Parameter rewrite: reads every day again, the ones already written
-    ///   too: the text of a translation was replaced
-    ///   (`ContentUpdatesService`).
+    /// - Parameters:
+    ///   - rewrite: reads every day again, the ones already written too: the
+    ///     text of a translation was replaced (`ContentUpdatesService`).
+    ///   - pools: the Markaz's pools; the copy in use when nil.
     static func refresh(
         repository: any QuranRepositoryProtocol,
         language: String,
         reference: Date = Date(),
         phoneTimeZone: TimeZone = .autoupdatingCurrent,
-        rewrite: Bool = false
+        rewrite: Bool = false,
+        pools: ContentPoolsDocument? = nil
     ) async {
-        let ayat = SeedBundle.dailyAyat()
-        guard !ayat.isEmpty, let existing = PrayerWidgetSnapshot.load() else { return }
+        guard let existing = PrayerWidgetSnapshot.load() else { return }
 
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = phoneTimeZone
-        let today = calendar.startOfDay(for: reference)
-        var wanted: [(key: String, ayah: DailyAyah)] = []
-        for offset in 0..<days {
-            guard let day = calendar.date(byAdding: .day, value: offset, to: today),
-                  let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day),
-                  let ayah = DailySelector.pick(ayat, for: noon, stream: .ayah, timeZone: phoneTimeZone) else { continue }
-            wanted.append((PrayerWidgetSnapshot.dayKey(for: noon, in: phoneTimeZone), ayah))
+        // Each day's own ayah, by the rule Today's card follows.
+        let ahead = await TodayDailyItems.ayat(
+            from: reference,
+            days: days,
+            urdu: language == "ur",
+            pools: pools ?? ContentPoolsLibrary.shared.document,
+            repository: repository,
+            timeZone: phoneTimeZone
+        )
+        guard !ahead.isEmpty else { return }
+        let wanted: [(key: String, ayah: DailyAyah)] = ahead.map { day in
+            (key: PrayerWidgetSnapshot.dayKey(for: day.noon, in: phoneTimeZone), ayah: day.ayah)
         }
 
-        // Days already written in this language are kept; only the rest
-        // are read from the database.
+        // A day already written in this language with the ayah it is to
+        // show is kept; only the rest are read from the database. A day
+        // written with another ayah (the Markaz changed the pool) is read
+        // again.
         let written: [String: WidgetDailyAyah] = rewrite ? [:] : (existing.dailyAyahs ?? [:])
         let kept = written.filter { key, value in
-            value.languageCode == language && wanted.contains { $0.key == key }
+            wanted.contains { $0.key == key && keeps(value, for: $0.ayah, language: language) }
         }
         var resolved = kept
         let surahs = (try? await repository.allSurahs()) ?? []
@@ -54,6 +61,15 @@ enum WidgetAyahSync {
         snapshot.dailyAyahs = resolved
         snapshot.save()
         WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// Whether what a day has written is the ayah it is to show, in the
+    /// language asked for.
+    nonisolated static func keeps(_ written: WidgetDailyAyah, for ayah: DailyAyah, language: String) -> Bool {
+        written.languageCode == language
+            && written.surah == ayah.surah
+            && written.ayahStart == ayah.ayahStart
+            && written.ayahEnd == max(ayah.ayahStart, ayah.ayahEnd)
     }
 
     private static func resolve(

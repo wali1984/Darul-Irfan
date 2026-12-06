@@ -233,7 +233,8 @@ struct DarulIrfanApp: App {
     ///
     /// The pools the Markaz keeps (`ContentPoolsService`) are asked for on
     /// the same schedule, each of the two by itself: a whole answer becomes
-    /// the copy the Zikr tab's head panel shows.
+    /// the copy the Zikr tab's head panel and Today's daily cards show, and
+    /// the widgets' Ayah of the Day for the days ahead is chosen from it.
     @MainActor
     private func startContentUpdates(dependencies: AppDependencies, appState: AppState) {
         let quranRepository = dependencies.quranRepository
@@ -249,6 +250,10 @@ struct DarulIrfanApp: App {
         )
         let contentPools = ContentPoolsService(changed: { document in
             await MainActor.run { ContentPoolsLibrary.shared.use(document) }
+            // The widgets keep the Ayah of the Day for the days ahead: a
+            // day whose ayah the new copy changes is written again.
+            let language = await MainActor.run { appState.settings.language.contentLanguageCode }
+            await WidgetAyahSync.refresh(repository: quranRepository, language: language, pools: document)
         })
         AppUpdateChecker.shared.alongside = {
             // The pools do not wait for the texts, nor the texts for them.

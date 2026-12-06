@@ -52,25 +52,20 @@ struct TodayDailySection: View {
             }
         }
         .task {
-            viewModel.load()
-            await viewModel.loadSilsilaAyah()
-            await viewModel.loadHadith()
+            await viewModel.loadDay()
             await viewModel.loadMedia()
             showPopupIfDue()
         }
         .onChange(of: appState.settings.language) {
-            Task {
-                viewModel.load()
-                await viewModel.loadSilsilaAyah()
-                await viewModel.loadHadith()
-            }
+            Task { await viewModel.loadDay() }
         }
         .onChange(of: viewModel.media) { showPopupIfDue() }
         .fullScreenCover(item: $popupItem) { item in DailyPictureViewer(item: item) }
         // A new day where the phone is: back in the app, local midnight
-        // (iOS announces it), or a new time zone after travel.
+        // (iOS announces it), or a new time zone after travel. Back in the
+        // app is also when a newer copy of the Markaz's pool shows.
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await viewModel.refreshIfNewDay() } }
+            if phase == .active { Task { await viewModel.refreshOnReturn() } }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             Task { await viewModel.refreshIfNewDay() }

@@ -2,8 +2,14 @@ import Foundation
 import Observation
 
 /// Backs the daily companion cards at the top of the Today tab. Everything is
-/// bundled and offline; selection is deterministic by date via `DailySelector`
-/// so the whole ummah sees the same "today's ayah" and screenshots are clean.
+/// on the phone and offline; selection is deterministic by date, so the whole
+/// ummah sees the same "today's ayah" and screenshots are clean.
+///
+/// The ayah, the narration and the saying are the day's items of pool
+/// `today`, which the Markaz keeps (`TodayDailyItems`); each falls back to
+/// the bundled list its card showed before when the pool gives none this
+/// reader can be shown. The dua, the Name and the zikr are chosen from their
+/// bundled lists via `DailySelector`, as always.
 @Observable
 @MainActor
 final class TodayDailyViewModel {
@@ -11,6 +17,16 @@ final class TodayDailyViewModel {
     private let quranRepository: (any QuranRepositoryProtocol)?
     private let hadithRepository: (any HadithRepositoryProtocol)?
     private let mediaService = MemberGroupService()
+    /// The copy of the Markaz's pools in use, read when a day's cards are
+    /// chosen.
+    private let poolsInUse: @MainActor () -> ContentPoolsDocument
+    /// The copy the cards showing were chosen from. One copy for a whole
+    /// load, so the day's ayah, narration and saying come from the same one;
+    /// a newer copy changes the cards when Today is next drawn, never while
+    /// it is being read.
+    @ObservationIgnored private var pools = ContentPoolsDocument.empty
+    /// Counts the loads, so one that a later load overtook writes nothing.
+    @ObservationIgnored private var loads = 0
 
     /// The day's hadith: one of the narrations the topics cite (each checked
     /// against its collection), in the reading language where it has one.
@@ -60,11 +76,13 @@ final class TodayDailyViewModel {
 
     init(
         appState: AppState, quranRepository: (any QuranRepositoryProtocol)? = nil,
-        hadithRepository: (any HadithRepositoryProtocol)? = nil
+        hadithRepository: (any HadithRepositoryProtocol)? = nil,
+        poolsInUse: @escaping @MainActor () -> ContentPoolsDocument = { ContentPoolsLibrary.shared.document }
     ) {
         self.appState = appState
         self.quranRepository = quranRepository
         self.hadithRepository = hadithRepository
+        self.poolsInUse = poolsInUse
     }
 
     /// The published picture for a card, if there is one today.
@@ -87,17 +105,28 @@ final class TodayDailyViewModel {
         }
     }
 
-    /// Picks the day's hadith, preferring one short enough for the card and
-    /// with a translation in the reading language.
-    func loadHadith(on date: Date = Date()) async {
+    /// The day's hadith: pool `today`'s narration for the day when it has
+    /// one this reader can be shown. Otherwise, as before the pool, one of
+    /// the narrations the topics cite, preferring one short enough for the
+    /// card and with a translation in the reading language.
+    private func loadHadith(on date: Date, request: Int) async {
         guard let repository = hadithRepository else { return }
+        let urduReader = readsUrdu
+        let pooled = await TodayDailyItems.pooledHadith(on: date, urdu: urduReader, pools: pools, repository: repository)
+        guard request == loads, urduReader == readsUrdu else { return }
+        if let pooled {
+            hadith = HadithOfTheDay(
+                id: pooled.id, book: pooled.book, number: pooled.number,
+                arabic: pooled.arabic, translation: pooled.translation, translationIsUrdu: pooled.isUrdu
+            )
+            return
+        }
         let refs = Array(Set(SeedBundle.topics().flatMap { $0.hadithRefs ?? [] })).sorted()
         guard !refs.isEmpty else { return }
         let start = DailySelector.index(count: refs.count, for: date, stream: .hadith)
         let window = (0..<12).map { refs[(start + $0) % refs.count] }
         let entries = (try? await repository.entries(canonicalIDs: window)) ?? []
         let byID = Dictionary(entries.map { ($0.canonicalID, $0) }, uniquingKeysWith: { a, _ in a })
-        let urduReader = readsUrdu
         func text(_ entry: HadithEntry) -> (String?, Bool) {
             let urdu = entry.textUrdu.flatMap { $0.isEmpty ? nil : $0 }
             let english = entry.textEnglish.flatMap { $0.isEmpty ? nil : $0 }
@@ -111,7 +140,7 @@ final class TodayDailyViewModel {
         guard let chosen else { return }
         let books = (try? await repository.books()) ?? []
         let (translation, isUrdu) = text(chosen)
-        guard urduReader == readsUrdu else { return }
+        guard request == loads, urduReader == readsUrdu else { return }
         hadith = HadithOfTheDay(
             id: chosen.canonicalID, book: books.first { $0.id == chosen.bookID }, number: chosen.displayNumber,
             arabic: chosen.textArabic, translation: translation, translationIsUrdu: isUrdu
@@ -124,22 +153,47 @@ final class TodayDailyViewModel {
     /// on a phone set to Urdu.
     var readsUrdu: Bool { language.contentLanguageCode == "ur" }
 
-    func load(on date: Date = Date()) {
+    /// Chooses the day's cards and reads what each shows.
+    ///
+    /// The day's ayah is `TodayDailyItems.ayah(on:)`'s one answer, which the
+    /// card, the tafsir sheet, the bayan on the verses and the share card
+    /// all follow from here, and the widgets ask for themselves. The page
+    /// shows its cards once that ayah is known.
+    func loadDay(on date: Date = Date()) async {
+        loads += 1
+        let request = loads
+        pools = poolsInUse()
+        let urdu = readsUrdu
+        chooseBundledCards(on: date)
+        let chosen = await TodayDailyItems.ayah(on: date, urdu: urdu, pools: pools, repository: quranRepository)
+        // A later load began meanwhile, or the language changed: that
+        // load's answer stands.
+        guard request == loads, urdu == readsUrdu else { return }
+        if chosen != ayah {
+            ayah = chosen
+            silsilaAyah = nil
+        }
+        isLoaded = true
+        await loadSilsilaAyah()
+        guard request == loads else { return }
+        await loadHadith(on: date, request: request)
+    }
+
+    /// The cards chosen without the database: the dua, the Name and the
+    /// zikr from their bundled lists, as always, and the day's saying. The
+    /// ayah and the narration follow in `loadDay`.
+    private func chooseBundledCards(on date: Date) {
         silsilaAyah = nil
         hadith = nil
-        let ayat = SeedBundle.dailyAyat()
         let duas = SeedBundle.duas()
         let names = SeedBundle.namesOfAllah()
-        let quotes = SeedBundle.aqwalESheikh(urdu: readsUrdu)
 
-        ayah = DailySelector.pick(ayat, for: date, stream: .ayah)
         dua = DailySelector.pick(duas, for: date, stream: .dua)
         let nameNumber = DailySelector.nameNumber(for: date)
         name = names.first { $0.id == nameNumber } ?? names.first
-        aqwal = DailySelector.pick(quotes, for: date, stream: .aqwal)
+        aqwal = TodayDailyItems.saying(on: date, urdu: readsUrdu, pools: pools)
         dhikr = DailySelector.pick(DailyDhikr.all, for: date, stream: .dhikr)
         loadedDay = DailySelector.epochDay(for: date)
-        isLoaded = true
     }
 
     /// Chooses the day's cards again once the phone's local day has moved on:
@@ -147,15 +201,27 @@ final class TodayDailyViewModel {
     /// stays alive in memory, so this is what makes the cards change daily.
     func refreshIfNewDay(_ date: Date = Date()) async {
         guard DailySelector.epochDay(for: date) != loadedDay else { return }
-        load(on: date)
-        await loadSilsilaAyah()
-        await loadHadith(on: date)
+        await loadDay(on: date)
         await loadMedia(on: date)
     }
 
-    /// Replaces the bundled list's generic translation with the Silsila's
-    /// own, read from the Quran database exactly as the reader shows it.
-    func loadSilsilaAyah() async {
+    /// Back in the app: a new day's cards; or, on the same day, the cards
+    /// of a newer copy of pool `today` than the one they were chosen from.
+    /// A copy that arrives while Today is being read changes nothing until
+    /// then.
+    func refreshOnReturn(_ date: Date = Date()) async {
+        guard DailySelector.epochDay(for: date) == loadedDay else {
+            await refreshIfNewDay(date)
+            return
+        }
+        guard poolsInUse().pool(TodayDailyItems.poolID) != pools.pool(TodayDailyItems.poolID) else { return }
+        await loadDay(on: date)
+    }
+
+    /// Reads the day's ayah as the reader shows it: the mushaf's Arabic and
+    /// the Silsila's own translation from the Quran database, in place of
+    /// the copy the day's ayah carries.
+    private func loadSilsilaAyah() async {
         guard let ayah, let repository = quranRepository else { return }
         let language = appState.settings.language.contentLanguageCode
         let range = ayah.ayahStart...max(ayah.ayahStart, ayah.ayahEnd)
@@ -190,7 +256,8 @@ final class TodayDailyViewModel {
             ? QuranContentMode.akramTafaseer.localizedTitle
             : QuranContentMode.asrarTanzil.localizedTitle
 
-        guard language == appState.settings.language.contentLanguageCode else { return }
+        // Still the day's ayah, in the language it was read in.
+        guard language == appState.settings.language.contentLanguageCode, self.ayah == ayah else { return }
         silsilaAyah = SilsilaAyah(
             arabic: arabic,
             translation: translation ?? ayah.translation(for: language == "ur" ? .urdu : .english),
