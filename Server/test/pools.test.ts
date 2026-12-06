@@ -188,7 +188,10 @@ describe("Changing a pool", () => {
   it("keeps a saying's words, edits them, hides, removes and brings back", async () => {
     const { call, add, feed } = await setup();
     expect((await add(MARKAZ, { kind: "saying", urdu: "  " })).body.error).toMatch(/Write the saying/);
-    expect((await add(MARKAZ, { kind: "saying", urdu: "قول", link: "http://example.com/a" })).body.error).toMatch(/https/);
+    expect((await add(MARKAZ, { kind: "saying", urdu: "قول", attributionUrdu: "حضرت جی", link: "http://example.com/a" })).body.error).toMatch(/https/);
+    // Whose words they are is asked for in each language the saying is written in.
+    expect((await add(MARKAZ, { kind: "saying", urdu: "قول" })).body.error).toMatch(/whose words/);
+    expect((await add(MARKAZ, { kind: "saying", urdu: "قول", english: "A saying", attributionUrdu: "حضرت جی" })).body.error).toMatch(/whose words/);
     const added = await add(MARKAZ, { kind: "saying", urdu: "پہلی سطر\r\n\r\n\r\n\r\nدوسری   سطر", attributionUrdu: "حضرت جی", note: "From the Markaz" });
     expect(added.status).toBe(200);
     const id = added.body.id, act = (body: Record<string, unknown>) => call(MARKAZ, "POST", `/v1/console/pools/zikr/items/${id}`, body);
@@ -198,6 +201,7 @@ describe("Changing a pool", () => {
     expect((await act({ action: "edit", english: "First line", attributionEnglish: "Hazrat Ji" })).status).toBe(200);
     expect((await feed()).pools[0].items[0]).toEqual({ id, kind: "saying", urdu: "پہلی سطر\n\nدوسری سطر", english: "First line", attributionUrdu: "حضرت جی", attributionEnglish: "Hazrat Ji" });
     expect((await act({ action: "edit", urdu: "", english: "" })).status).toBe(400);
+    expect((await act({ action: "edit", attributionEnglish: "" })).body.error).toMatch(/whose words/);
     expect((await act({ action: "dance" })).status).toBe(400);
 
     expect((await act({ action: "hide" })).status).toBe(200);

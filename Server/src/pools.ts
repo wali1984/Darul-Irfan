@@ -384,7 +384,10 @@ function sayingFields(input: Record<string, unknown>): { urdu: string | null; en
   const given = typeof input.link === "string" && input.link.trim() !== "";
   const link = given ? validHTTPURL((input.link as string).trim()) ?? null : null;
   if (given && (!link || link.length > 500)) return "The link must be a complete https address.";
-  return { urdu, english, attributionUrdu: cleanText(input.attributionUrdu, 300) ?? null, attributionEnglish: cleanText(input.attributionEnglish, 300) ?? null, link };
+  const attributionUrdu = cleanText(input.attributionUrdu, 300) ?? null, attributionEnglish = cleanText(input.attributionEnglish, 300) ?? null;
+  // A saying is shown with whose words it is: the apps set that line under it in the reader's language.
+  if ((urdu && !attributionUrdu) || (english && !attributionEnglish)) return "Say whose words they are, in each language the saying is written in.";
+  return { urdu, english, attributionUrdu, attributionEnglish, link };
 }
 
 async function addItem(env: Env, who: Who, poolID: string, input: Record<string, unknown>): Promise<Response> {
