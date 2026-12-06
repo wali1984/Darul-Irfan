@@ -1,0 +1,721 @@
+{
+ "about": "The pools as loaded on 2026-12-06: every item was read by two readers; an item either flagged is not here (see pw/CONTENT_POOLS_CONTRACT.md 6).",
+ "zikr": {
+  "ayat": [
+   "13:28",
+   "2:152",
+   "5:91",
+   "7:201",
+   "7:205",
+   "8:2",
+   "18:28",
+   "20:14",
+   "20:124",
+   "29:45",
+   "33:21",
+   "33:35",
+   "33:41-42",
+   "39:22",
+   "39:23",
+   "43:36",
+   "57:16",
+   "63:9",
+   "73:6-8",
+   "76:25-26",
+   "87:14-15"
+  ],
+  "hadith": [
+   "bukhari|6407|6431",
+   "tirmidhi|3375|3408",
+   "bukhari|6408|6432",
+   "muslim|6853|6854",
+   "muslim|826|827",
+   "ibnmajah|3792|3792",
+   "abudawud|4855|4855",
+   "abudawud|4856|4856",
+   "tirmidhi|3383|3416",
+   "bukhari|6403|6427",
+   "bukhari|6405|6429",
+   "bukhari|6406|6430",
+   "muslim|6843|6844",
+   "muslim|6847|6848",
+   "muslim|534|535",
+   "ibnmajah|3811|3811",
+   "muslim|6913|6914",
+   "muslim|6862|6863",
+   "abudawud|1501|1501"
+  ],
+  "sayings": [
+   "aqwal-almurshid-tv-ep194-2017-08-03-0342",
+   "aqwal-almurshid-tv-ep021-2014-09-25-0218",
+   "aqwal-almurshid-tv-ep089-2015-11-15-1455",
+   "aqwal-almurshid-tv-ep122-2016-04-06-0209",
+   "aqwal-almurshid-tv-ep025-2014-10-15-1364",
+   "aqwal-almurshid-tv-ep131-2016-08-08-1032",
+   "aqwal-almurshid-tv-ep193-2017-07-29-1088",
+   "aqwal-almurshid-tv-ep034-2015-01-06-0307",
+   "aqwal-almurshid-tv-ep017-2014-08-25-1874",
+   "aqwal-almurshid-tv-ep052-2015-04-20-1295",
+   "aqwal-almurshid-tv-ep203-2017-10-19-1236",
+   "aqwal-almurshid-tv-ep212-2017-12-04-0326",
+   "aqwal-almurshid-tv-ep063-2015-07-01-1510",
+   "aqwal-almurshid-tv-ep064-2015-07-15-1128",
+   "aqwal-almurshid-tv-ep027-2014-11-25-0202",
+   "aqwal-almurshid-tv-ep087-2015-11-05-1220",
+   "aqwal-almurshid-tv-ep140-2016-08-22-2091",
+   "aqwal-almurshid-tv-ep161-2016-12-18-1932",
+   "aqwal-almurshid-tv-ep178-2017-04-08-1633",
+   "aqwal-almurshid-tv-ep210-2017-11-17-0239"
+  ]
+ },
+ "today": {
+  "zikr": {
+   "title": "Zikr",
+   "ayat": [
+    "13:28",
+    "2:152",
+    "5:91",
+    "7:201",
+    "7:205",
+    "8:2",
+    "18:28",
+    "20:14",
+    "20:124",
+    "29:45",
+    "33:21",
+    "33:35",
+    "33:41-42",
+    "39:22",
+    "39:23",
+    "43:36",
+    "57:16",
+    "63:9",
+    "73:6-8",
+    "76:25-26",
+    "87:14-15",
+    "62:9-10",
+    "3:190-194"
+   ],
+   "hadith": [
+    "bukhari|6407|6431",
+    "tirmidhi|3375|3408",
+    "bukhari|6408|6432",
+    "muslim|6853|6854",
+    "muslim|826|827",
+    "ibnmajah|3792|3792",
+    "abudawud|4855|4855",
+    "abudawud|4856|4856",
+    "tirmidhi|3383|3416",
+    "bukhari|6403|6427",
+    "bukhari|6405|6429",
+    "bukhari|6406|6430",
+    "muslim|6843|6844",
+    "muslim|6847|6848",
+    "muslim|534|535",
+    "ibnmajah|3811|3811",
+    "muslim|6913|6914",
+    "muslim|6862|6863",
+    "abudawud|1501|1501"
+   ],
+   "sayings": [
+    "aqwal-almurshid-tv-ep194-2017-08-03-0342",
+    "aqwal-almurshid-tv-ep021-2014-09-25-0218",
+    "aqwal-almurshid-tv-ep089-2015-11-15-1455",
+    "aqwal-almurshid-tv-ep122-2016-04-06-0209",
+    "aqwal-almurshid-tv-ep025-2014-10-15-1364",
+    "aqwal-almurshid-tv-ep131-2016-08-08-1032",
+    "aqwal-almurshid-tv-ep193-2017-07-29-1088",
+    "aqwal-almurshid-tv-ep034-2015-01-06-0307",
+    "aqwal-almurshid-tv-ep017-2014-08-25-1874",
+    "aqwal-almurshid-tv-ep052-2015-04-20-1295",
+    "aqwal-almurshid-tv-ep203-2017-10-19-1236",
+    "aqwal-almurshid-tv-ep212-2017-12-04-0326",
+    "aqwal-almurshid-tv-ep063-2015-07-01-1510",
+    "aqwal-almurshid-tv-ep064-2015-07-15-1128",
+    "aqwal-almurshid-tv-ep027-2014-11-25-0202",
+    "aqwal-almurshid-tv-ep087-2015-11-05-1220",
+    "aqwal-almurshid-tv-ep140-2016-08-22-2091",
+    "aqwal-almurshid-tv-ep161-2016-12-18-1932",
+    "aqwal-almurshid-tv-ep178-2017-04-08-1633",
+    "aqwal-almurshid-tv-ep210-2017-11-17-0239"
+   ]
+  },
+  "topics": [
+   {
+    "id": "salah",
+    "title": "Salah (Prayer)",
+    "titleUrdu": "نماز",
+    "ayat": [
+     "2:238",
+     "2:45-46",
+     "11:114-115",
+     "74:38-47",
+     "2:110",
+     "35:29-30"
+    ],
+    "hadith": [
+     "bukhari|528|529",
+     "muslim|550|551",
+     "nasai|467|469",
+     "muslim|543|544",
+     "muslim|1083|1084",
+     "bukhari|645|646",
+     "bukhari|615|616"
+    ]
+   },
+   {
+    "id": "sabr",
+    "title": "Patience",
+    "titleUrdu": "صبر",
+    "ayat": [
+     "2:153-157",
+     "39:10",
+     "2:214",
+     "29:2-3",
+     "11:9-11",
+     "21:83-84",
+     "103:1-3",
+     "94:1-8"
+    ],
+    "hadith": [
+     "muslim|7500|7501",
+     "bukhari|5642|5665",
+     "bukhari|1302|1308",
+     "bukhari|5645|5668",
+     "bukhari|1469|1477",
+     "bukhari|5653|5676",
+     "ibnmajah|4023|4024"
+    ]
+   },
+   {
+    "id": "shukr",
+    "title": "Gratitude",
+    "titleUrdu": "شکر",
+    "ayat": [
+     "14:5-8",
+     "14:32-34",
+     "16:78",
+     "31:12",
+     "2:172",
+     "39:7",
+     "4:147",
+     "76:1-3"
+    ],
+    "hadith": [
+     "bukhari|6412|6436",
+     "abudawud|4811|4811",
+     "muslim|6932|6933",
+     "tirmidhi|2346|2359",
+     "tirmidhi|2486|2499",
+     "abudawud|1522|1522"
+    ]
+   },
+   {
+    "id": "tawakkul",
+    "title": "Trust in Allah",
+    "titleUrdu": "توکل",
+    "ayat": [
+     "3:160",
+     "9:51",
+     "64:11-13",
+     "11:6",
+     "25:58",
+     "26:217-220",
+     "29:56-60",
+     "10:107"
+    ],
+    "hadith": [
+     "ibnmajah|4164|4166",
+     "tirmidhi|2516|2529",
+     "muslim|6774|6775",
+     "abudawud|5095|5095",
+     "muslim|6899|6900"
+    ]
+   },
+   {
+    "id": "tawbah",
+    "title": "Repentance and Allah's Forgiveness",
+    "titleUrdu": "توبہ اور مغفرت",
+    "ayat": [
+     "66:8",
+     "4:110",
+     "6:54",
+     "42:25-26",
+     "40:7-9",
+     "15:49-50"
+    ],
+    "hadith": [
+     "bukhari|6309|6333",
+     "tirmidhi|3540|3573",
+     "bukhari|6307|6331",
+     "muslim|6861|6862",
+     "ibnmajah|4253|4255",
+     "bukhari|6000|6024",
+     "bukhari|7404|7430"
+    ]
+   },
+   {
+    "id": "sidq-amanah",
+    "title": "Truthfulness, Trusts and Promises",
+    "titleUrdu": "سچائی، امانت اور ایفائے عہد",
+    "ayat": [
+     "9:119",
+     "33:70-71",
+     "5:119",
+     "61:2-3",
+     "4:58",
+     "8:27-28",
+     "17:34-35",
+     "16:91-92"
+    ],
+    "hadith": [
+     "bukhari|6094|6118",
+     "bukhari|6095|6119",
+     "abudawud|4990|4990",
+     "bukhari|6496|6520",
+     "bukhari|6177|6201",
+     "bukhari|2260|2271"
+    ]
+   },
+   {
+    "id": "parents",
+    "title": "Parents",
+    "titleUrdu": "والدین کے حقوق",
+    "ayat": [
+     "17:23-25",
+     "31:14-15",
+     "46:15-16",
+     "29:8"
+    ],
+    "hadith": [
+     "bukhari|5971|5995",
+     "bukhari|6273|6297",
+     "muslim|6510|6511",
+     "ibnmajah|3663|3663",
+     "bukhari|5973|5997",
+     "muslim|6514|6515",
+     "bukhari|2620|2632"
+    ]
+   },
+   {
+    "id": "family",
+    "title": "Spouses, Family and Raising Children",
+    "titleUrdu": "اہل و عیال اور اولاد کی تربیت",
+    "ayat": [
+     "30:21",
+     "66:6",
+     "2:132",
+     "52:21",
+     "42:49-50",
+     "20:132",
+     "19:54-55"
+    ],
+    "hadith": [
+     "muslim|2322|2323",
+     "bukhari|5200|5221",
+     "bukhari|5995|6019",
+     "tirmidhi|1914|1926",
+     "abudawud|1692|1692"
+    ]
+   },
+   {
+    "id": "kinship-neighbours",
+    "title": "Kinship and Neighbours",
+    "titleUrdu": "صلہ رحمی اور پڑوسی",
+    "ayat": [
+     "4:36",
+     "4:1",
+     "17:26-27",
+     "13:19-24",
+     "24:22"
+    ],
+    "hadith": [
+     "bukhari|5986|6010",
+     "bukhari|5984|6008",
+     "muslim|6525|6526",
+     "bukhari|6014|6038",
+     "bukhari|6016|6040",
+     "muslim|6688|6689",
+     "tirmidhi|1944|1956"
+    ]
+   },
+   {
+    "id": "mercy",
+    "title": "Mercy and Kindness to People",
+    "titleUrdu": "رحمت اور نرمی",
+    "ayat": [
+     "21:107",
+     "9:128",
+     "60:8",
+     "19:96",
+     "2:263"
+    ],
+    "hadith": [
+     "bukhari|5997|6021",
+     "tirmidhi|1924|1936",
+     "muslim|6601|6602",
+     "bukhari|2363|2374",
+     "bukhari|6125|6149",
+     "muslim|6613|6614",
+     "tirmidhi|2488|2501",
+     "abudawud|4943|4943"
+    ]
+   },
+   {
+    "id": "anger-forgiveness",
+    "title": "Restraining Anger and Forgiving Others",
+    "titleUrdu": "غصہ پر قابو اور درگزر",
+    "ayat": [
+     "3:133-136",
+     "41:33-36",
+     "7:199-200"
+    ],
+    "hadith": [
+     "bukhari|6114|6138",
+     "bukhari|6116|6140",
+     "abudawud|4782|4782",
+     "muslim|6592|6593",
+     "bukhari|6077|6101",
+     "bukhari|3560|3572",
+     "bukhari|3477|3489"
+    ]
+   },
+   {
+    "id": "tongue",
+    "title": "Guarding the Tongue",
+    "titleUrdu": "زبان کی حفاظت",
+    "ayat": [
+     "49:11-12",
+     "50:16-18",
+     "104:1-9",
+     "17:53",
+     "4:148-149",
+     "17:36",
+     "49:6"
+    ],
+    "hadith": [
+     "bukhari|6475|6499",
+     "bukhari|6474|6498",
+     "bukhari|6478|6502",
+     "bukhari|10|10",
+     "muslim|6593|6594",
+     "bukhari|7179|7205"
+    ]
+   },
+   {
+    "id": "humility",
+    "title": "Humility and Avoiding Pride",
+    "titleUrdu": "عاجزی اور تکبر سے بچنا",
+    "ayat": [
+     "17:37",
+     "28:83",
+     "7:11-13",
+     "96:6-8",
+     "82:6-8"
+    ],
+    "hadith": [
+     "muslim|265|266",
+     "abudawud|4895|4895",
+     "bukhari|6071|6095",
+     "bukhari|5789|5812",
+     "bukhari|2568|2580"
+    ]
+   },
+   {
+    "id": "halal-earning",
+    "title": "Lawful Earning and Fair Dealing",
+    "titleUrdu": "رزقِ حلال اور لین دین میں دیانت",
+    "ayat": [
+     "83:1-6",
+     "2:168",
+     "2:188",
+     "4:29",
+     "55:7-9",
+     "11:84-86",
+     "5:100"
+    ],
+    "hadith": [
+     "bukhari|2072|2080",
+     "bukhari|1480|1488",
+     "bukhari|2076|2084",
+     "muslim|284|285",
+     "bukhari|2051|2059",
+     "ibnmajah|2443|2443",
+     "bukhari|2387|2398"
+    ]
+   },
+   {
+    "id": "charity",
+    "title": "Charity and Generosity",
+    "titleUrdu": "صدقہ اور سخاوت",
+    "ayat": [
+     "2:261-262",
+     "2:267-268",
+     "2:270-271",
+     "2:274",
+     "2:254",
+     "3:92",
+     "63:10-11",
+     "64:15-17"
+    ],
+    "hadith": [
+     "bukhari|1417|1425",
+     "bukhari|5352|5373",
+     "bukhari|1419|1427",
+     "bukhari|1410|1418",
+     "bukhari|1445|1453",
+     "bukhari|2320|2331",
+     "bukhari|3554|3566"
+    ]
+   },
+   {
+    "id": "brotherhood",
+    "title": "Brotherhood and the Rights of Muslims",
+    "titleUrdu": "اخوت اور مسلمانوں کے باہمی حقوق",
+    "ayat": [
+     "49:13",
+     "3:102-103",
+     "3:104-105",
+     "9:71-72",
+     "15:45-48"
+    ],
+    "hadith": [
+     "bukhari|13|13",
+     "bukhari|6011|6035",
+     "bukhari|2446|2458",
+     "muslim|6541|6542",
+     "muslim|194|195",
+     "bukhari|6064|6088"
+    ]
+   },
+   {
+    "id": "helping-others",
+    "title": "Helping Those in Need and Visiting the Sick",
+    "titleUrdu": "حاجت مندوں کی مدد اور بیمار پرسی",
+    "ayat": [
+     "107:1-7",
+     "76:5-12",
+     "51:15-19",
+     "4:85"
+    ],
+    "hadith": [
+     "bukhari|2442|2454",
+     "bukhari|5649|5672",
+     "muslim|6556|6557",
+     "muslim|6552|6553",
+     "bukhari|5353|5374",
+     "bukhari|7476|7502",
+     "bukhari|2078|2086"
+    ]
+   },
+   {
+    "id": "knowledge",
+    "title": "Knowledge",
+    "titleUrdu": "علم",
+    "ayat": [
+     "96:1-5",
+     "35:27-28",
+     "58:11",
+     "2:269",
+     "16:43-44",
+     "55:1-4"
+    ],
+    "hadith": [
+     "ibnmajah|232|232",
+     "tirmidhi|2649|2662",
+     "muslim|4223|4224"
+    ]
+   },
+   {
+    "id": "ikhlas",
+    "title": "Sincerity and Intention",
+    "titleUrdu": "اخلاص اور نیت",
+    "ayat": [
+     "6:162-163",
+     "18:110",
+     "4:125",
+     "2:264-265",
+     "17:18-21",
+     "92:12-21",
+     "42:20",
+     "7:29"
+    ],
+    "hadith": [
+     "bukhari|1|1",
+     "muslim|6543|6544",
+     "bukhari|56|56",
+     "muslim|7475|7476",
+     "ibnmajah|4204|4206",
+     "bukhari|6806|6830"
+    ]
+   },
+   {
+    "id": "dua",
+    "title": "Supplication (Dua)",
+    "titleUrdu": "دعا",
+    "ayat": [
+     "2:186",
+     "40:60",
+     "7:55-56",
+     "27:62",
+     "21:87-88",
+     "2:286",
+     "10:12"
+    ],
+    "hadith": [
+     "bukhari|6340|6364",
+     "bukhari|6338|6362",
+     "tirmidhi|3382|3415",
+     "muslim|1770|1771"
+    ]
+   },
+   {
+    "id": "akhirah",
+    "title": "Remembering Death and the Hereafter",
+    "titleUrdu": "موت اور آخرت کی یاد",
+    "ayat": [
+     "3:185",
+     "59:18-20",
+     "31:33-34",
+     "50:19-22",
+     "99:1-8",
+     "102:1-8",
+     "67:1-2",
+     "57:20"
+    ],
+    "hadith": [
+     "bukhari|6416|6440",
+     "tirmidhi|2307|2320",
+     "bukhari|6507|6531",
+     "abudawud|3235|3235",
+     "muslim|7231|7232",
+     "muslim|7232|7233",
+     "muslim|7424|7425"
+    ]
+   },
+   {
+    "id": "love-allah-messenger",
+    "title": "Love of Allah and His Messenger, and Following the Sunnah",
+    "titleUrdu": "اللہ اور رسول ﷺ کی محبت اور اتباعِ سنت",
+    "ayat": [
+     "3:31-32",
+     "33:56",
+     "4:69-70",
+     "24:51-52",
+     "33:45-47",
+     "7:158",
+     "48:8-9"
+    ],
+    "hadith": [
+     "bukhari|15|15",
+     "bukhari|6171|6195",
+     "bukhari|7280|7306",
+     "bukhari|6040|6064",
+     "muslim|912|913",
+     "bukhari|6483|6507"
+    ]
+   },
+   {
+    "id": "contentment",
+    "title": "Contentment",
+    "titleUrdu": "قناعت",
+    "ayat": [
+     "20:131",
+     "4:32",
+     "57:22-23",
+     "42:27",
+     "16:96-97",
+     "3:14-15",
+     "28:60",
+     "18:45-46"
+    ],
+    "hadith": [
+     "bukhari|6446|6470",
+     "bukhari|6436|6460",
+     "bukhari|6420|6444",
+     "bukhari|6490|6514"
+    ]
+   },
+   {
+    "id": "istiqamah",
+    "title": "Steadfastness and Consistent Deeds",
+    "titleUrdu": "استقامت اور عمل پر مداومت",
+    "ayat": [
+     "41:30-32",
+     "22:11",
+     "14:24-27",
+     "23:57-61",
+     "19:76"
+    ],
+    "hadith": [
+     "bukhari|1152|1156",
+     "bukhari|6466|6490",
+     "bukhari|1151|1155",
+     "muslim|313|314"
+    ]
+   },
+   {
+    "id": "akhlaq",
+    "title": "Good Character",
+    "titleUrdu": "حسنِ اخلاق",
+    "ayat": [
+     "2:177",
+     "91:1-10",
+     "16:125",
+     "4:86",
+     "25:63-67"
+    ],
+    "hadith": [
+     "bukhari|6038|6062",
+     "muslim|6516|6517",
+     "muslim|6690|6691",
+     "tirmidhi|2002|2014",
+     "abudawud|4800|4800"
+    ]
+   },
+   {
+    "id": "justice",
+    "title": "Justice",
+    "titleUrdu": "عدل و انصاف",
+    "ayat": [
+     "4:135",
+     "5:8",
+     "16:90",
+     "38:26",
+     "21:47",
+     "4:40",
+     "4:111-112"
+    ],
+    "hadith": [
+     "muslim|6576|6577",
+     "bukhari|2449|2461",
+     "muslim|6579|6580",
+     "muslim|6580|6581",
+     "bukhari|2444|2456",
+     "bukhari|2448|2460"
+    ]
+   },
+   {
+    "id": "haya",
+    "title": "Modesty (Haya)",
+    "titleUrdu": "حیا",
+    "ayat": [
+     "24:30",
+     "7:26",
+     "17:32",
+     "7:33",
+     "40:19",
+     "24:27-28",
+     "6:120",
+     "24:21"
+    ],
+    "hadith": [
+     "bukhari|6102|6126",
+     "tirmidhi|2009|2021",
+     "muslim|5644|5645",
+     "bukhari|6229|6253"
+    ]
+   }
+  ]
+ }
+}
