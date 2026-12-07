@@ -1,0 +1,23 @@
+{
+"book": "bukhari",
+"fields": [
+"urduSanad",
+"urduText"
+],
+"moves": [],
+"copies": [],
+"joins": [],
+"blanks": [
+"bukhari|3633|3647",
+"bukhari|3634|3648",
+"bukhari|3697|3711",
+"bukhari|3698|3712",
+"bukhari|3756.2|3771",
+"bukhari|3757|3772",
+"bukhari|3758|3773",
+"bukhari|5051.2|5072",
+"bukhari|5052|5073",
+"bukhari|5053|5074",
+"bukhari|5054|5075"
+]
+}

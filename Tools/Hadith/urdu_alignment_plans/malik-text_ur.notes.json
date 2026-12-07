@@ -1,0 +1,36 @@
+{
+"pending": [
+{
+"row": "malik|16|16",
+"why": "malik|18|18's Urdu was judged right for 2 rows",
+"takes": "malik|18|18"
+},
+{
+"row": "malik|17|17",
+"why": "malik|18|18's Urdu was judged right for 2 rows",
+"takes": "malik|18|18"
+}
+],
+"notes": [
+"malik|1324|1339: its Urdu is inside the longer text of malik|1323|1338; left without",
+"malik|65|65: its Urdu is inside the longer text of malik|66|66; left without",
+"malik|331|331: its Urdu is inside the longer text of malik|332|332; left without"
+],
+"repeats": [
+{
+"entry": "malik|1729.5|1760",
+"same_as": "malik|1730|1761"
+},
+{
+"entry": "malik|671|672",
+"same_as": "malik|673|674"
+},
+{
+"entry": "malik|1482.5|1509",
+"same_as": "malik|1482|1508"
+}
+],
+"kept_bare": [
+"malik|631.5|632"
+]
+}

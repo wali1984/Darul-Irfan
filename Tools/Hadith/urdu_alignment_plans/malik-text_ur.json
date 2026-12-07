@@ -1,0 +1,58 @@
+{
+"book": "malik",
+"fields": [
+"text_ur"
+],
+"moves": [
+{
+"row": "malik|912|916",
+"takes": "malik|911|915"
+},
+{
+"row": "malik|911|915",
+"takes": "malik|912|916"
+},
+{
+"row": "malik|222|222",
+"takes": "malik|224|224"
+},
+{
+"row": "malik|15|15",
+"takes": "malik|16|16"
+}
+],
+"copies": [
+{
+"row": "malik|1730|1761",
+"takes": "malik|1729.5|1760"
+},
+{
+"row": "malik|730|731",
+"takes": "malik|731|732"
+},
+{
+"row": "malik|673|674",
+"takes": "malik|671|672"
+},
+{
+"row": "malik|1482|1508",
+"takes": "malik|1482.5|1509"
+}
+],
+"joins": [
+{
+"row": "malik|908|912",
+"order": [
+"malik|907|911",
+"malik|908|912"
+]
+}
+],
+"blanks": [
+"malik|1199|1211",
+"malik|153|153",
+"malik|16|16",
+"malik|224|224",
+"malik|907|911"
+]
+}

@@ -1,0 +1,555 @@
+{
+"book": "muslim",
+"fields": [
+"text_ur"
+],
+"moves": [
+{
+"row": "muslim|1253|1254",
+"takes": "muslim|1252|1253"
+},
+{
+"row": "muslim|6753|6754",
+"takes": "muslim|6752|6753"
+},
+{
+"row": "muslim|1196|1197",
+"takes": "muslim|1197|1198"
+},
+{
+"row": "muslim|3506|3507",
+"takes": "muslim|3505|3506"
+},
+{
+"row": "muslim|3733|3734",
+"takes": "muslim|3732|3733"
+},
+{
+"row": "muslim|3505|3506",
+"takes": "muslim|3504|3505"
+},
+{
+"row": "muslim|1194|1195",
+"takes": "muslim|1195|1196"
+},
+{
+"row": "muslim|158|159",
+"takes": "muslim|156|157"
+},
+{
+"row": "muslim|3036|3037",
+"takes": "muslim|3037|3038"
+},
+{
+"row": "muslim|6770|6771",
+"takes": "muslim|6769|6770"
+},
+{
+"row": "muslim|4473|4474",
+"takes": "muslim|4475|4476"
+},
+{
+"row": "muslim|612|613",
+"takes": "muslim|611|612"
+},
+{
+"row": "muslim|3263|3264",
+"takes": "muslim|3261|3262"
+},
+{
+"row": "muslim|7319|7320",
+"takes": "muslim|7318|7319"
+},
+{
+"row": "muslim|6760|6761",
+"takes": "muslim|6759|6760"
+},
+{
+"row": "muslim|6756|6757",
+"takes": "muslim|6755|6756"
+},
+{
+"row": "muslim|6768|6769",
+"takes": "muslim|6767|6768"
+},
+{
+"row": "muslim|1330|1331",
+"takes": "muslim|1331|1332"
+},
+{
+"row": "muslim|3649|3650",
+"takes": "muslim|3646|3647"
+},
+{
+"row": "muslim|1776|1777",
+"takes": "muslim|1777|1778"
+},
+{
+"row": "muslim|7004|7005",
+"takes": "muslim|7002|7003"
+},
+{
+"row": "muslim|7369|7370",
+"takes": "muslim|7370|7371"
+},
+{
+"row": "muslim|3839|3840",
+"takes": "muslim|3838|3839"
+},
+{
+"row": "muslim|6761|6762",
+"takes": "muslim|6760|6761"
+},
+{
+"row": "muslim|3650|3651",
+"takes": "muslim|3647|3648"
+},
+{
+"row": "muslim|6758|6759",
+"takes": "muslim|6757|6758"
+},
+{
+"row": "muslim|6142|6143",
+"takes": "muslim|6143|6144"
+},
+{
+"row": "muslim|3651|3652",
+"takes": "muslim|3648|3649"
+},
+{
+"row": "muslim|3032|3033",
+"takes": "muslim|3033|3034"
+},
+{
+"row": "muslim|1329|1330",
+"takes": "muslim|1330|1331"
+},
+{
+"row": "muslim|5121|5122",
+"takes": "muslim|5119|5120"
+},
+{
+"row": "muslim|6754|6755",
+"takes": "muslim|6753|6754"
+},
+{
+"row": "muslim|5635|5636",
+"takes": "muslim|5636|5637"
+},
+{
+"row": "muslim|3646|3647",
+"takes": "muslim|3643|3644"
+},
+{
+"row": "muslim|1375|1376",
+"takes": "muslim|1376|1377"
+},
+{
+"row": "muslim|6765|6766",
+"takes": "muslim|6764|6765"
+},
+{
+"row": "muslim|6041|6042",
+"takes": "muslim|6040|6041"
+},
+{
+"row": "muslim|6794|6795",
+"takes": "muslim|6793|6794"
+},
+{
+"row": "muslim|5634|5635",
+"takes": "muslim|5635|5636"
+},
+{
+"row": "muslim|6750|6751",
+"takes": "muslim|6749|6750"
+},
+{
+"row": "muslim|1645|1646",
+"takes": "muslim|1646|1647"
+},
+{
+"row": "muslim|6769|6770",
+"takes": "muslim|6768|6769"
+},
+{
+"row": "muslim|1341|1342",
+"takes": "muslim|1340|1341"
+},
+{
+"row": "muslim|6772|6773",
+"takes": "muslim|6771|6772"
+},
+{
+"row": "muslim|5120|5121",
+"takes": "muslim|5118|5119"
+},
+{
+"row": "muslim|6763|6764",
+"takes": "muslim|6762|6763"
+},
+{
+"row": "muslim|2951|2952",
+"takes": "muslim|2950|2951"
+},
+{
+"row": "muslim|6771|6772",
+"takes": "muslim|6770|6771"
+},
+{
+"row": "muslim|3035|3036",
+"takes": "muslim|3036|3037"
+},
+{
+"row": "muslim|6766|6767",
+"takes": "muslim|6765|6766"
+},
+{
+"row": "muslim|6749|6750",
+"takes": "muslim|6748|6749"
+},
+{
+"row": "muslim|3507|3508",
+"takes": "muslim|3506|3507"
+},
+{
+"row": "muslim|3643|3644",
+"takes": "muslim|3649|3650"
+},
+{
+"row": "muslim|7002|7003",
+"takes": "muslim|7004|7005"
+},
+{
+"row": "muslim|3648|3649",
+"takes": "muslim|3645|3646"
+},
+{
+"row": "muslim|1195|1196",
+"takes": "muslim|1196|1197"
+},
+{
+"row": "muslim|6038|6039",
+"takes": "muslim|6041|6042"
+},
+{
+"row": "muslim|6755|6756",
+"takes": "muslim|6754|6755"
+},
+{
+"row": "muslim|3503|3504",
+"takes": "muslim|3502|3503"
+},
+{
+"row": "muslim|4474|4475",
+"takes": "muslim|4476|4477"
+},
+{
+"row": "muslim|3838|3839",
+"takes": "muslim|3837|3838"
+},
+{
+"row": "muslim|6764|6765",
+"takes": "muslim|6763|6764"
+},
+{
+"row": "muslim|2950|2951",
+"takes": "muslim|2951|2952"
+},
+{
+"row": "muslim|3261|3262",
+"takes": "muslim|3264|3265"
+},
+{
+"row": "muslim|1376|1377",
+"takes": "muslim|1375|1376"
+},
+{
+"row": "muslim|6767|6768",
+"takes": "muslim|6766|6767"
+},
+{
+"row": "muslim|3843|3844",
+"takes": "muslim|3844|3845"
+},
+{
+"row": "muslim|3644|3645",
+"takes": "muslim|3650|3651"
+},
+{
+"row": "muslim|6748|6749",
+"takes": "muslim|6747|6748"
+},
+{
+"row": "muslim|3647|3648",
+"takes": "muslim|3644|3645"
+},
+{
+"row": "muslim|3504|3505",
+"takes": "muslim|3503|3504"
+},
+{
+"row": "muslim|6759|6760",
+"takes": "muslim|6758|6759"
+},
+{
+"row": "muslim|7003|7004",
+"takes": "muslim|7005|7006"
+},
+{
+"row": "muslim|1646|1647",
+"takes": "muslim|1647|1648"
+},
+{
+"row": "muslim|1254|1255",
+"takes": "muslim|1253|1254"
+},
+{
+"row": "muslim|3034|3035",
+"takes": "muslim|3035|3036"
+},
+{
+"row": "muslim|6762|6763",
+"takes": "muslim|6761|6762"
+},
+{
+"row": "muslim|6037|6038",
+"takes": "muslim|6036|6037"
+},
+{
+"row": "muslim|157|158",
+"takes": "muslim|158|159"
+},
+{
+"row": "muslim|2379|2380",
+"takes": "muslim|2380|2381"
+},
+{
+"row": "muslim|207|208",
+"takes": "muslim|208|209"
+},
+{
+"row": "muslim|6040|6041",
+"takes": "muslim|6039|6040"
+},
+{
+"row": "muslim|7005|7006",
+"takes": "muslim|7003|7004"
+},
+{
+"row": "muslim|611|612",
+"takes": "muslim|612|613"
+},
+{
+"row": "muslim|6751|6752",
+"takes": "muslim|6750|6751"
+},
+{
+"row": "muslim|5119|5120",
+"takes": "muslim|5117|5118"
+},
+{
+"row": "muslim|3031|3032",
+"takes": "muslim|3032|3033"
+},
+{
+"row": "muslim|6752|6753",
+"takes": "muslim|6751|6752"
+},
+{
+"row": "muslim|3033|3034",
+"takes": "muslim|3034|3035"
+},
+{
+"row": "muslim|4475|4476",
+"takes": "muslim|4474|4475"
+},
+{
+"row": "muslim|3556|3557",
+"takes": "muslim|3555|3556"
+},
+{
+"row": "muslim|6039|6040",
+"takes": "muslim|6037|6038"
+},
+{
+"row": "muslim|3508|3509",
+"takes": "muslim|3507|3508"
+},
+{
+"row": "muslim|2807|2808",
+"takes": "muslim|2806|2807"
+},
+{
+"row": "muslim|2806|2807",
+"takes": "muslim|2809|2810"
+},
+{
+"row": "muslim|156|157",
+"takes": "muslim|157|158"
+},
+{
+"row": "muslim|1328|1329",
+"takes": "muslim|1329|1330"
+}
+],
+"copies": [
+{
+"row": "muslim|7318|7319",
+"takes": "muslim|7317|7318"
+},
+{
+"row": "muslim|1331|1332",
+"takes": "muslim|1332|1333"
+},
+{
+"row": "muslim|7370|7371",
+"takes": "muslim|7371|7372"
+},
+{
+"row": "muslim|2809|2810",
+"takes": "muslim|2810|2811"
+},
+{
+"row": "muslim|7143|7144",
+"takes": "muslim|7144|7145"
+},
+{
+"row": "muslim|6530|6531",
+"takes": "muslim|6527|6528"
+},
+{
+"row": "muslim|6747|6748",
+"takes": "muslim|6746|6747"
+},
+{
+"row": "muslim|3524|3525",
+"takes": "muslim|3525|3526"
+},
+{
+"row": "muslim|2294|2295",
+"takes": "muslim|2295|2296"
+},
+{
+"row": "muslim|5117|5118",
+"takes": "muslim|5114|5115"
+},
+{
+"row": "muslim|1647|1648",
+"takes": "muslim|1648|1649"
+},
+{
+"row": "muslim|6793|6794",
+"takes": "muslim|6792|6793"
+},
+{
+"row": "muslim|3837|3838",
+"takes": "muslim|3836|3837"
+},
+{
+"row": "muslim|7326|7327",
+"takes": "muslim|7325|7326"
+},
+{
+"row": "muslim|4435|4436",
+"takes": "muslim|4436|4437"
+},
+{
+"row": "muslim|6531|6532",
+"takes": "muslim|6528|6529"
+},
+{
+"row": "muslim|249|250",
+"takes": "muslim|248|249"
+},
+{
+"row": "muslim|1777|1778",
+"takes": "muslim|1778|1779"
+},
+{
+"row": "muslim|2380|2381",
+"takes": "muslim|2381|2382"
+},
+{
+"row": "muslim|5118|5119",
+"takes": "muslim|5115|5116"
+},
+{
+"row": "muslim|1252|1253",
+"takes": "muslim|1251|1252"
+},
+{
+"row": "muslim|208|209",
+"takes": "muslim|209|210"
+},
+{
+"row": "muslim|3037|3038",
+"takes": "muslim|3038|3039"
+},
+{
+"row": "muslim|7328|7329",
+"takes": "muslim|7329|7330"
+},
+{
+"row": "muslim|5392|5393",
+"takes": "muslim|5393|5394"
+},
+{
+"row": "muslim|3264|3265",
+"takes": "muslim|3262|3263"
+},
+{
+"row": "muslim|5636|5637",
+"takes": "muslim|5637|5638"
+},
+{
+"row": "muslim|7556|7557",
+"takes": "muslim|7557|7558"
+},
+{
+"row": "muslim|880|881",
+"takes": "muslim|881|882"
+}
+],
+"joins": [
+{
+"row": "muslim|6773|6774",
+"order": [
+"muslim|6772|6773",
+"muslim|6773|6774"
+]
+},
+{
+"row": "muslim|4422|4423",
+"order": [
+"muslim|4421|4422",
+"muslim|4422|4423"
+]
+}
+],
+"blanks": [
+"muslim|1179|1180",
+"muslim|1197|1198",
+"muslim|1327|1328",
+"muslim|1340|1341",
+"muslim|2224|2225",
+"muslim|2234|2235",
+"muslim|2337|2338",
+"muslim|3502|3503",
+"muslim|3533|3534",
+"muslim|3555|3556",
+"muslim|3645|3646",
+"muslim|3732|3733",
+"muslim|3844|3845",
+"muslim|4421|4422",
+"muslim|4476|4477",
+"muslim|466|467",
+"muslim|4724|4725",
+"muslim|4948|4949",
+"muslim|5977|5978",
+"muslim|6036|6037",
+"muslim|6143|6144",
+"muslim|6400|6401",
+"muslim|6757|6758"
+]
+}

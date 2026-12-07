@@ -1,0 +1,130 @@
+{
+"pending": [],
+"notes": [
+"muslim|7512|7513: two pieces, left with its own (both are parts of this one very long row (Ubada b. al-Walid's journey: Abu al-Yasar, then )",
+"muslim|3534|3535: two pieces, left with its own (Both render this same chain note (Shu'ba has no 'bismillah', Abd al-Razzaq from Thawri has)",
+"muslim|6625|6626: two pieces, left with its own (A and B are the same text, word for word: Hajjaj b. Muhammad > Ibn Juraij > Abu'l-Zubair >)",
+"muslim|5520|5521: two pieces, left with its own (A and B are the same text. Chain matches the row exactly (Abu al-Hubab Sa'id b. Yasar mawl)",
+"muslim|2105|2106: two pieces, left with its own (A and B are the same text. It matches the row's first part: Abu Usamah from Hisham from Fa)",
+"muslim|2293|2294: two pieces, left with its own (The row holds TWO chain notes. A translates the first (Qutaybah, Abd al-Aziz al-Darawardi )",
+"muslim|2223|2224: two pieces, left with its own (Both carry this row's saying word for word (the Prophet stood for a funeral that passed by)",
+"muslim|879|880: two pieces, left with its own (The row holds TWO chains ('in the hadith of the two of them'): Malik from al-Ala from Abu )",
+"muslim|127|128: two pieces, left with its own (This row holds two narrations run together: it opens with the Hafs b. Ghiyath note (A'mash)",
+"muslim|919|920: two pieces, left with its own (This row is only the note 'Ma'mar from Hammam b. Munabbih from Abu Hurayrah from the Proph)"
+],
+"repeats": [
+{
+"entry": "muslim|7317|7318",
+"same_as": "muslim|7318|7319"
+},
+{
+"entry": "muslim|1332|1333",
+"same_as": "muslim|1331|1332"
+},
+{
+"entry": "muslim|7371|7372",
+"same_as": "muslim|7370|7371"
+},
+{
+"entry": "muslim|2810|2811",
+"same_as": "muslim|2809|2810"
+},
+{
+"entry": "muslim|7144|7145",
+"same_as": "muslim|7143|7144"
+},
+{
+"entry": "muslim|6527|6528",
+"same_as": "muslim|6530|6531"
+},
+{
+"entry": "muslim|3525|3526",
+"same_as": "muslim|3524|3525"
+},
+{
+"entry": "muslim|2295|2296",
+"same_as": "muslim|2294|2295"
+},
+{
+"entry": "muslim|5114|5115",
+"same_as": "muslim|5117|5118"
+},
+{
+"entry": "muslim|1648|1649",
+"same_as": "muslim|1647|1648"
+},
+{
+"entry": "muslim|6792|6793",
+"same_as": "muslim|6793|6794"
+},
+{
+"entry": "muslim|3836|3837",
+"same_as": "muslim|3837|3838"
+},
+{
+"entry": "muslim|7325|7326",
+"same_as": "muslim|7326|7327"
+},
+{
+"entry": "muslim|4436|4437",
+"same_as": "muslim|4435|4436"
+},
+{
+"entry": "muslim|6528|6529",
+"same_as": "muslim|6531|6532"
+},
+{
+"entry": "muslim|248|249",
+"same_as": "muslim|249|250"
+},
+{
+"entry": "muslim|1778|1779",
+"same_as": "muslim|1777|1778"
+},
+{
+"entry": "muslim|2381|2382",
+"same_as": "muslim|2380|2381"
+},
+{
+"entry": "muslim|5115|5116",
+"same_as": "muslim|5118|5119"
+},
+{
+"entry": "muslim|1251|1252",
+"same_as": "muslim|1252|1253"
+},
+{
+"entry": "muslim|209|210",
+"same_as": "muslim|208|209"
+},
+{
+"entry": "muslim|3038|3039",
+"same_as": "muslim|3037|3038"
+},
+{
+"entry": "muslim|7329|7330",
+"same_as": "muslim|7328|7329"
+},
+{
+"entry": "muslim|5393|5394",
+"same_as": "muslim|5392|5393"
+},
+{
+"entry": "muslim|3262|3263",
+"same_as": "muslim|3264|3265"
+},
+{
+"entry": "muslim|5637|5638",
+"same_as": "muslim|5636|5637"
+},
+{
+"entry": "muslim|7557|7558",
+"same_as": "muslim|7556|7557"
+},
+{
+"entry": "muslim|881|882",
+"same_as": "muslim|880|881"
+}
+],
+"kept_bare": []
+}

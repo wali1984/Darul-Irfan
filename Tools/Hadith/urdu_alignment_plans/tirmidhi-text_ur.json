@@ -1,0 +1,70 @@
+{
+"book": "tirmidhi",
+"fields": [
+"text_ur"
+],
+"moves": [
+{
+"row": "tirmidhi|1906|1918",
+"takes": "tirmidhi|1907|1919"
+},
+{
+"row": "tirmidhi|1907|1919",
+"takes": "tirmidhi|1908|1920"
+},
+{
+"row": "tirmidhi|1910|1922",
+"takes": "tirmidhi|1911|1923"
+},
+{
+"row": "tirmidhi|2797|2818",
+"takes": "tirmidhi|2796|2817"
+},
+{
+"row": "tirmidhi|1908|1920",
+"takes": "tirmidhi|1909|1921"
+},
+{
+"row": "tirmidhi|1904.3|1916",
+"takes": "tirmidhi|1905|1917"
+},
+{
+"row": "tirmidhi|1909|1921",
+"takes": "tirmidhi|1910|1922"
+},
+{
+"row": "tirmidhi|1490|1498",
+"takes": "tirmidhi|1489|1497"
+},
+{
+"row": "tirmidhi|1489|1497",
+"takes": "tirmidhi|1490|1498"
+},
+{
+"row": "tirmidhi|1905|1917",
+"takes": "tirmidhi|1906|1918"
+},
+{
+"row": "tirmidhi|2796|2817",
+"takes": "tirmidhi|2797|2818"
+}
+],
+"copies": [
+{
+"row": "tirmidhi|3367|3400",
+"takes": "tirmidhi|3368|3401"
+}
+],
+"joins": [],
+"blanks": [
+"tirmidhi|1322|1326",
+"tirmidhi|1561|1569",
+"tirmidhi|1770|1779",
+"tirmidhi|1911|1923",
+"tirmidhi|3717|3759",
+"tirmidhi|3758|3800",
+"tirmidhi|3759|3801",
+"tirmidhi|3799|3841",
+"tirmidhi|945|947"
+]
+}

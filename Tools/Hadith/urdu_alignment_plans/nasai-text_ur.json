@@ -1,0 +1,34 @@
+{
+"book": "nasai",
+"fields": [
+"text_ur",
+"urduText"
+],
+"moves": [],
+"copies": [
+{
+"row": "nasai|5156|5162",
+"takes": "nasai|5155|5161"
+},
+{
+"row": "nasai|5461|5467",
+"takes": "nasai|5463|5469"
+},
+{
+"row": "nasai|2199|2201",
+"takes": "nasai|2200|2202"
+},
+{
+"row": "nasai|4089|4095",
+"takes": "nasai|4087|4093"
+},
+{
+"row": "nasai|3977|3983",
+"takes": "nasai|3976|3982"
+}
+],
+"joins": [],
+"blanks": [
+"nasai|1368|1370"
+]
+}

@@ -1,0 +1,10 @@
+{"leave": {
+"malik|1364|1380": "its Urdu is Malik's statement on murabaha, which this row's English carries before the narration",
+"malik|1558|1586": "its Urdu is Malik's rulings on accidental injury, which this row's English carries before the narration"
+},
+"blank": {
+"malik|631.5|632": "its Urdu is only the placeholder word for a missing text"
+},
+"joins": [
+{"row": "malik|908|912", "order": ["malik|907|911", "malik|908|912"], "why": "the ruling on arriving at the new moon of Dhul-Hijjah, held by the row before, opens this row's English; this row's own Urdu follows it"}
+]}

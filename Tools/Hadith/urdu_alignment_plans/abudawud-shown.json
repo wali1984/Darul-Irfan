@@ -1,0 +1,27 @@
+{
+"book": "abudawud",
+"fields": [
+"text_ur",
+"urduSanad",
+"urduText"
+],
+"moves": [
+{
+"row": "abudawud|751|751",
+"takes": "abudawud|750|750"
+},
+{
+"row": "abudawud|749|749",
+"takes": "abudawud|751|751"
+},
+{
+"row": "abudawud|750|750",
+"takes": "abudawud|749|749"
+}
+],
+"copies": [],
+"joins": [],
+"blanks": [
+"abudawud|1159|1159"
+]
+}

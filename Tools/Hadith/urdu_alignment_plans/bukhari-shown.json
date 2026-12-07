@@ -1,0 +1,45 @@
+{
+"book": "bukhari",
+"fields": [
+"text_ur",
+"urduSanad",
+"urduText"
+],
+"moves": [],
+"copies": [
+{
+"row": "bukhari|2583|2595",
+"takes": "bukhari|2584|2596"
+},
+{
+"row": "bukhari|6859|6883",
+"takes": "bukhari|6860|6884"
+},
+{
+"row": "bukhari|6676|6700",
+"takes": "bukhari|6677|6701"
+},
+{
+"row": "bukhari|2416|2427",
+"takes": "bukhari|2417|2428"
+},
+{
+"row": "bukhari|7062|7088",
+"takes": "bukhari|7063|7089"
+},
+{
+"row": "bukhari|2724|2736",
+"takes": "bukhari|2725|2737"
+},
+{
+"row": "bukhari|408|409",
+"takes": "bukhari|409|410"
+},
+{
+"row": "bukhari|1180|1184",
+"takes": "bukhari|1181|1185"
+}
+],
+"joins": [],
+"blanks": []
+}

@@ -1,0 +1,16 @@
+{"leave": {
+"tirmidhi|1522|1530": "the Urdu is this hadith in full (Samurah, the aqiqah); the row's Arabic gives only its second chain",
+"tirmidhi|1562|1571": "the Urdu is this hadith in full (Abu Qatadah, the spoils of the slain); the row's Arabic gives only its second chain and the remarks",
+"tirmidhi|1565|1574": "the Urdu is this hadith in full (Hulb, the food of the Christians); the row's Arabic gives only its second chain",
+"tirmidhi|1617|1626": "the Urdu is this hadith in full (Buraydah, the commander's instructions); the row's Arabic gives only its second chain",
+"tirmidhi|1637|1646": "the Urdu is this hadith in full (three enter Paradise by one arrow); the row's Arabic gives only its second chain",
+"tirmidhi|1711|1720": "the Urdu is this hadith in full (Ibn Umar at fourteen and fifteen); the row's Arabic gives only its second chain",
+"tirmidhi|1767|1776": "the Urdu is this hadith in full (Abu Sa'id, the new garment); the row's Arabic gives only its second chain",
+"tirmidhi|2631|2644": "its Urdu is this row's own closing second-chain note",
+"tirmidhi|2978|3009": "its Urdu is this row's own opening note",
+"tirmidhi|3190|3223": "its Urdu is this row's own closing remark and second-chain note",
+"tirmidhi|3549|3582": "its Urdu is this row's own opening note"
+},
+"moves": [
+{"row": "tirmidhi|2796|2817", "takes": "tirmidhi|2797|2818", "why": "the two rows' Urdu (and English) are exchanged against the Arabic: 2796 is Ibn Abbas, 2797 is Jarhad; the reader of 2797 confirmed the other half"}
+]}
