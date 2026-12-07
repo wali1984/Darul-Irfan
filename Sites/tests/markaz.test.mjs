@@ -116,6 +116,40 @@ test("a member with no role signs in and is shown nothing", async () => {
   assert.equal((await site("/api/works", { headers: { cookie } })).status, 403);
 });
 
+test("the list of who is offered the full app is the app's admins' alone", async () => {
+  const offered = async member => (await rig.asPhone(member, "GET", "/v1/members/me")).body.fullApp;
+  const owner = await signIn(OWNER);
+  assert.deepEqual(await (await site("/api/full-app", { headers: { cookie: owner } })).json(), { people: [], appAdmins: ["Wajid Ali"] });
+  assert.equal(await offered(OWNER), true);
+  assert.equal(await offered(REVIEWER), false);
+  // The admin finds a member by name and puts them on the list; that member's app is told.
+  const members = (await (await site("/api/people/search?q=hafiz", { headers: { cookie: owner } })).json()).members;
+  assert.deepEqual(members.map(member => member.id), [REVIEWER]);
+  const given = await (await write("/api/full-app", owner, { memberID: REVIEWER })).json();
+  assert.equal(given.people.length, 1);
+  assert.equal(given.people[0].name, "Hafiz Ahmad");
+  assert.equal(await offered(REVIEWER), true);
+  // An address nobody has signed in with yet waits for its owner.
+  const waiting = await (await write("/api/full-app", owner, { email: "sister@example.com" })).json();
+  assert.deepEqual(waiting.people.map(person => person.signedIn).sort(), [false, true]);
+  // A reviewer of the texts, and a member with no role, do not reach the list through the site.
+  await rig.asPhone(OWNER, "POST", "/v1/console/people", { memberID: REVIEWER, role: "reviewer" });
+  const reviewer = await signIn(REVIEWER);
+  assert.equal((await site("/api/full-app", { headers: { cookie: reviewer } })).status, 403);
+  assert.equal((await write("/api/full-app", reviewer, { memberID: REVIEWER })).status, 403);
+  assert.equal((await site("/api/full-app", { headers: { cookie: await signIn(OUTSIDER) } })).status, 403);
+  // Only the list's own routes.
+  for (const path of ["/api/full-app/fa-zz", "/api/full-app/search", "/api/full-app/people", "/api/fullapp"]) {
+    assert.equal((await site(path, { headers: { cookie: owner } })).status, 404, path);
+  }
+  assert.equal((await write("/api/full-app", owner, { memberID: REVIEWER }, "PUT")).status, 405);
+  for (const person of waiting.people) {
+    assert.equal((await site(`/api/full-app/${person.id}`, { method: "DELETE", headers: { cookie: owner, "x-markaz": "1", origin: ORIGIN } })).status, 200);
+  }
+  assert.deepEqual((await (await site("/api/full-app", { headers: { cookie: owner } })).json()).people, []);
+  assert.equal(await offered(REVIEWER), false);
+});
+
 test("the other sites are as they were", async () => {
   const home = await rig.sites.fetch(new Request("https://oursheikh.wajidali.us/method-of-zikr"), rig.sitesEnv);
   assert.equal(home.status, 200);

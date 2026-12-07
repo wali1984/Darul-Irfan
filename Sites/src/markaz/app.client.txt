@@ -1044,9 +1044,66 @@
                 if (!await confirmDialog("Remove this role", `${person.name} will no longer be able to open the console's texts.`, "Remove", true)) return;
                 try { draw(await api(`people/${person.id}`, { method: "DELETE" })); toast("Removed"); } catch (error) { failed(error); }
               } }, "Remove") : null))),
-            data.people.length || data.appAdmins.length ? null : h("tr", {}, h("td", { colspan: "6", class: "quiet" }, "Nobody has a role yet."))))));
+            data.people.length || data.appAdmins.length ? null : h("tr", {}, h("td", { colspan: "6", class: "quiet" }, "Nobody has a role yet."))))),
+        fullApp);
     };
+    // The list of who is offered the full app is the app's admins' own; it loads and redraws by itself.
+    const fullApp = state.access.isSuperAdmin ? fullAppPanel() : null;
     draw(await api("people"));
+  }
+
+  /** Who is offered the full app beside the Phase 1 app: a list the app's admins keep. */
+  function fullAppPanel() {
+    const find = h("input", { class: "field", type: "search", placeholder: "Name or email address", "aria-label": "Name or email address of the person", autocomplete: "off" });
+    const found = h("div", { class: "found", "aria-live": "polite" });
+    const message = h("p", { class: "msg err", role: "alert" });
+    const table = h("div", { class: "panel table" }, loading());
+    const isAddress = text => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(text);
+    let listed = new Set();
+    const drawList = data => {
+      listed = new Set(data.people.map(person => person.memberID).filter(Boolean));
+      put(table, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Name"), h("th", {}, "Email"), h("th", {}, "Signed in"), h("th", {}, "Since"), h("th", {}))),
+        h("tbody", {},
+          data.appAdmins.map(admin => h("tr", {}, h("td", {}, admin), h("td", {}), h("td", {}, "Yes"), h("td", {}, "App admin"), h("td", {}))),
+          data.people.map(person => h("tr", {}, h("td", {}, person.name), h("td", {}, person.email || ""), h("td", {}, person.signedIn ? "Yes" : "Not yet"), h("td", {}, when(person.grantedAt)),
+            h("td", {}, h("button", { class: "linkish", type: "button", "aria-label": `Remove ${person.name}`, onclick: async () => {
+              if (!await confirmDialog("Take the full app away", `${person.name} will have the Phase 1 app only, from the next time their app checks.`, "Remove", true)) return;
+              try { drawList(await api(`full-app/${person.id}`, { method: "DELETE" })); toast("Removed"); } catch (error) { failed(error); }
+            } }, "Remove")))),
+          data.people.length ? null : h("tr", {}, h("td", { colspan: "5", class: "quiet" }, "Nobody else has been chosen yet.")))));
+    };
+    const give = async body => {
+      message.textContent = "";
+      try { drawList(await post("full-app", body)); toast("Added"); find.value = ""; put(found); }
+      catch (error) { if (!(error instanceof SignedOut)) message.textContent = error.message; }
+    };
+    const search = async () => {
+      const text = find.value.trim();
+      message.textContent = "";
+      if (text.length < 2) { put(found); return; }
+      let members;
+      try { members = (await api(`people/search?q=${encodeURIComponent(text)}`)).members; } catch (error) { failed(error); return; }
+      if (find.value.trim() !== text) return;   // typed on since this was asked
+      put(found,
+        members.map(member => h("div", { class: "found-row" },
+          h("span", {}, h("b", {}, member.name || "Member"), member.email ? h("span", { class: "quiet" }, ` · ${member.email}`) : null),
+          listed.has(member.id) ? h("span", { class: "quiet" }, "On the list")
+            : h("button", { class: "btn sm btn-gold", type: "button", onclick: () => give({ memberID: member.id }) }, "Give the full app"))),
+        !members.length && isAddress(text) ? h("div", { class: "found-row" },
+          h("span", { class: "quiet" }, "Nobody has signed in with this address yet. It can wait for them."),
+          h("button", { class: "btn sm btn-gold", type: "button", onclick: () => give({ email: text }) }, "Add this address")) : null,
+        !members.length && !isAddress(text) ? h("p", { class: "quiet" }, "Nobody found. For someone who has not signed in yet, type their whole email address.") : null);
+    };
+    let timer = 0;
+    find.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(search, 300); });
+    find.addEventListener("keydown", event => { if (event.key === "Enter") { clearTimeout(timer); search(); } });
+    api("full-app").then(drawList, error => { put(table, h("p", { class: "quiet" }, "The list could not be loaded.")); failed(error); });
+    return h("div", { class: "fullapp" },
+      h("div", { class: "panel card" }, h("h2", {}, "The full app"),
+        h("p", { class: "quiet" }, "The app opens as Phase 1 for everyone. The people listed here, and the app's admins, also find a switch in the app's Settings that opens the full app, with its Halqah section. Each of them must be signed in to the app with the account listed here."),
+        h("p", { class: "fine" }, "The switch comes with the Phase 1 app. Until that app is out, every app is still the full app."),
+        find, found, message),
+      table);
   }
 
   // MARK: - Settings (the app's admins)

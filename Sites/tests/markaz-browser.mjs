@@ -233,7 +233,7 @@ try {
       await check("the app's admin gives a role by email and sets who publishes", async () => {
         await page.getByRole("link", { name: "People" }).click();
         await page.getByPlaceholder(/Email address/).fill("new.reader@example.com");
-        await page.getByPlaceholder("Name").fill("Qari Sahib");
+        await page.getByPlaceholder("Name", { exact: true }).fill("Qari Sahib");
         await page.getByLabel("Urdu").check();
         await page.getByRole("button", { name: "Give the role" }).click();
         await page.getByRole("cell", { name: "new.reader@example.com" }).waitFor();
@@ -245,6 +245,33 @@ try {
         await page.locator(".switch input").first().check();
         await page.waitForFunction(() => document.querySelector(".toast")?.textContent === "Saved");
         assert.equal((await rig.asPhone(APPROVER, "GET", "/v1/console/access")).body.can.publish, true);
+      });
+
+      await check("the app's admin chooses who is offered the full app, and that member's app is told", async () => {
+        const offered = async member => (await rig.asPhone(member, "GET", "/v1/members/me")).body.fullApp;
+        assert.equal(await offered(REVIEWER), false);
+        await page.getByRole("link", { name: "People" }).click();
+        const panel = page.locator(".fullapp");
+        await panel.getByRole("heading", { name: "The full app" }).waitFor();
+        await panel.getByText("Nobody else has been chosen yet.").waitFor();
+        // By name, for someone who has signed in.
+        await panel.getByLabel("Name or email address of the person").fill("hafiz");
+        await panel.locator(".found-row").filter({ hasText: "Hafiz Ahmad" }).getByRole("button", { name: "Give the full app" }).click();
+        await panel.locator("tbody tr").filter({ hasText: "Hafiz Ahmad" }).waitFor();
+        assert.equal(await offered(REVIEWER), true);
+        // Found again, they are shown as on the list, with nothing to press.
+        await panel.getByLabel("Name or email address of the person").fill("hafiz");
+        await panel.locator(".found-row").filter({ hasText: "On the list" }).waitFor();
+        assert.equal(await panel.locator(".found-row").getByRole("button").count(), 0);
+        // By address, for someone who has not signed in yet.
+        await panel.getByLabel("Name or email address of the person").fill("sister@example.com");
+        await panel.getByRole("button", { name: "Add this address" }).click();
+        assert.match(await panel.locator("tbody tr").filter({ hasText: "sister@example.com" }).textContent(), /Not yet/);
+        await shot(page, "12b-full-app");
+        await panel.getByRole("button", { name: "Remove Hafiz Ahmad" }).click();
+        await page.locator("dialog").getByRole("button", { name: "Remove" }).click();
+        await panel.locator("tbody tr").filter({ hasText: "Hafiz Ahmad" }).waitFor({ state: "detached" });
+        assert.equal(await offered(REVIEWER), false);
       });
 
       await check("a pool is kept from the console: an ayah, a narration and a saying reach the apps at once", async () => {

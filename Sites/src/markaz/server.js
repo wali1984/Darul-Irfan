@@ -85,6 +85,9 @@ const ROUTES = [
   { path: /^people\/search$/, methods: ["GET"] },
   { path: /^people\/cr-[0-9a-f]{16}$/, methods: ["DELETE"] },
   { path: /^settings$/, methods: ["PUT"] },
+  // Who is offered the full app beside the Phase 1 app (the app's admins' list).
+  { path: /^full-app$/, methods: ["GET", "POST"] },
+  { path: /^full-app\/fa-[0-9a-f]{16}$/, methods: ["DELETE"] },
   // The pools (lists of ayat, narrations and sayings the apps show).
   { path: /^pools$/, methods: ["GET", "POST"] },
   { path: /^pools\/lookup$/, methods: ["GET"] },

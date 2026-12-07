@@ -190,6 +190,10 @@ textarea[readonly]{opacity:.75;cursor:not-allowed}
 @media (max-width:760px){.form{grid-template-columns:1fr}}
 .scopes{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14px}
 .check{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.fullapp{display:grid;gap:inherit}
+.found{display:grid;gap:8px}
+.found:empty{display:none}
+.found-row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:8px 12px;border:1px solid var(--line);border-radius:12px}
 .table{overflow:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;font:600 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--gold);padding:12px 14px;border-bottom:1px solid var(--line)}
