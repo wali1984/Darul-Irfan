@@ -203,10 +203,48 @@ test("namerica. sends its visitors to north-america., keeping what an open page 
   const joined = await at("https://namerica.wajidali.us/join/north-america-evening-zikr", { method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ name: "Omar", city: "Boston", countryCode: "US", guestSecret: "a".repeat(64) }) });
   assert.equal(joined.status, 200);
-  // The other sites and the app's showcase link north-america. itself.
-  const uk = await get("uk.wajidali.us");
-  assert.match(uk, /https:\/\/north-america\.wajidali\.us/);
-  assert.doesNotMatch(uk, /https:\/\/namerica\./);
+  // The app's showcase links north-america. itself; the Zikr sites link no Halqah's page (owner 2026-12-07).
+  const demo = await get("app-demo.wajidali.us");
+  assert.match(demo, /https:\/\/north-america\.wajidali\.us/);
+  assert.doesNotMatch(demo, /https:\/\/namerica\./);
+  assert.doesNotMatch(await get("uk.wajidali.us"), /north-america\.|namerica\./);
   // The closed domain stays closed.
   assert.equal((await at("https://namerica.naqshbandiaowaisiah.us/", { redirect: "manual" })).status, 404);
+});
+
+test("oursheikh. and uk. show Our Sheikh's Zikr alone: no Halqah is listed, linked or joined (owner 2026-12-07)", async () => {
+  // Even while a Halqah's own Zikr is live on the platform.
+  platform.state.otherLive = "united-kingdom";
+  const seen = body => body.replace(/<script\b[\s\S]*?<\/script>/g, "").replace(/<style\b[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ");
+  for (const name of ["oursheikh", "uk"]) {
+    const host = `${name}.wajidali.us`;
+    const body = await get(host);
+    assert.deepEqual([...body.matchAll(/data-join="([^"]+)"/g)].map(m => m[1]), ["our-sheikh"], `${name}: the only Zikr to join is Our Sheikh's`);
+    assert.doesNotMatch(body, /<section id="halqahs"|<article class="halqah|href="\/?#halqahs"/, `${name}: Halqah cards, section or link`);
+    for (const path of ["/", "/method-of-zikr", "/shajra"]) {
+      const page = path === "/" ? body : await get(host, path);
+      assert.doesNotMatch(seen(page), /Halqah/i, `${name}${path} names a Halqah`);
+      // No link to another site: the footer keeps the Method of Zikr and the Shajra only.
+      assert.doesNotMatch(page, /href="https:\/\/(?:oursheikh|uk|namerica|north-america)\./, `${name}${path} links another site`);
+      assert.match(page, /<footer>[\s\S]*href="\/method-of-zikr"[\s\S]*href="\/shajra"[\s\S]*<\/footer>/, `${name}${path} footer`);
+    }
+    const json = JSON.parse(await get(host, "/data.json"));
+    assert.deepEqual(json.halqahs.map(h => h.id), ["our-sheikh"], `${name}: data.json`);
+    // A Halqah is not joined from these sites, and its stage is not offered for the stream's picture.
+    for (const id of ["united-kingdom", "north-america-evening-zikr", "usa"]) {
+      for (const kind of ["join", "presence"]) {
+        const reply = await sites.worker.fetch(new Request(`https://${host}/${kind}/${id}`, { method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ name: "Omar", city: "Leeds", countryCode: "GB", guestSecret: "a".repeat(64) }) }), platform.env);
+        assert.equal(reply.status, 404, `${name} ${kind} ${id}`);
+      }
+      const stream = await sites.worker.fetch(new Request(`https://${host}/broadcast?halqah=${id}`, { redirect: "manual" }), platform.env);
+      assert.equal(stream.status, 302, `${name} broadcast ${id}`);
+    }
+  }
+  // The United Kingdom site reads as Our Sheikh's Zikr, under its own name.
+  const uk = await get("uk.wajidali.us");
+  assert.match(uk, /<title>United Kingdom · Naqshbandia Owaisiah<\/title>/);
+  assert.match(uk, /Live Zikr with Hazrat Ameer Abdul Qadeer Awan \(MZA\)/);
+  assert.match(uk, /href="\/method-of-zikr">Method of Zikr<\/a>/);
+  platform.state.otherLive = undefined;
 });

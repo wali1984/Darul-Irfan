@@ -1,5 +1,7 @@
-// The home page of a site: Our Sheikh's live Zikr and stage, the region's
-// Halqahs each with its own live Zikr, and joining any of them. Live only
+// The home page of a site: Our Sheikh's live Zikr and stage, and joining it.
+// Owner 2026-12-07: Our Sheikh's Zikr alone on oursheikh. and uk.; no Halqah is
+// listed there (the cards below are drawn only for a site whose list holds a
+// Halqah: namerica.'s preview). Live only
 // (owner 2026-11-04): no recording and no past video is ever played here; the
 // sound comes only from the Silsila's live feed. Everything from the API is set
 // with textContent or attributes, never as HTML.
@@ -183,7 +185,7 @@ export function homePage(site, others, initial, feed) {
   <dialog id="join-form">
     <form method="dialog" id="join-fields">
       <h3 id="join-title">Join the Zikr</h3>
-      <div class="quiet">Your name and place are shared with the Halqah's admins only.</div>
+      <div class="quiet">Your name and place are shown to the Zikr's admins only.</div>
       <label class="field">Your name<input name="name" maxlength="80" required autocomplete="name"></label>
       <label class="field">City<input name="city" maxlength="100" required autocomplete="address-level2"></label>
       <label class="field">Country<select name="country" required></select></label>

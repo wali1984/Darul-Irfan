@@ -252,7 +252,9 @@ test("every other site is unchanged; North America only swaps its Halqah (and it
   const pages = [
     ["north-america.wajidali.us", ["/", "/index.html", "/data.json", "/method-of-zikr", "/shajra", "/favicon.svg", "/nothing", "/administrator"], true],
     ["oursheikh.wajidali.us", ["/", "/data.json", "/method-of-zikr", "/shajra", "/broadcast", "/broadcast?stage=latifa-1", "/robots.txt", "/admin"], false],
-    ["uk.wajidali.us", ["/", "/data.json", "/shajra", "/robots.txt"], false],
+    // uk. shows Our Sheikh's Zikr alone since 2026-12-07 (its page, its data and its menu changed on purpose:
+    // stage.test.mjs holds it to that); what did not change is still compared.
+    ["uk.wajidali.us", ["/robots.txt", "/favicon.svg"], false],
     ["namerica.wajidali.us", ["/", "/admin"], false],
     ["namerica.wajidali.us", ["/data.json"], true],
     ["reporting.wajidali.us", ["/", "/app.js", "/app.css", "/robots.txt", "/admin"], false],
@@ -266,6 +268,10 @@ test("every other site is unchanged; North America only swaps its Halqah (and it
   const lf = text => text.replace(/\r\n/g, "\n");
   // The Zikr page's own script (its player) changed on purpose; everything around it must not.
   const withoutPlayer = text => text.replace(/<script>\n\(\(\) => \{\n  const \$ = id => document\.getElementById\(id\);[\s\S]*?<\/script>/, "<script>PLAYER</script>");
+  // Owner 2026-12-07, on purpose: the Zikr sites' footers link no other site, and the join form no longer
+  // names a Halqah. Both are set aside on both sides; everything else must still be the same.
+  const withoutHalqahLinks = text => text.replace(/<a href="https:\/\/(?:oursheikh|north-america|uk)\.[a-z.]+">[^<]+<\/a>/g, "")
+    .replace("Your name and place are shared with the Halqah's admins only.", "Your name and place are shown to the Zikr's admins only.");
   for (const [host, paths, northAmerica] of pages) {
     for (const path of paths) {
       const request = () => new Request(`https://${host}${path}`);
@@ -277,7 +283,7 @@ test("every other site is unchanged; North America only swaps its Halqah (and it
         if (a.includes(OLD)) assert.ok(a.includes(NEW), `${host}${path} names the new Halqah`);
         a = withoutPlayer(a.replaceAll(NEW, OLD)); b = withoutPlayer(b);
       }
-      assert.equal(a, b, `${host}${path} body`);
+      assert.equal(withoutHalqahLinks(a), withoutHalqahLinks(b), `${host}${path} body`);
     }
   }
   // /broadcast for the North America site now names the new Halqah.

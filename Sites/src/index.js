@@ -1,8 +1,14 @@
 // The public websites. Each subdomain is a site: Our Sheikh, North America, the
-// United Kingdom. Each shows the live Zikr of its Halqahs (Our Sheikh on every
-// site) with the stage being followed, and lets anyone join a live Zikr with a
-// name and a place, to listen with no controls (owner 2026-11-04). It also
-// carries the Method of Zikr and the Shajra, word for word from the app's data.
+// United Kingdom. A site shows the live Zikr with the stage being followed, and
+// lets anyone join it with a name and a place, to listen with no controls (owner
+// 2026-11-04). It also carries the Method of Zikr and the Shajra, word for word
+// from the app's data.
+//
+// Owner 2026-12-07: the Zikr pages show Our Sheikh's Zikr alone. No Halqah is
+// listed, linked or joined on them (no Halqah card, no Join button for a Halqah,
+// no link to another site); a Halqah's own Zikr is in the app. north-america. is
+// the one page that is a Halqah's own (owner 2026-11-17), reached only by its
+// own address.
 import { broadcastPage, homePage } from "./home.js";
 import { previewStage } from "./stage.js";
 import { nextZikr, schedule } from "./times.js";
@@ -53,12 +59,10 @@ export const SITES = {
   uk: {
     region: "United Kingdom",
     title: "United Kingdom · Naqshbandia Owaisiah",
-    tagline: "The Halqahs of the United Kingdom",
-    intro: "Join Daily Zikr live, and join the Zikr of the Halqahs in the United Kingdom.",
-    halqahs: [
-      { id: "our-sheikh", name: "Our Sheikh", description: "Hazrat Ameer Abdul Qadeer Awan (MZA)" },
-      { id: "united-kingdom", name: "United Kingdom", description: "Naqshbandia Owaisiah | United Kingdom" },
-    ],
+    tagline: "Live Zikr with Hazrat Ameer Abdul Qadeer Awan (MZA)",
+    intro: "Join Daily Zikr live from anywhere: follow each Latifa and Muraqaba as it is called.",
+    // Owner 2026-12-07: Our Sheikh's Zikr alone; the United Kingdom Halqah is no longer listed or joined here.
+    halqahs: [{ id: "our-sheikh", name: "Our Sheikh", description: "Hazrat Ameer Abdul Qadeer Awan (MZA)" }],
   },
 };
 
@@ -219,7 +223,9 @@ export default {
     const key = siteFor(url);
     const site = SITES[key];
     const zikrInterface = ZIKR_PAGE.has(name) || (name === null && ZIKR_PAGE.has(url.searchParams.get("site")));
-    const others = Object.entries(SITES).filter(([k]) => k !== key).map(([k, s]) => ({ host: hostOf(k), region: s.region }));
+    // No site links another from its Zikr pages (owner 2026-12-07: no Halqah links): the footer keeps the
+    // Method of Zikr and the Shajra only. The app's showcase (app-demo.) keeps its own list, above.
+    const others = [];
     // Joining and staying counted: passed to the platform as they are; the visitor's
     // own IP travels with it for the platform's rate limit.
     const visit = /^\/(join|presence)\/([a-z0-9-]{1,40})$/.exec(url.pathname);
