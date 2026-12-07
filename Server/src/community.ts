@@ -7,6 +7,7 @@ import { beginSession, endSession, liveRow, queueOf, resolveQueue, sessionPayloa
 import { recordingConfig, trackRoom } from "./roomRecordings";
 import { announceDailyZikr } from "./live";
 import { presentAttachments, validAttachments } from "./postMedia";
+import { mayUseFullApp } from "./appAccess";
 
 // Community groups: what members see and do inside their group, and what the
 // group's admins can run from the app itself.
@@ -105,8 +106,10 @@ export async function me(env: Env, memberID: string): Promise<Response> {
   if (!row) return notFound();
   // A public Our Sheikh visitor has no Apple or Google identity: the app
   // offers them sign-in for the invitation-only Halqahs.
+  // fullApp: this member is offered the switch to the full app (appAccess.ts);
+  // everyone else has the Phase 1 app and is told of no switch.
   return json({ memberID: row.id, role: await memberRole(env, memberID), displayName: row.display_name ?? undefined,
-    isVisitor: row.apple_subject.startsWith("sheikh-guest:") });
+    isVisitor: row.apple_subject.startsWith("sheikh-guest:"), fullApp: await mayUseFullApp(env, memberID) });
 }
 
 /** PUT /v1/members/me - the member's own name, as their Halqah's admins, the

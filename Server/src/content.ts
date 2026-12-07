@@ -3,6 +3,7 @@ import { isSuperAdmin } from "./community";
 import { sendPushToInstallations } from "./apns";
 import { cleanText, json, sha256 } from "./util";
 import { poolsRequest } from "./pools";
+import { fullAppRequest } from "./appAccess";
 
 // The Markaz console's text review (owner 2026-12-04): the Silsila's texts are
 // read on the web by reviewers, their corrections are decided by the Markaz's
@@ -810,6 +811,8 @@ export async function consoleRequest(request: Request, env: Env, memberID: strin
   }
   // The pools (pw/CONTENT_POOLS_CONTRACT.md): lists of ayat, narrations and sayings the Markaz keeps.
   if (section === "pools") return poolsRequest(env, who, method, rest.split("/").slice(1), url, input);
+  // Who is offered the full app beside the Phase 1 app (appAccess.ts): the app's admins keep this list.
+  if (section === "full-app") return fullAppRequest(env, who, method, entity, input);
   if (section === "settings" && method === "PUT") return saveSettings(env, who, rights, input);
   if (section === "revisions" && method === "GET") return revisions(env);
 

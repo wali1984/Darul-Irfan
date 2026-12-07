@@ -132,7 +132,7 @@ describe("a Google sign-in", () => {
     });
     // The bearer token works like any other member's, and grants nothing yet.
     const me = await call(session.token, "GET", "/v1/members/me");
-    expect(await me.json()).toEqual({ memberID: session.memberID, role: "member", displayName: "New Member", isVisitor: false });
+    expect(await me.json()).toEqual({ memberID: session.memberID, role: "member", displayName: "New Member", isVisitor: false, fullApp: false });
     expect(await (await call(session.token, "GET", "/v1/groups")).json()).toMatchObject({ groups: [] });
     expect(unexpected).toEqual([]);
   });
