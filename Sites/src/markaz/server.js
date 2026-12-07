@@ -36,7 +36,9 @@ function headers({ google, apple }) {
   return {
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY",
-    "referrer-policy": "no-referrer",
+    // Google draws its button only when the frame is asked for from a registered address, which it reads
+    // from the referrer: so with Google on, this page's origin (never its path) goes with outside requests.
+    "referrer-policy": google ? "strict-origin" : "no-referrer",
     "strict-transport-security": "max-age=31536000; includeSubDomains",
     "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
     "cross-origin-opener-policy": google || apple ? "same-origin-allow-popups" : "same-origin",

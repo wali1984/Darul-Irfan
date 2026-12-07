@@ -38,6 +38,7 @@ test("the page is private, unindexed and loads nothing from elsewhere but its fo
   assert.match(policy, /script-src 'self'(;|$)/);
   assert.match(policy, /frame-ancestors 'none'/);
   assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(response.headers.get("referrer-policy"), "no-referrer");
   assert.match(response.headers.get("x-robots-tag"), /noindex/);
   const html = await response.text();
   assert.match(html, /Silsila Markaz · Console/);
@@ -54,6 +55,8 @@ test("with a client id set, the page offers Google and lets its script in", asyn
   const response = await rig.sites.fetch(new Request(ORIGIN + "/"), { ...rig.sitesEnv, MARKAZ_GOOGLE_CLIENT_ID: "123-abc.apps.googleusercontent.com" });
   assert.match(await response.text(), /data-google="123-abc\.apps\.googleusercontent\.com"/);
   assert.match(response.headers.get("content-security-policy"), /script-src 'self' https:\/\/accounts\.google\.com\/gsi\/client/);
+  // Google draws its button only for a page that says where it is: the origin goes with the request, the path never.
+  assert.equal(response.headers.get("referrer-policy"), "strict-origin");
 });
 
 test("with a Services ID set, the page offers Apple, lets its script and its window in, and has the route", async () => {

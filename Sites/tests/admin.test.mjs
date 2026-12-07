@@ -45,6 +45,8 @@ test("the console page: /admin (/Admin and /admin/ redirect to it), noindex, a s
     assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
     assert.equal(response.headers.get("cache-control"), "no-store");
     assert.equal(response.headers.get("x-frame-options"), "DENY");
+    // Google draws its button only for a page that says where it is: the origin goes with the request, the path never.
+    assert.equal(response.headers.get("referrer-policy"), "strict-origin");
     const csp = response.headers.get("content-security-policy");
     assert.match(csp, /script-src 'self' https:\/\/accounts\.google\.com\/gsi\/client https:\/\/appleid\.cdn-apple\.com(;|$)/);
     assert.match(csp, /frame-src https:\/\/accounts\.google\.com\/gsi\/ https:\/\/appleid\.apple\.com(;|$)/);
@@ -92,6 +94,7 @@ test("Apple: the identity token goes to the platform as provider apple; the vars
   const noGoogle = await ask({ ...env, GOOGLE_WEB_CLIENT_ID: "off" }, "/admin");
   assert.match(await noGoogle.text(), /data-google=""/);
   assert.doesNotMatch(noGoogle.headers.get("content-security-policy"), /accounts\.google\.com/);
+  assert.equal(noGoogle.headers.get("referrer-policy"), "no-referrer");
   assert.equal((await ask({ ...env, GOOGLE_WEB_CLIENT_ID: "off" }, "/admin/auth/google", { method: "POST", body: { credential: "x" } })).status, 404);
 });
 
