@@ -56,6 +56,21 @@ test("with a client id set, the page offers Google and lets its script in", asyn
   assert.match(response.headers.get("content-security-policy"), /script-src 'self' https:\/\/accounts\.google\.com\/gsi\/client/);
 });
 
+test("with a Services ID set, the page offers Apple, lets its script and its window in, and has the route", async () => {
+  const env = { ...rig.sitesEnv, MARKAZ_APPLE_SERVICES_ID: "us.example.web", MARKAZ_APPLE_REDIRECT_URI: "https://markaz.wajidali.us/auth/apple" };
+  const response = await rig.sites.fetch(new Request(ORIGIN + "/"), env);
+  assert.match(await response.text(), /data-google="" data-apple="us\.example\.web" data-apple-redirect="https:\/\/markaz\.wajidali\.us\/auth\/apple"/);
+  const policy = response.headers.get("content-security-policy");
+  assert.match(policy, /script-src 'self' https:\/\/appleid\.cdn-apple\.com(;|$)/);
+  assert.match(policy, /frame-src https:\/\/appleid\.apple\.com(;|$)/);
+  assert.equal(response.headers.get("cross-origin-opener-policy"), "same-origin-allow-popups");
+  const send = (path, settings) => rig.sites.fetch(new Request(ORIGIN + path, { method: "POST", headers: { "x-markaz": "1", origin: ORIGIN, "content-type": "application/json" }, body: "{}" }), settings);
+  assert.equal((await send("/auth/apple", env)).status, 400, "the route is there and asks for Apple's token");
+  assert.equal((await send("/auth/apple", rig.sitesEnv)).status, 404);
+  assert.equal((await send("/auth/google", env)).status, 404, "one way switched on does not switch the other on");
+  assert.equal((await send("/auth/apple", { ...env, MARKAZ_APPLE_SERVICES_ID: "off" })).status, 404);
+});
+
 test("nothing is read or changed without a session, and changes need the page's own header", async () => {
   assert.equal((await site("/api/works")).status, 401);
   assert.equal((await site("/api/access")).status, 401);
