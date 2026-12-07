@@ -1097,13 +1097,18 @@
     let timer = 0;
     find.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(search, 300); });
     find.addEventListener("keydown", event => { if (event.key === "Enter") { clearTimeout(timer); search(); } });
-    api("full-app").then(drawList, error => { put(table, h("p", { class: "quiet" }, "The list could not be loaded.")); failed(error); });
-    return h("div", { class: "fullapp" },
+    const panel = h("div", { class: "fullapp" },
       h("div", { class: "panel card" }, h("h2", {}, "The full app"),
         h("p", { class: "quiet" }, "The app opens as Phase 1 for everyone. The people listed here, and the app's admins, also find a switch in the app's Settings that opens the full app, with its Halqah section. Each of them must be signed in to the app with the account listed here."),
         h("p", { class: "fine" }, "The switch comes with the Phase 1 app. Until that app is out, every app is still the full app."),
         find, found, message),
       table);
+    api("full-app").then(drawList, error => {
+      // A platform that does not keep this list yet: the page is as it was before, without this part.
+      if (error instanceof Refused && error.status === 404) { panel.hidden = true; return; }
+      put(table, h("p", { class: "quiet" }, "The list could not be loaded.")); failed(error);
+    });
+    return panel;
   }
 
   // MARK: - Settings (the app's admins)
