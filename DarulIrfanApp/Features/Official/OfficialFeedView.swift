@@ -20,7 +20,7 @@ enum UpdatesFilter: String, CaseIterable, Identifiable {
         switch self {
         case .all: return true
         case .videos: return item.source == .youtube
-        case .posts: return item.source == .facebook
+        case .posts: return item.isPost
         case .articles: return item.source == .website
         case .announcements: return item.source == .announcement
         }
@@ -634,7 +634,7 @@ struct UpdatesSection: View {
     static func sourceName(_ source: OfficialFeedSource) -> LocalizedStringKey {
         switch source {
         case .youtube: return "Video"
-        case .facebook: return "Post"
+        case .facebook, .x: return "Post"
         case .website: return "Article"
         case .announcement: return "Announcement"
         case .event: return "Event"
@@ -644,7 +644,7 @@ struct UpdatesSection: View {
     static func sourceIcon(_ source: OfficialFeedSource) -> String {
         switch source {
         case .youtube: return "play.rectangle.fill"
-        case .facebook: return "person.2.fill"
+        case .facebook, .x: return "person.2.fill"
         case .website: return "doc.text.fill"
         case .announcement: return "megaphone.fill"
         case .event: return "calendar"

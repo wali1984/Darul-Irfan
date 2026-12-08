@@ -60,12 +60,21 @@ actor OfficialPlatformService:
         }
     }
 
-    func feed(after cursor: String?, forceRefresh: Bool = false) async throws -> OfficialFeedPage {
+    /// The address of a feed page. `also` names the later sources this
+    /// build reads; the platform sends them to no build that does not ask.
+    static func feedAddress(baseURL: URL, cursor: String?) -> URL? {
         var components = URLComponents(url: baseURL.appendingPathComponent("v1/feed"), resolvingAgainstBaseURL: false)
-        var query = [URLQueryItem(name: "limit", value: "20")]
+        var query = [
+            URLQueryItem(name: "limit", value: "20"),
+            URLQueryItem(name: "also", value: OfficialFeedSource.askedByName),
+        ]
         if let cursor { query.append(URLQueryItem(name: "cursor", value: cursor)) }
         components?.queryItems = query
-        guard let url = components?.url else { throw OfficialPlatformError.invalidResponse }
+        return components?.url
+    }
+
+    func feed(after cursor: String?, forceRefresh: Bool = false) async throws -> OfficialFeedPage {
+        guard let url = Self.feedAddress(baseURL: baseURL, cursor: cursor) else { throw OfficialPlatformError.invalidResponse }
         let key = cursor == nil ? "feed:first" : "feed:\(cursor ?? "")"
         do {
             let data = try await fetch(url: url, cacheKey: key, forceRefresh: forceRefresh)

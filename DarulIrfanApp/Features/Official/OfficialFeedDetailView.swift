@@ -74,7 +74,7 @@ struct OfficialFeedDetailView: View {
     private var sourceName: LocalizedStringKey {
         switch item.source {
         case .youtube: return "Video"
-        case .facebook: return "Post"
+        case .facebook, .x: return "Post"
         case .website: return "Article"
         case .announcement: return "Announcement"
         case .event: return "Event"
@@ -84,7 +84,7 @@ struct OfficialFeedDetailView: View {
     private var sourceIcon: String {
         switch item.source {
         case .youtube: return "play.rectangle.fill"
-        case .facebook: return "person.2.fill"
+        case .facebook, .x: return "person.2.fill"
         case .website: return "doc.text.fill"
         case .announcement: return "megaphone.fill"
         case .event: return "calendar"
@@ -93,12 +93,12 @@ struct OfficialFeedDetailView: View {
 }
 
 extension OfficialFeedItem {
-    /// Whether the title only repeats how the text begins. A Facebook post
-    /// has no headline, so its opening words stand as its title, ending in
-    /// an ellipsis when the post goes on; the sheet then shows the text
-    /// alone.
+    /// Whether the title only repeats how the text begins. A post, on
+    /// Facebook or on X, has no headline, so its opening words stand as its
+    /// title, ending in an ellipsis when the post goes on; the sheet then
+    /// shows the text alone.
     var titleRepeatsBody: Bool {
-        guard source == .facebook, let text = body, !text.isEmpty else { return false }
+        guard isPost, let text = body, !text.isEmpty else { return false }
         var opening = Substring(title)
         while let last = opening.last, last == "…" || last.isWhitespace {
             opening.removeLast()

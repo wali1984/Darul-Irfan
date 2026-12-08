@@ -6,6 +6,14 @@ enum OfficialFeedSource: String, Codable, Sendable, CaseIterable {
     case website
     case announcement
     case event
+    /// The Sheikh's X account. The platform sends its posts only to a build
+    /// that names it (`askedByName`); builds before this one never see them.
+    case x
+
+    /// The sources this build names in the feed's `also`: those the platform
+    /// added after the first five, which it sends only to a build that says
+    /// it reads them (pw/POSTS_FEED_CONTRACT.md).
+    static let askedByName = "x"
 }
 
 enum OfficialFeedKind: String, Codable, Sendable {
@@ -32,6 +40,10 @@ struct OfficialFeedItem: Codable, Sendable, Identifiable, Equatable {
     var eventID: String? = nil
     var publishedAt: Date
     var isFeatured: Bool
+
+    /// A post of the Sheikh's own account, on Facebook or on X: words
+    /// without a headline, listed under Updates > Posts.
+    var isPost: Bool { source == .facebook || source == .x }
 }
 
 struct OfficialFeedPage: Codable, Sendable, Equatable {
@@ -50,9 +62,22 @@ struct OfficialFeedPage: Codable, Sendable, Equatable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        items = try container.decode([OfficialFeedItem].self, forKey: .items)
+        // Item by item: one this build cannot read (a source or a kind the
+        // platform added later, a date in a form it does not know) is left
+        // out and the rest of the page is shown. Read as a whole, one such
+        // item lost the page.
+        items = try container.decode([ReadItem].self, forKey: .items).compactMap(\.item)
         nextCursor = try container.decodeIfPresent(String.self, forKey: .nextCursor)
         isFromCache = false
+    }
+
+    /// One item of a page, or nothing when it cannot be read.
+    private struct ReadItem: Decodable {
+        let item: OfficialFeedItem?
+
+        init(from decoder: Decoder) throws {
+            item = try? OfficialFeedItem(from: decoder)
+        }
     }
 
     func encode(to encoder: Encoder) throws {

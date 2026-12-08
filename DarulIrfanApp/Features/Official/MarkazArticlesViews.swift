@@ -42,6 +42,7 @@ enum UpdatesListing {
         urdu: Bool,
         feedHasMore: Bool
     ) -> [UpdatesEntry] {
+        let feed = withoutRepeatedPosts(feed)
         guard articles.standsIn else {
             return feed.filter(filter.includes).map(UpdatesEntry.update)
         }
@@ -70,6 +71,58 @@ enum UpdatesListing {
         case .videos, .posts, .announcements:
             return feed.filter(filter.includes).map(UpdatesEntry.update)
         }
+    }
+
+    // MARK: The same words on Facebook and on X
+
+    /// How far apart two posts may be written and still be one saying.
+    static let repeatedPostWindow: TimeInterval = 2 * 24 * 60 * 60
+    /// The fewest characters for which one post's words, being the opening of
+    /// another's, make them the same post. X cuts a long post short.
+    static let repeatedPostOpening = 40
+
+    /// The feed with a post listed once when the Sheikh's account wrote it on
+    /// Facebook and on X.
+    ///
+    /// An X post is left out when a Facebook post written within two days of
+    /// it says the same: the words are equal once links, capitals and
+    /// spacing are set aside, or the words of one are the opening of the
+    /// other's. The Facebook post stays: it carries the whole text. Nothing
+    /// else is taken out, and the order is the feed's.
+    static func withoutRepeatedPosts(_ feed: [OfficialFeedItem]) -> [OfficialFeedItem] {
+        let onFacebook = feed.filter { $0.source == .facebook }
+            .map { (written: $0.publishedAt, words: postWords($0)) }
+            .filter { !$0.words.isEmpty }
+        guard !onFacebook.isEmpty else { return feed }
+        return feed.filter { item in
+            guard item.source == .x else { return true }
+            let words = postWords(item)
+            guard !words.isEmpty else { return true }
+            return !onFacebook.contains { other in
+                abs(other.written.timeIntervalSince(item.publishedAt)) <= repeatedPostWindow
+                    && sameWords(words, other.words)
+            }
+        }
+    }
+
+    /// A post's words for comparing: its text (its title when it has none)
+    /// in small letters, without links, with one space between words and
+    /// without the ellipsis a cut text ends in.
+    static func postWords(_ item: OfficialFeedItem) -> String {
+        var words = (item.body ?? item.title).lowercased()
+            .split(whereSeparator: \.isWhitespace)
+            .filter { !$0.hasPrefix("https://") && !$0.hasPrefix("http://") }
+            .joined(separator: " ")
+        while let last = words.last, last == "…" || last == "." || last.isWhitespace {
+            words.removeLast()
+        }
+        return words
+    }
+
+    static func sameWords(_ one: String, _ other: String) -> Bool {
+        if one == other { return true }
+        let (shorter, longer) = one.count <= other.count ? (one, other) : (other, one)
+        return shorter.count >= repeatedPostOpening && longer.hasPrefix(shorter)
     }
 }
 
