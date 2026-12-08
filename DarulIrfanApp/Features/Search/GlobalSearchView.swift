@@ -228,7 +228,7 @@ struct GlobalSearchView: View {
     /// narrows the results to it.
     private var appMatches: [SearchAppDestination] {
         guard viewModel.selectedDomain == nil else { return [] }
-        return SearchAppDestination.matches(for: viewModel.trimmedQuery)
+        return SearchAppDestination.matches(for: viewModel.trimmedQuery, fullApp: AppPhase.shared.showsFullApp)
     }
 
     // MARK: Idle — branded prompt

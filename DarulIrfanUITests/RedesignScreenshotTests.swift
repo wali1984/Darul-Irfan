@@ -8,7 +8,8 @@ import XCTest
 /// Runs only when the test runner is given DI_SCREENSHOTS=1, as Codemagic's
 /// ios-screens workflow does (TEST_RUNNER_DI_SCREENSHOTS); the ordinary UI
 /// test run skips it. DI_SCREENSHOTS=books takes only Read's books, and
-/// DI_SCREENSHOTS=shajra only the Shajra. Required routes and reading
+/// DI_SCREENSHOTS=shajra only the Shajra. DI_SCREENSHOTS=phase1 takes what
+/// Phase 1 changed, and the switch to the full app. Required routes and reading
 /// endpoints assert their presence; screenshots remain available on failure.
 final class RedesignScreenshotTests: XCTestCase {
 
@@ -38,7 +39,7 @@ final class RedesignScreenshotTests: XCTestCase {
 
     override func setUpWithError() throws {
         try XCTSkipUnless(
-            ["1", "books", "shajra", "today", "audit", "silsila", "practice", "pages", "settings", "companion", "companion-fixes", "timezone", "resources", "guide-recovery", "parahs", "reader-controls", "reader-audit", "reader-performance", "reader-position", "halqah-resources", "personal-history", "appearance-controls", "notification-choices", "tasbih-preset", "teaching-resources", "reading-controls", "audio-follow", "audio-transport", "halqah-history", "halqah-duas", "dua-race", "sheikh-stage", "pdf-controls", "halqah-schedule", "picture-refresh", "directory-detail", "recording-library", "playback-choices"].contains(ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] ?? ""),
+            ["1", "books", "shajra", "today", "audit", "silsila", "practice", "pages", "settings", "companion", "companion-fixes", "timezone", "resources", "guide-recovery", "parahs", "reader-controls", "reader-audit", "reader-performance", "reader-position", "halqah-resources", "personal-history", "appearance-controls", "notification-choices", "tasbih-preset", "teaching-resources", "reading-controls", "audio-follow", "audio-transport", "halqah-history", "halqah-duas", "dua-race", "sheikh-stage", "pdf-controls", "halqah-schedule", "picture-refresh", "directory-detail", "recording-library", "playback-choices", "phase1"].contains(ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] ?? ""),
             "Screenshots run only in the ios-screens workflow"
         )
         continueAfterFailure = true
@@ -459,6 +460,10 @@ final class RedesignScreenshotTests: XCTestCase {
             auditTour()
             return
         }
+        if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "phase1" {
+            phaseOneTour()
+            return
+        }
 
         // DI_SCREENSHOTS=books: the Books section, a book page and the reader only.
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "books" {
@@ -524,7 +529,7 @@ final class RedesignScreenshotTests: XCTestCase {
         scrollToTop()
         _ = tap(button("Bayans"))
 
-        // Halqah, and its one Notifications screen.
+        // The fifth tab (More; Halqah in the full app), and its one Notifications screen.
         selectTab(4)
         pause(4)
         shot("halqah")
@@ -1926,6 +1931,121 @@ final class RedesignScreenshotTests: XCTestCase {
         }
     }
 
+    /// Phase 1 as everyone sees it: the one Zikr card, More in place of the
+    /// Halqah tab with the person's own practice first, Self-accountability
+    /// and its list, the admins' way in under About Darul Irfan, and the tool
+    /// on Today. Then the same app for an account that is offered the full
+    /// app: the switch at the end of Settings, off and on.
+    private func phaseOneTour() {
+        selectTab(2)
+        pause(4)
+        shot("zikr")
+
+        selectTab(4)
+        pause(3)
+        shot("more")
+        XCTAssertTrue(app.buttons["more-self-accountability"].exists, "Phase 1 opens More on the person's own practice")
+        scrollShots("more", count: 3)
+        scrollToTop()
+
+        if seek("more-self-accountability") {
+            shot("self-accountability")
+            // Two marks, so the count, the month and its totals have something
+            // to show. The marks are this simulator's own file: only a
+            // practice that is not marked yet is tapped.
+            for identifier in ["practice-online-zikr", "practice-tahajjud"] {
+                let practice = app.buttons[identifier]
+                if practice.waitForExistence(timeout: 5), practice.isHittable, !practice.isSelected {
+                    practice.tap()
+                    pause(0.5)
+                }
+            }
+            shot("self-accountability-marked")
+            scrollShots("self-accountability", count: 2)
+            scrollToTop()
+            if tap(app.buttons["self-accountability-edit"]) {
+                pause(2)
+                shot("self-accountability-list")
+                scrollShots("self-accountability-list", count: 1)
+                if !tap(app.buttons[label("Done")].firstMatch) { app.swipeDown() }
+                pause(1.5)
+            } else {
+                XCTFail("Self-accountability must offer its list")
+            }
+            goBack()
+        }
+
+        scrollToTop()
+        if seek("more-my-day") {
+            shot("my-day")
+            goBack()
+        }
+
+        // The admins' way in: the last row of About Darul Irfan.
+        scrollToTop()
+        if seek("silsila-about-app") {
+            if seek("about-admin-sign-in") {
+                pause(3)
+                shot("admin-sign-in")
+                goBack()
+            }
+            shot("about-admin-row")
+            goBack()
+        }
+
+        // The same page as a tool on Today.
+        selectTab(0)
+        scrollToTop()
+        if seek("quick-tool-square.grid.2x2") {
+            shot("tools")
+            if seek("tool-checkmark.seal") {
+                shot("tool-self-accountability")
+                goBack()
+            }
+            goBack()
+        }
+
+        // An account that is offered the full app: the switch at the end of
+        // Settings, off; then on, and the Halqah tab is back.
+        app.terminate()
+        app.launchArguments.append("--uitesting-full-app-offered")
+        app.launch()
+        guard app.tabBars.buttons.firstMatch.waitForExistence(timeout: 180) else {
+            shot("no-tab-bar-offered")
+            XCTFail("The app did not reach its navigation tabs")
+            return
+        }
+        pause(6)
+        closePopup()
+        selectTab(4)
+        pause(3)
+        let fullApp = app.switches["full-app-switch"]
+        for _ in 0..<10 where !(fullApp.exists && fullApp.isHittable) {
+            app.swipeUp()
+            pause(0.5)
+        }
+        guard fullApp.exists, fullApp.isHittable else {
+            shot("no-full-app-switch")
+            XCTFail("An account that is offered the full app must find the switch in Settings")
+            return
+        }
+        shot("offered-switch-off")
+        XCTAssertEqual(fullApp.value as? String, "0", "The switch starts off")
+        // The switch itself is at the row's trailing edge.
+        fullApp.coordinate(withNormalizedOffset: CGVector(dx: language == "ur" ? 0.08 : 0.92, dy: 0.5)).tap()
+        pause(2)
+        if fullApp.value as? String != "1" {
+            fullApp.tap()
+            pause(2)
+        }
+        XCTAssertEqual(fullApp.value as? String, "1", "The switch must turn the full app on")
+        shot("offered-switch-on")
+        scrollToTop()
+        pause(2)
+        shot("full-app-halqah")
+        scrollShots("full-app-halqah", count: 1)
+    }
+
     @discardableResult
     private func seek(_ identifier: String) -> Bool {
         for _ in 0..<8 {
@@ -1948,7 +2068,8 @@ final class RedesignScreenshotTests: XCTestCase {
         pause(1)
     }
 
-    /// The tabs in their order: Today, Read, Zikr, Discover, Halqah.
+    /// The tabs in their order: Today, Read, Zikr, Discover, then More
+    /// (Halqah in the full app).
     private func selectTab(_ index: Int) {
         let tab = app.tabBars.buttons.element(boundBy: index)
         if tab.exists { tab.tap() }

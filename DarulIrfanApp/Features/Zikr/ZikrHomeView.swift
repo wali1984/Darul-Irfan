@@ -322,7 +322,8 @@ struct ZikrHomeView: View {
                     presentedVideo = ZikrPresentedVideo(id: videoID, title: item.title)
                 }
             },
-            openSheikh: { openSheikh(joinLive: false) }
+            openSheikh: { openSheikh(joinLive: false) },
+            sheikhEndedAt: viewModel.sheikhEndedAt
         )
     }
 
@@ -394,10 +395,11 @@ struct ZikrHomeView: View {
     /// session ends only when an admin ends it, never here.
     @ViewBuilder
     private var liveHalqahs: some View {
-        if !viewModel.liveGroups.isEmpty {
+        let live = PhaseOneRoutes.liveHalqahs(viewModel.liveGroups, fullApp: AppPhase.shared.showsFullApp)
+        if !live.isEmpty {
             DISectionHeader(titleKey: "Halqah Zikr live now", systemImage: "person.3.fill")
                 .padding(.top, DISpacing.xs)
-            ForEach(viewModel.liveGroups) { group in
+            ForEach(live) { group in
                 NavigationLink {
                     GroupDetailView(group: group, service: groupService, dependencies: dependencies)
                 } label: {

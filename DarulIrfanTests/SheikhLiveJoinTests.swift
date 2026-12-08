@@ -30,6 +30,31 @@ final class SheikhLiveJoinTests: XCTestCase {
         }
     }
 
+    /// The same answer read three ways (`SheikhLiveAnswer`): on, not on with
+    /// the end of the last Zikr where the server gives it, or unreadable.
+    func testTheServersAnswerIsOnNotOnOrUnknown() throws {
+        let on = #"{"halqahs":[{"id":"our-sheikh","live":{"kind":"zikr"},"stage":null}]}"#
+        let offline = #"{"halqahs":[{"id":"our-sheikh","name":"Our Sheikh","live":null,"stage":null}]}"#
+        let ended = #"{"halqahs":[{"id":"our-sheikh","live":null,"stage":null,"lastEnded":"2026-11-06T16:55:00.000Z"}]}"#
+        let test = #"{"halqahs":[{"id":"our-sheikh","live":{"kind":"zikr","isTest":true},"stage":null,"lastEnded":"2026-11-06T16:55:00.000Z"}]}"#
+        let when = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-11-06T16:55:00Z"))
+
+        XCTAssertNotNil(SheikhLiveZikr.answer(Data(on.utf8)).live)
+        XCTAssertEqual(SheikhLiveZikr.answer(Data(offline.utf8)), .offAir(lastEnded: nil))
+        XCTAssertEqual(SheikhLiveZikr.answer(Data(#"{"halqahs":[]}"#.utf8)), .offAir(lastEnded: nil))
+        for body in [ended, test] {
+            guard case .offAir(let lastEnded) = SheikhLiveZikr.answer(Data(body.utf8)) else {
+                return XCTFail("Expected the Zikr not to be on: \(body)")
+            }
+            XCTAssertEqual(try XCTUnwrap(lastEnded).timeIntervalSince1970, when.timeIntervalSince1970, accuracy: 0.01)
+        }
+        // Nothing that can be read says nothing either way.
+        XCTAssertEqual(SheikhLiveZikr.answer(Data("not json".utf8)), .unknown)
+        XCTAssertEqual(SheikhLiveZikr.answer(Data("{}".utf8)), .unknown)
+        XCTAssertNil(SheikhLiveAnswer.unknown.live)
+        XCTAssertNil(SheikhLiveAnswer.offAir(lastEnded: when).live)
+    }
+
     func testTheLiveZikrIsTahajjudBeforeSevenInPakistanAndDailyZikrAfter() {
         let dawn = TestDates.make(year: 2026, month: 11, day: 6, hour: 5, minute: 0, timeZone: TestDates.karachi)
         let seven = TestDates.make(year: 2026, month: 11, day: 6, hour: 7, minute: 0, timeZone: TestDates.karachi)

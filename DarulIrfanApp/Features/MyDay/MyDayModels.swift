@@ -1,6 +1,6 @@
 import Foundation
 
-// My Day: a person's own tasks, notes and fasts.
+// My Day: a person's own tasks, notes, fasts and self-accountability marks.
 //
 // Everything here is private devotional and personal data. It lives in one
 // file on this device, is never synced, needs no account, and is never sent
@@ -133,6 +133,13 @@ enum FastKind: String, Codable, Sendable, CaseIterable, Identifiable {
     }
 }
 
+/// A practice the person added to their self-accountability list.
+struct OwnPractice: Codable, Sendable, Identifiable, Equatable {
+    var id = UUID()
+    var title: String
+    var createdAt = Date()
+}
+
 /// Everything My Day keeps, as one versioned document.
 struct MyDayDocument: Codable, Sendable, Equatable {
     var version = 1
@@ -140,6 +147,13 @@ struct MyDayDocument: Codable, Sendable, Equatable {
     var notes: [DayNote] = []
     /// Fasts by day key ("yyyy-MM-dd").
     var fasts: [String: FastKind] = [:]
+    /// Self-accountability: the practices marked done on each day, by day
+    /// key; a practice by its id (`SelfAccountability`).
+    var practiceMarks: [String: Set<String>] = [:]
+    /// Practices the person added to the list themselves.
+    var ownPractices: [OwnPractice] = []
+    /// The form's practices the person took off their own list.
+    var hiddenPractices: Set<String> = []
 }
 
 // MARK: - Tolerant decoding
@@ -160,6 +174,21 @@ extension MyDayDocument {
             .compactMap(\.value)
         let storedFasts = (try? container.decodeIfPresent([String: Lenient<FastKind>].self, forKey: .fasts)) ?? [:]
         fasts = storedFasts.compactMapValues(\.value)
+        // Written by builds from Phase 1 on; an older file has none of them.
+        let storedMarks = (try? container.decodeIfPresent([String: Lenient<Set<String>>].self, forKey: .practiceMarks)) ?? [:]
+        practiceMarks = storedMarks.compactMapValues(\.value).filter { !$0.value.isEmpty }
+        ownPractices = ((try? container.decodeIfPresent([Lenient<OwnPractice>].self, forKey: .ownPractices)) ?? [])
+            .compactMap(\.value)
+        hiddenPractices = (try? container.decodeIfPresent(Set<String>.self, forKey: .hiddenPractices)) ?? []
+    }
+}
+
+extension OwnPractice {
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? container.decodeIfPresent(UUID.self, forKey: .id)) ?? UUID()
+        title = try container.decode(String.self, forKey: .title)
+        createdAt = (try? container.decodeIfPresent(Date.self, forKey: .createdAt)) ?? Date()
     }
 }
 

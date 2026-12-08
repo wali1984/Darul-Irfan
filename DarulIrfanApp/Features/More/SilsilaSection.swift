@@ -84,7 +84,7 @@ struct SilsilaSection: View {
                 .accessibilityIdentifier("silsila-teachings")
                 HalqahRowDivider()
                 NavigationLink {
-                    AboutView()
+                    AboutView(dependencies: dependencies)
                 } label: {
                     HalqahListRowLabel(titleKey: "About Darul Irfan", systemImage: "info.circle.fill")
                 }

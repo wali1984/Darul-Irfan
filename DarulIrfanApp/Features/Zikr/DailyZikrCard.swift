@@ -44,6 +44,10 @@ struct DailyZikrCard: View {
     let playRecording: (OfficialFeedItem) -> Void
     /// Opens Our Sheikh's Halqah, where one who leads it starts the Zikr.
     var openSheikh: (() -> Void)? = nil
+    /// When Our Sheikh's Zikr last ended, as far as this phone knows: the
+    /// card counts to the next session from then, not to the scheduled end
+    /// of the one that is over.
+    var sheikhEndedAt: Date? = nil
 
     @State private var showsRecordings = false
     @State private var canLeadSheikh = false
@@ -89,7 +93,9 @@ struct DailyZikrCard: View {
 
     private func content(at now: Date) -> some View {
         // Not live: the session that begins next, or is in its time now.
-        let counting = isLive ? nil : OurSheikhCard.counting(daily: dailySession, tahajjud: tahajjudSession, at: now)
+        let counting = isLive ? nil : OurSheikhCard.counting(
+            daily: dailySession, tahajjud: tahajjudSession, at: now, endedAt: sheikhEndedAt
+        )
         let named = OurSheikhCard.named(isLive: isLive, counting: counting, at: now)
         return VStack(alignment: .leading, spacing: 14) {
             header(named)

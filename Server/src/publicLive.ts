@@ -44,6 +44,15 @@ async function zikrTimes(env: Env, groupID: string) {
   });
 }
 
+/** When this Halqah's last Zikr ended (never a test's, never a meeting's). The apps' Our Sheikh
+ *  card reads it to leave an ended session at once and count to the next one, where it used to
+ *  stay on the session until its scheduled end (owner 2026-12-08). */
+async function lastEnded(env: Env, groupID: string): Promise<string | undefined> {
+  const row = await env.DB.prepare(`SELECT ended_at FROM group_live_history WHERE group_id=? AND kind='zikr' AND is_test=0
+      ORDER BY started_at DESC LIMIT 1`).bind(groupID).first<{ ended_at: string }>();
+  return row?.ended_at ?? undefined;
+}
+
 type Row = NonNullable<Awaited<ReturnType<typeof liveRow>>>;
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 
@@ -72,7 +81,8 @@ function playing(row: Row, now = new Date()): Record<string, unknown> | null {
 }
 
 /** GET /v1/public/live?ids=: each named active Halqah, what is live in it and its stage
- *  (and, with times=1, its Zikr times; with playback=1, the video it is playing). */
+ *  (and, with times=1, its Zikr times; with playback=1, the video it is playing). While its
+ *  own Zikr is not live, `lastEnded` says when the last one ended, once one has. */
 export async function publicLive(env: Env, ids: string[], withTimes = false, withPlayback = false): Promise<Record<string, unknown>> {
   if (!ids.length) return { halqahs: [] };
   const rows = await env.DB.prepare(`SELECT id,name,description FROM member_groups WHERE is_active=1 AND id IN (${ids.map(() => "?").join(",")})`)
@@ -83,8 +93,11 @@ export async function publicLive(env: Env, ids: string[], withTimes = false, wit
     const group = found.get(id);
     if (!group) continue;
     const now = await liveOf(env, id);
+    // A test Zikr is its admins' alone: beside one, the last real Zikr's end still stands.
+    const ended = now && !now.live.isTest ? undefined : await lastEnded(env, id);
     halqahs.push({ id, name: group.name, description: group.description ?? undefined, live: now?.live ?? null,
-      stage: now ? await currentStage(env, id, now.live.startedAt) : null, ...(withTimes ? { times: await zikrTimes(env, id) } : {}),
+      stage: now ? await currentStage(env, id, now.live.startedAt) : null, ...(ended ? { lastEnded: ended } : {}),
+      ...(withTimes ? { times: await zikrTimes(env, id) } : {}),
       ...(withPlayback ? { playing: now ? playing(now.row) : null } : {}) });
   }
   return { halqahs };

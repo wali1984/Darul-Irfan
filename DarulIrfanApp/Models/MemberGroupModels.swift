@@ -458,6 +458,9 @@ struct MemberProfile: Codable, Sendable {
     /// Joined Our Sheikh publicly, with no Apple or Google identity: offered
     /// sign-in for the invitation-only Halqahs (older server: absent).
     var isVisitor: Bool?
+    /// This account is offered the full app: one of the app's admins, or on
+    /// the Markaz console's list (older server: absent). See `AppPhase`.
+    var fullApp: Bool?
 }
 
 enum MemberGroupPostKind: String, Codable, Sendable {

@@ -3,6 +3,12 @@ import SwiftUI
 /// Root shell shown once dependencies are ready: gates on onboarding, then
 /// hosts the five-tab navigation with the shared mini audio player bar.
 ///
+/// The fifth tab is More in Phase 1 and Halqah in the full app (`AppPhase`):
+/// the same tab and the same page, which shows My Halqahs only in the full
+/// app. A link or a notice that names a Halqah lands on that tab's root in
+/// Phase 1; Our Sheikh's, which is open to everyone, goes to its live stage
+/// on the Zikr tab.
+///
 /// Five is a hard ceiling, not a preference. iPhone shows at most five tab-bar
 /// items and folds everything after that into a system "More" list — with six
 /// tabs, Explore vanished from the bar and ended up inside a More within our
@@ -35,6 +41,9 @@ struct RootView: View {
     @State private var linkedComputer: LinkedComputer?
 
     private var router: DeepLinkRouter { .shared }
+    /// Phase 1, or the full app for the people offered it.
+    private var appPhase: AppPhase { .shared }
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         if appState.settings.hasCompletedOnboarding {
@@ -74,7 +83,13 @@ struct RootView: View {
 
             MoreTabView(dependencies: dependencies, appState: appState)
                 .id(halqahStack)
-                .tabItem { Label("Halqah", systemImage: "person.3") }
+                .tabItem {
+                    if appPhase.showsFullApp {
+                        Label("Halqah", systemImage: "person.3")
+                    } else {
+                        Label("More", systemImage: "ellipsis.circle")
+                    }
+                }
                 .tag(AppTab.more)
         }
         .tint(DIColor.actionForeground)
@@ -122,6 +137,12 @@ struct RootView: View {
             openFromScreen(.quranAyah(surah: link.surah, ayah: link.ayah))
         }
         .onOpenURL { url in router.open(url: url) }
+        // Whether this account is offered the full app: asked when the app
+        // opens and each time it comes back to the front.
+        .task(id: scenePhase == .active) {
+            guard scenePhase == .active else { return }
+            await appPhase.refresh()
+        }
         .sheet(item: $linkedGroup) { group in
             NavigationStack {
                 GroupLinkView(groupID: group.id, dependencies: dependencies)
@@ -175,9 +196,22 @@ struct RootView: View {
             selectedTab = .more
             router.clear(route)
         case .group(let id):
-            selectedTab = .more
             router.clear(route)
-            linkedGroup = LinkedGroup(id: id)
+            switch PhaseOneRoutes.destination(forGroup: id, fullApp: appPhase.showsFullApp) {
+            case .halqah:
+                selectedTab = .more
+                linkedGroup = LinkedGroup(id: id)
+            case .sheikhStage:
+                // Left for the Zikr screen, which opens the stage; the tab
+                // bar moves here and now.
+                router.open(.sheikhStage)
+                _ = router.takeTabRequest()
+                zikrStack = UUID()
+                selectedTab = .zikr
+            case .moreTab:
+                halqahStack = UUID()
+                selectedTab = .more
+            }
         case .markazReport(let monthly):
             selectedTab = .more
             router.clear(route)
@@ -195,6 +229,30 @@ struct RootView: View {
 /// A Halqah opened by a notification.
 private struct LinkedGroup: Identifiable {
     let id: String
+}
+
+/// Where a link to a Halqah goes ("groups/usa", a Halqah's notice, the
+/// Meeting room bar). The full app opens the Halqah, as it always has. Phase 1
+/// shows no Halqah but Our Sheikh's, which is open to everyone and is joined
+/// on the Zikr tab's live stage; any other lands on the More tab's root.
+enum PhaseOneRoutes {
+    enum GroupDestination: Equatable {
+        case halqah
+        case sheikhStage
+        case moreTab
+    }
+
+    static func destination(forGroup id: String, fullApp: Bool) -> GroupDestination {
+        if fullApp { return .halqah }
+        return id == HalqahStage.ourSheikhID ? .sheikhStage : .moreTab
+    }
+
+    /// The Halqahs the Zikr tab lists under "Halqah Zikr live now": every one
+    /// of the member's that is live in the full app; in Phase 1 Our Sheikh's
+    /// alone, the others being part of the Halqah section.
+    static func liveHalqahs(_ groups: [MemberGroup], fullApp: Bool) -> [MemberGroup] {
+        fullApp ? groups : groups.filter { $0.id == HalqahStage.ourSheikhID }
+    }
 }
 
 /// A computer's code, from the QR the desktop app shows. Each scan is a new

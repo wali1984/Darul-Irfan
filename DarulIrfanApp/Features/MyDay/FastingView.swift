@@ -93,14 +93,14 @@ struct FastingView: View {
             VStack(spacing: DISpacing.sm) {
                 HStack {
                     Button { shiftMonth(-1) } label: { Image(systemName: "chevron.backward").frame(width: 48, height: 48) }
-                        .buttonStyle(FastingCalendarButtonStyle(background: DIColor.surface, foreground: DIColor.actionForeground, outlined: true))
+                        .buttonStyle(MyDayCalendarButtonStyle(background: DIColor.surface, foreground: DIColor.actionForeground, outlined: true))
                         .accessibilityLabel("Previous month")
                     Spacer()
                     Text(month, format: .dateTime.month(.wide).year())
                         .diInterfaceFont(.headline)
                     Spacer()
                     Button { shiftMonth(1) } label: { Image(systemName: "chevron.forward").frame(width: 48, height: 48) }
-                        .buttonStyle(FastingCalendarButtonStyle(background: DIColor.surface, foreground: DIColor.actionForeground, outlined: true))
+                        .buttonStyle(MyDayCalendarButtonStyle(background: DIColor.surface, foreground: DIColor.actionForeground, outlined: true))
                         .accessibilityLabel("Next month")
                 }
                 let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
@@ -137,7 +137,7 @@ struct FastingView: View {
                 .font(.subheadline.weight(isToday ? .bold : .regular))
                 .frame(maxWidth: .infinity, minHeight: 48)
         }
-        .buttonStyle(FastingCalendarButtonStyle(
+        .buttonStyle(MyDayCalendarButtonStyle(
             background: kind == .ramadan ? DIColor.primary :
                 kind == .qada ? DIColor.accent.opacity(0.28) :
                 kind == .voluntary ? DIColor.primary.opacity(0.12) : DIColor.surface,
@@ -193,7 +193,9 @@ struct FastingView: View {
     }
 }
 
-private struct FastingCalendarButtonStyle: ButtonStyle {
+/// A day or an arrow of a My Day calendar: the fasting record's, and the
+/// self-accountability month's.
+struct MyDayCalendarButtonStyle: ButtonStyle {
     let background: Color
     let foreground: Color
     var outlined = false

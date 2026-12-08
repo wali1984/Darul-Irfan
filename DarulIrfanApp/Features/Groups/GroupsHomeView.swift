@@ -59,8 +59,13 @@ final class GroupsModel {
     @ObservationIgnored private var accountRevision = 0
     @ObservationIgnored private var endingSession = false
 
-    init(service: MemberGroupService = MemberGroupService()) {
+    /// Phase 1 or the full app: told what the member's profile says of this
+    /// account, and when the account leaves this phone.
+    @ObservationIgnored private let appPhase: AppPhase
+
+    init(service: MemberGroupService = MemberGroupService(), appPhase: AppPhase? = nil) {
         self.service = service
+        self.appPhase = appPhase ?? .shared
         noticesModel = HalqahNoticesModel(service: service)
     }
 
@@ -113,6 +118,7 @@ final class GroupsModel {
         role = .member
         offerNotices = false
         phase = .signedOut
+        appPhase.signedOut()
     }
 
     func refresh(quietly: Bool = false) async {
@@ -143,6 +149,7 @@ final class GroupsModel {
                 guard revision == refreshRevision else { return }
                 if profileRevision == nameRevision && !isSavingName { displayName = profile.displayName }
                 isVisitor = profile.isVisitor == true
+                appPhase.heard(fullApp: profile.fullApp)
             } catch is CancellationError {
                 return
             } catch MemberGroupError.notSignedIn {

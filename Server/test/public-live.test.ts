@@ -103,6 +103,29 @@ describe("joining a live Zikr from the websites", () => {
     expect(raw.prepare("SELECT COUNT(*) AS n FROM group_live_history WHERE group_id='usa'").get()).toEqual({ n: 1 });
   });
 
+  it("says when the last Zikr ended, never a test's or a meeting's, and nothing while one is live", async () => {
+    const { get, raw } = setup();
+    const usa = async () => ((await (await get("/v1/public/live?ids=usa")).json()) as any).halqahs[0];
+    const history = (id: string, kind: string, started: string, ended: string, test: number) =>
+      raw.prepare(`INSERT INTO group_live_history(session_id,group_id,kind,title,started_at,started_by,ended_at,ended_by,attendees,is_test)
+        VALUES(?,'usa',?,NULL,?,NULL,?,NULL,0,?)`).run(id, kind, started, ended, test);
+    history("s-0", "zikr", "2026-11-02T16:15:00.000Z", "2026-11-02T16:50:00.000Z", 0);
+    // Live: the card shows the live Zikr, and no end is given.
+    expect(await usa()).not.toHaveProperty("lastEnded");
+    raw.prepare("UPDATE group_live SET state='offline'").run();
+    expect((await usa()).lastEnded).toBe("2026-11-02T16:50:00.000Z");
+    history("s-1", "zikr", "2026-11-03T16:15:00.000Z", "2026-11-03T16:55:00.000Z", 0);
+    history("s-2", "zikr", "2026-11-03T18:00:00.000Z", "2026-11-03T18:05:00.000Z", 1);
+    history("s-3", "meeting", "2026-11-03T19:00:00.000Z", "2026-11-03T19:30:00.000Z", 0);
+    expect((await usa()).lastEnded).toBe("2026-11-03T16:55:00.000Z");
+    // A test Zikr is live: the last real one's end still stands.
+    raw.prepare("UPDATE group_live SET state='live',is_test=1 WHERE group_id='usa'").run();
+    expect(await usa()).toMatchObject({ live: { isTest: true }, lastEnded: "2026-11-03T16:55:00.000Z" });
+    // A Halqah that has held no Zikr says nothing.
+    const canada = ((await (await get("/v1/public/live?ids=canada")).json()) as any).halqahs[0];
+    expect(canada).not.toHaveProperty("lastEnded");
+  });
+
   it("the relay's test start is a Test Zikr: marked as a test, for admins only", async () => {
     const { env, raw } = setup();
     raw.prepare("UPDATE group_live SET state='offline'").run();

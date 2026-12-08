@@ -10,6 +10,7 @@ enum SearchAppDestination: String, CaseIterable, Identifiable {
     case names
     case islamicDays
     case myDay
+    case selfAccountability
     case focus
     case methodOfZikr
     case shajra
@@ -43,6 +44,7 @@ enum SearchAppDestination: String, CaseIterable, Identifiable {
         case .names: return ["99 Names", "99 Names of Allah"]
         case .islamicDays: return ["Islamic days"]
         case .myDay: return ["My Day"]
+        case .selfAccountability: return ["Self-accountability"]
         case .focus: return ["Your Daily Personal Zikr", "Focus timer"]
         case .methodOfZikr: return ["Method of Zikr"]
         case .shajra: return ["Shajra", "Chain of Transmission"]
@@ -79,6 +81,7 @@ enum SearchAppDestination: String, CaseIterable, Identifiable {
         case .names: return "sparkles"
         case .islamicDays: return "star.circle"
         case .myDay: return "checklist"
+        case .selfAccountability: return "checkmark.seal"
         case .focus: return "timer"
         case .methodOfZikr: return "book.pages"
         case .shajra: return "link"
@@ -102,13 +105,14 @@ enum SearchAppDestination: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Where it lives, shown under its name.
-    var areaKey: LocalizedStringKey {
+    /// Where it lives, shown under its name. The fifth tab is Halqah in the
+    /// full app and More in Phase 1 (`AppPhase`).
+    func areaKey(fullApp: Bool) -> LocalizedStringKey {
         switch self {
         case .methodOfZikr, .shajra:
             return "Zikr"
         case .privateGroups, .about:
-            return "Halqah"
+            return fullApp ? "Halqah" : "More"
         case .settings, .language, .location, .calculation, .manualOffsets, .notifications, .appearance,
              .hijri, .contentStorage, .officialAlerts, .privacy:
             return "Settings"
@@ -117,9 +121,10 @@ enum SearchAppDestination: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Whether this build offers it.
-    var isAvailable: Bool {
-        self != .privateGroups || MemberGroupsFeature.isEnabled
+    /// Whether the app offers it: the private groups are part of the Halqah
+    /// section, which Phase 1 does not show.
+    func isAvailable(fullApp: Bool) -> Bool {
+        self != .privateGroups || (MemberGroupsFeature.isEnabled && fullApp)
     }
 
     // MARK: Matching
@@ -127,15 +132,17 @@ enum SearchAppDestination: String, CaseIterable, Identifiable {
     /// The destinations whose name holds the query, in English, in the app's
     /// language or in Urdu, however it was typed: any case, with or without
     /// accents or harakat, on an Arabic or an Urdu keyboard. Two letters at
-    /// least, so one letter does not list half the app.
+    /// least, so one letter does not list half the app. `fullApp` is false
+    /// in Phase 1, which leaves the Halqah section's pages out.
     static func matches(
         for query: String,
+        fullApp: Bool = true,
         names: (SearchAppDestination) -> [String] = SearchAppDestination.localizedNames
     ) -> [SearchAppDestination] {
         let needle = fold(query)
         guard needle.count >= 2 else { return [] }
         return allCases.filter { destination in
-            destination.isAvailable && names(destination).contains { fold($0).contains(needle) }
+            destination.isAvailable(fullApp: fullApp) && names(destination).contains { fold($0).contains(needle) }
         }
     }
 
@@ -186,6 +193,8 @@ struct SearchAppDestinationScreen: View {
             IslamicDaysView(dependencies: dependencies, appState: appState)
         case .myDay:
             MyDayView(dependencies: dependencies, appState: appState)
+        case .selfAccountability:
+            SelfAccountabilityView()
         case .focus:
             FocusTimerView(dependencies: dependencies, appState: appState)
         case .methodOfZikr:
@@ -225,7 +234,7 @@ struct SearchAppDestinationScreen: View {
         case .privacy:
             PrivacySettingsView(appState: appState, dependencies: dependencies)
         case .about:
-            AboutView()
+            AboutView(dependencies: dependencies)
         }
     }
 }
@@ -247,7 +256,7 @@ struct SearchAppDestinationRow: View {
                     Text(destination.titleKey)
                         .diInterfaceFont(.headline)
                         .foregroundStyle(DIColor.textPrimary)
-                    Text(destination.areaKey)
+                    Text(destination.areaKey(fullApp: AppPhase.shared.showsFullApp))
                         .diInterfaceFont(.caption)
                         .foregroundStyle(DIColor.textMuted)
                 }

@@ -153,6 +153,106 @@ final class ZikrTabTests: XCTestCase {
         XCTAssertEqual(evening.other?.which, .tahajjud)
     }
 
+    /// Our Sheikh's Zikr has ended (owner, 2026-12-08: "Switch as soon as
+    /// the live session ends"): the card leaves the session it ended in,
+    /// though its scheduled time is not over, and counts to the next one.
+    func testTheCardLeavesASessionOnceItsZikrHasEnded() throws {
+        let start = TestDates.make(year: 2026, month: 1, day: 15, hour: 21, minute: 15, timeZone: TestDates.karachi)
+        let ended = TestDates.make(year: 2026, month: 1, day: 15, hour: 21, minute: 30, timeZone: TestDates.karachi)
+        let after = TestDates.make(year: 2026, month: 1, day: 15, hour: 21, minute: 32, timeZone: TestDates.karachi)
+
+        // No end known: Daily Zikr is still in its scheduled time.
+        let scheduled = try XCTUnwrap(OurSheikhCard.counting(daily: daily, tahajjud: tahajjud, at: after))
+        XCTAssertEqual(scheduled.which, .daily)
+        XCTAssertTrue(scheduled.window.isActive(at: after))
+
+        let counting = try XCTUnwrap(OurSheikhCard.counting(daily: daily, tahajjud: tahajjud, at: after, endedAt: ended))
+        XCTAssertEqual(counting.which, .tahajjud)
+        XCTAssertFalse(counting.window.isActive(at: after))
+        XCTAssertEqual(
+            counting.window.start,
+            TestDates.make(year: 2026, month: 1, day: 16, hour: 4, minute: 0, timeZone: TestDates.karachi)
+        )
+        XCTAssertEqual(counting.other, OurSheikhCard.Other(
+            which: .daily,
+            start: TestDates.make(year: 2026, month: 1, day: 16, hour: 21, minute: 15, timeZone: TestDates.karachi)
+        ))
+
+        // With Daily Zikr alone in the schedule it counts to tomorrow's.
+        let alone = try XCTUnwrap(OurSheikhCard.counting(daily: daily, tahajjud: nil, at: after, endedAt: ended))
+        XCTAssertEqual(alone.which, .daily)
+        XCTAssertEqual(alone.window.start, start.addingTimeInterval(86_400))
+        XCTAssertEqual(alone.window.end, start.addingTimeInterval(86_400 + 30 * 60))
+        XCTAssertFalse(alone.window.isActive(at: after))
+        XCTAssertNil(alone.other)
+    }
+
+    /// An end that is not this occurrence's changes nothing: the morning's
+    /// Tahajjud zikr ended long before Daily Zikr began, and a time the
+    /// phone's clock has not reached is no end at all.
+    func testAnEndFromBeforeTheSessionLeavesItInItsScheduledTime() throws {
+        let during = TestDates.make(year: 2026, month: 1, day: 15, hour: 21, minute: 20, timeZone: TestDates.karachi)
+        let morning = TestDates.make(year: 2026, month: 1, day: 15, hour: 4, minute: 40, timeZone: TestDates.karachi)
+        let ahead = TestDates.make(year: 2026, month: 1, day: 15, hour: 21, minute: 25, timeZone: TestDates.karachi)
+        for end in [morning, ahead] {
+            let counting = try XCTUnwrap(OurSheikhCard.counting(daily: daily, tahajjud: tahajjud, at: during, endedAt: end))
+            XCTAssertEqual(counting.which, .daily)
+            XCTAssertTrue(counting.window.isActive(at: during))
+        }
+        // Outside any scheduled time an end changes nothing either.
+        let noon = TestDates.make(year: 2026, month: 1, day: 15, hour: 12, minute: 0, timeZone: TestDates.karachi)
+        XCTAssertEqual(
+            OurSheikhCard.counting(daily: daily, tahajjud: tahajjud, at: noon, endedAt: morning),
+            OurSheikhCard.counting(daily: daily, tahajjud: tahajjud, at: noon)
+        )
+    }
+
+    /// An end is the server saying the Zikr is no longer on, after saying
+    /// it was. A lost connection shows nothing live, and ends nothing.
+    func testOnlyTheServersWordEndsTheZikr() {
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+        var memory = SheikhLiveMemory()
+        memory.hear(.offAir(lastEnded: nil), at: t0)
+        XCTAssertNil(memory.live)
+        XCTAssertNil(memory.endedAt, "Never heard to be on: nothing ended")
+
+        memory.hear(.live(SheikhLiveZikr()), at: t0.addingTimeInterval(10))
+        XCTAssertNotNil(memory.live)
+        XCTAssertNil(memory.endedAt)
+
+        // The connection drops: not shown as live, and not ended.
+        memory.hear(.unknown, at: t0.addingTimeInterval(20))
+        XCTAssertNil(memory.live)
+        XCTAssertNil(memory.endedAt)
+        // Back, and still on.
+        memory.hear(.live(SheikhLiveZikr()), at: t0.addingTimeInterval(30))
+        XCTAssertNotNil(memory.live)
+        XCTAssertNil(memory.endedAt)
+
+        // Lost again; the next answer says it is over. It ended, as far as
+        // this phone can tell, when that was heard.
+        memory.hear(.unknown, at: t0.addingTimeInterval(40))
+        memory.hear(.offAir(lastEnded: nil), at: t0.addingTimeInterval(50))
+        XCTAssertNil(memory.live)
+        XCTAssertEqual(memory.endedAt, t0.addingTimeInterval(50))
+        // Said again: the end does not move.
+        memory.hear(.offAir(lastEnded: nil), at: t0.addingTimeInterval(80))
+        XCTAssertEqual(memory.endedAt, t0.addingTimeInterval(50))
+    }
+
+    /// A phone opened after the end takes the server's own time for it: the
+    /// later of the times it knows, and never one ahead of its own clock.
+    func testTheServersOwnEndIsTakenWhereItIsGiven() {
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+        var memory = SheikhLiveMemory()
+        memory.hear(.offAir(lastEnded: t0.addingTimeInterval(-300)), at: t0)
+        XCTAssertEqual(memory.endedAt, t0.addingTimeInterval(-300))
+        memory.hear(.offAir(lastEnded: t0.addingTimeInterval(-900)), at: t0.addingTimeInterval(30))
+        XCTAssertEqual(memory.endedAt, t0.addingTimeInterval(-300), "An older end does not replace a later one")
+        memory.hear(.offAir(lastEnded: t0.addingTimeInterval(3_600)), at: t0.addingTimeInterval(60))
+        XCTAssertEqual(memory.endedAt, t0.addingTimeInterval(-300), "A time this phone's clock has not reached is not an end")
+    }
+
     /// A schedule with only one of the two sessions counts to it, with no
     /// line for the other; with neither there is nothing to count to.
     func testTheCardCountsToTheOnlySessionTheScheduleHas() throws {

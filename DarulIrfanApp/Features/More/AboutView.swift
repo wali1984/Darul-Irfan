@@ -3,10 +3,15 @@ import SwiftUI
 /// About Darul Irfan: a premium brand moment (living emerald crest, seal,
 /// wordmark, anchor verse and version), followed by a short verified
 /// introduction to Silsila Naqshbandia Owaisiah and contact details; the
-/// page ends with the contact card. All organizational facts come from
-/// Docs/RESEARCH_NOTES.md (verified against naqshbandiaowaisiah.org).
+/// page ends with the contact card and, under it, Admin sign-in: the way in
+/// for the Silsila's admins and the people they chose, which Phase 1 has
+/// nowhere else (`AppPhase`, `AdminAccessView`). All organizational facts
+/// come from Docs/RESEARCH_NOTES.md (verified against
+/// naqshbandiaowaisiah.org).
 @MainActor
 struct AboutView: View {
+    /// For Admin sign-in, which registers the phone for Halqah notices.
+    var dependencies: AppDependencies? = nil
     @Environment(\.locale) private var locale
 
     var body: some View {
@@ -20,6 +25,10 @@ struct AboutView: View {
                     .diAppear(delay: 0.14)
                 sourceAndContactCard
                     .diAppear(delay: 0.20)
+                if MemberGroupsFeature.isEnabled {
+                    adminSignInRow
+                        .diAppear(delay: 0.26)
+                }
             }
             .padding(DISpacing.md)
             .diResponsiveWidth()
@@ -162,6 +171,20 @@ struct AboutView: View {
                     DIExternalResourceLink(destination: phoneURL, title: "+92 543 562200", systemImage: "phone", accessibilityTitle: "Call Dar ul Irfan")
                 }
             }
+        }
+    }
+
+    // MARK: - Admin sign-in
+
+    private var adminSignInRow: some View {
+        HalqahGlassList {
+            NavigationLink {
+                AdminAccessView(dependencies: dependencies)
+            } label: {
+                HalqahListRowLabel(titleKey: "Admin sign-in", systemImage: "lock.shield.fill")
+            }
+            .buttonStyle(DIPressableStyle())
+            .accessibilityIdentifier("about-admin-sign-in")
         }
     }
 

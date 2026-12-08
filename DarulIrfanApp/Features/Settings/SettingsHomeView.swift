@@ -52,7 +52,8 @@ enum SettingsEntry: String, CaseIterable, Identifiable {
 
 /// The one place for settings: the Halqah tab shows this list at its root,
 /// and `SettingsHomeView` on a page of its own. Each row glances at its
-/// current value where that helps.
+/// current value where that helps. An account that is offered the full app
+/// (`AppPhase`) finds its switch as the last row; nobody else is shown it.
 @MainActor
 struct SettingsList: View {
     let dependencies: AppDependencies
@@ -69,6 +70,10 @@ struct SettingsList: View {
                     HalqahRowDivider()
                 }
                 row(for: entry)
+            }
+            if AppPhase.shared.isOffered {
+                HalqahRowDivider()
+                FullAppSwitchRow()
             }
         }
     }

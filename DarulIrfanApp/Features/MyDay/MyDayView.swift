@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// My Day: the person's own tasks for today and the week ahead, timed by
-/// the clock or by the prayers ("after Fajr"), with private notes, a focus
-/// timer and a fasting record one tap away. Works with no account and keeps
-/// everything on this device.
+/// the clock or by the prayers ("after Fajr"), with self-accountability,
+/// private notes, a focus timer and a fasting record one tap away. Works
+/// with no account and keeps everything on this device.
 @MainActor
 struct MyDayView: View {
     let dependencies: AppDependencies
@@ -40,6 +40,16 @@ struct MyDayView: View {
             }
 
             Section {
+                NavigationLink {
+                    SelfAccountabilityView()
+                } label: {
+                    Label("Self-accountability", systemImage: "checkmark.seal")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(DISecondaryButtonStyle())
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                .accessibilityIdentifier("my-day-self-accountability")
                 NavigationLink {
                     NotesView()
                 } label: {

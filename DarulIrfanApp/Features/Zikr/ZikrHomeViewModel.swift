@@ -20,9 +20,15 @@ final class ZikrHomeViewModel {
     private(set) var reminderEnabled: [String: Bool] = [:]
     private(set) var isLoaded = false
     private(set) var live: LiveBroadcast = .offline
+    /// Our Sheikh's Zikr from one answer of the server to the next.
+    private var sheikhMemory = SheikhLiveMemory()
     /// Our Sheikh's own live Zikr (nil while it is not live): what Daily
     /// Zikr's and the Tahajjud zikr's Join follow (owner, 2026-11-06).
-    private(set) var sheikhLive: SheikhLiveZikr?
+    var sheikhLive: SheikhLiveZikr? { sheikhMemory.live }
+    /// When Our Sheikh's Zikr last ended, as far as this phone knows. From
+    /// then on the Our Sheikh card counts to the next session, whatever is
+    /// left of the ended one's scheduled time (owner, 2026-12-08).
+    var sheikhEndedAt: Date? { sheikhMemory.endedAt }
     /// The channel's recordings of the daily online zikr, newest first,
     /// listed under the Our Sheikh card's Join for anyone who wants to play one.
     private(set) var recordedZikr: [OfficialFeedItem] = []
@@ -69,7 +75,7 @@ final class ZikrHomeViewModel {
     func load(forceRefresh: Bool = false) async {
         let bootstrap = await platform.bootstrap(forceRefresh: forceRefresh)
         live = await platform.currentLiveBroadcast(forceRefresh: forceRefresh)
-        sheikhLive = await platform.sheikhLiveZikr()
+        sheikhMemory.hear(await platform.sheikhLiveState(), at: Date())
         // The channel's uploads are mostly the daily zikr streams, which are
         // listed as recordings under the Join button. The feed is read on
         // (three pages at most) until the list is full. When no page loads,
@@ -140,7 +146,7 @@ final class ZikrHomeViewModel {
             try? await Task.sleep(for: .seconds(sheikhLive != nil || live.state == .live ? 10 : 30))
             if Task.isCancelled { break }
             live = await platform.currentLiveBroadcast(forceRefresh: true)
-            sheikhLive = await platform.sheikhLiveZikr()
+            sheikhMemory.hear(await platform.sheikhLiveState(), at: Date())
         }
     }
 

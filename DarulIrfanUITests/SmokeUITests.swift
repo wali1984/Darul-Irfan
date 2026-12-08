@@ -11,8 +11,11 @@ final class SmokeUITests: XCTestCase {
     /// system "More" list, which is how a tab once stopped being a tab button
     /// when Hadith was briefly given a sixth tab. Quran and Hadith now sit
     /// together under Read. Must match RootView's tab labels (v1.11 renamed
-    /// Explore to Discover and More to Community).
-    private let tabLabels = ["Today", "Read", "Zikr", "Discover", "Halqah"]
+    /// Explore to Discover and More to Community). The fifth is the app's own
+    /// More tab for everyone (Phase 1) and Halqah in the full app, which only
+    /// the accounts the Silsila's admins chose can switch to (AppPhase).
+    private let tabLabels = ["Today", "Read", "Zikr", "Discover", "More"]
+    private let fullAppTabLabels = ["Today", "Read", "Zikr", "Discover", "Halqah"]
 
     override func setUp() {
         continueAfterFailure = false
@@ -20,10 +23,16 @@ final class SmokeUITests: XCTestCase {
 
     /// The assertions match English UI strings; pin the app run to English so
     /// the suite passes on simulators whose language is Urdu.
-    private func makeApp(completedOnboarding: Bool = true) -> XCUIApplication {
+    ///
+    /// A test run shows Phase 1, as everyone sees the app, whatever the
+    /// simulator's last run left behind. `phase` asks for the full app
+    /// ("--uitesting-full-app") or for an account that is offered it with the
+    /// switch still off ("--uitesting-full-app-offered").
+    private func makeApp(completedOnboarding: Bool = true, phase: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launchArguments.append(completedOnboarding ? "--uitesting-complete-onboarding" : "--uitesting-reset-onboarding")
+        if let phase { app.launchArguments.append(phase) }
         return app
     }
 
@@ -181,6 +190,83 @@ final class SmokeUITests: XCTestCase {
         )
     }
 
+    // MARK: - Phase 1 and the full app
+
+    /// The full app is the app as it was before Phase 1: the same five tabs,
+    /// the fifth named Halqah.
+    func testTheFullAppKeepsItsHalqahTab() {
+        let app = makeApp(phase: "--uitesting-full-app")
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 20), "Expected the completed five-tab shell")
+        assertAllTabsExist(in: app, labels: fullAppTabLabels)
+        XCTAssertEqual(app.tabBars.buttons.count, fullAppTabLabels.count)
+        XCTAssertFalse(app.tabBars.buttons["More"].exists, "The full app names its fifth tab Halqah")
+    }
+
+    /// Phase 1 opens More on the person's own practice. Self-accountability
+    /// is its first row: one tap marks a practice and a second takes the mark
+    /// off, with nothing to fill in or send.
+    func testMoreOpensSelfAccountabilityInPhaseOne() {
+        let app = makeApp()
+        app.launch()
+        openTab("More", in: app)
+        XCTAssertFalse(app.tabBars.buttons["Halqah"].exists, "Phase 1 has no Halqah tab")
+        let entry = app.buttons["more-self-accountability"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 10), "More must open on the person's own practice")
+        XCTAssertTrue(app.buttons["more-my-day"].exists, "My Day must stay one tap away")
+        reveal(entry, in: app)
+        entry.tap()
+
+        let practice = app.buttons["practice-tahajjud"]
+        XCTAssertTrue(practice.waitForExistence(timeout: 10), "The form's practices must be listed")
+        XCTAssertTrue(app.buttons["practice-online-zikr"].exists)
+        reveal(practice, in: app)
+        // The marks are this simulator's own file: the day is left as it was found.
+        let wasMarked = practice.isSelected
+        practice.tap()
+        waitSelected(practice, !wasMarked)
+        practice.tap()
+        waitSelected(practice, wasMarked)
+    }
+
+    /// The way in for the Silsila's admins is kept: About Darul Irfan >
+    /// Admin sign-in. Nobody is shown the switch to the full app until their
+    /// account is offered it.
+    func testAdminSignInIsReachedFromAboutDarulIrfan() {
+        let app = makeApp()
+        app.launch()
+        openTab("More", in: app)
+        let about = app.buttons["silsila-about-app"]
+        reveal(about, in: app)
+        about.tap()
+        let admin = app.buttons["about-admin-sign-in"]
+        reveal(admin, in: app)
+        admin.tap()
+        XCTAssertTrue(app.navigationBars["Admin sign-in"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.switches["full-app-switch"].exists, "The switch is shown only to an account that is offered the full app")
+    }
+
+    /// An account that is offered the full app finds the switch at the end of
+    /// Settings, off. On brings the Halqah tab back; off returns to More.
+    func testTheSwitchTurnsTheFullAppOnAndOff() {
+        let app = makeApp(phase: "--uitesting-full-app-offered")
+        app.launch()
+        openTab("More", in: app)
+        let fullApp = app.switches["full-app-switch"]
+        reveal(fullApp, in: app)
+        XCTAssertEqual(fullApp.value as? String, "0", "The switch starts off: Phase 1 until it is turned on")
+
+        flip(fullApp, to: "1")
+        XCTAssertTrue(app.tabBars.buttons["Halqah"].waitForExistence(timeout: 10), "On must bring the Halqah tab back")
+        XCTAssertFalse(app.tabBars.buttons["More"].exists)
+        XCTAssertEqual(app.tabBars.buttons.count, fullAppTabLabels.count)
+
+        reveal(fullApp, in: app)
+        flip(fullApp, to: "0")
+        XCTAssertTrue(app.tabBars.buttons["More"].waitForExistence(timeout: 10), "Off must return to Phase 1")
+        XCTAssertFalse(app.tabBars.buttons["Halqah"].exists)
+    }
+
     /// Launches under an RTL locale and ensures the app reaches a usable root.
     /// Exact Urdu copy is intentionally not asserted so translation edits do
     /// not make this layout smoke test brittle.
@@ -266,12 +352,59 @@ final class SmokeUITests: XCTestCase {
 
     // MARK: - Shared assertions
 
-    private func assertAllTabsExist(in app: XCUIApplication) {
-        for label in tabLabels {
+    private func assertAllTabsExist(in app: XCUIApplication, labels: [String]? = nil) {
+        for label in labels ?? tabLabels {
             XCTAssertTrue(
                 app.tabBars.buttons[label].waitForExistence(timeout: 5),
                 "Missing tab bar button: \(label)"
             )
         }
+    }
+
+    // MARK: - Shared steps
+
+    /// Opens a tab. A published first-launch announcement can cover the tab
+    /// bar after its accessibility elements already exist: its own Done
+    /// button is used, as in the Personal Zikr test.
+    private func openTab(_ label: String, in app: XCUIApplication) {
+        let tab = app.tabBars.buttons[label]
+        XCTAssertTrue(tab.waitForExistence(timeout: 60), "Missing tab bar button: \(label)")
+        let tabReady = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: tab)
+        if XCTWaiter.wait(for: [tabReady], timeout: 3) != .completed {
+            let announcement = app.navigationBars["Announcement"]
+            if announcement.waitForExistence(timeout: 15) {
+                let done = announcement.buttons["Done"]
+                XCTAssertTrue(done.waitForExistence(timeout: 5))
+                done.tap()
+            }
+        }
+        let visibleTab = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: tab)
+        XCTAssertEqual(XCTWaiter.wait(for: [visibleTab], timeout: 15), .completed)
+        tab.tap()
+    }
+
+    /// Scrolls the page until the element can be tapped.
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        _ = element.waitForExistence(timeout: 5)
+        for _ in 0..<10 where !(element.exists && element.isHittable) { app.swipeUp() }
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed, "Could not reach \(element)")
+    }
+
+    private func waitSelected(_ element: XCUIElement, _ selected: Bool) {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "selected == %@", NSNumber(value: selected)), object: element
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 10), .completed)
+    }
+
+    /// Turns a switch row on ("1") or off ("0"). The switch itself sits at
+    /// the row's trailing edge; these tests run in English.
+    private func flip(_ toggle: XCUIElement, to value: String) {
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        let flipped = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: toggle)
+        if XCTWaiter.wait(for: [flipped], timeout: 3) != .completed { toggle.tap() }
+        let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: toggle)
+        XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 10), .completed, "The switch did not change")
     }
 }

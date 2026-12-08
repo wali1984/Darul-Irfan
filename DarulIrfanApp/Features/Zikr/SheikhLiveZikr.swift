@@ -64,15 +64,25 @@ struct SheikhLiveZikr: Equatable, Sendable {
     /// belongs to its admins (nobody is told of it), so it never makes the
     /// official Join live.
     static func parse(_ data: Data, decoder: JSONDecoder = .darulIrfanServer()) -> SheikhLiveZikr? {
-        guard let response = try? decoder.decode(PublicLive.self, from: data),
-              let sheikh = response.halqahs.first(where: { $0.id == HalqahStage.ourSheikhID }),
-              let live = sheikh.live,
+        answer(data, decoder: decoder).live
+    }
+
+    /// The same entry, read three ways: the Zikr is on; the server says it
+    /// is not (a meeting or a test Zikr is not Our Sheikh's Zikr), with the
+    /// end of the last one where the server gives it; or the answer cannot
+    /// be read, which says nothing either way.
+    static func answer(_ data: Data, decoder: JSONDecoder = .darulIrfanServer()) -> SheikhLiveAnswer {
+        guard let response = try? decoder.decode(PublicLive.self, from: data) else { return .unknown }
+        guard let sheikh = response.halqahs.first(where: { $0.id == HalqahStage.ourSheikhID }) else {
+            return .offAir(lastEnded: nil)
+        }
+        guard let live = sheikh.live,
               live.kind == nil || live.kind == "zikr",
-              live.isTest != true else { return nil }
+              live.isTest != true else { return .offAir(lastEnded: sheikh.lastEnded) }
         let stageID = sheikh.stage?.stageID
-        return SheikhLiveZikr(startedAt: live.startedAt, stageTitle: HalqahStage.isReturn(stageID) ? HalqahStage.firstLatifa.english : sheikh.stage?.title,
-                              stageTitleUr: HalqahStage.isReturn(stageID) ? HalqahStage.firstLatifa.urdu : sheikh.stage?.titleUr,
-                              stageAt: sheikh.stage?.at, stageID: stageID.map(HalqahStage.canonicalID))
+        return .live(SheikhLiveZikr(startedAt: live.startedAt, stageTitle: HalqahStage.isReturn(stageID) ? HalqahStage.firstLatifa.english : sheikh.stage?.title,
+                                    stageTitleUr: HalqahStage.isReturn(stageID) ? HalqahStage.firstLatifa.urdu : sheikh.stage?.titleUr,
+                                    stageAt: sheikh.stage?.at, stageID: stageID.map(HalqahStage.canonicalID)))
     }
 
     private struct PublicLive: Decodable {
@@ -83,6 +93,9 @@ struct SheikhLiveZikr: Equatable, Sendable {
         let id: String
         let live: Live?
         let stage: Stage?
+        /// When the Halqah's last Zikr ended; a server that does not say
+        /// sends nothing.
+        let lastEnded: Date?
     }
 
     private struct Live: Decodable {
@@ -96,6 +109,67 @@ struct SheikhLiveZikr: Equatable, Sendable {
         let title: String?
         let titleUr: String?
         let at: Date?
+    }
+}
+
+/// What the server says of Our Sheikh's Zikr when it is asked. The Our Sheikh
+/// card needs the three told apart (owner, 2026-12-08: the card goes to the
+/// next session "as soon as the live session ends"): only the server saying
+/// the Zikr is no longer on is an end, never a connection that was lost.
+/// Android SheikhLiveAnswer.
+enum SheikhLiveAnswer: Equatable, Sendable {
+    /// The Zikr is on.
+    case live(SheikhLiveZikr)
+    /// The server answered, and the Zikr is not on. `lastEnded` is when the
+    /// last one ended, from a server that says.
+    case offAir(lastEnded: Date?)
+    /// No answer: the phone is offline, or the server was not reached.
+    case unknown
+
+    /// The live Zikr; nil for the other two.
+    var live: SheikhLiveZikr? {
+        if case .live(let zikr) = self { return zikr }
+        return nil
+    }
+}
+
+/// What the Zikr tab remembers of Our Sheikh's Zikr from one answer to the
+/// next: whether the server last said it was on, and when it ended.
+struct SheikhLiveMemory: Equatable, Sendable {
+    /// The Zikr while the server says it is on; nil otherwise, and nil
+    /// without an answer (nothing is called live that the app cannot
+    /// confirm).
+    private(set) var live: SheikhLiveZikr?
+    /// When the Zikr last ended, as far as this phone knows: the moment the
+    /// server, having said it was on, said it no longer was; or the server's
+    /// own time for it, whichever is later.
+    private(set) var endedAt: Date?
+    /// The last answer the server gave was that the Zikr is on.
+    private var wasOn = false
+
+    init() {}
+
+    /// Takes one answer in. A missing answer ends nothing: the Zikr is
+    /// simply not shown as live until the server is heard again.
+    mutating func hear(_ answer: SheikhLiveAnswer, at now: Date) {
+        switch answer {
+        case .live(let zikr):
+            live = zikr
+            wasOn = true
+        case .offAir(let lastEnded):
+            live = nil
+            if wasOn { endedAt = later(endedAt, now) }
+            wasOn = false
+            // The server's own time, never one ahead of this phone's clock.
+            if let lastEnded, lastEnded <= now { endedAt = later(endedAt, lastEnded) }
+        case .unknown:
+            live = nil
+        }
+    }
+
+    private func later(_ one: Date?, _ other: Date) -> Date {
+        guard let one else { return other }
+        return max(one, other)
     }
 }
 

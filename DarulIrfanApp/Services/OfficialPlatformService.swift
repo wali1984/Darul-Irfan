@@ -99,11 +99,18 @@ actor OfficialPlatformService:
     /// is not, or when the server cannot be reached (nothing is called live
     /// that the app cannot confirm).
     func sheikhLiveZikr() async -> SheikhLiveZikr? {
+        await sheikhLiveState().live
+    }
+
+    /// The same question, with the server's "not on" told apart from no
+    /// answer at all: the Our Sheikh card leaves a session when the server
+    /// says it has ended, never because the connection was lost.
+    func sheikhLiveState() async -> SheikhLiveAnswer {
         var components = URLComponents(url: baseURL.appendingPathComponent("v1/public/live"), resolvingAgainstBaseURL: false)
         components?.queryItems = [URLQueryItem(name: "ids", value: HalqahStage.ourSheikhID)]
         guard let url = components?.url,
-              let data = try? await fetch(url: url, cacheKey: "sheikh-live", forceRefresh: true) else { return nil }
-        return SheikhLiveZikr.parse(data, decoder: decoder)
+              let data = try? await fetch(url: url, cacheKey: "sheikh-live", forceRefresh: true) else { return .unknown }
+        return SheikhLiveZikr.answer(data, decoder: decoder)
     }
 
     func registerForPush(token: Data, preferences: PushPreferences) async throws {

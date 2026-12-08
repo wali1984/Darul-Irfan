@@ -95,7 +95,10 @@ enum ZikrSessionJoin {
 /// 2026-12-05: "Our Sheikh widget serve both Daily Zikr and Tahajjud Zikr").
 /// Live, it names the session that is live; otherwise it counts to whichever
 /// of the two begins next, or is in its scheduled time now, and gives the
-/// other's next start on one line under it.
+/// other's next start on one line under it. A session whose Zikr has ended
+/// is over, however much of its scheduled time is left: the card goes to the
+/// next one at once (owner, 2026-12-08: "Switch as soon as the live session
+/// ends").
 enum OurSheikhCard {
     /// What the card counts to while Our Sheikh's Zikr is not live.
     struct Counting: Equatable {
@@ -121,16 +124,32 @@ enum OurSheikhCard {
         let window: ZikrCountdown.Window
     }
 
-    private static func candidate(_ which: SheikhLiveZikr.Session, _ session: ZikrSession?, at now: Date) -> Candidate? {
-        guard let session, let window = ZikrCountdown.window(for: session, at: now) else { return nil }
+    private static func candidate(
+        _ which: SheikhLiveZikr.Session,
+        _ session: ZikrSession?,
+        at now: Date,
+        endedAt: Date?
+    ) -> Candidate? {
+        guard let session, var window = ZikrCountdown.window(for: session, at: now) else { return nil }
+        // Our Sheikh's Zikr ended during this occurrence: it is over, and
+        // the session's next one is what is counted to.
+        if let endedAt, endedAt <= now, window.isActive(at: now), window.start <= endedAt {
+            guard let next = ZikrScheduleMath.nextOccurrence(of: session, after: window.end) else { return nil }
+            window = ZikrCountdown.Window(start: next, end: next.addingTimeInterval(window.end.timeIntervalSince(window.start)))
+        }
         return Candidate(which: which, session: session, window: window)
     }
 
     /// The session the card counts to at `now`: one in its scheduled time
     /// comes first (the later begun, should both be), otherwise the one that
-    /// begins next. Nil when the schedule has neither.
-    static func counting(daily: ZikrSession?, tahajjud: ZikrSession?, at now: Date) -> Counting? {
-        let candidates = [candidate(.daily, daily, at: now), candidate(.tahajjud, tahajjud, at: now)].compactMap { $0 }
+    /// begins next. Nil when the schedule has neither. `endedAt` is when Our
+    /// Sheikh's Zikr last ended (`SheikhLiveMemory`): a session in whose
+    /// scheduled time it ended is not "in progress" any more.
+    static func counting(daily: ZikrSession?, tahajjud: ZikrSession?, at now: Date, endedAt: Date? = nil) -> Counting? {
+        let candidates = [
+            candidate(.daily, daily, at: now, endedAt: endedAt),
+            candidate(.tahajjud, tahajjud, at: now, endedAt: endedAt),
+        ].compactMap { $0 }
         let underWay = candidates
             .filter { $0.window.isActive(at: now) }
             .max(by: { $0.window.start < $1.window.start })

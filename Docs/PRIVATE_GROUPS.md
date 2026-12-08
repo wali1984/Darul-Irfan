@@ -1,5 +1,30 @@
 # Private regional groups
 
+## The app's Phase 1 and the full app (December 2026)
+
+Not the "Phase 1 community features" below, which is the groups' own first stage. This is how one build of the
+app shows two faces (`DarulIrfanApp/App/AppPhase.swift`; on the server `Server/src/appAccess.ts`).
+
+- **Phase 1, for everyone.** The fifth tab is named More and does not show My Halqahs. Its first group is the
+  person's own practice: Self-accountability, My Day, Private notes and the Fasting record. Nothing else is taken
+  out of the app: Our Sheikh's public stage, the Zikr tab, the Silsila pages, Settings, Halqah notifications and
+  the account are where they were.
+- **The full app, for the accounts the admins chose.** `GET /v1/members/me` says `fullApp: true` for the app's
+  admins and for the people on the Markaz console's list (People, "The full app"). Such an account finds the
+  switch "The full app" as the last row of Settings and on the Admin sign-in page. It starts off, the app never
+  turns it on for the person, and signing out forgets it. Nobody else is shown the switch.
+- **The way in.** More > About Darul Irfan > Admin sign-in (`AdminAccessView`): Sign in with Apple or an
+  invitation code, the same account and the same sign-in My Halqahs uses.
+- **Links.** A link or a notice that names a Halqah opens it in the full app. In Phase 1 Our Sheikh's goes to
+  the live stage on the Zikr tab and any other lands on the More tab (`PhaseOneRoutes`). Search leaves the
+  private groups' page out of Phase 1, and "Halqah Zikr live now" on the Zikr tab lists Our Sheikh's alone.
+- **Self-accountability** is the Silsila's form as a list the person taps (`SelfAccountability`,
+  `SelfAccountabilityView`): seven practices, a mark a day, a month's calendar and count. The person may switch a
+  practice off and add their own. The marks are in My Day's file on the phone and are never sent.
+- **Tests.** A UI-test launch (any `--uitesting` argument) shows Phase 1 whatever the simulator holds;
+  `--uitesting-full-app` gives the full app, and `--uitesting-full-app-offered` an offered account with the
+  switch off. `ios-screens DI_SCREENSHOTS=phase1` takes the pictures.
+
 ## Phase 1 community features (2026-10-27)
 
 - **Roles.** `member` reads and joins; `admin` also posts, approves drafts and

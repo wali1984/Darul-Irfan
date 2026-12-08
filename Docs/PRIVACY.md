@@ -141,6 +141,9 @@ Draft for the first Play submission; recheck Play Console's wording then.
   feed/live data.
 - Downloads live under `Application Support/DarulIrfan/Downloads` and can be
   removed in Content & Storage.
+- My Day is one file in the app's own storage: the person's tasks, private
+  notes, fasting record and Self-accountability marks, with the practices they
+  added to that list. It belongs to no account and is never sent anywhere.
 - The App Group stores prayer snapshots for widgets and Watch synchronization.
 - Keychain stores only the random installation UUID and current APNs token.
   On Android, the installation UUID and FCM token stay in the app's private

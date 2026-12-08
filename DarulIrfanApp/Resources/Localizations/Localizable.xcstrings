@@ -39981,6 +39981,601 @@
           }
         }
       }
+    },
+    "Self-accountability": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Self-accountability"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اپنا محاسبہ"
+          }
+        }
+      }
+    },
+    "Online Zikr with Hazrat ji (MZA)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online Zikr with Hazrat ji (MZA)"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حضرت جی مدظلہ العالی کے ساتھ آن لائن ذکر"
+          }
+        }
+      }
+    },
+    "Tilawat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tilawat"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تلاوت"
+          }
+        }
+      }
+    },
+    "Akram-ut-Tarajum and Akram-ut-Tafaseer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akram-ut-Tarajum and Akram-ut-Tafaseer"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اکرم التراجم اور اکرم التفاسیر"
+          }
+        }
+      }
+    },
+    "Tahajjud": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tahajjud"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تہجد"
+          }
+        }
+      }
+    },
+    "Five daily prayers in congregation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Five daily prayers in congregation"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پانچوں نمازیں باجماعت"
+          }
+        }
+      }
+    },
+    "Istighfar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Istighfar"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استغفار"
+          }
+        }
+      }
+    },
+    "Durood Sharif": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durood Sharif"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "درود شریف"
+          }
+        }
+      }
+    },
+    "Your prescribed or easy number": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your prescribed or easy number"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اپنی مقررہ یا آسان تعداد"
+          }
+        }
+      }
+    },
+    "Personal Zikr": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personal Zikr"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ذاتی ذکر"
+          }
+        }
+      }
+    },
+    "At least 30 minutes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At least 30 minutes"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کم از کم 30 منٹ"
+          }
+        }
+      }
+    },
+    "%lld of %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld میں سے %1$lld"
+          }
+        }
+      }
+    },
+    "Tap a practice when you have done it. Tap again to take the mark off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a practice when you have done it. Tap again to take the mark off."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جو معمول پورا کر لیں اسے دبا کر نشان لگائیں۔ نشان ہٹانے کے لیے دوبارہ دبائیں۔"
+          }
+        }
+      }
+    },
+    "Tap a day to see or change its marks.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a day to see or change its marks."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشان دیکھنے یا بدلنے کے لیے کسی دن پر دبائیں۔"
+          }
+        }
+      }
+    },
+    "Your marks stay on this phone. They are not part of any account and are never sent anywhere.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your marks stay on this phone. They are not part of any account and are never sent anywhere."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ کے نشان اسی فون پر رہتے ہیں۔ یہ کسی اکاؤنٹ کا حصہ نہیں اور کبھی کہیں نہیں بھیجے جاتے۔"
+          }
+        }
+      }
+    },
+    "Back to today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to today"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آج پر واپس جائیں"
+          }
+        }
+      }
+    },
+    "Your list is empty. Add a practice with the button at the top.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your list is empty. Add a practice with the button at the top."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ کی فہرست خالی ہے۔ اوپر والے بٹن سے معمول شامل کریں۔"
+          }
+        }
+      }
+    },
+    "Some practices marked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some practices marked"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کچھ معمولات پر نشان لگا"
+          }
+        }
+      }
+    },
+    "Every practice marked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every practice marked"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ہر معمول پر نشان لگا"
+          }
+        }
+      }
+    },
+    "Edit list": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit list"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فہرست میں ترمیم"
+          }
+        }
+      }
+    },
+    "From the Silsila's form": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From the Silsila's form"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سلسلے کے فارم سے"
+          }
+        }
+      }
+    },
+    "Your own": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your own"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ کے اپنے"
+          }
+        }
+      }
+    },
+    "New practice": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New practice"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نیا معمول"
+          }
+        }
+      }
+    },
+    "A practice you switch off keeps its marks. Removing one of your own removes its marks too.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A practice you switch off keeps its marks. Removing one of your own removes its marks too."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جو معمول آپ بند کریں اس کے نشان محفوظ رہتے ہیں۔ اپنا شامل کیا ہوا معمول ہٹانے پر اس کے نشان بھی ہٹ جاتے ہیں۔"
+          }
+        }
+      }
+    },
+    "Remove this practice?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove this practice?"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یہ معمول ہٹائیں؟"
+          }
+        }
+      }
+    },
+    "Its marks are removed with it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its marks are removed with it."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اس کے نشان بھی ہٹ جائیں گے۔"
+          }
+        }
+      }
+    },
+    "Admin sign-in": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Admin sign-in"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ایڈمن سائن اِن"
+          }
+        }
+      }
+    },
+    "For the Silsila's admins and the people they have chosen. Sign in with the account they know you by.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For the Silsila's admins and the people they have chosen. Sign in with the account they know you by."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یہ سلسلے کے ایڈمن اور ان کے چنے ہوئے لوگوں کے لیے ہے۔ اسی اکاؤنٹ سے سائن اِن کریں جس سے وہ آپ کو جانتے ہیں۔"
+          }
+        }
+      }
+    },
+    "Sign in with Apple": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in with Apple"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ایپل سے سائن اِن کریں"
+          }
+        }
+      }
+    },
+    "Or enter the invitation code an administrator gave you.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or enter the invitation code an administrator gave you."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یا منتظم کا دیا ہوا دعوتی کوڈ درج کریں۔"
+          }
+        }
+      }
+    },
+    "Signed in as %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in as %@"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ کے نام سے سائن اِن ہیں"
+          }
+        }
+      }
+    },
+    "The full app": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The full app"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مکمل ایپ"
+          }
+        }
+      }
+    },
+    "Turn on to see the Halqah tab and My Halqahs. Off, the app looks as it does for everyone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on to see the Halqah tab and My Halqahs. Off, the app looks as it does for everyone."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آن کریں تو «حلقہ» کا ٹیب اور «میرے حلقے» نظر آئیں گے۔ بند ہو تو ایپ ویسی ہی نظر آئے گی جیسی سب کو نظر آتی ہے۔"
+          }
+        }
+      }
+    },
+    "The full app is open to this account.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The full app is open to this account."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اس اکاؤنٹ کے لیے مکمل ایپ کھلی ہے۔"
+          }
+        }
+      }
+    },
+    "This account sees the app as everyone does. The full app is opened for an account by the Silsila's admins.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This account sees the app as everyone does. The full app is opened for an account by the Silsila's admins."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اس اکاؤنٹ پر ایپ ویسی ہی نظر آتی ہے جیسی سب کو۔ کسی اکاؤنٹ کے لیے مکمل ایپ سلسلے کے ایڈمن کھولتے ہیں۔"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -1,9 +1,10 @@
 import Foundation
 import Observation
 
-/// The on-device home of My Day: tasks, notes and fasts in one JSON file in
-/// Application Support, protected by the device passcode, excluded from
-/// nothing and synced to nowhere.
+/// The on-device home of My Day: tasks, notes, fasts and the
+/// self-accountability marks in one JSON file in Application Support,
+/// protected by the device passcode, excluded from nothing and synced to
+/// nowhere.
 @Observable
 @MainActor
 final class MyDayStore {
@@ -175,6 +176,77 @@ final class MyDayStore {
         return document.fasts.filter { key, value in
             key.hasPrefix(year) && (kind == nil || value == kind)
         }.count
+    }
+
+    // MARK: Self-accountability
+
+    /// The person's list of practices (`SelfAccountability.list`).
+    var practices: [AccountabilityPractice] { SelfAccountability.list(in: document) }
+
+    func isMarked(_ practiceID: String, on day: Date) -> Bool {
+        document.practiceMarks[DayKey.make(from: day)]?.contains(practiceID) == true
+    }
+
+    /// How many of the list's practices are marked on that day.
+    func markedCount(on day: Date) -> Int {
+        SelfAccountability.marked(in: document, dayKey: DayKey.make(from: day)).count
+    }
+
+    /// One tap: marks the practice on that day, or takes its mark off.
+    @discardableResult
+    func toggleMark(_ practiceID: String, on day: Date) -> Bool {
+        loadIfNeeded()
+        var candidate = document
+        let key = DayKey.make(from: day)
+        var marks = candidate.practiceMarks[key] ?? []
+        if marks.contains(practiceID) {
+            marks.remove(practiceID)
+        } else {
+            marks.insert(practiceID)
+        }
+        candidate.practiceMarks[key] = marks.isEmpty ? nil : marks
+        return save(candidate: candidate)
+    }
+
+    /// Adds a practice of the person's own to the end of the list. False
+    /// when the name is empty, the list is full, or the file was not saved.
+    @discardableResult
+    func addPractice(titled raw: String) -> Bool {
+        loadIfNeeded()
+        guard let title = SelfAccountability.cleanTitle(raw),
+              document.ownPractices.count < SelfAccountability.ownLimit else { return false }
+        var candidate = document
+        candidate.ownPractices.append(OwnPractice(title: title))
+        return save(candidate: candidate)
+    }
+
+    /// Takes one of the person's own practices away, with its marks.
+    @discardableResult
+    func deletePractice(id: UUID) -> Bool {
+        loadIfNeeded()
+        var candidate = document
+        candidate.ownPractices.removeAll { $0.id == id }
+        let key = id.uuidString
+        for (day, marks) in candidate.practiceMarks where marks.contains(key) {
+            let rest = marks.subtracting([key])
+            candidate.practiceMarks[day] = rest.isEmpty ? nil : rest
+        }
+        return save(candidate: candidate)
+    }
+
+    /// Takes one of the form's practices off the person's list, or puts it
+    /// back. Its marks are kept either way.
+    @discardableResult
+    func setPractice(_ practiceID: String, hidden: Bool) -> Bool {
+        loadIfNeeded()
+        guard SelfAccountability.builtIn.contains(where: { $0.id == practiceID }) else { return false }
+        var candidate = document
+        if hidden {
+            candidate.hiddenPractices.insert(practiceID)
+        } else {
+            candidate.hiddenPractices.remove(practiceID)
+        }
+        return save(candidate: candidate)
     }
 }
 
