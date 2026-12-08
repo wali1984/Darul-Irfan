@@ -98,9 +98,11 @@ struct MyDayFastingCard: View {
 
     // MARK: Suhoor and iftar
 
+    /// The day's suhoor and iftar at the person's place, as the whole record
+    /// shows them.
     @ViewBuilder
     private func times(fasting: Bool) -> some View {
-        if let schedule = MyDayPrayerTimes.schedule(on: today, dependencies: dependencies, appState: appState),
+        if let schedule = MyDayPrayerTimes.schedule(on: Date(), dependencies: dependencies, appState: appState),
            let fajr = schedule.time(for: .fajr),
            let maghrib = schedule.time(for: .maghrib) {
             let style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, timeZone: schedule.location.timeZone)
