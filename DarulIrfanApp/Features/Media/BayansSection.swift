@@ -43,6 +43,10 @@ struct BayansSection: View {
         }
         .task { await media.loadIfNeeded() }
         .task { await feed.loadIfNeeded() }
+        // The lectures feed brought new lectures: the tiles count them.
+        .onChange(of: LecturesFeedLibrary.shared.answersTaken) { _, _ in
+            Task { await media.load() }
+        }
         .sheet(item: $presentedVideo) { video in
             YouTubePlayerSheet(videoID: video.id, title: video.title)
         }

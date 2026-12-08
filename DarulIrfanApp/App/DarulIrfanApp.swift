@@ -243,6 +243,10 @@ struct DarulIrfanApp: App {
     /// The articles the Markaz publishes (`MarkazArticlesService`) are asked
     /// for on that schedule too: a whole answer becomes the list Updates
     /// shows under Articles.
+    ///
+    /// So are the lectures the platform gathers from the Silsila's site
+    /// (`LecturesFeedService`): those the seed does not hold go into the
+    /// media list, and are listed and played as the seed's are.
     @MainActor
     private func startContentUpdates(dependencies: AppDependencies, appState: AppState) {
         let quranRepository = dependencies.quranRepository
@@ -266,15 +270,26 @@ struct DarulIrfanApp: App {
         let articles = MarkazArticlesService(changed: { document in
             await MainActor.run { MarkazArticlesLibrary.shared.use(document) }
         })
+        let lecturesMerger = LecturesFeedMerger(
+            mediaRepository: dependencies.mediaRepository,
+            database: dependencies.database,
+            searchIndex: dependencies.searchIndex
+        )
+        let lectures = LecturesFeedService(
+            merge: { document in try await lecturesMerger.merge(document) },
+            changed: { _ in await MainActor.run { LecturesFeedLibrary.shared.answerTaken() } }
+        )
         AppUpdateChecker.shared.alongside = {
             // The pools do not wait for the texts, nor the texts for them.
             Task { _ = await contentPools.check() }
             Task { _ = await articles.check() }
+            Task { _ = await lectures.check() }
             _ = await contentUpdates.check()
         }
         Task { _ = await contentUpdates.check() }
         Task { _ = await contentPools.check() }
         Task { _ = await articles.check() }
+        Task { _ = await lectures.check() }
     }
 
     // MARK: - Lifecycle side effects
