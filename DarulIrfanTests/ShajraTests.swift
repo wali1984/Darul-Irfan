@@ -106,8 +106,8 @@ final class ShajraTests: XCTestCase {
         XCTAssertFalse(ShajraRoute.opensShajraView(itemID: ""))
     }
 
-    /// Halqah › Silsila: the Shajra row, and only it, opens the new view.
-    func testTheHalqahShajraRowOpensTheNewView() {
+    /// Discover › Silsila: the Shajra row, and only it, opens the new view.
+    func testTheSilsilaShajraRowOpensTheNewView() {
         XCTAssertEqual(SilsilaEntry.about.filter(\.opensShajra).map(\.category), [.shajra])
         XCTAssertFalse(SilsilaEntry.teachings.contains { $0.opensShajra })
     }

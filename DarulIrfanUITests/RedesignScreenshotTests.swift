@@ -2,15 +2,17 @@ import XCTest
 
 /// Screenshots of the redesigned screens, for checking against the boards
 /// (parity-spec/redesign/boards) before a release: every tab, the Prayer times
-/// page, the readers' sections, Discover's four sections and Halqah, in
-/// English and Urdu, light and dark.
+/// page, the readers' sections, Discover's three sections and the fifth tab,
+/// in English and Urdu, light and dark.
 ///
 /// Runs only when the test runner is given DI_SCREENSHOTS=1, as Codemagic's
 /// ios-screens workflow does (TEST_RUNNER_DI_SCREENSHOTS); the ordinary UI
 /// test run skips it. DI_SCREENSHOTS=books takes only Read's books, and
 /// DI_SCREENSHOTS=shajra only the Shajra. DI_SCREENSHOTS=phase1 takes what
-/// Phase 1 changed, and the switch to the full app. Required routes and reading
-/// endpoints assert their presence; screenshots remain available on failure.
+/// Phase 1 changed, and the switch to the full app. DI_SCREENSHOTS=more-discover
+/// takes the fifth tab, Discover and Today in the owner's order of December
+/// 2026. Required routes and reading endpoints assert their presence;
+/// screenshots remain available on failure.
 final class RedesignScreenshotTests: XCTestCase {
 
     /// The labels the tour taps, in each language (Localizable.xcstrings).
@@ -18,6 +20,7 @@ final class RedesignScreenshotTests: XCTestCase {
         "en": [
             "Quran": "Quran", "Hadith": "Hadith", "Books": "Books",
             "Bayans": "Bayans", "Updates": "Updates", "Events": "Events", "Topics": "Topics",
+            "Silsila": "Silsila", "Tasbih": "Tasbih", "Tasbih of the Day": "Tasbih of the Day", "Theme of the day": "Theme of the day",
             "All times and alerts": "All times and alerts", "Done": "Done",
             "Read in App": "Read in App", "Notifications": "Notifications", "Booklets": "Booklets",
             "Pages": "Pages", "Text": "Text", "Keep reading": "Keep reading",
@@ -26,6 +29,7 @@ final class RedesignScreenshotTests: XCTestCase {
         "ur": [
             "Quran": "قرآن", "Hadith": "حدیث", "Books": "کتابیں",
             "Bayans": "بیانات", "Updates": "تازہ خبریں", "Events": "تقریبات", "Topics": "موضوعات",
+            "Silsila": "سلسلہ", "Tasbih": "تسبیح", "Tasbih of the Day": "آج کی تسبیح", "Theme of the day": "آج کا موضوع",
             "All times and alerts": "تمام اوقات اور الرٹس", "Done": "ہو گیا",
             "Read in App": "ایپ میں پڑھیں", "Notifications": "اطلاعات", "Booklets": "کتابچے",
             "Pages": "صفحات", "Text": "متن", "Keep reading": "پڑھنا جاری رکھیں",
@@ -39,7 +43,7 @@ final class RedesignScreenshotTests: XCTestCase {
 
     override func setUpWithError() throws {
         try XCTSkipUnless(
-            ["1", "books", "shajra", "today", "audit", "silsila", "practice", "pages", "settings", "companion", "companion-fixes", "timezone", "resources", "guide-recovery", "parahs", "reader-controls", "reader-audit", "reader-performance", "reader-position", "halqah-resources", "personal-history", "appearance-controls", "notification-choices", "tasbih-preset", "teaching-resources", "reading-controls", "audio-follow", "audio-transport", "halqah-history", "halqah-duas", "dua-race", "sheikh-stage", "pdf-controls", "halqah-schedule", "picture-refresh", "directory-detail", "recording-library", "playback-choices", "phase1"].contains(ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] ?? ""),
+            ["1", "books", "shajra", "today", "audit", "silsila", "practice", "pages", "settings", "companion", "companion-fixes", "timezone", "resources", "guide-recovery", "parahs", "reader-controls", "reader-audit", "reader-performance", "reader-position", "halqah-resources", "personal-history", "appearance-controls", "notification-choices", "tasbih-preset", "teaching-resources", "reading-controls", "audio-follow", "audio-transport", "halqah-history", "halqah-duas", "dua-race", "sheikh-stage", "pdf-controls", "halqah-schedule", "picture-refresh", "directory-detail", "recording-library", "playback-choices", "phase1", "more-discover"].contains(ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] ?? ""),
             "Screenshots run only in the ios-screens workflow"
         )
         continueAfterFailure = true
@@ -460,6 +464,10 @@ final class RedesignScreenshotTests: XCTestCase {
             auditTour()
             return
         }
+        if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "more-discover" {
+            moreDiscoverTour()
+            return
+        }
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "phase1" {
             phaseOneTour()
             return
@@ -483,7 +491,7 @@ final class RedesignScreenshotTests: XCTestCase {
         selectTab(0)
         shot("today")
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "today" { return }
-        scrollShots("today", count: 3)
+        scrollShots("today", count: 4)
         scrollToTop()
         if tap(button("All times and alerts")) {
             pause(3)
@@ -513,12 +521,12 @@ final class RedesignScreenshotTests: XCTestCase {
         shot("zikr")
         scrollShots("zikr", count: 3)
 
-        // Discover: each section, ending on Bayans, its first.
+        // Discover: each section, ending on Silsila, its first.
         selectTab(3)
         pause(4)
-        shot("discover-bayans")
-        scrollShots("discover-bayans", count: 1)
-        for section in ["Updates", "Events", "Topics"] {
+        shot("discover-silsila")
+        scrollShots("discover-silsila", count: 2)
+        for section in ["Bayans", "Updates"] {
             scrollToTop()
             if tap(button(section)) {
                 pause(4)
@@ -527,13 +535,13 @@ final class RedesignScreenshotTests: XCTestCase {
             }
         }
         scrollToTop()
-        _ = tap(button("Bayans"))
+        _ = tap(button("Silsila"))
 
         // The fifth tab (More; Halqah in the full app), and its one Notifications screen.
         selectTab(4)
         pause(4)
         shot("halqah")
-        scrollShots("halqah", count: 3)
+        scrollShots("halqah", count: 1)
         if tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label("Notifications"))).firstMatch) {
             pause(3)
             shot("notifications")
@@ -541,7 +549,7 @@ final class RedesignScreenshotTests: XCTestCase {
             goBack()
         }
 
-        // The Shajra, from the Zikr tab and from Halqah.
+        // The Shajra, from the Zikr tab and from Discover's Silsila section.
         shajraTour()
     }
 
@@ -593,8 +601,8 @@ final class RedesignScreenshotTests: XCTestCase {
     }
 
     /// The Shajra: the Zikr tab's button under the ayah, the chain it opens
-    /// (the top through the closing prayer), then Halqah › Silsila's Shajra
-    /// row, which opens the same page.
+    /// (the top through the closing prayer), then the Shajra row of Discover's
+    /// Silsila section, which opens the same page.
     private func shajraTour() {
         selectTab(2)
         pause(4)
@@ -640,26 +648,250 @@ final class RedesignScreenshotTests: XCTestCase {
             XCTFail("The Zikr Shajra shortcut must open the chain")
         }
 
+        // The row is one of the Silsila's pages, which left the fifth tab.
+        openSilsila()
+        if seek("silsila-shajra") {
+            pause(4)
+            shot("shajra-from-silsila")
+            goBack()
+        }
+    }
+
+    // MARK: - More, Discover and Today (December 2026)
+
+    /// Discover on Silsila, its first section, at the top of the page: where
+    /// the Silsila's pages are since they left the fifth tab.
+    private func openSilsila() {
+        selectTab(3)
+        pause(2)
+        scrollToTop()
+        _ = tap(button("Silsila"))
+        pause(2)
+    }
+
+    /// The Tasbih choice of Today's Light. The Tasbih orb above it carries
+    /// the same name, so the orbs are left out.
+    private var tasbihChoice: XCUIElement {
+        onScreen(app.buttons.matching(NSPredicate(
+            format: "label == %@ AND NOT (identifier BEGINSWITH %@)", label("Tasbih"), "quick-tool-"
+        )))
+    }
+
+    /// One short drag up the page, held at its end so the page stops where
+    /// the finger does: a part of a screen and no flick, so nothing is
+    /// carried past.
+    private func nudgeUp(by fraction: CGFloat = 0.24) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68)).press(
+            forDuration: 0.05,
+            thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68 - fraction)),
+            withVelocity: .default,
+            thenHoldForDuration: 0.3
+        )
+        pause(0.4)
+    }
+
+    /// Whether it can be seen and tapped, clear of the tab bar.
+    private func isInView(_ element: XCUIElement) -> Bool {
+        element.exists && element.isHittable && element.frame.maxY < app.tabBars.firstMatch.frame.minY
+    }
+
+    /// Scrolls a little at a time until the element is in view; with
+    /// `raised`, on until it is in the upper third of the page or the page
+    /// ends, so what follows it shows as well and what is over it stays
+    /// clear of the buttons at the top.
+    @discardableResult
+    private func bringUp(_ element: XCUIElement, raised: Bool = false) -> Bool {
+        _ = element.waitForExistence(timeout: 6)
+        var steps = 0
+        while !isInView(element) && steps < 30 {
+            nudgeUp()
+            steps += 1
+        }
+        guard isInView(element) else { return false }
+        guard raised else { return true }
+        var last = element.frame.minY
+        for _ in 0..<14 {
+            if last <= app.frame.height * 0.30 { break }
+            nudgeUp(by: 0.08)
+            let now = element.frame.minY
+            if abs(now - last) < 2 { break }
+            last = now
+        }
+        pause(1)
+        return true
+    }
+
+    /// Scrolls Today to the switch of Today's Light and chooses Tasbih.
+    private func chooseTasbihCard() -> Bool {
+        for _ in 0..<30 {
+            let choice = tasbihChoice
+            if isInView(choice) {
+                choice.tap()
+                pause(1.5)
+                return true
+            }
+            nudgeUp()
+        }
+        return false
+    }
+
+    /// Scrolls under half a screen at a time, keeping each, so nothing
+    /// between two pictures is passed over.
+    private func stepShots(_ name: String, count: Int) {
+        for index in 1...count {
+            nudgeUp(by: 0.40)
+            pause(1.2)
+            shot("\(name)-\(index + 1)")
+        }
+    }
+
+    /// The owner's order of 2026-12-08, as the app shows it: the fifth tab
+    /// without the practice and Silsila groups, About Darul Irfan App first
+    /// in Settings; Discover's switch as Silsila, Bayans, Updates, with
+    /// Silsila from top to bottom (the centre, the Silsila's pages, the
+    /// programmes); and Today with Tasbih in Today's Light and the Topics as
+    /// its last section. Then the full app, whose Halqah tab let go of the
+    /// same two groups.
+    private func moreDiscoverTour() {
+        // The fifth tab.
         selectTab(4)
         pause(3)
+        shot("more")
+        let about = app.buttons["settings-about"]
+        let location = app.buttons["settings-location"]
+        XCTAssertTrue(about.exists, "About Darul Irfan App must be in Settings")
+        if about.exists && location.exists {
+            XCTAssertLessThan(about.frame.minY, location.frame.minY, "About Darul Irfan App is the first row of Settings")
+        }
+        for gone in ["more-self-accountability", "more-my-day", "silsila-aboutSilsila", "silsila-teachings", "silsila-about-app"] {
+            XCTAssertFalse(app.buttons[gone].exists, "\(gone) left the fifth tab")
+        }
+        scrollShots("more", count: 1)
         scrollToTop()
-        // The row sits under the brand header and My Halqahs: scroll to it.
-        var opened = tap(button("Shajra"))
-        var swipes = 0
-        while !opened && swipes < 4 {
-            app.swipeUp()
-            pause(1)
-            opened = tap(button("Shajra"))
-            swipes += 1
-        }
-        if opened {
-            pause(4)
-            shot("shajra-from-halqah")
+        if seek("settings-about") {
+            pause(2)
+            shot("about-app")
+            if seek("about-admin-sign-in") {
+                pause(2)
+                shot("about-admin-sign-in")
+                goBack()
+            }
             goBack()
-        } else {
-            shot("no-shajra-row")
-            XCTFail("The Halqah Shajra row must open the chain")
         }
+
+        // Discover: it opens on Silsila, shown from top to bottom.
+        selectTab(3)
+        pause(4)
+        shot("discover-silsila")
+        let silsila = button("Silsila")
+        let bayans = button("Bayans")
+        let updates = button("Updates")
+        XCTAssertTrue(silsila.exists && silsila.isSelected, "Discover opens on Silsila, its first section")
+        if silsila.exists && bayans.exists && updates.exists {
+            // The switch starts at the leading edge: the left in English. In
+            // Urdu the three stay in one run, from either edge.
+            let forwards = silsila.frame.minX < bayans.frame.minX && bayans.frame.minX < updates.frame.minX
+            let backwards = silsila.frame.minX > bayans.frame.minX && bayans.frame.minX > updates.frame.minX
+            XCTAssertTrue(language == "ur" ? (forwards || backwards) : forwards, "The switch must read Silsila, Bayans, Updates")
+        } else {
+            XCTFail("Discover must offer Silsila, Bayans and Updates")
+        }
+        for old in ["Events", "Topics"] {
+            XCTAssertFalse(app.buttons[label(old)].exists, "\(old) must have left Discover's switch")
+        }
+        let centre = app.buttons["discover-centre"]
+        let firstRow = app.buttons["silsila-aboutSilsila"]
+        XCTAssertTrue(centre.exists, "The centre's card must be in Silsila")
+        XCTAssertTrue(firstRow.exists, "The Silsila's pages must be in Discover")
+        if centre.exists && firstRow.exists {
+            XCTAssertLessThan(centre.frame.minY, firstRow.frame.minY, "The centre's card comes before the Silsila's pages")
+        }
+        for identifier in [
+            "method-of-zikr-shortcut", "silsila-sheikhAbdulQadeerAwan", "silsila-sheikhMuhammadAkramAwan",
+            "silsila-shajra", "silsila-teachings",
+        ] {
+            XCTAssertTrue(app.buttons[identifier].exists, "Missing in Discover's Silsila section: \(identifier)")
+        }
+        XCTAssertFalse(app.buttons["silsila-about-app"].exists, "About Darul Irfan App is a row of Settings")
+        stepShots("discover-silsila", count: 2)
+
+        scrollToTop()
+        if seek("silsila-aboutSilsila") {
+            pause(3)
+            shot("silsila-about-the-silsila")
+            goBack()
+        }
+        if seek("silsila-teachings") {
+            pause(2)
+            shot("silsila-teachings")
+            XCTAssertTrue(app.buttons["silsila-tasawwuf"].exists, "Teachings must list its pages")
+            goBack()
+        }
+
+        for section in ["Bayans", "Updates"] {
+            scrollToTop()
+            if tap(button(section)) {
+                pause(4)
+                shot("discover-\(section.lowercased())")
+                scrollShots("discover-\(section.lowercased())", count: 1)
+            } else {
+                XCTFail("Discover must offer \(section)")
+            }
+        }
+        scrollToTop()
+        XCTAssertTrue(tap(button("Silsila")), "Silsila must stay one tap away")
+        pause(2)
+
+        // Today: Tasbih in Today's Light, then the Topics at the foot of the page.
+        selectTab(0)
+        pause(2)
+        scrollToTop()
+        if chooseTasbihCard() {
+            XCTAssertTrue(tasbihChoice.isSelected, "Tasbih must be the chosen card")
+            bringUp(tasbihChoice, raised: true)
+            XCTAssertTrue(app.buttons["today-zikr-count"].exists, "Tasbih must show the day's tasbih")
+            let heading = app.descendants(matching: .any).matching(
+                NSPredicate(format: "label ==[c] %@", label("Tasbih of the Day"))).firstMatch
+            XCTAssertTrue(heading.exists, "The card's heading must read Tasbih of the Day")
+            shot("today-light-tasbih")
+        } else {
+            shot("today-light-no-tasbih")
+            XCTFail("Today's Light must offer Tasbih")
+        }
+        let topics = app.descendants(matching: .any).matching(identifier: "today-topics").firstMatch
+        if bringUp(topics, raised: true) {
+            shot("today-topics")
+            let theme = app.buttons.matching(
+                NSPredicate(format: "label CONTAINS[c] %@", label("Theme of the day"))).firstMatch
+            XCTAssertTrue(theme.exists, "The theme of the day must be on Today")
+            stepShots("today-topics", count: 1)
+        } else {
+            shot("today-no-topics")
+            XCTFail("Today must show the Topics as its last section")
+        }
+
+        // The full app: its Halqah tab let go of the same two groups, and
+        // Discover shows the Silsila's pages there too.
+        app.terminate()
+        app.launchArguments.append("--uitesting-full-app")
+        app.launch()
+        guard app.tabBars.buttons.firstMatch.waitForExistence(timeout: 180) else {
+            shot("no-tab-bar-full-app")
+            XCTFail("The full app did not reach its navigation tabs")
+            return
+        }
+        pause(6)
+        closePopup()
+        selectTab(4)
+        pause(3)
+        shot("full-app-halqah")
+        XCTAssertTrue(app.buttons["settings-about"].exists, "The full app's Settings opens with About Darul Irfan App too")
+        XCTAssertFalse(app.buttons["silsila-teachings"].exists, "The Silsila's pages left the Halqah tab as well")
+        scrollShots("full-app-halqah", count: 1)
+        selectTab(3)
+        pause(4)
+        shot("full-app-discover-silsila")
+        XCTAssertTrue(app.buttons["silsila-teachings"].exists, "The full app shows the Silsila's pages in Discover too")
     }
 
     // MARK: - Steps
@@ -733,24 +965,10 @@ final class RedesignScreenshotTests: XCTestCase {
 
     private func tasbihPresetTour() {
         selectTab(0)
-        let zikrLabel = language == "ur" ? "ذکر" : "Zikr"
-        var selected = false
-        for _ in 0..<10 {
-            let choices = app.buttons.matching(NSPredicate(format: "label == %@", zikrLabel))
-            for choice in choices.allElementsBoundByIndex where choice.isHittable && choice.frame.maxY < app.tabBars.firstMatch.frame.minY {
-                choice.tap()
-                selected = true
-                break
-            }
-            if selected { break }
-            app.swipeUp()
-        }
-        guard selected else { XCTFail("Daily Zikr selector missing"); return }
+        // The card is named Tasbih in Today's Light since December 2026.
+        guard chooseTasbihCard() else { XCTFail("Today's Light has no Tasbih choice"); return }
         let badge = app.buttons["today-zikr-count"]
-        for _ in 0..<8 {
-            if badge.exists && badge.isHittable { break }
-            app.swipeUp()
-        }
+        bringUp(badge)
         let arabic = app.staticTexts["today-zikr-arabic"]
         XCTAssertTrue(arabic.exists)
         XCTAssertTrue(badge.isHittable)
@@ -1842,7 +2060,7 @@ final class RedesignScreenshotTests: XCTestCase {
 
     /// The contextual guide must return to the teaching text without losing the reader's place.
     private func teachingResourcesTour() {
-        selectTab(4)
+        openSilsila()
         guard seek("silsila-teachings"), seek("silsila-tasawwuf") else { return }
         let method = app.buttons["method-of-zikr-shortcut"]
         // Teaching articles can span many screens; traverse their real content.
@@ -1876,7 +2094,7 @@ final class RedesignScreenshotTests: XCTestCase {
     }
 
     private func silsilaTour() {
-        selectTab(4)
+        openSilsila()
         for category in ["aboutSilsila", "sheikhAbdulQadeerAwan", "sheikhMuhammadAkramAwan", "shajra"] {
             scrollToTop()
             if seek("silsila-" + category) {
@@ -1913,7 +2131,7 @@ final class RedesignScreenshotTests: XCTestCase {
             }
             goBack()
         }
-        selectTab(4)
+        openSilsila()
         if seek("silsila-teachings") {
             shot("audit-teachings")
             if seek("silsila-tasawwuf") {
@@ -1924,18 +2142,22 @@ final class RedesignScreenshotTests: XCTestCase {
             }
             goBack()
         }
-        if seek("silsila-about-app") {
+        selectTab(4)
+        scrollToTop()
+        if seek("settings-about") {
             shot("audit-about")
             scrollShots("audit-about", count: 1)
             goBack()
         }
     }
 
-    /// Phase 1 as everyone sees it: the one Zikr card, More in place of the
-    /// Halqah tab with the person's own practice first, Self-accountability
-    /// and its list, the admins' way in under About Darul Irfan, and the tool
-    /// on Today. Then the same app for an account that is offered the full
-    /// app: the switch at the end of Settings, off and on.
+    /// Phase 1 as everyone sees it: the one Zikr card; More in place of the
+    /// Halqah tab, which is the settings, About Darul Irfan App first with the
+    /// admins' way in on its page; and the person's own practice, which More
+    /// listed until December 2026, from Today: Self-accountability and its
+    /// list in All tools, My Day on its orb. Then the same app for an account
+    /// that is offered the full app: the switch at the end of Settings, off
+    /// and on.
     private func phaseOneTour() {
         selectTab(2)
         pause(4)
@@ -1944,46 +2166,12 @@ final class RedesignScreenshotTests: XCTestCase {
         selectTab(4)
         pause(3)
         shot("more")
-        XCTAssertTrue(app.buttons["more-self-accountability"].exists, "Phase 1 opens More on the person's own practice")
-        scrollShots("more", count: 3)
+        XCTAssertTrue(app.buttons["settings-about"].exists, "Phase 1 opens More on the settings, About Darul Irfan App first")
+        scrollShots("more", count: 1)
         scrollToTop()
 
-        if seek("more-self-accountability") {
-            shot("self-accountability")
-            // Two marks, so the count, the month and its totals have something
-            // to show. The marks are this simulator's own file: only a
-            // practice that is not marked yet is tapped.
-            for identifier in ["practice-online-zikr", "practice-tahajjud"] {
-                let practice = app.buttons[identifier]
-                if practice.waitForExistence(timeout: 5), practice.isHittable, !practice.isSelected {
-                    practice.tap()
-                    pause(0.5)
-                }
-            }
-            shot("self-accountability-marked")
-            scrollShots("self-accountability", count: 2)
-            scrollToTop()
-            if tap(app.buttons["self-accountability-edit"]) {
-                pause(2)
-                shot("self-accountability-list")
-                scrollShots("self-accountability-list", count: 1)
-                if !tap(app.buttons[label("Done")].firstMatch) { app.swipeDown() }
-                pause(1.5)
-            } else {
-                XCTFail("Self-accountability must offer its list")
-            }
-            goBack()
-        }
-
-        scrollToTop()
-        if seek("more-my-day") {
-            shot("my-day")
-            goBack()
-        }
-
-        // The admins' way in: the last row of About Darul Irfan.
-        scrollToTop()
-        if seek("silsila-about-app") {
+        // The admins' way in: the last row of About Darul Irfan App.
+        if seek("settings-about") {
             if seek("about-admin-sign-in") {
                 pause(3)
                 shot("admin-sign-in")
@@ -1996,15 +2184,43 @@ final class RedesignScreenshotTests: XCTestCase {
             goBack()
         }
 
-        // The same page as a tool on Today.
+        // The person's own practice, from Today: Self-accountability in All
+        // tools, and My Day on its orb.
         selectTab(0)
         scrollToTop()
         if seek("quick-tool-square.grid.2x2") {
             shot("tools")
             if seek("tool-checkmark.seal") {
-                shot("tool-self-accountability")
+                shot("self-accountability")
+                // Two marks, so the count, the month and its totals have
+                // something to show. The marks are this simulator's own file:
+                // only a practice that is not marked yet is tapped.
+                for identifier in ["practice-online-zikr", "practice-tahajjud"] {
+                    let practice = app.buttons[identifier]
+                    if practice.waitForExistence(timeout: 5), practice.isHittable, !practice.isSelected {
+                        practice.tap()
+                        pause(0.5)
+                    }
+                }
+                shot("self-accountability-marked")
+                scrollShots("self-accountability", count: 2)
+                scrollToTop()
+                if tap(app.buttons["self-accountability-edit"]) {
+                    pause(2)
+                    shot("self-accountability-list")
+                    scrollShots("self-accountability-list", count: 1)
+                    if !tap(app.buttons[label("Done")].firstMatch) { app.swipeDown() }
+                    pause(1.5)
+                } else {
+                    XCTFail("Self-accountability must offer its list")
+                }
                 goBack()
             }
+            goBack()
+        }
+        scrollToTop()
+        if seek("quick-tool-checklist") {
+            shot("my-day")
             goBack()
         }
 

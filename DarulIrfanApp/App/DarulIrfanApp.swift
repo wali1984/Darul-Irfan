@@ -153,6 +153,10 @@ struct DarulIrfanApp: App {
                 // make "does Read offer both?" depend on whatever a previous
                 // run left behind. Clear it so each run starts at the cards.
                 UserDefaults.standard.removeObject(forKey: "read.lastSection")
+                // Discover reopens on the section last chosen in the same
+                // way. Clear it so each run opens Discover on Silsila, its
+                // first section.
+                UserDefaults.standard.removeObject(forKey: DiscoverSection.storageKey)
             }
             #endif
             await dependencies.officialPlatform.setConsent(appState.settings.diagnosticsConsent)

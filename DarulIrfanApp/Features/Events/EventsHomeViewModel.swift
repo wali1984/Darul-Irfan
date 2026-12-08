@@ -1,9 +1,9 @@
 import Foundation
 import Observation
 
-/// State for the Events section: the community events from the events
-/// repository, plus the bundled Dar-ul-Irfan place information. The
-/// announcements it used to list are under Updates › Announcements and
+/// State for the programmes of Discover › Silsila: the community events from
+/// the events repository, plus the bundled Dar-ul-Irfan place information.
+/// The announcements it used to list are under Updates › Announcements and
 /// press (`UpdatesNewsModel`).
 @Observable
 @MainActor
@@ -17,7 +17,10 @@ final class EventsHomeViewModel {
     private(set) var regular: [CommunityEvent] = []
     /// Programs that have taken place, newest first.
     private(set) var past: [CommunityEvent] = []
-    private(set) var place: DarulIrfanPlace?
+    /// Dar-ul-Irfan, from the app's own bundle: there from the start, so its
+    /// card stands at the top of Discover › Silsila while the programmes load.
+    var place: DarulIrfanPlace? { Self.bundledPlace }
+    private static let bundledPlace: DarulIrfanPlace? = SeedBundle.darulIrfanPlace()
     private(set) var isLoaded = false
     private(set) var failed = false
     private(set) var loading = false
@@ -64,7 +67,6 @@ final class EventsHomeViewModel {
             .filter { $0.hasEnded(at: now) }
             .sorted { ($0.startDate ?? .distantPast) > ($1.startDate ?? .distantPast) }
 
-        place = SeedBundle.darulIrfanPlace()
         isLoaded = true
     }
 

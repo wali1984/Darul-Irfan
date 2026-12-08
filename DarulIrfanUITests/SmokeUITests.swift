@@ -203,17 +203,24 @@ final class SmokeUITests: XCTestCase {
         XCTAssertFalse(app.tabBars.buttons["More"].exists, "The full app names its fifth tab Halqah")
     }
 
-    /// Phase 1 opens More on the person's own practice. Self-accountability
-    /// is its first row: one tap marks a practice and a second takes the mark
-    /// off, with nothing to fill in or send.
-    func testMoreOpensSelfAccountabilityInPhaseOne() {
+    /// Phase 1 keeps the person's own practice one tap from Today. More
+    /// listed it until December 2026; All tools holds the four pages
+    /// (Self-accountability, My Day, Private notes and the Fasting record).
+    /// Self-accountability: one tap marks a practice and a second takes the
+    /// mark off, with nothing to fill in or send.
+    func testAllToolsOpensSelfAccountabilityInPhaseOne() {
         let app = makeApp()
         app.launch()
         openTab("More", in: app)
         XCTAssertFalse(app.tabBars.buttons["Halqah"].exists, "Phase 1 has no Halqah tab")
-        let entry = app.buttons["more-self-accountability"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 10), "More must open on the person's own practice")
-        XCTAssertTrue(app.buttons["more-my-day"].exists, "My Day must stay one tap away")
+        XCTAssertTrue(app.buttons["settings-about"].waitForExistence(timeout: 10), "More is the settings, About Darul Irfan App first")
+        XCTAssertFalse(app.buttons["more-self-accountability"].exists, "The practice group left More")
+        XCTAssertFalse(app.buttons["silsila-teachings"].exists, "The Silsila's pages left More for Discover")
+
+        openTab("Today", in: app)
+        openAllTools(in: app)
+        assertThePracticeTools(in: app)
+        let entry = app.buttons["tool-checkmark.seal"]
         reveal(entry, in: app)
         entry.tap()
 
@@ -229,15 +236,33 @@ final class SmokeUITests: XCTestCase {
         waitSelected(practice, wasMarked)
     }
 
-    /// The way in for the Silsila's admins is kept: About Darul Irfan >
-    /// Admin sign-in. Nobody is shown the switch to the full app until their
-    /// account is offered it.
-    func testAdminSignInIsReachedFromAboutDarulIrfan() {
+    /// The full app keeps the four pages in All tools as well, and its Halqah
+    /// tab let go of the same two groups.
+    func testTheFullAppKeepsThePracticePagesInAllTools() {
+        let app = makeApp(phase: "--uitesting-full-app")
+        app.launch()
+        openTab("Halqah", in: app)
+        XCTAssertTrue(app.buttons["settings-about"].waitForExistence(timeout: 10), "Settings opens with About Darul Irfan App")
+        XCTAssertFalse(app.buttons["more-self-accountability"].exists, "The practice group is not on the Halqah tab")
+        XCTAssertFalse(app.buttons["silsila-teachings"].exists, "The Silsila's pages left the Halqah tab for Discover")
+
+        openTab("Today", in: app)
+        openAllTools(in: app)
+        assertThePracticeTools(in: app)
+    }
+
+    /// The way in for the Silsila's admins is kept: About Darul Irfan App,
+    /// the first row of Settings, then Admin sign-in. Nobody is shown the
+    /// switch to the full app until their account is offered it.
+    func testAdminSignInIsReachedFromAboutDarulIrfanApp() {
         let app = makeApp()
         app.launch()
         openTab("More", in: app)
-        let about = app.buttons["silsila-about-app"]
+        let about = app.buttons["settings-about"]
         reveal(about, in: app)
+        XCTAssertTrue(about.label.contains("About Darul Irfan App"), "The row is named About Darul Irfan App, not \(about.label)")
+        XCTAssertLessThan(about.frame.minY, app.buttons["settings-location"].frame.minY,
+                          "About Darul Irfan App is the first row of Settings")
         about.tap()
         let admin = app.buttons["about-admin-sign-in"]
         reveal(admin, in: app)
@@ -265,6 +290,85 @@ final class SmokeUITests: XCTestCase {
         flip(fullApp, to: "0")
         XCTAssertTrue(app.tabBars.buttons["More"].waitForExistence(timeout: 10), "Off must return to Phase 1")
         XCTAssertFalse(app.tabBars.buttons["Halqah"].exists)
+    }
+
+    // MARK: - Discover and Today (the owner's order of December 2026)
+
+    /// Discover's switch is Silsila, Bayans, Updates, and it opens on
+    /// Silsila: the centre's card first, then the Silsila's pages, which left
+    /// the fifth tab, then the programmes. Events and Topics are no longer
+    /// in the switch.
+    func testDiscoverOpensOnSilsilaWithTheCentreFirst() {
+        let app = makeApp()
+        app.launch()
+        openTab("Discover", in: app)
+        let silsila = app.buttons["Silsila"]
+        let bayans = app.buttons["Bayans"]
+        let updates = app.buttons["Updates"]
+        XCTAssertTrue(silsila.waitForExistence(timeout: 10), "Discover must offer Silsila")
+        XCTAssertTrue(bayans.exists, "Discover must offer Bayans")
+        XCTAssertTrue(updates.exists, "Discover must offer Updates")
+        XCTAssertTrue(silsila.isSelected, "Discover opens on Silsila, its first section")
+        XCTAssertLessThan(silsila.frame.minX, bayans.frame.minX, "Silsila comes before Bayans")
+        XCTAssertLessThan(bayans.frame.minX, updates.frame.minX, "Bayans comes before Updates")
+        XCTAssertFalse(app.buttons["Events"].exists, "Events was renamed Silsila")
+        XCTAssertFalse(app.buttons["Topics"].exists, "The Topics moved to Today")
+
+        let centre = app.buttons["discover-centre"]
+        let aboutSilsila = app.buttons["silsila-aboutSilsila"]
+        XCTAssertTrue(centre.waitForExistence(timeout: 10), "The centre's card must be in Silsila")
+        XCTAssertTrue(aboutSilsila.waitForExistence(timeout: 10), "The Silsila's pages must be in Discover")
+        XCTAssertLessThan(centre.frame.maxY, aboutSilsila.frame.minY, "The centre's card comes before the Silsila's pages")
+        for identifier in [
+            "method-of-zikr-shortcut", "silsila-sheikhAbdulQadeerAwan", "silsila-sheikhMuhammadAkramAwan",
+            "silsila-shajra", "silsila-teachings",
+        ] {
+            XCTAssertTrue(app.buttons[identifier].exists, "Missing in Discover > Silsila: \(identifier)")
+        }
+        XCTAssertFalse(app.buttons["silsila-about-app"].exists, "About Darul Irfan App is a row of Settings")
+
+        // The programmes follow, as the Events section listed them.
+        let programmes = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label ==[c] %@", "Regular programmes")).firstMatch
+        XCTAssertTrue(programmes.waitForExistence(timeout: 30), "Silsila must still list the programmes")
+
+        let teachings = app.buttons["silsila-teachings"]
+        reveal(teachings, in: app)
+        teachings.tap()
+        XCTAssertTrue(app.navigationBars["Teachings"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["silsila-tasawwuf"].waitForExistence(timeout: 10), "Teachings must list its pages")
+    }
+
+    /// Today's Light names its zikr card Tasbih, on the switch and in the
+    /// card's heading, and the Topics are Today's last section.
+    func testTodayShowsTasbihInTodaysLightAndTheTopics() {
+        let app = makeApp()
+        app.launch()
+        openTab("Today", in: app)
+        // The Tasbih orb above carries the same name: the switch's choice is
+        // the one that is not an orb.
+        let tasbih = app.buttons.matching(
+            NSPredicate(format: "label == %@ AND NOT (identifier BEGINSWITH %@)", "Tasbih", "quick-tool-")
+        ).firstMatch
+        bringIntoView(tasbih, in: app)
+        tasbih.tap()
+        waitSelected(tasbih, true)
+        XCTAssertTrue(app.buttons["today-zikr-count"].waitForExistence(timeout: 10), "Tasbih must show the day's tasbih")
+        let heading = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label ==[c] %@", "Tasbih of the Day")).firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 5), "The card's heading must read Tasbih of the Day")
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", "Zikr of the Day")).firstMatch.exists,
+            "The card is no longer headed Zikr of the Day"
+        )
+
+        let topics = app.descendants(matching: .any).matching(identifier: "today-topics").firstMatch
+        bringIntoView(topics, in: app)
+        let theme = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Theme of the day")).firstMatch
+        XCTAssertTrue(theme.waitForExistence(timeout: 10), "Today must show the theme of the day")
+        let allThemes = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "All [0-9]+ themes")).firstMatch
+        bringIntoView(allThemes, in: app)
+        XCTAssertGreaterThan(allThemes.frame.minY, theme.frame.minY, "The themes follow the theme of the day")
     }
 
     /// Launches under an RTL locale and ensures the app reaches a usable root.
@@ -389,6 +493,45 @@ final class SmokeUITests: XCTestCase {
         for _ in 0..<10 where !(element.exists && element.isHittable) { app.swipeUp() }
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: element)
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed, "Could not reach \(element)")
+    }
+
+    /// Scrolls the page a little at a time, with no flick, until the element
+    /// can be tapped clear of the tab bar: for one that a full swipe could
+    /// carry past the top.
+    private func bringIntoView(_ element: XCUIElement, in app: XCUIApplication) {
+        _ = element.waitForExistence(timeout: 10)
+        let tabBarTop = app.tabBars.firstMatch.frame.minY
+        for _ in 0..<30 {
+            if element.exists && element.isHittable && element.frame.maxY < tabBarTop { break }
+            // Held at its end, so the page stops where the finger does.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68)).press(
+                forDuration: 0.05,
+                thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.44)),
+                withVelocity: .default,
+                thenHoldForDuration: 0.2
+            )
+        }
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed, "Could not reach \(element)")
+    }
+
+    /// Today's gold All tools orb, which opens the tools list. My Day's orb
+    /// sits beside it.
+    private func openAllTools(in app: XCUIApplication) {
+        let tools = app.buttons["quick-tool-square.grid.2x2"]
+        bringIntoView(tools, in: app)
+        XCTAssertTrue(app.buttons["quick-tool-checklist"].exists, "My Day must stay one tap from Today")
+        tools.tap()
+    }
+
+    /// The four pages the fifth tab listed as the person's own practice, in
+    /// All tools: the Fasting record near the top, the other three in the
+    /// last group.
+    private func assertThePracticeTools(in app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["tool-moon.haze"].waitForExistence(timeout: 10), "All tools must list the Fasting record")
+        reveal(app.buttons["tool-note.text"], in: app)
+        XCTAssertTrue(app.buttons["tool-checklist"].exists, "All tools must list My Day")
+        XCTAssertTrue(app.buttons["tool-checkmark.seal"].exists, "All tools must list Self-accountability")
     }
 
     private func waitSelected(_ element: XCUIElement, _ selected: Bool) {

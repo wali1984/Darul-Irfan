@@ -10,8 +10,8 @@ import Observation
 /// who they are in the member's profile (`fullApp` of `GET /v1/members/me`,
 /// true for the app's admins and for the people on the Markaz console's
 /// list), so a person must be signed in with the chosen account; the way in
-/// is More > About Darul Irfan > Admin sign-in. Nobody else is told the switch
-/// exists.
+/// is More > Settings > About Darul Irfan App > Admin sign-in. Nobody else is
+/// told the switch exists.
 ///
 /// Two things are kept on the phone: what the server last said of this
 /// account, so the app opens the same way with no connection, and the

@@ -1,7 +1,7 @@
 import AuthenticationServices
 import SwiftUI
 
-/// Admin sign-in: More > About Darul Irfan > Admin sign-in.
+/// Admin sign-in: More > Settings > About Darul Irfan App > Admin sign-in.
 ///
 /// Phase 1 (`AppPhase`) shows no Halqah section, so this is where the
 /// Silsila's admins, and the people the admins chose, sign in: with Apple, or

@@ -3,9 +3,9 @@ import UIKit
 
 /// Today's Light (board Main): any announcement, then the six daily cards
 /// in one place, switched with one control (Ayah, Hadith, Saying, Dua,
-/// Zikr, Name). Each card keeps its content and Share and gains one way on:
+/// Tasbih, Name). Each card keeps its content and Share and gains one way on:
 /// the ayah to the Qur'an, its Tafsir sheet and its bayan; the hadith to
-/// the narration in full; the dua to Duas; the zikr to the Tasbih counters;
+/// the narration in full; the dua to Duas; the tasbih to its counter;
 /// the Name to all 99. Each card fits its own content without reserving
 /// space for hidden cards. A picture the Super admin published for a card
 /// takes its content's place and keeps its way on; the day's quote opens
@@ -113,7 +113,7 @@ struct TodayDailySection: View {
     // MARK: - Cards
 
     /// Only the selected card contributes height; long hidden Urdu text
-    /// must not stretch a short Zikr card and separate its footer from its text.
+    /// must not stretch the short Tasbih card and separate its footer from its text.
     private var cards: some View {
         ZStack(alignment: .top) {
             ForEach(TodayLightKind.allCases) { kind in

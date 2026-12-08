@@ -49,7 +49,7 @@ enum AppRoute: Equatable, Sendable {
     case approveComputer(code: String?)
     /// Discover's official updates; one of them when given.
     case updates(itemID: String?)
-    /// Discover's events; one of them when given.
+    /// The programmes, in Discover › Silsila; one of them when given.
     case events(eventID: String?)
     case media
     case library

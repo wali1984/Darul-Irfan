@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// The theme Discover › Topics opens with: the same one all day and the
-/// next one the next day. It is the daily choice Today's "Understand
-/// something today" card made (`TodayUnderstandCard`), which moved here as
-/// the Theme of the day; Android follows the same rule.
+/// The theme the Topics open with, on Today and on the Topics page: the same
+/// one all day and the next one the next day. It is the daily choice Today's
+/// "Understand something today" card made (`TodayUnderstandCard`), which
+/// became the Theme of the day; Android follows the same rule.
 enum ThemeOfTheDay {
     static func topic(from topics: [Topic], on date: Date = Date(), calendar: Calendar = .current) -> Topic? {
         guard !topics.isEmpty else { return nil }
@@ -13,25 +13,28 @@ enum ThemeOfTheDay {
     }
 }
 
-/// Discover › Topics: the theme of the day, then the themes, the first ten
-/// with the rest one tap away. Each opens its verses, hadith, books and
-/// bayans.
+/// The Topics, as Today's last section and on the Topics page (they were a
+/// section of Discover until December 2026): the theme of the day, then the
+/// themes, the first few with the rest one tap away. Each opens its verses,
+/// hadith, books and bayans.
 @MainActor
 struct TopicsSection: View {
     let viewModel: TopicsBrowseViewModel
     let dependencies: AppDependencies
     let appState: AppState
+    /// How many themes are listed before "All themes": ten on the Topics
+    /// page, fewer on Today (`TodayTopics.previewCount`).
+    var previewCount = 10
     @State private var showsAll = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private static let previewCount = 10
     private var columns: [GridItem] {
         Array(repeating: GridItem(.flexible(), spacing: 10), count: dynamicTypeSize >= .xxLarge ? 1 : 2)
     }
 
     private var shownTopics: [Topic] {
-        showsAll ? viewModel.topics : Array(viewModel.topics.prefix(Self.previewCount))
+        showsAll ? viewModel.topics : Array(viewModel.topics.prefix(previewCount))
     }
 
     var body: some View {
@@ -67,7 +70,7 @@ struct TopicsSection: View {
                     .diAppear(delay: 0.04 + Double(index) * 0.03)
                 }
             }
-            if viewModel.topics.count > Self.previewCount {
+            if viewModel.topics.count > previewCount {
                 moreButton
             }
         }

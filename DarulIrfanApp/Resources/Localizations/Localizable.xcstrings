@@ -41171,6 +41171,40 @@
           }
         }
       }
+    },
+    "Tasbih of the Day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasbih of the Day"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آج کی تسبیح"
+          }
+        }
+      }
+    },
+    "About Darul Irfan App": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About Darul Irfan App"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دارالعرفان ایپ کا تعارف"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
