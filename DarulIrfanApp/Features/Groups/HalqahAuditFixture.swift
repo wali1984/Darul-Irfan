@@ -482,7 +482,7 @@ private enum LeaderStageAudit {
         let started = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-1200))
         var live: [String: Any] = ["startedAt": started, "sessionID": "leader-audit"]
         if let leader { live["leader"] = leader }
-        let pictures = OfficialPlatformService.baseURL.appendingPathComponent("v1/pictures")
+        let pictures = OfficialPlatformConfiguration.baseURL.appendingPathComponent("v1/pictures")
         let cue: [String: Any] = [
             "sequence": 1, "id": "leader-audit-cue", "stageID": "latifa-1", "title": "1st Latifa",
             "titleUr": urdu("1st Latifa"), "authorID": "audit", "createdAt": started,
