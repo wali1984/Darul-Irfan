@@ -9,7 +9,9 @@ import XCTest
 /// ios-screens workflow does (TEST_RUNNER_DI_SCREENSHOTS); the ordinary UI
 /// test run skips it. DI_SCREENSHOTS=books takes only Read's books, and
 /// DI_SCREENSHOTS=shajra only the Shajra. DI_SCREENSHOTS=phase1 takes what
-/// Phase 1 changed, and the switch to the full app. Required routes and reading
+/// Phase 1 changed, and the switch to the full app. DI_SCREENSHOTS=myday takes
+/// My Day, Self-accountability, the prayer tracker's year and the Fasting
+/// record. Required routes and reading
 /// endpoints assert their presence; screenshots remain available on failure.
 final class RedesignScreenshotTests: XCTestCase {
 
@@ -39,7 +41,7 @@ final class RedesignScreenshotTests: XCTestCase {
 
     override func setUpWithError() throws {
         try XCTSkipUnless(
-            ["1", "books", "shajra", "today", "audit", "silsila", "practice", "pages", "settings", "companion", "companion-fixes", "timezone", "resources", "guide-recovery", "parahs", "reader-controls", "reader-audit", "reader-performance", "reader-position", "halqah-resources", "personal-history", "appearance-controls", "notification-choices", "tasbih-preset", "teaching-resources", "reading-controls", "audio-follow", "audio-transport", "halqah-history", "halqah-duas", "dua-race", "sheikh-stage", "pdf-controls", "halqah-schedule", "picture-refresh", "directory-detail", "recording-library", "playback-choices", "phase1"].contains(ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] ?? ""),
+            ["1", "books", "shajra", "today", "audit", "silsila", "practice", "pages", "settings", "companion", "companion-fixes", "timezone", "resources", "guide-recovery", "parahs", "reader-controls", "reader-audit", "reader-performance", "reader-position", "halqah-resources", "personal-history", "appearance-controls", "notification-choices", "tasbih-preset", "teaching-resources", "reading-controls", "audio-follow", "audio-transport", "halqah-history", "halqah-duas", "dua-race", "sheikh-stage", "pdf-controls", "halqah-schedule", "picture-refresh", "directory-detail", "recording-library", "playback-choices", "phase1", "myday"].contains(ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] ?? ""),
             "Screenshots run only in the ios-screens workflow"
         )
         continueAfterFailure = true
@@ -324,6 +326,10 @@ final class RedesignScreenshotTests: XCTestCase {
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "pdf-controls" {
             app.launchArguments.append("--uitesting-pdf-controls")
         }
+        if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "myday" {
+            // A sample of a person's days, written once where the record is empty.
+            app.launchArguments.append("--uitesting-my-day-sample")
+        }
         app.launch()
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "playback-choices" {
             playbackChoicesTour()
@@ -462,6 +468,10 @@ final class RedesignScreenshotTests: XCTestCase {
         }
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "phase1" {
             phaseOneTour()
+            return
+        }
+        if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "myday" {
+            myDayTour()
             return
         }
 
@@ -2053,6 +2063,197 @@ final class RedesignScreenshotTests: XCTestCase {
         pause(2)
         shot("full-app-halqah")
         scrollShots("full-app-halqah", count: 1)
+    }
+
+    // MARK: - My Day
+
+    /// DI_SCREENSHOTS=myday: My Day as redesigned, from its head and three
+    /// rings down through Self-accountability, the prayer tracker, the
+    /// Fasting record and the tasks; each part brought up by its ring;
+    /// Self-accountability's own page and its list; the tracker's year, with
+    /// several days chosen, marked together and that batch undone; and the
+    /// Fasting record. The app starts with a sample of a person's days
+    /// (`--uitesting-my-day-sample`). The tour leaves the record as it found
+    /// it, apart from one practice marked by hand and today's fast.
+    private func myDayTour() {
+        guard openMyDay() else { return }
+        pause(2.5)
+
+        // The sample day's Personal Zikr and Tilawat were marked by the app;
+        // beside them, one mark by hand.
+        let tahajjud = app.buttons["practice-tahajjud"]
+        if bring(tahajjud), !tahajjud.isSelected {
+            tahajjud.tap()
+            pause(1)
+        }
+        XCTAssertTrue(tahajjud.isSelected, "A tap marks a practice")
+        XCTAssertTrue(app.buttons["practice-personal-zikr"].isSelected, "What the app saw done is marked like any other")
+
+        // Today's fast, recorded on the page itself.
+        scrollToTop()
+        if tap(app.buttons["my-day-ring-fast"]) {
+            pause(1.5)
+            let fast = app.buttons["my-day-fast-voluntary"]
+            if fast.waitForExistence(timeout: 3), fast.isHittable, !fast.isSelected {
+                fast.tap()
+                pause(1)
+            }
+        } else {
+            XCTFail("My Day's head must lead to the Fasting record")
+        }
+
+        // The page from top to bottom.
+        scrollToTop()
+        pause(1.5)
+        shot("my-day")
+        scrollShots("my-day", count: 5)
+
+        // Each part brought up by its ring in the head.
+        for part in ["practices", "prayers", "fast"] {
+            scrollToTop()
+            if tap(app.buttons["my-day-ring-" + part]) {
+                pause(1.5)
+                shot("my-day-part-" + part)
+            } else {
+                XCTFail("My Day's head must lead to: \(part)")
+            }
+        }
+
+        // Another of the last seven days, on the prayer card itself.
+        if tap(app.buttons["my-day-prayer-day-1"]) {
+            pause(1)
+            shot("my-day-prayers-yesterday")
+            _ = tap(app.buttons["my-day-prayer-day-0"])
+            pause(0.5)
+        }
+
+        // Self-accountability's own page: the day, the month, the list.
+        scrollToTop()
+        if reach("my-day-self-accountability") {
+            shot("self-accountability")
+            scrollShots("self-accountability", count: 2)
+            scrollToTop()
+            if tap(app.buttons["self-accountability-edit"]) {
+                pause(2)
+                shot("self-accountability-list")
+                if !tap(app.buttons[label("Done")].firstMatch) { app.swipeDown() }
+                pause(1.5)
+            } else {
+                XCTFail("Self-accountability must offer its list")
+            }
+            goBack()
+        } else {
+            XCTFail("My Day must open Self-accountability's own page")
+        }
+
+        // The prayer tracker a year back, and several days marked together.
+        scrollToTop()
+        if reach("my-day-prayer-year") {
+            pause(1)
+            shot("prayer-year")
+            if tap(app.buttons["prayer-year-previous"]) {
+                pause(1.5)
+                shot("prayer-year-month-before")
+                _ = tap(app.buttons["prayer-year-next"])
+                pause(1.5)
+            }
+            if tap(app.buttons["prayer-year-mark-several"]) || tap(app.buttons["prayer-year-select"]) {
+                pause(1)
+                var chosen = 0
+                for back in [2, 3, 5] {
+                    let cell = app.buttons["prayer-year-day-" + dayKey(back: back)]
+                    if cell.exists, cell.isHittable {
+                        cell.tap()
+                        chosen += 1
+                    }
+                }
+                // In a month's first days those lie in the month before.
+                if chosen == 0 { _ = tap(app.buttons["prayer-year-whole-month"]) }
+                pause(1)
+                shot("prayer-year-choosing")
+                if tap(app.buttons["prayer-year-choose-mark"]) {
+                    pause(1.5)
+                    _ = tap(app.buttons["prayer-batch-mark-jamaat"])
+                    pause(0.8)
+                    shot("prayer-batch")
+                    if tap(app.buttons["prayer-batch-set"]) {
+                        pause(2)
+                        XCTAssertTrue(app.staticTexts["prayer-year-notice"].waitForExistence(timeout: 5), "A batch must say what it changed")
+                        shot("prayer-year-marked")
+                        if tap(app.buttons["prayer-year-undo"]) {
+                            pause(2)
+                            shot("prayer-year-undone")
+                        } else {
+                            XCTFail("A batch must offer its undo")
+                        }
+                    } else {
+                        XCTFail("The marks are saved by the sheet's own button")
+                    }
+                } else {
+                    XCTFail("Days chosen must lead to the choice of the mark")
+                }
+            } else {
+                XCTFail("The year's tracker must offer several days at once")
+            }
+            goBack()
+        } else {
+            XCTFail("My Day must open the prayer tracker's year")
+        }
+
+        // The Fasting record's own page.
+        scrollToTop()
+        if reach("my-day-fasting") {
+            shot("fasting")
+            scrollShots("fasting", count: 1)
+            goBack()
+        } else {
+            XCTFail("My Day must open the Fasting record")
+        }
+    }
+
+    /// My Day, from wherever this build keeps it: Today's tools, All tools,
+    /// or the More tab.
+    private func openMyDay() -> Bool {
+        selectTab(0)
+        scrollToTop()
+        if reach("quick-tool-checklist", swipes: 4) { return true }
+        scrollToTop()
+        if reach("quick-tool-square.grid.2x2", swipes: 4), reach("tool-checklist", swipes: 4) { return true }
+        selectTab(4)
+        scrollToTop()
+        if reach("more-my-day", swipes: 6) { return true }
+        shot("no-my-day")
+        XCTFail("My Day must be one tap from Today, the tools or More")
+        return false
+    }
+
+    /// Scrolls until the button can be tapped, and taps it. It does not fail
+    /// when the button never turns up: the caller says what that means.
+    private func reach(_ identifier: String, swipes: Int = 8) -> Bool {
+        let element = app.buttons[identifier]
+        guard bring(element, swipes: swipes) else { return false }
+        element.tap()
+        pause(2)
+        return true
+    }
+
+    /// Scrolls until the element can be tapped; false when it never can.
+    private func bring(_ element: XCUIElement, swipes: Int = 8) -> Bool {
+        for _ in 0..<swipes {
+            if element.exists && element.isHittable { return true }
+            app.swipeUp()
+            pause(0.5)
+        }
+        return element.exists && element.isHittable
+    }
+
+    /// The key a day is kept under ("yyyy-MM-dd"), so many days before today.
+    private func dayKey(back: Int) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let day = calendar.date(byAdding: .day, value: -back, to: Date()) ?? Date()
+        let parts = calendar.dateComponents([.year, .month, .day], from: day)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
     @discardableResult

@@ -1,96 +1,92 @@
+import Combine
 import SwiftUI
 
-/// My Day: the person's own tasks for today and the week ahead, timed by
-/// the clock or by the prayers ("after Fajr"), with self-accountability,
-/// private notes, a focus timer and a fasting record one tap away. Works
-/// with no account and keeps everything on this device.
+/// My Day: the person's own day in one page (owner, 8 December 2026: "too
+/// static and plain needs to be fully redesigned ... The order should be Self
+/// Accountablity ... , Fasting record", with the prayer tracker added).
+///
+/// From the top: the day and three rings for what follows; Self-accountability
+/// (today's practices, marked by a tap or by the app itself); the prayer
+/// tracker (today's five prayers, the last seven days, the year one tap away);
+/// the Fasting record (today's fast, suhoor and iftar); then the day's tasks,
+/// timed by the clock or by the prayers ("after Fajr"), and the ways to
+/// Private notes and to Your Daily Personal Zikr. Each part shows its own
+/// content here and opens its full page. Works with no account and keeps
+/// everything on this device.
 @MainActor
 struct MyDayView: View {
     let dependencies: AppDependencies
     let appState: AppState
 
-    private enum Span: String, CaseIterable, Identifiable {
-        case today = "Today"
-        case week = "This week"
-        var id: String { rawValue }
-    }
-
     @State private var store = MyDayStore.shared
+    /// The prayer tracker's marks: the Prayer page's own record.
+    @State private var prayers: MyDayPrayerModel
+    @State private var today = Calendar.current.startOfDay(for: Date())
     @State private var saveFailed = false
-    @Environment(\.locale) private var locale
-    @State private var span: Span = .today
     @State private var editing: DayTask?
     @State private var isAdding = false
+    @Namespace private var zoom
+    @Environment(\.locale) private var locale
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(dependencies: AppDependencies, appState: AppState) {
+        self.dependencies = dependencies
+        self.appState = appState
+        _prayers = State(initialValue: MyDayPrayerModel(dependencies: dependencies, appState: appState))
+    }
 
     var body: some View {
-        List {
-            Section {
-                DISegmentedControl(items: Span.allCases, title: { LocalizedStringKey($0.rawValue) }, selection: $span)
-                    .accessibilityLabel(Text("Show"))
-                .listRowBackground(Color.clear)
-            }
-
-            switch span {
-            case .today:
-                daySection(Date(), header: nil)
-            case .week:
-                ForEach(weekDays, id: \.self) { day in
-                    daySection(day, header: day.formatted(.dateTime.weekday(.wide).day().month().locale(locale)))
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: DISpacing.md) {
+                    hero(proxy)
+                        .diAppear()
+                    MyDayPracticeCard(store: store, day: today, zoom: zoom, onSaveFailed: { saveFailed = true })
+                        .id(MyDayPart.practices)
+                        .diAppear(delay: 0.07)
+                    MyDayPrayerCard(model: prayers, today: today, zoom: zoom)
+                        .id(MyDayPart.prayers)
+                        .diAppear(delay: 0.14)
+                    MyDayFastingCard(
+                        store: store,
+                        today: today,
+                        dependencies: dependencies,
+                        appState: appState,
+                        zoom: zoom,
+                        onSaveFailed: { saveFailed = true }
+                    )
+                    .id(MyDayPart.fasting)
+                    .diAppear(delay: 0.21)
+                    tasksCard
+                        .diAppear(delay: 0.28)
+                    MyDayLinkTiles(dependencies: dependencies, appState: appState)
+                        .diAppear(delay: 0.35)
+                    Text("Your tasks, notes and fasts stay on this phone. They are not part of any account and are never sent anywhere.")
+                        .diInterfaceFont(.caption)
+                        .foregroundStyle(DIColor.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, DISpacing.xs)
                 }
-            }
-
-            Section {
-                NavigationLink {
-                    SelfAccountabilityView()
-                } label: {
-                    Label("Self-accountability", systemImage: "checkmark.seal")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(DISecondaryButtonStyle())
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-                .accessibilityIdentifier("my-day-self-accountability")
-                NavigationLink {
-                    NotesView()
-                } label: {
-                    Label("Private notes", systemImage: "note.text")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(DISecondaryButtonStyle())
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-                NavigationLink {
-                    FocusTimerView(dependencies: dependencies, appState: appState)
-                } label: {
-                    Label("Your Daily Personal Zikr", systemImage: "timer")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(DISecondaryButtonStyle())
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-                NavigationLink {
-                    FastingView(dependencies: dependencies, appState: appState)
-                } label: {
-                    Label("Fasting record", systemImage: "moon.haze")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(DISecondaryButtonStyle())
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-            } footer: {
-                Text("Your tasks, notes and fasts stay on this phone. They are not part of any account and are never sent anywhere.")
-                    .foregroundStyle(DIColor.textMuted)
+                .padding(DISpacing.md)
+                .diResponsiveWidth()
             }
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
+        .background { TodayPageGlow() }
         .myDayReadState(store)
         .diScreenBackground()
         .alert("Could not save. Please try again.", isPresented: $saveFailed) {
             Button("OK", role: .cancel) { }
         }
+        .alert(
+            "Could not save. Please try again.",
+            isPresented: Binding(get: { prayers.saveFailed }, set: { prayers.saveFailed = $0 })
+        ) {
+            Button("OK", role: .cancel) { }
+        }
         .tint(DIColor.actionForeground)
         .navigationTitle("My Day")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -116,46 +112,67 @@ struct MyDayView: View {
                 })
             }
         }
-        .onAppear { store.loadIfNeeded() }
+        .onAppear {
+            store.loadIfNeeded()
+            refreshToday()
+        }
+        .task { await load() }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            refreshToday()
+            Task { await load() }
+        }
+        // A mark made anywhere (the Prayer page, a notice's button, the app
+        // itself) shows here without leaving the page. The practices' marks
+        // are the store's own and need no reading again.
+        .onReceive(NotificationCenter.default.publisher(for: .devotionalMarksChanged)) { _ in
+            Task { await prayers.reload() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
+            refreshToday()
+            Task { await load() }
+        }
     }
 
-    private var weekDays: [Date] {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
-    }
+    // MARK: The head
 
-    @ViewBuilder
-    private func daySection(_ day: Date, header: String?) -> some View {
-        let schedule = MyDayPrayerTimes.schedule(on: day, dependencies: dependencies, appState: appState)
-        let entries = MyDayPlanner.ordered(store.tasks(on: day), on: day, schedule: schedule)
-        Section {
-            if entries.isEmpty {
-                Text(span == .today ? "Nothing planned for today. Tap + to add a task." : "Nothing planned.")
-                    .diInterfaceFont(.subheadline)
-                    .foregroundStyle(DIColor.textMuted)
-            }
-            ForEach(entries) { entry in
-                DayTaskRow(task: entry.task, time: entry.time, day: day) {
-                    guard store.toggleDone(taskID: entry.task.id, on: day) else { saveFailed = true; return }
-                    DIHaptics.light()
-                    refreshReminders()
-                } onOpen: {
-                    editing = entry.task
-                }
-                .swipeActions {
-                    Button(role: .destructive) {
-                        guard store.delete(taskID: entry.task.id) else { saveFailed = true; return }
-                        refreshReminders()
-                    } label: {
-                        Label("Delete", systemImage: "trash")
+    private func hero(_ proxy: ScrollViewProxy) -> some View {
+        MyDayHero(
+            today: today,
+            hijriText: dependencies.hijri.hijriDateText(
+                for: Date(),
+                offsetDays: appState.settings.hijri.dayOffset,
+                locale: locale,
+                timeZone: appState.activePlace?.timeZone ?? .current
+            ),
+            practicesDone: store.markedCount(on: today),
+            practicesTotal: store.practices.count,
+            prayed: prayers.prayedCount(on: today),
+            fast: store.fast(on: today),
+            onOpen: { part in
+                if reduceMotion {
+                    proxy.scrollTo(part, anchor: .top)
+                } else {
+                    withAnimation(.easeInOut(duration: 0.4)) {
+                        proxy.scrollTo(part, anchor: .top)
                     }
                 }
             }
-        } header: {
-            if let header { Text(verbatim: header) }
-        }
-        .listRowBackground(DIColor.surface)
+        )
+    }
+
+    // MARK: Tasks
+
+    private var tasksCard: some View {
+        MyDayTasksCard(
+            store: store,
+            today: today,
+            schedule: { prayerSchedule(on: $0) },
+            onAdd: { isAdding = true },
+            onOpen: { editing = $0 },
+            onChanged: { refreshReminders() },
+            onSaveFailed: { saveFailed = true }
+        )
     }
 
     private func save(_ task: DayTask) -> Bool {
@@ -173,6 +190,159 @@ struct MyDayView: View {
     private func refreshReminders() {
         Task { await appState.refreshScheduledNotificationsAndWidgets() }
     }
+
+    // MARK: The day and its marks
+
+    /// The page follows the day: left open over midnight, it shows the new
+    /// day when the app comes forward again.
+    private func refreshToday() {
+        let start = Calendar.current.startOfDay(for: Date())
+        if start != today { today = start }
+    }
+
+    /// The prayer marks of the last seven days and the streak, and what the
+    /// app can see without being told (the day's Personal Zikr, the prayers
+    /// in congregation).
+    private func load() async {
+        await prayers.load(days: prayers.recentDays(7))
+        await prayers.readSummary()
+        await PracticeAutoMarker.shared.refresh()
+    }
+}
+
+// MARK: - Tasks
+
+/// The day's tasks, or the week's, on My Day: each with its done mark, its
+/// timing and its note, opened by a tap and deleted from its menu (a long
+/// press) or its own page.
+@MainActor
+struct MyDayTasksCard: View {
+    enum Span: String, CaseIterable, Identifiable {
+        case today = "Today"
+        case week = "This week"
+        var id: String { rawValue }
+    }
+
+    let store: MyDayStore
+    let today: Date
+    let schedule: (Date) -> PrayerDaySchedule?
+    let onAdd: () -> Void
+    let onOpen: (DayTask) -> Void
+    /// A task was marked or deleted: its reminders follow.
+    let onChanged: () -> Void
+    let onSaveFailed: () -> Void
+
+    @State private var span: Span = .today
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            MyDayCardTitle(titleKey: "Tasks", systemImage: "checklist") {
+                Button {
+                    DIHaptics.soft()
+                    onAdd()
+                } label: {
+                    Image(systemName: "plus")
+                        .diInterfaceFont(.subheadline, weight: .bold)
+                        .foregroundStyle(TodayPalette.emerald)
+                        .frame(width: 44, height: 44)
+                        .background(TodayPalette.chipFill, in: Circle())
+                        .overlay(Circle().stroke(TodayPalette.glassEdge, lineWidth: 1))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(DIPressableStyle())
+                .accessibilityLabel(Text("Add a task"))
+                .accessibilityIdentifier("my-day-add-task")
+            }
+            DISegmentedControl(items: Span.allCases, title: { LocalizedStringKey($0.rawValue) }, selection: $span)
+                .accessibilityLabel(Text("Show"))
+            // A new identity for each span, so its list rises in afresh.
+            lists
+                .diAppear()
+                .id(span)
+        }
+        .myDayCard()
+    }
+
+    @ViewBuilder
+    private var lists: some View {
+        switch span {
+        case .today:
+            dayList(today, header: nil)
+        case .week:
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(weekDays, id: \.self) { day in
+                    dayList(day, header: day.formatted(.dateTime.weekday(.wide).day().month().locale(locale)))
+                }
+            }
+        }
+    }
+
+    private var weekDays: [Date] {
+        let calendar = Calendar.current
+        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+    }
+
+    private func dayList(_ day: Date, header: String?) -> some View {
+        let entries = MyDayPlanner.ordered(store.tasks(on: day), on: day, schedule: schedule(day))
+        return VStack(alignment: .leading, spacing: 0) {
+            if let header {
+                Text(verbatim: header)
+                    .diInterfaceFont(.caption, weight: .bold)
+                    .foregroundStyle(TodayPalette.goldText)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            if entries.isEmpty {
+                Group {
+                    if header == nil {
+                        Text("Nothing planned for today. Tap + to add a task.")
+                    } else {
+                        Text("Nothing planned.")
+                    }
+                }
+                .diInterfaceFont(.subheadline)
+                .foregroundStyle(DIColor.textMuted)
+                .padding(.vertical, 6)
+            }
+            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                if index > 0 {
+                    Rectangle()
+                        .fill(TodayPalette.rowEdge)
+                        .frame(height: 1)
+                        .accessibilityHidden(true)
+                }
+                DayTaskRow(task: entry.task, time: entry.time, day: day) {
+                    toggle(entry.task, on: day)
+                } onOpen: {
+                    onOpen(entry.task)
+                }
+                .contextMenu {
+                    Button(role: .destructive) {
+                        delete(entry.task)
+                    } label: {
+                        Label("Delete", systemImage: "trash")
+                    }
+                }
+            }
+        }
+    }
+
+    private func toggle(_ task: DayTask, on day: Date) {
+        guard store.toggleDone(taskID: task.id, on: day) else {
+            onSaveFailed()
+            return
+        }
+        DIHaptics.light()
+        onChanged()
+    }
+
+    private func delete(_ task: DayTask) {
+        guard store.delete(taskID: task.id) else {
+            onSaveFailed()
+            return
+        }
+        onChanged()
+    }
 }
 
 /// One task with its done mark, timing and note.
@@ -184,23 +354,22 @@ struct DayTaskRow: View {
     let onOpen: () -> Void
 
     var body: some View {
+        let done = task.isDone(on: day)
         HStack(spacing: DISpacing.sm) {
             Button(action: onToggle) {
-                Image(systemName: task.isDone(on: day) ? "checkmark.circle.fill" : "circle")
-                    .diInterfaceFont(.title3)
+                MyDayMarkCircle(marked: done, size: 26)
                     .frame(width: 48, height: 48)
                     .contentShape(Rectangle())
-                    .foregroundStyle(task.isDone(on: day) ? DIColor.actionForeground : DIColor.textMuted)
             }
             .buttonStyle(DIPressableStyle())
-            .accessibilityLabel(task.isDone(on: day) ? Text("Mark as not done") : Text("Mark as done"))
+            .accessibilityLabel(done ? Text("Mark as not done") : Text("Mark as done"))
 
             Button(action: onOpen) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: task.title)
                         .diInterfaceFont(.body)
-                        .strikethrough(task.isDone(on: day))
-                        .foregroundStyle(task.isDone(on: day) ? DIColor.textMuted : DIColor.textPrimary)
+                        .strikethrough(done)
+                        .foregroundStyle(done ? DIColor.textMuted : DIColor.textPrimary)
                         .multilineTextAlignment(.leading)
                     HStack(spacing: DISpacing.xs) {
                         Text(verbatim: MyDayPlanner.timingText(task.timing, resolved: time))
@@ -223,6 +392,62 @@ struct DayTaskRow: View {
             .buttonStyle(DIPressableStyle())
         }
         .accessibilityElement(children: .contain)
+    }
+}
+
+// MARK: - Notes and Personal Zikr
+
+/// The ways to Private notes and to Your Daily Personal Zikr, side by side.
+@MainActor
+struct MyDayLinkTiles: View {
+    let dependencies: AppDependencies
+    let appState: AppState
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: DISpacing.sm))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: DISpacing.sm))
+        layout {
+            NavigationLink {
+                NotesView()
+            } label: {
+                tile("Private notes", systemImage: "note.text")
+            }
+            .buttonStyle(DIPressableStyle())
+            .accessibilityIdentifier("my-day-notes")
+            NavigationLink {
+                FocusTimerView(dependencies: dependencies, appState: appState)
+            } label: {
+                tile("Your Daily Personal Zikr", systemImage: "timer")
+            }
+            .buttonStyle(DIPressableStyle())
+            .accessibilityIdentifier("my-day-personal-zikr")
+        }
+    }
+
+    private func tile(_ titleKey: LocalizedStringKey, systemImage: String) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                TodayOrbIcon(systemImage: systemImage, diameter: 38)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.forward")
+                    .diInterfaceFont(.caption, weight: .bold)
+                    .foregroundStyle(TodayPalette.emerald)
+                    .accessibilityHidden(true)
+            }
+            Text(titleKey)
+                .diInterfaceFont(.subheadline, weight: .bold)
+                .foregroundStyle(DIColor.textPrimary)
+                .multilineTextAlignment(.leading)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
+        .todayGlass(cornerRadius: 22)
+        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 }
 

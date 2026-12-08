@@ -1,12 +1,15 @@
 import SwiftUI
 
 /// A private record of fasts - Ramadan, make-up and voluntary - with today's
-/// suhoor and iftar times at the person's own place.
+/// suhoor and iftar times at the person's own place. Drawn as My Day is: the
+/// redesign's glass, a month whose days take their fast's colour, and the
+/// year's totals counting under it.
 @MainActor
 struct FastingView: View {
     let dependencies: AppDependencies
     let appState: AppState
     @Environment(\.locale) private var locale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var store = MyDayStore.shared
     @State private var saveFailed = false
@@ -21,13 +24,18 @@ struct FastingView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: DISpacing.lg) {
+            VStack(alignment: .leading, spacing: DISpacing.md) {
                 todayTimes
+                    .diAppear()
                 monthGrid
+                    .diAppear(delay: 0.07)
                 totals
+                    .diAppear(delay: 0.14)
             }
             .padding(DISpacing.md)
+            .diResponsiveWidth()
         }
+        .background { TodayPageGlow() }
         .myDayReadState(store)
         .diScreenBackground()
         .alert("Could not save. Please try again.", isPresented: $saveFailed) {
@@ -62,99 +70,105 @@ struct FastingView: View {
         if let schedule = MyDayPrayerTimes.schedule(on: Date(), dependencies: dependencies, appState: appState),
            let fajr = schedule.time(for: .fajr),
            let maghrib = schedule.time(for: .maghrib) {
-            DICard {
-                VStack(alignment: .leading, spacing: DISpacing.sm) {
-                    DISectionHeader(titleKey: "Today", systemImage: "sun.horizon")
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Suhoor ends").diInterfaceFont(.caption).foregroundStyle(DIColor.textMuted)
-                            Text(verbatim: fajr.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, timeZone: schedule.location.timeZone))).diInterfaceFont(.title3, weight: .semibold)
-                                .accessibilityIdentifier("fasting-suhoor")
-                        }
-                        Spacer()
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Text("Iftar").diInterfaceFont(.caption).foregroundStyle(DIColor.textMuted)
-                            Text(verbatim: maghrib.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, timeZone: schedule.location.timeZone))).diInterfaceFont(.title3, weight: .semibold)
-                                .accessibilityIdentifier("fasting-iftar")
-                        }
+            let style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, timeZone: schedule.location.timeZone)
+            VStack(alignment: .leading, spacing: 12) {
+                MyDayCardTitle(titleKey: "Today", systemImage: "sun.horizon")
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Suhoor ends")
+                            .diInterfaceFont(.caption)
+                            .foregroundStyle(DIColor.textMuted)
+                        Text(verbatim: fajr.formatted(style))
+                            .diInterfaceFont(.title3, weight: .heavy)
+                            .monospacedDigit()
+                            .foregroundStyle(DIColor.textPrimary)
+                            .accessibilityIdentifier("fasting-suhoor")
                     }
-                    Text("Suhoor ends at Fajr and iftar is at Maghrib, from your prayer settings.")
-                        .diInterfaceFont(.caption)
-                        .foregroundStyle(DIColor.textMuted)
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("Iftar")
+                            .diInterfaceFont(.caption)
+                            .foregroundStyle(DIColor.textMuted)
+                        Text(verbatim: maghrib.formatted(style))
+                            .diInterfaceFont(.title3, weight: .heavy)
+                            .monospacedDigit()
+                            .foregroundStyle(DIColor.textPrimary)
+                            .accessibilityIdentifier("fasting-iftar")
+                    }
                 }
+                // The fasting day as a bar, from suhoor's end to iftar.
+                TimelineView(.periodic(from: Date(), by: 60)) { context in
+                    MyDayProgressBar(progress: FastingDay.share(at: context.date, suhoorEnds: fajr, iftar: maghrib))
+                }
+                Text("Suhoor ends at Fajr and iftar is at Maghrib, from your prayer settings.")
+                    .diInterfaceFont(.caption)
+                    .foregroundStyle(DIColor.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .myDayCard(finished: store.fast(on: Date()) != nil)
         }
     }
 
     // MARK: Month
 
     private var monthGrid: some View {
-        DICard {
-            VStack(spacing: DISpacing.sm) {
-                HStack {
-                    Button { shiftMonth(-1) } label: { Image(systemName: "chevron.backward").frame(width: 48, height: 48) }
-                        .buttonStyle(MyDayCalendarButtonStyle(background: DIColor.surface, foreground: DIColor.actionForeground, outlined: true))
-                        .accessibilityLabel("Previous month")
-                    Spacer()
-                    Text(month, format: .dateTime.month(.wide).year())
-                        .diInterfaceFont(.headline)
-                    Spacer()
-                    Button { shiftMonth(1) } label: { Image(systemName: "chevron.forward").frame(width: 48, height: 48) }
-                        .buttonStyle(MyDayCalendarButtonStyle(background: DIColor.surface, foreground: DIColor.actionForeground, outlined: true))
-                        .accessibilityLabel("Next month")
-                }
-                let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
-                LazyVGrid(columns: columns, spacing: 6) {
-                    ForEach(calendar.shortWeekdaySymbols.indices, id: \.self) { index in
-                        Text(verbatim: calendar.shortWeekdaySymbols[(index + calendar.firstWeekday - 1) % 7])
-                            .diInterfaceFont(.caption2, weight: .semibold)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.65)
-                            .foregroundStyle(DIColor.textMuted)
-                    }
-                    ForEach(Array(cells.enumerated()), id: \.offset) { _, day in
-                        if let day {
-                            dayCell(day)
-                        } else {
-                            Color.clear.frame(height: 48)
-                        }
-                    }
-                }
-                Text("Tap a day to record or clear a fast.")
-                    .diInterfaceFont(.caption)
-                    .foregroundStyle(DIColor.textMuted)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: DISpacing.sm) {
+                Text(month, format: .dateTime.month(.wide).year())
+                    .diInterfaceFont(.title3, weight: .heavy)
+                    .foregroundStyle(DIColor.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: DISpacing.sm)
+                MyDayPageButton(systemImage: "chevron.backward", label: "Previous month") { shiftMonth(-1) }
+                MyDayPageButton(systemImage: "chevron.forward", label: "Next month") { shiftMonth(1) }
             }
+            MyDayWeekdayRow(symbols: weekdaySymbols)
+            let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
+            // A new identity for each month, so its days rise in afresh.
+            LazyVGrid(columns: columns, spacing: 6) {
+                ForEach(Array(cells.enumerated()), id: \.offset) { _, day in
+                    if let day {
+                        dayCell(day)
+                    } else {
+                        Color.clear.frame(height: 46)
+                    }
+                }
+            }
+            .diAppear()
+            .id(month)
+            Text("Tap a day to record or clear a fast.")
+                .diInterfaceFont(.caption)
+                .foregroundStyle(DIColor.textMuted)
         }
+        .myDayCard()
+    }
+
+    private var weekdaySymbols: [String] {
+        let symbols = calendar.shortWeekdaySymbols
+        guard symbols.count == 7 else { return symbols }
+        return (0..<7).map { symbols[($0 + calendar.firstWeekday - 1) % 7] }
     }
 
     private func dayCell(_ day: Date) -> some View {
         let kind = store.fast(on: day)
         let isToday = calendar.isDateInToday(day)
+        let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
         return Button {
+            DIHaptics.soft()
             choosingDay = day
         } label: {
             Text(verbatim: "\(calendar.component(.day, from: day))")
-                .font(.subheadline.weight(isToday ? .bold : .regular))
-                .frame(maxWidth: .infinity, minHeight: 48)
+                .font(.subheadline.weight(isToday ? .heavy : .semibold).monospacedDigit())
+                .foregroundStyle(FastKindStyle.ink(kind))
+                .frame(maxWidth: .infinity, minHeight: 46)
+                .background(FastKindStyle.fill(kind), in: shape)
+                .overlay(shape.strokeBorder(isToday ? TodayPalette.accent : Color.clear, lineWidth: 1.5))
+                .contentShape(shape)
         }
-        .buttonStyle(MyDayCalendarButtonStyle(
-            background: kind == .ramadan ? DIColor.primary :
-                kind == .qada ? DIColor.accent.opacity(0.28) :
-                kind == .voluntary ? DIColor.primary.opacity(0.12) : DIColor.surface,
-            foreground: kind == .ramadan ? DIColor.onPrimary : DIColor.textPrimary,
-            outlined: isToday
-        ))
+        .buttonStyle(DIPressableStyle())
+        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.7), value: kind)
         .accessibilityLabel(Text(day, format: .dateTime.day().month(.wide)))
         .accessibilityValue(kind.map { Text(LocalizedStringKey($0.title)) } ?? Text("No fast recorded"))
-    }
-
-    private func color(for kind: FastKind?) -> Color {
-        switch kind {
-        case .ramadan: return DIColor.primary
-        case .qada: return DIColor.accent
-        case .voluntary: return DIColor.primary.opacity(0.55)
-        case nil: return Color.clear
-        }
     }
 
     private var cells: [Date?] {
@@ -172,43 +186,31 @@ struct FastingView: View {
     // MARK: Totals
 
     private var totals: some View {
-        DICard {
-            VStack(alignment: .leading, spacing: DISpacing.sm) {
-                DISectionHeader(titleKey: "This year", systemImage: "chart.bar")
-                ForEach(FastKind.allCases) { kind in
-                    HStack {
-                        Circle().fill(color(for: kind)).frame(width: 10, height: 10)
-                        Text(LocalizedStringKey(kind.title))
-                        Spacer()
-                        Text(verbatim: "\(store.fastCount(inYearOf: month, kind: kind))")
-                            .monospacedDigit()
-                    }
-                    .diInterfaceFont(.subheadline)
+        VStack(alignment: .leading, spacing: 12) {
+            MyDayCardTitle(titleKey: "This year", systemImage: "chart.bar")
+            ForEach(FastKind.allCases) { kind in
+                let count = store.fastCount(inYearOf: month, kind: kind)
+                HStack(spacing: DISpacing.sm) {
+                    Circle()
+                        .fill(FastKindStyle.dot(kind))
+                        .frame(width: 10, height: 10)
+                        .accessibilityHidden(true)
+                    Text(LocalizedStringKey(kind.title))
+                        .foregroundStyle(DIColor.textPrimary)
+                    Spacer()
+                    Text(verbatim: "\(count)")
+                        .monospacedDigit()
+                        .foregroundStyle(TodayPalette.goldText)
+                        .contentTransition(.numericText())
+                        .animation(reduceMotion ? nil : .snappy(duration: 0.35), value: count)
                 }
-                Text("This record is private and stays on this phone.")
-                    .diInterfaceFont(.caption)
-                    .foregroundStyle(DIColor.textMuted)
+                .diInterfaceFont(.subheadline)
+                .accessibilityElement(children: .combine)
             }
+            Text("This record is private and stays on this phone.")
+                .diInterfaceFont(.caption)
+                .foregroundStyle(DIColor.textMuted)
         }
-    }
-}
-
-/// A day or an arrow of a My Day calendar: the fasting record's, and the
-/// self-accountability month's.
-struct MyDayCalendarButtonStyle: ButtonStyle {
-    let background: Color
-    let foreground: Color
-    var outlined = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        configuration.label
-            .foregroundStyle(foreground)
-            .background(background)
-            .background(DIColor.surface)
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(outlined ? DIColor.accent : DIColor.border, lineWidth: outlined ? 2 : 1))
-            .shadow(color: DIColor.primaryDeep.opacity(configuration.isPressed ? 0.04 : 0.12), radius: 2, x: 0, y: 1)
-            .opacity(configuration.isPressed ? 0.8 : 1)
+        .myDayCard()
     }
 }

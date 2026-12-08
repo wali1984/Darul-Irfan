@@ -198,6 +198,8 @@ final class PersonalZikrStore {
         guard duration >= 1, !history.contains(where: { $0.id == current.id }) else { return true }
         history.append(PersonalZikrEntry(id: current.id, startedAt: current.firstStartedAt, endedAt: now, duration: duration))
         history = PersonalZikrHistory.retained(history, now: .now)
+        // Self-accountability marks Personal Zikr by itself; the app's own store only.
+        if defaults === UserDefaults.standard { PracticeAutoMarker.shared.personalZikrRecorded(history) }
         return true
     }
     func setReminder(_ index: Int, _ value: PersonalZikrReminder) { reminders[index] = value; save(); refreshAlerts() }

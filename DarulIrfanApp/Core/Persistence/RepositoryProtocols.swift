@@ -161,6 +161,10 @@ protocol DownloadsRepositoryProtocol: Sendable {
 protocol TrackerRepositoryProtocol: Sendable {
     func prayerLog(dayKeys: [String]) async throws -> [PrayerLogEntry]
     func savePrayerLog(_ entry: PrayerLogEntry) async throws
+    /// Several prayer marks together (My Day's tracker: several days and
+    /// prayers set at once, and that batch undone). The live tracker writes
+    /// them in one transaction: all of them, or none.
+    func savePrayerLogs(_ entries: [PrayerLogEntry]) async throws
     /// Summary over the trailing `windowDays` ending at `endDayKey`.
     func streakSummary(endingAt endDayKey: String, windowDays: Int) async throws -> PrayerStreakSummary
 
@@ -174,6 +178,15 @@ protocol TrackerRepositoryProtocol: Sendable {
 
     func zikrHabit(dayKeys: [String]) async throws -> [ZikrHabitEntry]
     func saveZikrHabit(_ entry: ZikrHabitEntry) async throws
+}
+
+extension TrackerRepositoryProtocol {
+    /// One after another, for a tracker with no transaction of its own.
+    func savePrayerLogs(_ entries: [PrayerLogEntry]) async throws {
+        for entry in entries {
+            try await savePrayerLog(entry)
+        }
+    }
 }
 
 // MARK: - Events
