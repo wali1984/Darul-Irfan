@@ -41205,6 +41205,584 @@
           }
         }
       }
+    },
+    "Practices": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Practices"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "معمولات"
+          }
+        }
+      }
+    },
+    "Fast": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روزہ"
+          }
+        }
+      }
+    },
+    "Not recorded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not recorded"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "درج نہیں"
+          }
+        }
+      }
+    },
+    "Tasks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasks"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کام"
+          }
+        }
+      }
+    },
+    "From Your Daily Personal Zikr": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From Your Daily Personal Zikr"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«آپ کا روزانہ ذاتی ذکر» سے"
+          }
+        }
+      }
+    },
+    "From the live Zikr": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From the live Zikr"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "براہِ راست ذکر سے"
+          }
+        }
+      }
+    },
+    "From your reading of the Qur'an": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From your reading of the Qur'an"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قرآن کی تلاوت سے"
+          }
+        }
+      }
+    },
+    "From the prayer tracker": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From the prayer tracker"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نماز ٹریکر سے"
+          }
+        }
+      }
+    },
+    "Opens where this practice is done.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens where this practice is done."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اس معمول کا صفحہ کھلے گا۔"
+          }
+        }
+      }
+    },
+    "What you do in the app is marked by itself: 30 minutes of Your Daily Personal Zikr, 10 minutes in the live Zikr with Hazrat ji, 5 minutes of reading the Qur'an, and all five prayers marked in congregation.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you do in the app is marked by itself: 30 minutes of Your Daily Personal Zikr, 10 minutes in the live Zikr with Hazrat ji, 5 minutes of reading the Qur'an, and all five prayers marked in congregation."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جو معمول آپ ایپ میں ادا کریں اس پر نشان خود لگ جاتا ہے: «آپ کا روزانہ ذاتی ذکر» کے 30 منٹ، حضرت جی کے ساتھ براہِ راست ذکر کے 10 منٹ، قرآن کی تلاوت کے 5 منٹ، اور پانچوں نمازوں پر باجماعت کا نشان۔"
+          }
+        }
+      }
+    },
+    "What you do in the app is marked by itself.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you do in the app is marked by itself."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جو معمول آپ ایپ میں ادا کریں اس پر نشان خود لگ جاتا ہے۔"
+          }
+        }
+      }
+    },
+    "Your list is empty. Tap Edit list to add a practice.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your list is empty. Tap Edit list to add a practice."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ کی فہرست خالی ہے۔ معمول شامل کرنے کے لیے «فہرست میں ترمیم» دبائیں۔"
+          }
+        }
+      }
+    },
+    "MashaAllah — every practice on your list today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MashaAllah — every practice on your list today."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ماشاء اللہ — آج فہرست کا ہر معمول پورا ہو گیا۔"
+          }
+        }
+      }
+    },
+    "The whole month": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The whole month"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پورا مہینہ"
+          }
+        }
+      }
+    },
+    "Its time has not begun.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its time has not begun."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اس کا وقت ابھی شروع نہیں ہوا۔"
+          }
+        }
+      }
+    },
+    "The whole year": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The whole year"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پورا سال"
+          }
+        }
+      }
+    },
+    "Mark several days": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark several days"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کئی دنوں پر نشان لگائیں"
+          }
+        }
+      }
+    },
+    "Tap each day you want to mark. Other months can be chosen too.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap each day you want to mark. Other months can be chosen too."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جن دنوں پر نشان لگانا ہو انہیں دبائیں۔ آپ دوسرے مہینوں کے دن بھی چن سکتے ہیں۔"
+          }
+        }
+      }
+    },
+    "The tracker reaches back one year.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The tracker reaches back one year."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ٹریکر ایک سال پیچھے تک جاتا ہے۔"
+          }
+        }
+      }
+    },
+    "Tap a day to see its prayers.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a day to see its prayers."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمازیں دیکھنے کے لیے کسی دن پر دبائیں۔"
+          }
+        }
+      }
+    },
+    "Whole month": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole month"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پورا مہینہ"
+          }
+        }
+      }
+    },
+    "Clear selection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear selection"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انتخاب ہٹائیں"
+          }
+        }
+      }
+    },
+    "%lld day chosen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld day chosen"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld دن منتخب"
+          }
+        }
+      }
+    },
+    "%lld days chosen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld days chosen"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld دن منتخب"
+          }
+        }
+      }
+    },
+    "A prayer marked here is marked everywhere in the app.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A prayer marked here is marked everywhere in the app."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یہاں لگایا ہوا نشان پوری ایپ میں نظر آتا ہے۔"
+          }
+        }
+      }
+    },
+    "Choose the mark": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the mark"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشان منتخب کریں"
+          }
+        }
+      }
+    },
+    "The mark": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The mark"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشان"
+          }
+        }
+      }
+    },
+    "%lld mark changed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld mark changed."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld نشان بدلا۔"
+          }
+        }
+      }
+    },
+    "%lld marks changed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld marks changed."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld نشان بدلے۔"
+          }
+        }
+      }
+    },
+    "These prayers already carry this mark.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These prayers already carry this mark."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ان نمازوں پر پہلے سے یہی نشان لگا ہے۔"
+          }
+        }
+      }
+    },
+    "The marks are as they were before.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The marks are as they were before."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشان پہلے جیسے ہو گئے۔"
+          }
+        }
+      }
+    },
+    "Days after today and prayers whose time has not begun are left as they are.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days after today and prayers whose time has not begun are left as they are."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آنے والے دن اور وہ نمازیں جن کا وقت ابھی شروع نہیں ہوا، جوں کی توں رہیں گی۔"
+          }
+        }
+      }
+    },
+    "Tap a fast to record it for today. Tap it again to clear it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a fast to record it for today. Tap it again to clear it."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آج کا روزہ درج کرنے کے لیے اس کی قسم دبائیں۔ ہٹانے کے لیے دوبارہ دبائیں۔"
+          }
+        }
+      }
+    },
+    "The whole record": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The whole record"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پورا ریکارڈ"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

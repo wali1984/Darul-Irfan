@@ -221,6 +221,8 @@ final class ZikrStageModel {
                 messages = []
             }
             live = update.live
+            // Self-accountability marks the Online Zikr by itself after ten minutes here while it is live.
+            PracticeAutoMarker.shared.stagePolled(groupID: groupID, live: live)
             pictureURLs = HalqahStage.portraitURLs(groupID: groupID, pictureURL: update.pictureURL, pictureHDURL: update.pictureHDURL)
             canLead = update.canLead
             canModerate = update.canModerate ?? update.canLead

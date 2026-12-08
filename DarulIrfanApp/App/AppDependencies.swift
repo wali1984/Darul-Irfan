@@ -95,6 +95,8 @@ final class AppDependencies {
         let mediaRepository = MediaRepository(database: database)
         let downloadsRepository = DownloadsRepository(database: database)
         let trackerRepository = TrackerRepository(database: database)
+        // Self-accountability's congregation practice follows the prayer tracker.
+        PracticeAutoMarker.shared.attach(tracker: trackerRepository)
         let eventsRepository = EventsRepository(database: database)
 
         let settingsStore = SettingsStore(database: database)

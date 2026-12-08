@@ -71,6 +71,28 @@ struct TrackerRepository: TrackerRepositoryProtocol {
         )
     }
 
+    func savePrayerLogs(_ entries: [PrayerLogEntry]) async throws {
+        guard !entries.isEmpty else { return }
+        let statements = entries.map { entry -> (sql: String, parameters: [SQLValue]) in
+            (
+                """
+                INSERT INTO prayer_log (day_key, prayer, completion, updated_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(day_key, prayer) DO UPDATE SET
+                    completion = excluded.completion,
+                    updated_at = excluded.updated_at
+                """,
+                [
+                    .text(entry.dayKey),
+                    .text(entry.prayer.rawValue),
+                    .text(entry.completion.rawValue),
+                    .date(entry.updatedAt),
+                ]
+            )
+        }
+        try await database.connection.executeBatch(statements)
+    }
+
     func streakSummary(endingAt endDayKey: String, windowDays: Int) async throws -> PrayerStreakSummary {
         let days = max(1, windowDays)
         let endDate = Self.date(fromDayKey: endDayKey) ?? Date()

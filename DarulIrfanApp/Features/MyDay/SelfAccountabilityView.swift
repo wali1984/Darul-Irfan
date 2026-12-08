@@ -1,20 +1,28 @@
 import SwiftUI
 
 /// Self-accountability: the Silsila's form as a list the person taps. One tap
-/// marks a practice done on the day shown, another takes the mark off; there
-/// is nothing to fill in, save or send. Under the list, the month as the form
-/// draws it: a day is full when every practice is marked, part full when
-/// some are. Tapping a day shows that day's list, so yesterday can be put
-/// right. Everything stays on this phone (`MyDayStore`).
+/// marks a practice done on the day shown, another takes the mark off; what
+/// the app saw done it marks by itself (`PracticeAutoMarks`). There is
+/// nothing to fill in, save or send.
+///
+/// The page is two cards (owner, 8 December 2026: "its too complicated"): the
+/// day, with the last seven days in a row above its list so yesterday is one
+/// tap away, and the month as the form draws it (a day is full when every
+/// practice is marked, part full when some are) with each practice's count
+/// of days under it. A tap on any day of the month shows that day's list.
+/// Everything stays on this phone (`MyDayStore`).
 @MainActor
 struct SelfAccountabilityView: View {
     @Environment(\.locale) private var locale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var store = MyDayStore.shared
     @State private var saveFailed = false
     /// The day whose marks are shown: today until another is chosen.
     @State private var day = Calendar.current.startOfDay(for: Date())
     @State private var month = Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: Date())) ?? Date()
     @State private var isEditingList = false
+
+    private static let dayCardID = "self-accountability-day"
 
     private var calendar: Calendar {
         var value = Calendar.current
@@ -23,19 +31,24 @@ struct SelfAccountabilityView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DISpacing.lg) {
-                dayCard
-                monthGrid
-                monthTotals
-                Text("Your marks stay on this phone. They are not part of any account and are never sent anywhere.")
-                    .diInterfaceFont(.caption)
-                    .foregroundStyle(DIColor.textMuted)
-                    .padding(.horizontal, DISpacing.xs)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: DISpacing.md) {
+                    dayCard
+                        .id(Self.dayCardID)
+                        .diAppear()
+                    monthCard(proxy)
+                        .myDayArrive(delay: 0.08)
+                    Text("Your marks stay on this phone. They are not part of any account and are never sent anywhere.")
+                        .diInterfaceFont(.caption)
+                        .foregroundStyle(DIColor.textMuted)
+                        .padding(.horizontal, DISpacing.xs)
+                }
+                .padding(DISpacing.md)
+                .diResponsiveWidth()
             }
-            .padding(DISpacing.md)
-            .diResponsiveWidth()
         }
+        .background { TodayPageGlow() }
         .myDayReadState(store)
         .diScreenBackground()
         .alert("Could not save. Please try again.", isPresented: $saveFailed) {
@@ -64,6 +77,9 @@ struct SelfAccountabilityView: View {
             }
         }
         .onAppear { store.loadIfNeeded() }
+        // What the app can see without being told: the day's Personal Zikr
+        // and the prayers in congregation.
+        .task { await PracticeAutoMarker.shared.refresh() }
     }
 
     // MARK: The day
@@ -72,90 +88,131 @@ struct SelfAccountabilityView: View {
 
     private var dayCard: some View {
         let practices = store.practices
-        return DICard {
-            VStack(alignment: .leading, spacing: DISpacing.sm) {
-                HStack(alignment: .firstTextBaseline, spacing: DISpacing.sm) {
-                    Image(systemName: "checkmark.seal")
-                        .foregroundStyle(DIColor.accent)
-                        .accessibilityHidden(true)
-                    Group {
-                        if isToday {
-                            Text("Today")
-                        } else {
-                            Text(day, format: .dateTime.weekday(.wide).day().month(.wide))
-                        }
-                    }
-                    .diInterfaceFont(.headline, design: .serif)
-                    .foregroundStyle(DIColor.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: DISpacing.sm)
-                    if !practices.isEmpty {
-                        Text("\(store.markedCount(on: day)) of \(practices.count)")
-                            .diInterfaceFont(.subheadline, weight: .semibold)
-                            .monospacedDigit()
-                            .foregroundStyle(DIColor.textMuted)
-                            .accessibilityIdentifier("self-accountability-count")
-                    }
+        let done = store.markedCount(on: day)
+        let complete = !practices.isEmpty && done >= practices.count
+        return VStack(alignment: .leading, spacing: 12) {
+            dayHeader(done: done, total: practices.count)
+            weekStrip
+            if practices.isEmpty {
+                Text("Your list is empty. Add a practice with the button at the top.")
+                    .diInterfaceFont(.subheadline)
+                    .foregroundStyle(DIColor.textMuted)
+            } else {
+                MyDayProgressBar(progress: Double(done) / Double(practices.count))
+                // A new identity for each day, so its list rises in afresh
+                // and no mark springs as if it had just been made.
+                PracticeChecklist(store: store, day: day, offersLinks: isToday, onSaveFailed: { saveFailed = true })
+                    .diAppear()
+                    .id(DayKey.make(from: day))
+                if complete && isToday {
+                    MyDayDoneLine(text: Text("MashaAllah — every practice on your list today."))
                 }
-                .padding(.horizontal, DISpacing.xs)
+                Text("Tap a practice when you have done it. Tap again to take the mark off.")
+                    .diInterfaceFont(.caption)
+                    .foregroundStyle(DIColor.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                PracticeAutoMarksNote()
+            }
+            if !isToday {
+                Button {
+                    showToday()
+                } label: {
+                    TodayPill(titleKey: "Back to today", systemImage: "arrow.uturn.backward", kind: .glass, expands: true)
+                }
+                .buttonStyle(DIPressableStyle())
+            }
+            Button {
+                isEditingList = true
+            } label: {
+                MyDayLinkLabel(titleKey: "Edit list", systemImage: "slider.horizontal.3")
+            }
+            .buttonStyle(DIPressableStyle())
+            .accessibilityIdentifier("self-accountability-edit-list")
+        }
+        .animation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.85), value: complete)
+        .myDayCard(finished: complete)
+    }
 
-                if practices.isEmpty {
-                    Text("Your list is empty. Add a practice with the button at the top.")
-                        .diInterfaceFont(.subheadline)
-                        .foregroundStyle(DIColor.textMuted)
-                        .padding(.horizontal, DISpacing.xs)
+    private func dayHeader(done: Int, total: Int) -> some View {
+        HStack(alignment: .center, spacing: DISpacing.sm) {
+            TodayOrbIcon(systemImage: "checkmark.seal", diameter: 34)
+            Group {
+                if isToday {
+                    Text("Today")
+                } else {
+                    Text(day, format: .dateTime.weekday(.wide).day().month(.wide))
                 }
-                ForEach(Array(practices.enumerated()), id: \.element.id) { index, practice in
-                    if index > 0 {
-                        Rectangle()
-                            .fill(DIColor.border)
-                            .frame(height: 1)
-                            .accessibilityHidden(true)
-                    }
-                    practiceRow(practice)
-                }
-                if !practices.isEmpty {
-                    Text("Tap a practice when you have done it. Tap again to take the mark off.")
-                        .diInterfaceFont(.caption)
-                        .foregroundStyle(DIColor.textMuted)
-                        .padding(.horizontal, DISpacing.xs)
-                }
-                if !isToday {
-                    Button {
-                        showToday()
-                    } label: {
-                        Label("Back to today", systemImage: "arrow.uturn.backward")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(DISecondaryButtonStyle())
-                }
+            }
+            .diInterfaceFont(.title3, weight: .heavy)
+            .foregroundStyle(DIColor.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: DISpacing.sm)
+            if total > 0 {
+                MyDayCount(text: Text("\(done) of \(total)"), value: done)
+                    .accessibilityIdentifier("self-accountability-count")
             }
         }
     }
 
-    private func practiceRow(_ practice: AccountabilityPractice) -> some View {
-        let marked = store.isMarked(practice.id, on: day)
-        return Button {
-            guard store.toggleMark(practice.id, on: day) else { saveFailed = true; return }
-            DIHaptics.light()
-        } label: {
-            HStack(spacing: DISpacing.sm) {
-                Image(systemName: marked ? "checkmark.circle.fill" : "circle")
-                    .diInterfaceFont(.title3)
-                    .frame(width: 44, height: 44)
-                    .foregroundStyle(marked ? DIColor.actionForeground : DIColor.textMuted)
-                    .accessibilityHidden(true)
-                SelfAccountabilityPracticeLabel(practice: practice)
-                Spacer(minLength: 0)
+    /// The last seven days, today last: a tap shows that day's list.
+    private var weekStrip: some View {
+        let today = calendar.startOfDay(for: Date())
+        let days = (0..<7).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
+        return HStack(spacing: 4) {
+            ForEach(Array(days.enumerated()), id: \.element) { index, stripDay in
+                stripButton(stripDay)
+                    // Named by how many days back it lies: 0 is today.
+                    .accessibilityIdentifier("self-accountability-day-\(days.count - 1 - index)")
             }
-            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-            .contentShape(Rectangle())
+        }
+    }
+
+    private func stripButton(_ stripDay: Date) -> some View {
+        let selected = calendar.isDate(stripDay, inSameDayAs: day)
+        let stripIsToday = calendar.isDateInToday(stripDay)
+        let total = store.practices.count
+        let done = store.markedCount(on: stripDay)
+        let share = total > 0 ? Double(done) / Double(total) : 0
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        return Button {
+            DIHaptics.soft()
+            show(stripDay)
+        } label: {
+            VStack(spacing: 4) {
+                Group {
+                    if stripIsToday {
+                        Text("Today")
+                    } else {
+                        Text(stripDay, format: .dateTime.weekday(.abbreviated))
+                    }
+                }
+                .diInterfaceFont(.caption2, weight: .bold)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                Text(stripDay, format: .dateTime.day())
+                    .font(.headline.weight(.heavy).monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                MyDayShareDash(share: share, onDark: selected)
+            }
+            .foregroundStyle(selected ? Color.white : DIColor.textPrimary)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .background(
+                selected ? AnyShapeStyle(TodayGradients.emerald) : AnyShapeStyle(TodayPalette.chipFill),
+                in: shape
+            )
+            .overlay(shape.stroke(stripIsToday && !selected ? TodayPalette.accent : Color.clear, lineWidth: 1.5))
+            .contentShape(shape)
         }
         .buttonStyle(DIPressableStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(marked ? Text("Done") : Text("Not marked"))
-        .accessibilityAddTraits(marked ? [.isButton, .isSelected] : .isButton)
-        .accessibilityIdentifier("practice-" + (practice.isBuiltIn ? practice.id : "own"))
+        .accessibilityLabel(Text(stripDay, format: .dateTime.weekday(.wide).day().month(.wide)))
+        .accessibilityValue(Text("\(done) of \(total)"))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func show(_ newDay: Date) {
+        day = calendar.startOfDay(for: newDay)
     }
 
     private func showToday() {
@@ -166,43 +223,42 @@ struct SelfAccountabilityView: View {
 
     // MARK: The month
 
-    private var monthGrid: some View {
-        DICard {
-            VStack(spacing: DISpacing.sm) {
-                HStack {
-                    Button { shiftMonth(-1) } label: { Image(systemName: "chevron.backward").frame(width: 48, height: 48) }
-                        .buttonStyle(MyDayCalendarButtonStyle(background: DIColor.surface, foreground: DIColor.actionForeground, outlined: true))
-                        .accessibilityLabel("Previous month")
-                    Spacer()
-                    Text(month, format: .dateTime.month(.wide).year())
-                        .diInterfaceFont(.headline)
-                    Spacer()
-                    Button { shiftMonth(1) } label: { Image(systemName: "chevron.forward").frame(width: 48, height: 48) }
-                        .buttonStyle(MyDayCalendarButtonStyle(background: DIColor.surface, foreground: DIColor.actionForeground, outlined: true))
-                        .accessibilityLabel("Next month")
-                        .disabled(isThisMonth)
-                        .opacity(isThisMonth ? 0.4 : 1)
+    private func monthCard(_ proxy: ScrollViewProxy) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: DISpacing.sm) {
+                Text(month, format: .dateTime.month(.wide).year())
+                    .diInterfaceFont(.title3, weight: .heavy)
+                    .foregroundStyle(DIColor.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: DISpacing.sm)
+                MyDayPageButton(systemImage: "chevron.backward", label: "Previous month") { shiftMonth(-1) }
+                MyDayPageButton(systemImage: "chevron.forward", label: "Next month", enabled: !isThisMonth) { shiftMonth(1) }
+            }
+            MyDayWeekdayRow(symbols: weekdaySymbols)
+            monthGrid(proxy)
+            Text("Tap a day to see or change its marks.")
+                .diInterfaceFont(.caption)
+                .foregroundStyle(DIColor.textMuted)
+            monthCounts
+        }
+        .myDayCard()
+    }
+
+    private var weekdaySymbols: [String] {
+        let symbols = calendar.shortWeekdaySymbols
+        guard symbols.count == 7 else { return symbols }
+        return (0..<7).map { symbols[($0 + calendar.firstWeekday - 1) % 7] }
+    }
+
+    private func monthGrid(_ proxy: ScrollViewProxy) -> some View {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
+        return LazyVGrid(columns: columns, spacing: 6) {
+            ForEach(Array(cells.enumerated()), id: \.offset) { _, cell in
+                if let cell {
+                    dayCell(cell, proxy: proxy)
+                } else {
+                    Color.clear.frame(height: 44)
                 }
-                let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
-                LazyVGrid(columns: columns, spacing: 6) {
-                    ForEach(calendar.shortWeekdaySymbols.indices, id: \.self) { index in
-                        Text(verbatim: calendar.shortWeekdaySymbols[(index + calendar.firstWeekday - 1) % 7])
-                            .diInterfaceFont(.caption2, weight: .semibold)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.65)
-                            .foregroundStyle(DIColor.textMuted)
-                    }
-                    ForEach(Array(cells.enumerated()), id: \.offset) { _, cell in
-                        if let cell {
-                            dayCell(cell)
-                        } else {
-                            Color.clear.frame(height: 48)
-                        }
-                    }
-                }
-                Text("Tap a day to see or change its marks.")
-                    .diInterfaceFont(.caption)
-                    .foregroundStyle(DIColor.textMuted)
             }
         }
     }
@@ -211,27 +267,37 @@ struct SelfAccountabilityView: View {
         calendar.isDate(month, equalTo: Date(), toGranularity: .month)
     }
 
-    private func dayCell(_ cell: Date) -> some View {
+    private func dayCell(_ cell: Date, proxy: ScrollViewProxy) -> some View {
         let state = SelfAccountability.state(in: store.document, dayKey: DayKey.make(from: cell))
         let isShown = calendar.isDate(cell, inSameDayAs: day)
+        let cellIsToday = calendar.isDateInToday(cell)
         let isAhead = cell > Date()
+        let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
         return Button {
-            day = calendar.startOfDay(for: cell)
             DIHaptics.light()
+            show(cell)
+            if reduceMotion {
+                proxy.scrollTo(Self.dayCardID, anchor: .top)
+            } else {
+                withAnimation(.easeInOut(duration: 0.35)) {
+                    proxy.scrollTo(Self.dayCardID, anchor: .top)
+                }
+            }
         } label: {
             Text(verbatim: "\(calendar.component(.day, from: cell))")
-                .font(.subheadline.weight(calendar.isDateInToday(cell) ? .bold : .regular))
-                .frame(maxWidth: .infinity, minHeight: 48)
+                .font(.subheadline.weight(cellIsToday ? .heavy : .semibold).monospacedDigit())
+                .foregroundStyle(state == .full ? Color.white : DIColor.textPrimary)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(dayFill(state), in: shape)
+                .overlay(shape.strokeBorder(dayEdge(isShown: isShown, isToday: cellIsToday), lineWidth: isShown ? 2 : 1.5))
+                .contentShape(shape)
         }
-        .buttonStyle(MyDayCalendarButtonStyle(
-            background: dayFill(state),
-            foreground: state == .full ? DIColor.onPrimary : DIColor.textPrimary,
-            outlined: isShown
-        ))
+        .buttonStyle(DIPressableStyle())
         .disabled(isAhead)
-        .opacity(isAhead ? 0.4 : 1)
+        .opacity(isAhead ? 0.35 : 1)
         .accessibilityLabel(Text(cell, format: .dateTime.day().month(.wide)))
         .accessibilityValue(stateSpoken(state))
+        .accessibilityAddTraits(isShown ? .isSelected : [])
     }
 
     private func stateSpoken(_ state: SelfAccountability.DayState) -> Text {
@@ -243,12 +309,19 @@ struct SelfAccountabilityView: View {
     }
 
     /// A full day is filled, a part-full day tinted, as the form's sheet reads.
-    private func dayFill(_ state: SelfAccountability.DayState) -> Color {
+    private func dayFill(_ state: SelfAccountability.DayState) -> AnyShapeStyle {
         switch state {
-        case .unmarked: return DIColor.surface
-        case .partly: return DIColor.primary.opacity(0.14)
-        case .full: return DIColor.primary
+        case .unmarked: return AnyShapeStyle(TodayPalette.chipFill)
+        case .partly: return AnyShapeStyle(TodayPalette.emerald.opacity(0.22))
+        case .full: return AnyShapeStyle(TodayGradients.emerald)
         }
+    }
+
+    /// The day shown is ringed in emerald, today in gold.
+    private func dayEdge(isShown: Bool, isToday: Bool) -> Color {
+        if isShown { return TodayPalette.emerald }
+        if isToday { return TodayPalette.accent }
+        return Color.clear
     }
 
     private var cells: [Date?] {
@@ -267,53 +340,53 @@ struct SelfAccountabilityView: View {
     // MARK: The month's count
 
     /// The form's own sum: on how many days of the month each practice was
-    /// marked. A count, not a score: nothing is compared or sent.
+    /// marked, with a bar for its share of the month's days so far. A count,
+    /// not a score: nothing is compared or sent.
     @ViewBuilder
-    private var monthTotals: some View {
+    private var monthCounts: some View {
         let practices = store.practices
         let keys = SelfAccountability.dayKeys(inMonthOf: month, calendar: calendar)
+        let span = daysSoFar(keys)
         if !practices.isEmpty {
-            DICard {
-                VStack(alignment: .leading, spacing: DISpacing.sm) {
-                    HStack(spacing: DISpacing.sm) {
-                        Image(systemName: "chart.bar")
-                            .foregroundStyle(DIColor.accent)
-                            .accessibilityHidden(true)
-                        Group {
-                            if isThisMonth {
-                                Text("This month")
-                            } else {
-                                Text(month, format: .dateTime.month(.wide).year())
-                            }
-                        }
-                        .diInterfaceFont(.headline, design: .serif)
-                        .foregroundStyle(DIColor.textPrimary)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.horizontal, DISpacing.xs)
-                    .accessibilityAddTraits(.isHeader)
-                    ForEach(practices) { practice in
-                        HStack(alignment: .firstTextBaseline) {
-                            Group {
-                                if practice.isBuiltIn {
-                                    Text(LocalizedStringKey(practice.title))
-                                } else {
-                                    Text(verbatim: practice.title)
-                                }
-                            }
-                            .multilineTextAlignment(.leading)
-                            Spacer(minLength: DISpacing.sm)
-                            daysText(SelfAccountability.count(of: practice.id, in: store.document, dayKeys: keys))
-                                .monospacedDigit()
-                                .foregroundStyle(DIColor.textMuted)
-                        }
-                        .diInterfaceFont(.subheadline)
-                        .padding(.horizontal, DISpacing.xs)
-                        .accessibilityElement(children: .combine)
-                    }
-                }
+            Rectangle()
+                .fill(TodayPalette.rowEdge)
+                .frame(height: 1)
+                .accessibilityHidden(true)
+            ForEach(practices) { practice in
+                monthCount(practice, keys: keys, span: span)
             }
         }
+    }
+
+    private func monthCount(_ practice: AccountabilityPractice, keys: [String], span: Int) -> some View {
+        let count = SelfAccountability.count(of: practice.id, in: store.document, dayKeys: keys)
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .firstTextBaseline) {
+                Group {
+                    if practice.isBuiltIn {
+                        Text(LocalizedStringKey(practice.title))
+                    } else {
+                        Text(verbatim: practice.title)
+                    }
+                }
+                .foregroundStyle(DIColor.textPrimary)
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: DISpacing.sm)
+                daysText(count)
+                    .monospacedDigit()
+                    .foregroundStyle(TodayPalette.goldText)
+            }
+            .diInterfaceFont(.subheadline)
+            MyDayProgressBar(progress: span > 0 ? Double(count) / Double(span) : 0, height: 5)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The days of the month that have come: all of a past month, and the
+    /// current one up to today.
+    private func daysSoFar(_ keys: [String]) -> Int {
+        let today = DayKey.make(from: Date(), timeZone: calendar.timeZone)
+        return keys.filter { $0 <= today }.count
     }
 
     /// The days of the month a practice is marked on: "1 day", "3 days".

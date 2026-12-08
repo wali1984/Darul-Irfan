@@ -96,10 +96,14 @@ final class PrayerTrackerDetailViewModel {
 /// grid, plus a gentle streak summary. Marking prayers happens on the
 /// dashboard; this screen is for reflection.
 struct PrayerTrackerDetailView: View {
+    private let dependencies: AppDependencies
+    private let appState: AppState
     @State private var viewModel: PrayerTrackerDetailViewModel
     @State private var attempt = 0
 
     init(dependencies: AppDependencies, appState: AppState) {
+        self.dependencies = dependencies
+        self.appState = appState
         _viewModel = State(initialValue: PrayerTrackerDetailViewModel(dependencies: dependencies, appState: appState))
     }
 
@@ -131,6 +135,16 @@ struct PrayerTrackerDetailView: View {
                 }
 
                 legendCard
+
+                // The same record a year back, month by month, where several
+                // days can be marked together (My Day's tracker).
+                NavigationLink {
+                    PrayerYearTrackerView(dependencies: dependencies, appState: appState)
+                } label: {
+                    TodayPill(titleKey: "The whole year", systemImage: "calendar", kind: .glass, expands: true)
+                }
+                .buttonStyle(DIPressableStyle())
+                .accessibilityIdentifier("prayer-history-year")
             }
             .padding(DISpacing.md)
         }
@@ -139,6 +153,10 @@ struct PrayerTrackerDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task(id: "\(viewModel.window.rawValue):\(attempt)") {
             await viewModel.reload()
+        }
+        // A mark made on the year's page shows here on the way back.
+        .onReceive(NotificationCenter.default.publisher(for: .devotionalMarksChanged)) { _ in
+            attempt += 1
         }
     }
 

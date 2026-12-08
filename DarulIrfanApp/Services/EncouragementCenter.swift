@@ -784,8 +784,9 @@ final class EncouragementCenter {
             let store = MyDayStore.shared
             store.loadIfNeeded()
             guard store.canRead, !store.isMarked(practice, on: day) else { break }
-            guard store.toggleMark(practice, on: day) else { return }
-            DevotionalMarks.changed(by: self)
+            // The store announces the mark, naming the centre: the notices
+            // are planned again below, once.
+            guard store.toggleMark(practice, on: day, by: self) else { return }
         default:
             guard let prayer = answer.prayer, let dayKey = answer.dayKey else { return }
             let existing = (try? await dependencies.trackerRepository.prayerLog(dayKeys: [dayKey]))?

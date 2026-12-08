@@ -154,6 +154,13 @@ struct MyDayDocument: Codable, Sendable, Equatable {
     var ownPractices: [OwnPractice] = []
     /// The form's practices the person took off their own list.
     var hiddenPractices: Set<String> = []
+    /// The marks the app made by itself (`PracticeAutoMarks`), by day key:
+    /// a practice it saw done. Each is in `practiceMarks` too; this says
+    /// only where the mark came from.
+    var autoMarks: [String: Set<String>] = [:]
+    /// Marks the person took off by hand, by day key: the app does not put
+    /// such a mark back that day.
+    var handCleared: [String: Set<String>] = [:]
 }
 
 // MARK: - Tolerant decoding
@@ -180,6 +187,11 @@ extension MyDayDocument {
         ownPractices = ((try? container.decodeIfPresent([Lenient<OwnPractice>].self, forKey: .ownPractices)) ?? [])
             .compactMap(\.value)
         hiddenPractices = (try? container.decodeIfPresent(Set<String>.self, forKey: .hiddenPractices)) ?? []
+        // Written by builds that mark by themselves; an older file has neither.
+        let storedAuto = (try? container.decodeIfPresent([String: Lenient<Set<String>>].self, forKey: .autoMarks)) ?? [:]
+        autoMarks = storedAuto.compactMapValues(\.value).filter { !$0.value.isEmpty }
+        let storedCleared = (try? container.decodeIfPresent([String: Lenient<Set<String>>].self, forKey: .handCleared)) ?? [:]
+        handCleared = storedCleared.compactMapValues(\.value).filter { !$0.value.isEmpty }
     }
 }
 

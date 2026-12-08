@@ -192,20 +192,44 @@ final class MyDayStore {
         SelfAccountability.marked(in: document, dayKey: DayKey.make(from: day)).count
     }
 
-    /// One tap: marks the practice on that day, or takes its mark off.
+    /// Whether that day's mark of the practice is one the app made by
+    /// itself (`PracticeAutoMarks`).
+    func isMarkedByApp(_ practiceID: String, on day: Date) -> Bool {
+        PracticeAutoMarks.isByApp(practiceID, dayKey: DayKey.make(from: day), in: document)
+    }
+
+    /// One tap: marks the practice on that day, or takes its mark off. The
+    /// hand has the last word: the mark is the person's own from then on,
+    /// and one taken off is not put back by the app that day. `writer` is
+    /// named in the announcement, so that it can pass over its own.
     @discardableResult
-    func toggleMark(_ practiceID: String, on day: Date) -> Bool {
+    func toggleMark(_ practiceID: String, on day: Date, by writer: AnyObject? = nil) -> Bool {
         loadIfNeeded()
-        var candidate = document
-        let key = DayKey.make(from: day)
-        var marks = candidate.practiceMarks[key] ?? []
-        if marks.contains(practiceID) {
-            marks.remove(practiceID)
-        } else {
-            marks.insert(practiceID)
-        }
-        candidate.practiceMarks[key] = marks.isEmpty ? nil : marks
-        return save(candidate: candidate)
+        let candidate = PracticeAutoMarks.toggledByHand(practiceID, dayKey: DayKey.make(from: day), in: document)
+        guard save(candidate: candidate) else { return false }
+        DevotionalMarks.changed(by: writer)
+        return true
+    }
+
+    /// The app's own marks, in one write: a practice it saw done on a day
+    /// (`adding`), and marks of its own that no longer hold (`withdrawing`).
+    /// True when the file changed. Never over the person's hand: see
+    /// `PracticeAutoMarks.applying`.
+    @discardableResult
+    func applyAppMarks(adding: [PracticeDayMark], withdrawing: [PracticeDayMark] = []) -> Bool {
+        guard !adding.isEmpty || !withdrawing.isEmpty else { return false }
+        loadIfNeeded()
+        guard canRead,
+              let candidate = PracticeAutoMarks.applying(adding: adding, withdrawing: withdrawing, to: document),
+              save(candidate: candidate) else { return false }
+        DevotionalMarks.changed()
+        return true
+    }
+
+    /// The app marks one practice it saw done on that day.
+    @discardableResult
+    func markByApp(_ practiceID: String, dayKey: String) -> Bool {
+        applyAppMarks(adding: [PracticeDayMark(practiceID: practiceID, dayKey: dayKey)])
     }
 
     /// Adds a practice of the person's own to the end of the list. False
@@ -217,7 +241,10 @@ final class MyDayStore {
               document.ownPractices.count < SelfAccountability.ownLimit else { return false }
         var candidate = document
         candidate.ownPractices.append(OwnPractice(title: title))
-        return save(candidate: candidate)
+        guard save(candidate: candidate) else { return false }
+        // The list changed: what counts as every practice marked changed with it.
+        DevotionalMarks.changed()
+        return true
     }
 
     /// Takes one of the person's own practices away, with its marks.
@@ -231,7 +258,9 @@ final class MyDayStore {
             let rest = marks.subtracting([key])
             candidate.practiceMarks[day] = rest.isEmpty ? nil : rest
         }
-        return save(candidate: candidate)
+        guard save(candidate: candidate) else { return false }
+        DevotionalMarks.changed()
+        return true
     }
 
     /// Takes one of the form's practices off the person's list, or puts it
@@ -246,8 +275,23 @@ final class MyDayStore {
         } else {
             candidate.hiddenPractices.remove(practiceID)
         }
-        return save(candidate: candidate)
+        guard save(candidate: candidate) else { return false }
+        DevotionalMarks.changed()
+        return true
     }
+
+    #if DEBUG
+    /// The picture tour's sample days (`MyDaySample`), in one write.
+    @discardableResult
+    func writeSample(_ change: (inout MyDayDocument) -> Void) -> Bool {
+        loadIfNeeded()
+        var candidate = document
+        change(&candidate)
+        guard candidate != document, save(candidate: candidate) else { return false }
+        DevotionalMarks.changed()
+        return true
+    }
+    #endif
 }
 
 // MARK: - Planning (pure)
