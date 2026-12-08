@@ -113,6 +113,8 @@ def main() -> int:
     parser.add_argument("--cache", type=Path)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--preview", type=Path, help="write the rows added/changed here, for review")
+    parser.add_argument("--recheck-all", action="store_true",
+                        help="ask YouTube about every video on the site, not only the ones to be written")
     args = parser.parse_args()
 
     items, layout = load("media_items.json")
@@ -124,13 +126,29 @@ def main() -> int:
     programs = crawl("almurshid-programs", args.cache)
     print(f"site: {len(videos)} video lectures, {len(programs)} AlMurshid Q&A programmes")
 
-    wanted = sorted({entry["youtube"][0] for entry in videos + programs if len(entry["youtube"]) == 1})
-    playable = site.youtube_playable_many(wanted)
-
     attach, add_videos, add_programs, skipped, mismatched = [], [], [], [], []
     def wrong_video(entry: dict) -> str | None:
         path = entry["href"].split("naqshbandiaowaisiah.org/", 1)[-1]
         return next((why for key, why in WRONG_VIDEO.items() if path.startswith(key + "/")), None)
+
+    def to_write(entry: dict, programme: bool) -> bool:
+        """A video this run may write: its item is new to the seed, or is a lecture still without one."""
+        if len(entry["youtube"]) != 1 or entry["date"] is None or wrong_video(entry):
+            return False
+        if programme:
+            return schema.slug_from_url(entry["href"]) not in ids
+        existing = by_lecture.get(entry["itemID"])
+        return existing is None or existing.get("youtubeId") is None
+
+    # YouTube is asked only about the videos to be written: a run that adds three lectures makes
+    # three requests, not one for each of the site's seven hundred. --recheck-all asks about all.
+    wanted = sorted({entry["youtube"][0] for entry in videos + programs if len(entry["youtube"]) == 1}
+                    if args.recheck_all else
+                    {entry["youtube"][0] for entry in videos if to_write(entry, False)}
+                    | {entry["youtube"][0] for entry in programs if to_write(entry, True)})
+    playable = site.youtube_playable_many(wanted)
+    print(f"YouTube asked about {len(wanted)} videos")
+    not_asked = {"status": None, "ok": True}
 
     for entry in videos + programs:
         if wrong_video(entry):
@@ -143,7 +161,8 @@ def main() -> int:
             skipped.append((entry["href"], f"{len(entry['youtube'])} videos, date {entry['date']}"))
             continue
         video = entry["youtube"][0]
-        if not playable[video]["ok"]:
+        # A video that was not asked about is one the seed already has: nothing of it is written.
+        if not playable.get(video, not_asked)["ok"]:
             skipped.append((entry["href"], f"YouTube {video} answered {playable[video]['status']}"))
             continue
         existing = by_lecture.get(entry["itemID"])
@@ -157,7 +176,7 @@ def main() -> int:
         if len(entry["youtube"]) != 1 or entry["date"] is None:
             skipped.append((entry["href"], f"{len(entry['youtube'])} videos on the page"))
             continue
-        if not playable[entry["youtube"][0]]["ok"]:
+        if not playable.get(entry["youtube"][0], not_asked)["ok"]:
             skipped.append((entry["href"], f"YouTube answered {playable[entry['youtube'][0]]['status']}"))
             continue
         add_programs.append(new_item(entry, "alMurshidQA"))
