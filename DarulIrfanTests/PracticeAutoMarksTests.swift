@@ -49,6 +49,12 @@ final class PracticeAutoMarksTests: XCTestCase {
         var times = 0
     }
 
+    /// Our Sheikh's stage answering while the Zikr is live, so many seconds
+    /// after `base`.
+    private func poll(_ marker: PracticeAutoMarker, _ second: Int, from base: Date) {
+        marker.stagePolled(groupID: HalqahStage.ourSheikhID, live: live, at: base.addingTimeInterval(Double(second)))
+    }
+
     // MARK: - Personal Zikr
 
     func testPersonalZikrIsMarkedWhenTheDaysSessionsComeToThirtyMinutes() {
@@ -101,17 +107,14 @@ final class PracticeAutoMarksTests: XCTestCase {
             try withDefaults { defaults in
                 let marker = PracticeAutoMarker(store: store, defaults: defaults)
                 let start = noon
-                func poll(_ second: Int, from base: Date) {
-                    marker.stagePolled(groupID: HalqahStage.ourSheikhID, live: live, at: base.addingTimeInterval(Double(second)))
-                }
                 // A glance of one minute, the stage answering every two seconds.
-                for second in stride(from: 0, through: 60, by: 2) { poll(second, from: start) }
+                for second in stride(from: 0, through: 60, by: 2) { poll(marker, second, from: start) }
                 XCTAssertFalse(store.isMarked("online-zikr", on: start))
                 // Five minutes away are not counted; 598 seconds in all is not yet ten minutes.
                 let back = start.addingTimeInterval(360)
-                for second in stride(from: 0, through: 538, by: 2) { poll(second, from: back) }
+                for second in stride(from: 0, through: 538, by: 2) { poll(marker, second, from: back) }
                 XCTAssertFalse(store.isMarked("online-zikr", on: start))
-                poll(540, from: back)
+                poll(marker, 540, from: back)
                 XCTAssertTrue(store.isMarked("online-zikr", on: start))
                 XCTAssertTrue(store.isMarkedByApp("online-zikr", on: start))
                 XCTAssertEqual(store.markedCount(on: start), 1)
