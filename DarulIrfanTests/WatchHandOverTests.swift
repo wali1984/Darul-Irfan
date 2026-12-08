@@ -166,10 +166,7 @@ final class WatchHandOverTests: XCTestCase {
         let first = try XCTUnwrap(link.contexts.first)
         let second = try XCTUnwrap(link.contexts.last)
         XCTAssertEqual(link.contexts.count, 2)
-        XCTAssertEqual(
-            first[WatchHandOver.snapshotKey] as? Data,
-            second[WatchHandOver.snapshotKey] as? Data
-        )
+        XCTAssertEqual(link.handedOver, [saved, saved])
         XCTAssertNotEqual(
             first[WatchHandOver.handedOverAtKey] as? TimeInterval,
             second[WatchHandOver.handedOverAtKey] as? TimeInterval
