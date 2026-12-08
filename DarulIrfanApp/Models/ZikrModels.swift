@@ -59,7 +59,7 @@ struct ZikrSession: Codable, Sendable, Identifiable, Equatable {
             case "The time follows Fajr at Dar-ul-Irfan and changes through the year.":
                 return "یہ وقت دارالعرفان میں فجر کے وقت کے مطابق سال بھر بدلتا رہتا ہے۔"
             case "Daily Zikr is shown live here in Darul Irfan while the session is in progress.":
-                return "روزانہ ذکر کے دوران یہاں دارالعرفان میں براہِ راست نشریات دکھائی جاتی ہیں۔"
+                return "نشست کے دوران روزانہ ذکر یہیں دارالعرفان میں براہِ راست نظر آتا ہے۔"
             default: break
             }
         }

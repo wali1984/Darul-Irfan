@@ -24,7 +24,7 @@ final class RedesignScreenshotTests: XCTestCase {
         ],
         "ur": [
             "Quran": "قرآن", "Hadith": "حدیث", "Books": "کتابیں",
-            "Bayans": "بیانات", "Updates": "تازہ معلومات", "Events": "تقریبات", "Topics": "موضوعات",
+            "Bayans": "بیانات", "Updates": "تازہ خبریں", "Events": "تقریبات", "Topics": "موضوعات",
             "All times and alerts": "تمام اوقات اور الرٹس", "Done": "ہو گیا",
             "Read in App": "ایپ میں پڑھیں", "Notifications": "اطلاعات", "Booklets": "کتابچے",
             "Pages": "صفحات", "Text": "متن", "Keep reading": "پڑھنا جاری رکھیں",
@@ -835,7 +835,7 @@ final class RedesignScreenshotTests: XCTestCase {
         }
         let enlarge = app.buttons[language == "ur" ? "بڑا کریں" : "Zoom in"].firstMatch
         let reduce = app.buttons[language == "ur" ? "چھوٹا کریں" : "Zoom out"].firstMatch
-        let fit = app.buttons[language == "ur" ? "صفحہ سکرین کے مطابق کریں" : "Fit page"].firstMatch
+        let fit = app.buttons[language == "ur" ? "صفحہ اسکرین کے مطابق کریں" : "Fit page"].firstMatch
         let share = app.buttons[language == "ur" ? "فائل شیئر کریں" : "Share file"].firstMatch
         guard enlarge.waitForExistence(timeout: 30) else {
             shot("pdf-missing-controls"); XCTFail("PDF did not expose localized zoom controls"); return
@@ -1093,7 +1093,7 @@ final class RedesignScreenshotTests: XCTestCase {
 
         let history = language == "ur" ? "آپ کے گزشتہ 3 ماہ" : "Your last 3 months"
         let explanation = language == "ur"
-            ? "ہر نمایاں دن آپ کے ذکر کے لیے مختص وقت کی علامت ہے۔"
+            ? "ہر نمایاں دن وہ دن ہے جب آپ نے ذکر کے لیے وقت نکالا۔"
             : "Every filled day is time you made for Zikr."
         XCTAssertFalse(app.staticTexts[explanation].exists, "History should begin collapsed")
         guard seek(history) else { return }
@@ -1170,7 +1170,7 @@ final class RedesignScreenshotTests: XCTestCase {
         XCTAssertFalse(old.exists)
         XCTAssertFalse(error.exists)
         shot("directory-refresh-updated")
-        let removeMenu = language == "ur" ? "حلقے سے نکالیں" : "Remove from the Halqah"
+        let removeMenu = language == "ur" ? "حلقے سے ہٹائیں" : "Remove from the Halqah"
         let cancel = language == "ur" ? "منسوخ کریں" : "Cancel"
         func showConfirmation() -> Bool {
             guard tap(role), tap(app.buttons[removeMenu]) else { return false }
@@ -1490,9 +1490,9 @@ final class RedesignScreenshotTests: XCTestCase {
 
     /// Real history/attendance screens with local transport, including recoverable failures.
     private func sheikhStageTour() {
-        let lead = language == "ur" ? "ذکر کی رہنمائی کریں" : "Lead Zikr"
+        let lead = language == "ur" ? "ذکر کروائیں" : "Lead Zikr"
         let first = language == "ur" ? "پہلا لطیفہ" : "1st Latifa"
-        let retry = language == "ur" ? "زیرِ التوا کارروائی دوبارہ کریں" : "Retry pending action"
+        let retry = language == "ur" ? "رکی ہوئی کارروائی دوبارہ کریں" : "Retry pending action"
         let add = language == "ur" ? "مراقبہ شامل کریں" : "Add Muraqaba"
         let name = language == "ur" ? "مراقبے کا نام" : "Muraqaba name"
         let save = language == "ur" ? "محفوظ کریں" : "Save"
@@ -1570,7 +1570,7 @@ final class RedesignScreenshotTests: XCTestCase {
             XCTFail("Dua race fixture failed to load"); return
         }
         guard tap(app.buttons[mark]) else { XCTFail("Mark action missing"); return }
-        let failure = language == "ur" ? "کارروائی مکمل نہیں ہو سکی۔ اپنا انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔" : "The action could not be completed. Check your connection and try again."
+        let failure = language == "ur" ? "یہ کام مکمل نہیں ہو سکا۔ اپنا انٹرنیٹ کنکشن دیکھ کر دوبارہ کوشش کریں۔" : "The action could not be completed. Check your connection and try again."
         XCTAssertTrue(app.staticTexts[failure].waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons[mark].exists, "First rejected write must retain action")
         let list = app.collectionViews.firstMatch
@@ -1591,7 +1591,7 @@ final class RedesignScreenshotTests: XCTestCase {
     private func halqahDuaRecoveryTour() {
         let retry = language == "ur" ? "دوبارہ کوشش کریں" : "Try again"
         let mark = language == "ur" ? "پڑھ لیا" : "Mark as read"
-        let failure = language == "ur" ? "کارروائی مکمل نہیں ہو سکی۔ اپنا انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔" : "The action could not be completed. Check your connection and try again."
+        let failure = language == "ur" ? "یہ کام مکمل نہیں ہو سکا۔ اپنا انٹرنیٹ کنکشن دیکھ کر دوبارہ کوشش کریں۔" : "The action could not be completed. Check your connection and try again."
         let entry = app.buttons["halqah-audit-admin"]
         guard entry.waitForExistence(timeout: 180), tap(entry), tap(app.buttons[retry]) else {
             XCTFail("Dua requests must recover from initial failure"); return
@@ -1628,7 +1628,7 @@ final class RedesignScreenshotTests: XCTestCase {
         let retry = language == "ur" ? "دوبارہ کوشش کریں" : "Try again"
         let delete = language == "ur" ? "حذف کریں" : "Delete"
         let cancel = language == "ur" ? "منسوخ کریں" : "Cancel"
-        let failure = language == "ur" ? "کارروائی مکمل نہیں ہو سکی۔ اپنا انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔" : "The action could not be completed. Check your connection and try again."
+        let failure = language == "ur" ? "یہ کام مکمل نہیں ہو سکا۔ اپنا انٹرنیٹ کنکشن دیکھ کر دوبارہ کوشش کریں۔" : "The action could not be completed. Check your connection and try again."
         for role in ["member", "admin"] {
             let entry = app.buttons["halqah-audit-" + role]
             guard entry.waitForExistence(timeout: 180), tap(entry) else {
