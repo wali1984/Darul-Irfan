@@ -360,6 +360,39 @@ struct MyDayWeekdayRow: View {
     }
 }
 
+// MARK: - A part arriving
+
+/// A part of a page rises into place when the page opens (one part after
+/// another), and again, softly, each time it is scrolled onto the screen.
+private struct MyDayArrival: ViewModifier {
+    let delay: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        // Read here: the transition's own closure cannot read the environment.
+        let still = reduceMotion
+        content
+            .diAppear(delay: delay)
+            .scrollTransition(
+                .animated(.spring(response: 0.5, dampingFraction: 0.86)).threshold(.visible(0.05))
+            ) { part, phase in
+                part
+                    .opacity(still || phase.isIdentity ? 1 : 0)
+                    .offset(y: still || phase.isIdentity ? 0 : phase.value * 22)
+            }
+    }
+}
+
+extension View {
+    /// A part of My Day's pages arriving: with the page, in its turn, and
+    /// whenever it comes onto the screen (from below when scrolling down,
+    /// from above when scrolling back). Under Reduce Motion it simply stands
+    /// where it is.
+    func myDayArrive(delay: Double = 0) -> some View {
+        modifier(MyDayArrival(delay: delay))
+    }
+}
+
 // MARK: - From a card to its full page
 
 extension View {

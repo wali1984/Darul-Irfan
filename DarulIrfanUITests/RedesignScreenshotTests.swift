@@ -2074,7 +2074,9 @@ final class RedesignScreenshotTests: XCTestCase {
     /// several days chosen, marked together and that batch undone; and the
     /// Fasting record. The app starts with a sample of a person's days
     /// (`--uitesting-my-day-sample`). The tour leaves the record as it found
-    /// it, apart from one practice marked by hand and today's fast.
+    /// it, apart from two practices' marks (one made by hand, one taken off)
+    /// and today's fast. It never swipes down on a full page opened from a
+    /// card: at its top such a page follows the finger back to its card.
     private func myDayTour() {
         guard openMyDay() else { return }
         pause(2.5)
@@ -2088,6 +2090,17 @@ final class RedesignScreenshotTests: XCTestCase {
         }
         XCTAssertTrue(tahajjud.isSelected, "A tap marks a practice")
         XCTAssertTrue(app.buttons["practice-personal-zikr"].isSelected, "What the app saw done is marked like any other")
+
+        // A practice not yet done offers the way to where it is done.
+        let online = app.buttons["practice-online-zikr"]
+        if online.exists, online.isHittable, online.isSelected {
+            online.tap()
+            pause(1)
+        }
+        XCTAssertTrue(
+            app.buttons["practice-open-online-zikr"].waitForExistence(timeout: 3),
+            "A practice done in the app offers the way there"
+        )
 
         // Today's fast, recorded on the page itself.
         scrollToTop()
@@ -2120,19 +2133,38 @@ final class RedesignScreenshotTests: XCTestCase {
         }
 
         // Another of the last seven days, on the prayer card itself.
-        if tap(app.buttons["my-day-prayer-day-1"]) {
-            pause(1)
-            shot("my-day-prayers-yesterday")
-            _ = tap(app.buttons["my-day-prayer-day-0"])
-            pause(0.5)
+        scrollToTop()
+        if tap(app.buttons["my-day-ring-prayers"]) {
+            pause(1.5)
+            if tap(app.buttons["my-day-prayer-day-1"]) {
+                pause(1)
+                shot("my-day-prayers-yesterday")
+                _ = tap(app.buttons["my-day-prayer-day-0"])
+                pause(0.5)
+            } else {
+                XCTFail("The prayer card must show the last seven days")
+            }
         }
 
         // Self-accountability's own page: the day, the month, the list.
         scrollToTop()
         if reach("my-day-self-accountability") {
             shot("self-accountability")
+            // Yesterday's five prayers were all marked in congregation on the
+            // tracker, so the app marked that practice by itself.
+            if tap(app.buttons["self-accountability-day-1"]) {
+                pause(1.2)
+                XCTAssertTrue(
+                    app.buttons["practice-congregation"].isSelected,
+                    "Five prayers in congregation on the tracker mark the practice"
+                )
+                shot("self-accountability-yesterday")
+                _ = tap(app.buttons["self-accountability-day-0"])
+                pause(0.8)
+            } else {
+                XCTFail("Self-accountability must show the last seven days")
+            }
             scrollShots("self-accountability", count: 2)
-            scrollToTop()
             if tap(app.buttons["self-accountability-edit"]) {
                 pause(2)
                 shot("self-accountability-list")

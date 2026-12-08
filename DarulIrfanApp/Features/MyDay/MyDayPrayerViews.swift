@@ -355,7 +355,7 @@ struct PrayerYearTrackerView: View {
                     dayCard
                 }
                 aboutCard
-                    .diAppear(delay: 0.1)
+                    .myDayArrive(delay: 0.1)
             }
             .padding(DISpacing.md)
             .diResponsiveWidth()

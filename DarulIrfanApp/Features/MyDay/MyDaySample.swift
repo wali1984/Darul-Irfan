@@ -8,12 +8,12 @@ import Foundation
 /// Fasting record are photographed as a person would see them.
 ///
 /// Written through the real stores, and only where they hold nothing: a day
-/// that carries a mark already is left as it is, so the sample can be asked
-/// for at every launch of the tour and whatever an earlier tour left on the
-/// simulator stays. The prayer marks go to the tracker, so the congregation
-/// practice is then marked by the app's own rule, and today's Personal Zikr
-/// and Tilawat go through the app's own way of marking. Debug builds only; a
-/// build for people has none of this.
+/// that carries a mark already is left as it is (but for yesterday's five
+/// prayers), so the sample can be asked for at every launch of the tour and
+/// whatever an earlier tour left on the simulator stays. The prayer marks go
+/// to the tracker, so the congregation practice is then marked by the app's
+/// own rule, and today's Personal Zikr and Tilawat go through the app's own
+/// way of marking. Debug builds only; a build for people has none of this.
 @MainActor
 enum MyDaySample {
     static let argument = "--uitesting-my-day-sample"
@@ -37,12 +37,14 @@ enum MyDaySample {
         }
 
         // The prayer tracker: each day of these three weeks that carries no
-        // mark yet.
+        // mark yet. Yesterday is written every time, all five in
+        // congregation, so the tour can show what the app makes of such a day
+        // on whichever day it is run.
         let span = 21
         if let stored = try? await tracker.prayerLog(dayKeys: (0..<span).map { key($0) }) {
             let marked = Set(stored.filter { $0.completion != .unmarked }.map(\.dayKey))
             var entries: [PrayerLogEntry] = []
-            for back in 0..<span where !marked.contains(key(back)) {
+            for back in 0..<span where back == 1 || !marked.contains(key(back)) {
                 for (index, prayer) in Prayer.obligatory.enumerated() {
                     guard let mark = prayerMark(back: back, index: index) else { continue }
                     entries.append(PrayerLogEntry(dayKey: key(back), prayer: prayer, completion: mark, updatedAt: now))

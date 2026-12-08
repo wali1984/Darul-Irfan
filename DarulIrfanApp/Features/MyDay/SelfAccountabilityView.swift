@@ -38,7 +38,7 @@ struct SelfAccountabilityView: View {
                         .id(Self.dayCardID)
                         .diAppear()
                     monthCard(proxy)
-                        .diAppear(delay: 0.08)
+                        .myDayArrive(delay: 0.08)
                     Text("Your marks stay on this phone. They are not part of any account and are never sent anywhere.")
                         .diInterfaceFont(.caption)
                         .foregroundStyle(DIColor.textMuted)
@@ -159,8 +159,10 @@ struct SelfAccountabilityView: View {
         let today = calendar.startOfDay(for: Date())
         let days = (0..<7).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
         return HStack(spacing: 4) {
-            ForEach(days, id: \.self) { stripDay in
+            ForEach(Array(days.enumerated()), id: \.element) { index, stripDay in
                 stripButton(stripDay)
+                    // Named by how many days back it lies: 0 is today.
+                    .accessibilityIdentifier("self-accountability-day-\(days.count - 1 - index)")
             }
         }
     }

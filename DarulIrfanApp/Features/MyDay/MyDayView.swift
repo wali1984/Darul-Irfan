@@ -44,10 +44,10 @@ struct MyDayView: View {
                         .diAppear()
                     MyDayPracticeCard(store: store, day: today, zoom: zoom, onSaveFailed: { saveFailed = true })
                         .id(MyDayPart.practices)
-                        .diAppear(delay: 0.07)
+                        .myDayArrive(delay: 0.07)
                     MyDayPrayerCard(model: prayers, today: today, zoom: zoom)
                         .id(MyDayPart.prayers)
-                        .diAppear(delay: 0.14)
+                        .myDayArrive(delay: 0.14)
                     MyDayFastingCard(
                         store: store,
                         today: today,
@@ -57,11 +57,11 @@ struct MyDayView: View {
                         onSaveFailed: { saveFailed = true }
                     )
                     .id(MyDayPart.fasting)
-                    .diAppear(delay: 0.21)
+                    .myDayArrive(delay: 0.21)
                     tasksCard
-                        .diAppear(delay: 0.28)
+                        .myDayArrive(delay: 0.28)
                     MyDayLinkTiles(dependencies: dependencies, appState: appState)
-                        .diAppear(delay: 0.35)
+                        .myDayArrive(delay: 0.35)
                     Text("Your tasks, notes and fasts stay on this phone. They are not part of any account and are never sent anywhere.")
                         .diInterfaceFont(.caption)
                         .foregroundStyle(DIColor.textMuted)

@@ -41154,6 +41154,23 @@
           }
         }
       }
+    },
+    "What you do in the app is marked by itself.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you do in the app is marked by itself."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جو معمول آپ ایپ میں ادا کریں اس پر نشان خود لگ جاتا ہے۔"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

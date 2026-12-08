@@ -28,9 +28,9 @@ struct FastingView: View {
                 todayTimes
                     .diAppear()
                 monthGrid
-                    .diAppear(delay: 0.07)
+                    .myDayArrive(delay: 0.07)
                 totals
-                    .diAppear(delay: 0.14)
+                    .myDayArrive(delay: 0.14)
             }
             .padding(DISpacing.md)
             .diResponsiveWidth()

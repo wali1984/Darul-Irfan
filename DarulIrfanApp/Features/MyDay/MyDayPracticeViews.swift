@@ -93,7 +93,10 @@ struct PracticeChecklist: View {
                     }
                     Spacer(minLength: 0)
                 }
-                .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+                // Room above and below a practice of three lines (its name,
+                // its measure, where its mark came from).
+                .padding(.vertical, 7)
+                .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(DIPressableStyle())
@@ -172,14 +175,31 @@ private struct PracticeOpenButton: View {
     }
 }
 
-/// What the list marks by itself, said once under it.
+/// What the list marks by itself, said once under it: in a line on My Day,
+/// and with each practice's measure on Self-accountability's own page. The
+/// small gold star is the one under a practice the app marked.
 struct PracticeAutoMarksNote: View {
+    /// With each practice's measure.
+    var detailed = true
+
     var body: some View {
-        Text("What you do in the app is marked by itself: 30 minutes of Your Daily Personal Zikr, 10 minutes in the live Zikr with Hazrat ji, 5 minutes of reading the Qur'an, and all five prayers marked in congregation.")
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Image(systemName: "sparkle")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(TodayPalette.goldText)
+                .accessibilityHidden(true)
+            Group {
+                if detailed {
+                    Text("What you do in the app is marked by itself: 30 minutes of Your Daily Personal Zikr, 10 minutes in the live Zikr with Hazrat ji, 5 minutes of reading the Qur'an, and all five prayers marked in congregation.")
+                } else {
+                    Text("What you do in the app is marked by itself.")
+                }
+            }
             .diInterfaceFont(.caption)
             .foregroundStyle(DIColor.textMuted)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
@@ -218,7 +238,7 @@ struct MyDayPracticeCard: View {
                 if complete {
                     MyDayDoneLine(text: Text("MashaAllah — every practice on your list today."))
                 }
-                PracticeAutoMarksNote()
+                PracticeAutoMarksNote(detailed: false)
             }
             VStack(spacing: 0) {
                 Button {
