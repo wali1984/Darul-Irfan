@@ -21236,7 +21236,7 @@
   },
   {
     "category": "audioLectures",
-    "checksum": "e547a444c4d297609d402ec29afbde27cabab2f7a4fde774151f75d10cc9b913",
+    "checksum": "2df1d0d0333272b245aa2cd472106b916db95a9098644c5f6064a6f936c9e323",
     "date": "2026-09-25T00:00:00Z",
     "downloadUrl": "https://www.naqshbandiaowaisiah.org/uploads/4289/25-09-2026.mp3",
     "id": "lecture-4289-2026-09-25-sukrat-ul-maut",
@@ -21248,11 +21248,12 @@
     "speaker": "By Sheikh-e-Silsila Naqshbandia Owaisiah Hazrat Ameer Abdul Qadeer Awan (MZA)",
     "streamUrl": "https://www.naqshbandiaowaisiah.org/uploads/4289/25-09-2026.mp3",
     "title": "سکرات الموت",
-    "year": 2026
+    "year": 2026,
+    "youtubeId": "o1F0U4yeSfM"
   },
   {
     "category": "audioLectures",
-    "checksum": "23a2379e183a0a1fc286fb63c6ae5365b4efe6f25f069ab54d5b0904a8111eb2",
+    "checksum": "877b18d30e9fe836b70a0e8f1e8cb10c36f34c58853f4615ba1c88279a216eff",
     "date": "2026-10-02T00:00:00Z",
     "downloadUrl": "https://www.naqshbandiaowaisiah.org/uploads/4288/02-10-2026.mp3",
     "id": "lecture-4288-2026-10-02-deen-ki-tableegh",
@@ -21264,11 +21265,12 @@
     "speaker": "By Sheikh-e-Silsila Naqshbandia Owaisiah Hazrat Ameer Abdul Qadeer Awan (MZA)",
     "streamUrl": "https://www.naqshbandiaowaisiah.org/uploads/4288/02-10-2026.mp3",
     "title": "دین کی تبلیغ",
-    "year": 2026
+    "year": 2026,
+    "youtubeId": "RiA4aF36eKE"
   },
   {
     "category": "audioLectures",
-    "checksum": "8428022e784981992abe7c84c97d44c95ea613c4b3a7ff68bf9576322a180304",
+    "checksum": "7023d9f36038ae72308ed343ff8f802df62d18d4237641319a4b7e7e3f6ab41d",
     "date": "2026-10-04T00:00:00Z",
     "downloadUrl": "https://www.naqshbandiaowaisiah.org/uploads/4287/04-10-2026.mp3",
     "id": "lecture-4287-2026-10-04-aqalmand-log-kon-hain-mahana-ijtima-darulirfan-munarah",
@@ -21280,6 +21282,23 @@
     "speaker": "By Sheikh-e-Silsila Naqshbandia Owaisiah Hazrat Ameer Abdul Qadeer Awan (MZA)",
     "streamUrl": "https://www.naqshbandiaowaisiah.org/uploads/4287/04-10-2026.mp3",
     "title": "عقلمند لوگ کون ہیں ؟ (ماہانہ اجتماع دارالعرفان منارہ)",
+    "year": 2026,
+    "youtubeId": "TuJXp9srHMs"
+  },
+  {
+    "category": "audioLectures",
+    "checksum": "a7700a3b9d8fe79eb09072db61c2bffb58763c3635f0295e40bb9cfbd723df1e",
+    "date": "2026-11-08T00:00:00Z",
+    "downloadUrl": "https://www.naqshbandiaowaisiah.org/uploads/4328/AQMMfWH0NHiEusAbsvquRhbc76KcVQ9xrwZi5Noc_N6mNvt6FUvXAI1QgfwjcKH_T3r4MgOuVcvyC8KKHDdLB6WHpVyODkj7b2Vdts2tu4w3oPFhZvXRWMwegfE7A9bzz6uGZduZLFAueFEeuL_Cax5w24jfAiuugfC31nQ.mp3",
+    "id": "lecture-4328-2026-11-08-mahana-ijtima-dar-ul-irfan-munarah-kaifiyat-e-qalbi",
+    "language": "ur",
+    "mediaType": "audio",
+    "month": 11,
+    "rightsStatus": "permissionConfirmed",
+    "sourceUrl": "https://www.naqshbandiaowaisiah.org/lecture/4328/2026-11-08-mahana-ijtima-dar-ul-irfan-munarah-kaifiyat-e-qalbi.html",
+    "speaker": "By Sheikh-e-Silsila Naqshbandia Owaisiah Hazrat Ameer Abdul Qadeer Awan (MZA)",
+    "streamUrl": "https://www.naqshbandiaowaisiah.org/uploads/4328/AQMMfWH0NHiEusAbsvquRhbc76KcVQ9xrwZi5Noc_N6mNvt6FUvXAI1QgfwjcKH_T3r4MgOuVcvyC8KKHDdLB6WHpVyODkj7b2Vdts2tu4w3oPFhZvXRWMwegfE7A9bzz6uGZduZLFAueFEeuL_Cax5w24jfAiuugfC31nQ.mp3",
+    "title": "دوروزہ ماہانہ روحانی اجتماع مرکز دارالعرفان منارہ ( کیفیات قلبی)",
     "year": 2026
   },
   {
