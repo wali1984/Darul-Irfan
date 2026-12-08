@@ -199,6 +199,26 @@ enum EncouragementRules {
     /// How long the record of a word said is kept: long enough that it is
     /// never said twice for one day.
     static let saidKeptDays = 3
+    /// A refresh no mark caused notes a word already earned without saying
+    /// it. A mark this soon after still says it: that refresh may have read
+    /// the mark just written before the mark's own refresh came.
+    static let notedGrace: TimeInterval = 120
+
+    /// The words due now, in their rank: those never said, and after a
+    /// mark also those noted less than `notedGrace` before.
+    static func fresh(
+        _ earned: [EncouragementNoticeKind],
+        said: [String: Double],
+        noted: [String: Double],
+        marked: Bool,
+        now: Date
+    ) -> [EncouragementNoticeKind] {
+        earned.filter { kind in
+            guard said[kind.identifier] != nil else { return true }
+            guard marked, let at = noted[kind.identifier] else { return false }
+            return now.timeIntervalSince1970 - at <= notedGrace
+        }
+    }
 
     /// A quote longer than this in the reading language is passed over: a
     /// notice shows a few lines.

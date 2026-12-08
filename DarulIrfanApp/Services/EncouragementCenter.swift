@@ -418,6 +418,8 @@ final class EncouragementCenter {
         static let prayerPausedAt = "encouragement.prayerPausedAt"
         /// The words of appreciation said, by identifier, with when.
         static let said = "encouragement.said"
+        /// Of those, the ones a refresh without a mark only noted, with when.
+        static let noted = "encouragement.noted"
     }
 
     private let defaults = UserDefaults.standard
@@ -664,6 +666,8 @@ final class EncouragementCenter {
         var said = (defaults.dictionary(forKey: Stored.said) as? [String: Double]) ?? [:]
         let oldest = now.addingTimeInterval(-Double(EncouragementRules.saidKeptDays) * 86_400).timeIntervalSince1970
         said = said.filter { $0.value >= oldest }
+        var noted = (defaults.dictionary(forKey: Stored.noted) as? [String: Double]) ?? [:]
+        noted = noted.filter { now.timeIntervalSince1970 - $0.value <= EncouragementRules.notedGrace }
 
         var earned: [EncouragementNoticeKind] = []
         if wanted {
@@ -695,12 +699,17 @@ final class EncouragementCenter {
             return practicesReadable || !wanted || EncouragementRules.isAppreciation(identifier, of: .prayers)
         }
         EncouragementPost.remove(pending: withdrawn)
-        for identifier in withdrawn { said[identifier] = nil }
+        for identifier in withdrawn {
+            said[identifier] = nil
+            noted[identifier] = nil
+        }
 
         // Of the words that fall due together the first in rank is said;
         // the others are counted as said with it. A refresh that no mark
-        // caused says none: it only notes what is already so.
-        let fresh = earned.filter { said[$0.identifier] == nil }
+        // caused says none: it only notes what is already so, and a mark
+        // within `notedGrace` says it after all (that refresh may have run
+        // while the mark was being written).
+        let fresh = EncouragementRules.fresh(earned, said: said, noted: noted, marked: marked, now: now)
         if marked, let first = fresh.first {
             let notice = EncouragementNotice(
                 kind: first,
@@ -715,8 +724,12 @@ final class EncouragementCenter {
                 untilText: nil
             ), now: now)
         }
-        for kind in fresh { said[kind.identifier] = now.timeIntervalSince1970 }
+        for kind in fresh {
+            said[kind.identifier] = now.timeIntervalSince1970
+            noted[kind.identifier] = marked ? nil : now.timeIntervalSince1970
+        }
         defaults.set(said, forKey: Stored.said)
+        defaults.set(noted, forKey: Stored.noted)
     }
 
     // MARK: Pieces

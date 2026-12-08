@@ -437,6 +437,30 @@ final class EncouragementNoticesTests: XCTestCase {
         XCTAssertEqual(EncouragementPlan.appreciation(dayKey: Self.day, runs: [:]), [])
     }
 
+    /// A refresh no mark caused notes a word without saying it; a mark soon
+    /// after still says it (the two may have crossed), a later one does not.
+    func testAWordNotedJustBeforeAMarkIsStillSaid() {
+        let now = Date(timeIntervalSince1970: 1_768_500_000)
+        let t = now.timeIntervalSince1970
+        let day = EncouragementNoticeKind.done(.prayers, dayKey: Self.day)
+        let run = EncouragementNoticeKind.run(.zikr, days: 7, dayKey: Self.day)
+
+        // Never said: due with a mark or without one, in rank.
+        XCTAssertEqual(EncouragementRules.fresh([run, day], said: [:], noted: [:], marked: false, now: now), [run, day])
+        XCTAssertEqual(EncouragementRules.fresh([run, day], said: [:], noted: [:], marked: true, now: now), [run, day])
+
+        // Noted a minute ago: a mark says it, a refresh without one does not.
+        let said = [day.identifier: t - 60]
+        let noted = [day.identifier: t - 60]
+        XCTAssertEqual(EncouragementRules.fresh([run, day], said: said, noted: noted, marked: true, now: now), [run, day])
+        XCTAssertEqual(EncouragementRules.fresh([run, day], said: said, noted: noted, marked: false, now: now), [run])
+
+        // Noted too long ago, or said by a mark: not again.
+        let long = [day.identifier: t - EncouragementRules.notedGrace - 1]
+        XCTAssertEqual(EncouragementRules.fresh([day], said: long, noted: long, marked: true, now: now), [])
+        XCTAssertEqual(EncouragementRules.fresh([day], said: said, noted: [:], marked: true, now: now), [])
+    }
+
     // MARK: - A notice's name, pool and turn
 
     func testEachNoticeHasOneNameForItsDay() {
