@@ -44,7 +44,9 @@ final class GroupsRefreshRaceTests: XCTestCase {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [GroupsRaceProtocol.self]
         let transport = URLSession(configuration: config)
-        defer { transport.invalidateAndCancel() }
+        // Left open: a finished refresh starts the Halqah notices check on its own
+        // (GroupsModel.refresh), which may send its request after this test ends,
+        // and a request on an invalidated session throws (NSGenericException).
         let store = GroupsRaceSession()
         let service = MemberGroupService(baseURL: URL(string: "https://groups-race.invalid")!,
             session: transport, uploads: transport, savedSession: store)
@@ -135,7 +137,9 @@ final class GroupsRefreshRaceTests: XCTestCase {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [GroupsRaceProtocol.self]
         let transport = URLSession(configuration: config)
-        defer { transport.invalidateAndCancel() }
+        // Left open: a finished refresh starts the Halqah notices check on its own
+        // (GroupsModel.refresh), which may send its request after this test ends,
+        // and a request on an invalidated session throws (NSGenericException).
         let service = MemberGroupService(baseURL: URL(string: "https://groups-race.invalid")!,
             session: transport, uploads: transport, savedSession: GroupsRaceSession())
         let model = GroupsModel(service: service)
@@ -157,7 +161,9 @@ final class GroupsRefreshRaceTests: XCTestCase {
             let config = URLSessionConfiguration.ephemeral
             config.protocolClasses = [GroupsRaceProtocol.self]
             let transport = URLSession(configuration: config)
-            defer { transport.invalidateAndCancel() }
+            // Left open: a finished refresh starts the Halqah notices check on its own
+            // (GroupsModel.refresh), which may send its request after this test ends,
+            // and a request on an invalidated session throws (NSGenericException).
             let store = GroupsRaceSession()
             let service = MemberGroupService(baseURL: URL(string: "https://groups-race.invalid")!,
                 session: transport, uploads: transport, savedSession: store)
@@ -186,7 +192,9 @@ final class GroupsRefreshRaceTests: XCTestCase {
             let config = URLSessionConfiguration.ephemeral
             config.protocolClasses = [GroupsRaceProtocol.self]
             let transport = URLSession(configuration: config)
-            defer { transport.invalidateAndCancel() }
+            // Left open: a finished refresh starts the Halqah notices check on its own
+            // (GroupsModel.refresh), which may send its request after this test ends,
+            // and a request on an invalidated session throws (NSGenericException).
             let store = GroupsRaceSession()
             let service = MemberGroupService(baseURL: URL(string: "https://groups-race.invalid")!,
                 session: transport, uploads: transport, savedSession: store)
