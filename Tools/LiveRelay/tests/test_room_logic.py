@@ -2270,6 +2270,166 @@ cues, answers = asyncio.run(opening_after_taken_back())
 check("an opening after a 1st Latifa the follower took back is shown (and the order holds again after it)",
       cues == ["latifa-1", "waiting", "tasbih", "latifa-1"] and answers == [None, None, None, None, False], f"cues={cues} answers={answers}")
 
+
+# 7 December 18:26 (New York): a closed room's tab read "in" for 97 s. Its
+# speaker read off, the probe's press at the link and the relay's own press
+# pair did nothing, nothing was heard - and 91 s after the join "its speaker
+# not confirmed on in 90 s" started a Tahajjud Zikr 37 minutes early (a notice
+# to every member, a public YouTube broadcast). Six seconds later the relay
+# left that room as one it could not hear (_recover_room), and Paltalk said
+# "not open". The leave goes first now: a room whose speaker reads off, or was
+# pressed in vain, is joined again before a Zikr is started in it.
+def muted_room(first, second=None, back="in", press_from=None, lease=True, reads=260):
+    """A silent room that reads "in" with its speaker off. `first`: its tab's speaker - "deaf" (presses do
+    nothing, as a closed room's), "press" (a press switches it on) or "on"; `second`: the same for the tab of
+    the room joined again (None: as the first). `back`: what the room's link gives after the relay left -
+    "in" (a real room) or "closed" (Paltalk's "not open"). `press_from`: the speaker is not pressed before
+    this many seconds into the first join (a press of another tab less than 90 s before it)."""
+    relay, calls, clock = build([])
+    relay.lease = lease
+    room = {"on": first == "on", "tab": first, "reads": 0, "leaves": 0, "joins": 0, "answered": 0}
+    seen = {}
+
+    def status(view, markers, name=""):
+        room["reads"] += 1
+        if room["reads"] > reads:
+            raise Stop
+        if not room["leaves"]:
+            if press_from is not None and "held" not in seen:
+                seen["held"] = True
+                relay.speaker_fixed_at = clock.now + press_from - 90
+            return IN
+        tries = calls["join"] - room["joins"]
+        if tries == 0:
+            return OUT  # its tab is gone: this round opens the room's link again
+        if back == "in":
+            return IN
+        if tries > room["answered"]:  # a closed room: "not open" at each try of its link
+            room["answered"] = tries
+            return CLOSED
+        return OUT
+
+    def press(view):
+        calls["press"] += 1
+        if room["tab"] == "press":
+            room["on"] = not room["on"]
+        return True
+
+    def leave(view, name):
+        room["leaves"] += 1
+        room["joins"] = calls["join"]
+        seen.setdefault("left_after", clock.now - relay.joined_at)
+        room["tab"] = second or first
+        room["on"] = room["tab"] == "on"
+        return True
+
+    def start(title):
+        calls["start"] += 1
+        seen.setdefault("started_after", clock.now - relay.joined_at)
+        seen.setdefault("leaves_at_start", room["leaves"])
+        return 201, "{}"
+
+    pt.room_status = status
+    pt.speaker_on = pt.icon_on = lambda *_: room["on"]
+    pt.press_speaker = press
+    pt.leave_room = leave
+    relay.platform_cues.start = start
+    run(relay)
+    return relay, calls, room, seen
+
+
+said_lines.clear()
+relay, calls, room, seen = muted_room("deaf", back="closed")
+check("7 Dec 18:26: a closed room's tab 'in' for over 90 s, its speaker off and deaf to presses: no Zikr started",
+      calls["start"] == 0, f"starts={calls['start']} after {seen.get('started_after')} s")
+check("...it is left once, as the unconfirmed start comes due, and Paltalk's 'not open' ends it",
+      room["leaves"] == 1 and ra.ROOM_OPEN_UNCONFIRMED <= seen.get("left_after", 0) < ra.ROOM_OPEN_UNCONFIRMED + 20
+      and relay.joined is None and calls["join"] >= 1 and said("joined again before a Zikr is started in it") == 1,
+      f"leaves={room['leaves']} after {seen.get('left_after')} s joined={relay.joined} joins={calls['join']}")
+relay, calls, room, seen = muted_room("deaf", second="on")
+check("a real room drawn without its speaker: joined again, it comes back whole and starts once, as an open room does",
+      calls["start"] == 1 and room["leaves"] == 1 and seen.get("leaves_at_start") == 1
+      and ra.ROOM_OPEN_STEADY <= seen.get("started_after", 0) <= ra.ROOM_OPEN_STEADY + 6 and relay.joined == "room open",
+      f"starts={calls['start']} leaves={room['leaves']} started {seen.get('started_after')} s after the second join")
+relay, calls, room, seen = muted_room("deaf", second="deaf")
+check("a real room still deaf after that: started ROOM_OPEN_UNCONFIRMED s after the second join, never left a second time before it",
+      calls["start"] == 1 and seen.get("leaves_at_start") == 1
+      and ra.ROOM_OPEN_UNCONFIRMED <= seen.get("started_after", 0) < ra.ROOM_OPEN_UNCONFIRMED + 20,
+      f"starts={calls['start']} leaves before it={seen.get('leaves_at_start')} started {seen.get('started_after')} s after the second join")
+check("...and the live room's own rejoin (one in REJOIN_EVERY) is still its own", room["leaves"] == 2, f"leaves={room['leaves']}")
+said_lines.clear()
+relay, calls, room, seen = muted_room("press", press_from=95)
+check("a muted room whose first press falls just after ROOM_OPEN_UNCONFIRMED s: the press is waited for, it starts, and it is never left",
+      calls["start"] == 1 and room["leaves"] == 0 and 95 <= seen.get("started_after", 0) < 125 and calls["press"] == 1
+      and said("joined again before a Zikr is started in it") == 0,
+      f"starts={calls['start']} leaves={room['leaves']} presses={calls['press']} started {seen.get('started_after')} s after the join")
+relay, calls, room, seen = muted_room("deaf", press_from=100_000)
+check("a speaker that reads off and is never pressed holds the start only twice ROOM_OPEN_UNCONFIRMED s (then as before)",
+      calls["start"] == 1 and seen.get("leaves_at_start") == 0
+      and 2 * ra.ROOM_OPEN_UNCONFIRMED <= seen.get("started_after", 0) < 2 * ra.ROOM_OPEN_UNCONFIRMED + 6,
+      f"starts={calls['start']} leaves before it={seen.get('leaves_at_start')} started {seen.get('started_after')} s after the join")
+relay, calls, room, seen = muted_room("deaf", lease=False)
+check("a relay without the lease starts nothing and leaves nothing", calls["start"] == 0 and room["leaves"] == 0,
+      f"starts={calls['start']} leaves={room['leaves']}")
+relay, calls, clock = build([IN] * 60, speaker=[None] * 400)
+left = {}
+pt.leave_room = lambda view, name: (left.setdefault("starts", calls["start"]), True)[1]
+after = start_time(relay, calls, clock)
+check("a speaker that cannot be read, never pressed: started on ROOM_OPEN_UNCONFIRMED s as before, not left first",
+      calls["start"] == 1 and after is not None and ra.ROOM_OPEN_UNCONFIRMED <= after < ra.ROOM_OPEN_UNCONFIRMED + 6
+      and left.get("starts", 1) == 1, f"starts={calls['start']} after {after} s; starts at the first leave={left.get('starts')}")
+
+
+# watch_session looks at the start every second, the round's press included:
+# 92 s into the join the speaker reads off and its press is being watched.
+async def press_in_flight():
+    relay, calls, clock = build([])
+    relay.join_serial += 1
+    relay.in_since, relay.in_streak = clock.now, 2
+    relay._entered("room open", None)
+    clock.now += 92
+    relay.speaker_state, relay.speaker_tries = False, 1  # read off, pressed, the icon not yet seen green
+    await relay._track_on_air()
+    held = calls["start"]
+    relay.speaker_state, relay.speaker_was_on = True, True  # the press turned it on
+    await relay._track_on_air()
+    return held, calls["start"], calls.get("leave", 0)
+
+
+held, started, leaves = asyncio.run(press_in_flight())
+check("a press still being watched as the unconfirmed start comes due: no start on it; the start when the icon turns green",
+      held == 0 and started == 1 and leaves == 0, f"starts while watched={held} after={started} leaves={leaves}")
+
+
+# ...and the leave itself takes seconds (a walk of the window, a press): the
+# time the start is held for may run out inside it.
+async def start_while_leaving():
+    relay, calls, clock = build([])
+    relay.join_serial += 1
+    relay.in_since, relay.in_streak = clock.now, 2
+    relay._entered("room open", None)
+    clock.now += 2 * ra.ROOM_OPEN_UNCONFIRMED - 2
+    relay.speaker_state, relay.speaker_tries = False, 1
+    during = {}
+
+    async def slow_thread(fn, *args, **kwargs):
+        if "starts" not in during:  # the leave's own thread: ten seconds, and watch_session's look in them
+            during["starts"] = None
+            clock.now += 10  # past the time the start is held for
+            await relay._track_on_air()
+            during["starts"] = calls["start"]
+        return fn(*args, **kwargs)
+
+    ra.asyncio.to_thread = slow_thread
+    await relay._prove_room(clock.now)
+    await relay._track_on_air()
+    return during.get("starts"), calls["start"], relay.joined
+
+
+during, started, joined = asyncio.run(start_while_leaving())
+check("nothing starts while the room is being left, though the held time runs out in it",
+      during == 0 and started == 0 and joined is None, f"starts during the leave={during} after={started} joined={joined}")
+
 ra.log = _real_log
 
 ra.DUA_FILE.unlink(missing_ok=True)

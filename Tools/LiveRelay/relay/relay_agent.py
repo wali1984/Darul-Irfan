@@ -631,6 +631,9 @@ class Relay:
         self.speaker_was_on = False  # seen on during this join (an "off" after it is most likely the room closing)
         self.speaker_off_at: float | None = None
         self.rejoined_at = 0.0
+        self.proof_left_at = 0.0    # when a room not shown to be open was last left to join it again (_prove_room)
+        self.proof_leaving = False  # that leave is being made now (a walk and a press, seconds): nothing starts meanwhile
+        self.unproven_said = 0.0    # the join (joined_at) whose held start has been said in the log
         self.reconnecting_since: float | None = None  # Paltalk's own "Reconnecting" dialog
         self.reconnect_read_at = 0.0  # when the dialog itself was last read (not paltalk_ui's hold of it)
         self.paltalk_restarted_at = 0.0
@@ -1188,7 +1191,12 @@ class Relay:
                     await self._read_chat(view)
             if self.joined and self.speaker_tries >= SPEAKER_TRIES and self.speaker_state is not True:
                 problem = problem or "the room's speaker could not be switched on (Paltalk may not have drawn the room)"
-            if self.joined and self.speaker_state is not True and (self.speaker_tries >= SPEAKER_TRIES or self._unheard(now)):
+            fresh = time.time()  # this round's `now` may be a minute old (the look, the speaker's press)
+            if self.speaker_tries and self._unproven(fresh):
+                # Here only, after this round's look at the speaker: a press
+                # still being watched is never cut short by the leave.
+                await self._prove_room(fresh)
+            elif self.joined and self.speaker_state is not True and (self.speaker_tries >= SPEAKER_TRIES or self._unheard(now)):
                 await self._recover_room(now)
             # The session's end (_session_end) is watch_session's alone, once
             # a second: this round's `now` can be a minute old by here, and a
@@ -1310,6 +1318,84 @@ class Relay:
         # join says the silence is the relay's, not the room's.
         return (self.speaker_state is False or self.speaker_tries > 0
                 or self.room_audio.last_sound < self.joined_at)
+
+    def _open_room(self, now: float) -> tuple[str, bool]:
+        """Why the open room's Zikr may start now ("" for not yet), and
+        whether that is on the last rule alone: no sound in the room and its
+        speaker never confirmed on, only ROOM_OPEN_UNCONFIRMED s in it."""
+        # Joined after two reads half a second apart, but a closed room shows
+        # itself for 2-26 s before Paltalk's "not open": the start (a notice
+        # to every member) waits until the room has stayed in, or is heard.
+        since = self.in_since or now
+        steady = now - since
+        heard_in_it = self.room_audio.last_sound > since
+        if heard_in_it and steady >= ROOM_OPEN_HEARD:
+            # As before: "and heard" is said only when the sound is what starts it.
+            return "the room is open" + ("" if steady >= ROOM_OPEN_STEADY else ", and heard"), False
+        if steady >= ROOM_OPEN_STEADY and (self.speaker_state is True or self.speaker_was_on):
+            # Confirmed on at some point in this join: one later read that
+            # fails (a partial walk) must not hold the start up.
+            return "the room is open", False
+        if self.in_since and now - self.joined_at >= ROOM_OPEN_UNCONFIRMED:
+            # No sound and the speaker never confirmed on (14 November's
+            # closed rooms were gone in 27 s): only this long in the room.
+            # Counted from the join, not from in_since: one "out" read
+            # clears in_since while the relay stays joined (LEAVE_AFTER), and
+            # a real, silent room that gave one every 80 s never started. A
+            # closed room ends the join ("closed", or LEAVE_AFTER of "out")
+            # long before this as a rule, and the read just now must be "in".
+            return f"the room is open, its speaker not confirmed on in {ROOM_OPEN_UNCONFIRMED:.0f} s", True
+        return "", False
+
+    def _unproven(self, now: float) -> bool:
+        """The Zikr's start has come due on the last rule alone (_open_room)
+        in a room whose speaker reads off, or was pressed in vain in this
+        join: nothing in it says the room is open, and something says it is
+        not. 7 December 18:26: a closed room's tab read "in" for 97 s, its
+        speaker off and deaf to the probe's press and to the relay's own;
+        91 s in, "its speaker not confirmed on in 90 s" started a Tahajjud
+        Zikr 37 minutes early (a notice to every member, a public YouTube
+        broadcast) - and six seconds later the relay left that room as one
+        it could not hear (_recover_room), and Paltalk said "not open". The
+        two rules read the same signs two ways. Now the leave goes first
+        (_prove_room, once the press has been tried): a closed room's link
+        answers "not open", a real room comes back with its speaker on (as
+        in every real opening: 2-8 s after its link) and starts as an open
+        room does. Once in REJOIN_EVERY, and for at most as long again as
+        ROOM_OPEN_UNCONFIRMED: after either the start is as it was, so a real
+        room that stays deaf is still started. A speaker that cannot be read
+        and was never pressed is no sign against the room: as before."""
+        if not (self.joined and self.has_lease and self.platform_cues) or self.mode == "app":
+            return False
+        if self.platform_is_live or self.platform_live or self.ended_in_room_at or self.dua_given:
+            return False
+        if self.speaker_state is not False and not self.speaker_tries:
+            return False
+        if not self._open_room(now)[1]:
+            return False
+        return now - self.proof_left_at >= REJOIN_EVERY and now - self.joined_at < 2 * ROOM_OPEN_UNCONFIRMED
+
+    async def _prove_room(self, now: float) -> None:
+        """Leaves a room that has not shown itself open (_unproven) to join
+        it again on the next round. A close button not found leaves
+        everything as it was: looked for again next round, and the start is
+        as before once _unproven's time is up."""
+        waited = now - self.joined_at
+        # The walk inside the thread too, as in _recover_room. watch_session
+        # looks at the start every second meanwhile: nothing starts while the
+        # room is being left, though _unproven's time may run out in it.
+        self.proof_leaving = True
+        try:
+            left = await asyncio.to_thread(lambda: pt.leave_room(pt.look(), self.room))
+        finally:
+            self.proof_leaving = False
+        log(f"[room] in for {waited:.0f} s, never heard, and its speaker would not switch on: "
+            + ("left, and joined again before a Zikr is started in it" if left
+               else "its close button was not found (looked for again next round)"))
+        if left:
+            self.proof_left_at = now
+            self._left("rejoining: never heard, its speaker not switched on")
+            self.last_join_try = now - 60  # join on the next round
 
     def _left(self, why: str) -> None:
         log(f"not in the room ({why})")
@@ -2058,6 +2144,8 @@ class Relay:
             return
         if self.platform_is_live or self.platform_live:
             return
+        if self.proof_leaving:
+            return  # this room is being left to join it again (_prove_room): nothing starts in it meanwhile
         heard = time.time() - self.voice_since if self.voice_since else 0.0
         if self.ended_in_room_at:
             # 12 November: the platform ended the Daily Zikr's session (its
@@ -2078,28 +2166,20 @@ class Relay:
             self._clear_dua()
             await self._start_now(f"{heard:.0f} s of sound in the open room after the dua")
             return
-        # Joined after two reads half a second apart, but a closed room shows
-        # itself for 2-26 s before Paltalk's "not open": the start (a notice
-        # to every member) waits until the room has stayed in, or is heard.
-        since = self.in_since or time.time()
-        steady = time.time() - since
-        heard_in_it = self.room_audio.last_sound > since
-        if heard_in_it and steady >= ROOM_OPEN_HEARD:
-            # As before: "and heard" is said only when the sound is what starts it.
-            await self._start_now("the room is open" + ("" if steady >= ROOM_OPEN_STEADY else ", and heard"))
-        elif steady >= ROOM_OPEN_STEADY and (self.speaker_state is True or self.speaker_was_on):
-            # Confirmed on at some point in this join: one later read that
-            # fails (a partial walk) must not hold the start up.
-            await self._start_now("the room is open")
-        elif self.in_since and time.time() - self.joined_at >= ROOM_OPEN_UNCONFIRMED:
-            # No sound and the speaker never confirmed on (14 November's
-            # closed rooms were gone in 27 s): only this long in the room.
-            # Counted from the join, not from in_since: one "out" read
-            # clears in_since while the relay stays joined (LEAVE_AFTER), and
-            # a real, silent room that gave one every 80 s never started. A
-            # closed room ends the join ("closed", or LEAVE_AFTER of "out")
-            # long before this, and the read just now must be "in".
-            await self._start_now(f"the room is open, its speaker not confirmed on in {ROOM_OPEN_UNCONFIRMED:.0f} s")
+        now = time.time()
+        if self._unproven(now):
+            # Not on the last rule alone in a room whose speaker reads off or
+            # was pressed in vain: watch_room's round leaves it and joins
+            # again first (_prove_room), or the press being made is waited for.
+            if self.unproven_said != self.joined_at:
+                self.unproven_said = self.joined_at
+                log(f"[room] in for {now - self.joined_at:.0f} s, never heard, its speaker "
+                    f"{'off' if self.speaker_state is False else 'pressed and not seen on'}: no Zikr is started in it on that alone"
+                    f" (held for at most {2 * ROOM_OPEN_UNCONFIRMED - (now - self.joined_at):.0f} s more)")
+            return
+        why, _ = self._open_room(now)
+        if why:
+            await self._start_now(why)
 
     async def _start_now(self, why: str) -> None:
         """Starts the Halqah's Zikr on the platform (or finds it live)."""
