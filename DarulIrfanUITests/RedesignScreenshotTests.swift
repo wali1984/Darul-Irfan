@@ -14,7 +14,9 @@ import XCTest
 /// 2026. DI_SCREENSHOTS=posts-notices takes Updates' Articles and Posts with
 /// their samples, and the Encouragement notices with one as it arrives.
 /// DI_SCREENSHOTS=myday takes My Day, Self-accountability, the prayer tracker's
-/// year and the Fasting record. Required routes and reading endpoints assert
+/// year and the Fasting record. DI_SCREENSHOTS=leader takes Our Sheikh's live
+/// stage with nobody named, then with each leader the platform names.
+/// Required routes and reading endpoints assert
 /// their presence; screenshots remain available on failure.
 final class RedesignScreenshotTests: XCTestCase {
 
@@ -48,7 +50,7 @@ final class RedesignScreenshotTests: XCTestCase {
 
     override func setUpWithError() throws {
         try XCTSkipUnless(
-            ["1", "books", "shajra", "today", "audit", "silsila", "practice", "pages", "settings", "companion", "companion-fixes", "timezone", "resources", "guide-recovery", "parahs", "reader-controls", "reader-audit", "reader-performance", "reader-position", "halqah-resources", "personal-history", "appearance-controls", "notification-choices", "tasbih-preset", "teaching-resources", "reading-controls", "audio-follow", "audio-transport", "halqah-history", "halqah-duas", "dua-race", "sheikh-stage", "pdf-controls", "halqah-schedule", "picture-refresh", "directory-detail", "recording-library", "playback-choices", "phase1", "more-discover", "posts-notices", "myday"].contains(ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] ?? ""),
+            ["1", "books", "shajra", "today", "audit", "silsila", "practice", "pages", "settings", "companion", "companion-fixes", "timezone", "resources", "guide-recovery", "parahs", "reader-controls", "reader-audit", "reader-performance", "reader-position", "halqah-resources", "personal-history", "appearance-controls", "notification-choices", "tasbih-preset", "teaching-resources", "reading-controls", "audio-follow", "audio-transport", "halqah-history", "halqah-duas", "dua-race", "sheikh-stage", "pdf-controls", "halqah-schedule", "picture-refresh", "directory-detail", "recording-library", "playback-choices", "phase1", "more-discover", "posts-notices", "myday", "leader"].contains(ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] ?? ""),
             "Screenshots run only in the ios-screens workflow"
         )
         continueAfterFailure = true
@@ -333,6 +335,9 @@ final class RedesignScreenshotTests: XCTestCase {
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "sheikh-stage" {
             app.launchArguments += ["--uitesting-halqah-resources", "--uitesting-sheikh-stage"]
         }
+        if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "leader" {
+            app.launchArguments += ["--uitesting-halqah-resources", "--uitesting-leader-stage"]
+        }
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "pdf-controls" {
             app.launchArguments.append("--uitesting-pdf-controls")
         }
@@ -378,6 +383,10 @@ final class RedesignScreenshotTests: XCTestCase {
         }
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "sheikh-stage" {
             sheikhStageTour()
+            return
+        }
+        if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "leader" {
+            leaderTour()
             return
         }
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "dua-race" {
@@ -1848,6 +1857,37 @@ final class RedesignScreenshotTests: XCTestCase {
     }
 
     /// Real history/attendance screens with local transport, including recoverable failures.
+    /// Our Sheikh's live stage and the lines naming who leads the Zikr, under
+    /// both cards in the centre (owner 2026-12-08): first while nobody is named
+    /// (nothing shown rather than a guess, the space kept), then each leader
+    /// the platform names. The Listen button stays where it was, so the lines
+    /// coming and going never move the stage.
+    private func leaderTour() {
+        let listen = app.buttons["stage-listen-live"]
+        let leader = app.descendants(matching: .any).matching(identifier: "stage-leader").firstMatch
+        guard listen.waitForExistence(timeout: 180) else {
+            shot("leader-no-stage")
+            XCTFail("Our Sheikh's live stage did not open"); return
+        }
+        pause(3)
+        XCTAssertFalse(leader.exists, "Lines were shown before the platform named a leader")
+        let place = listen.frame.minY
+        shot("leader-none")
+        let launched = app.launchArguments
+        for key in ["sheikh", "ghazi-faiz", "haleem"] {
+            app.terminate()
+            app.launchArguments = launched + ["--uitesting-leader", key]
+            app.launch()
+            guard leader.waitForExistence(timeout: 60) else {
+                shot("leader-\(key)-missing")
+                XCTFail("No lines for \(key)"); continue
+            }
+            pause(3)
+            XCTAssertEqual(listen.frame.minY, place, accuracy: 1, "The lines moved the stage for \(key)")
+            shot("leader-\(key)")
+        }
+    }
+
     private func sheikhStageTour() {
         let lead = language == "ur" ? "ذکر کروائیں" : "Lead Zikr"
         let first = language == "ur" ? "پہلا لطیفہ" : "1st Latifa"

@@ -37,6 +37,9 @@ struct HalqahAuditFixture: View {
                     service: service, halqahs: [], onChange: {})
             } else if ProcessInfo.processInfo.arguments.contains("--uitesting-picture-refresh") {
                 DailyPictureRefreshAudit()
+            } else if LeaderStageAudit.isOn {
+                ZikrStageView(groupID: HalqahStage.ourSheikhID, groupName: "Our Sheikh", service: service)
+                    .toolbar(.hidden, for: .navigationBar)
             } else {
             List(duaAudit ? ["admin"] : ["member", "admin"], id: \.self) { role in
                 NavigationLink {
@@ -241,6 +244,14 @@ private final class HalqahAuditProtocol: URLProtocol {
             respond(result.0, result.1)
             return
         }
+        if LeaderStageAudit.isOn, parts.count == 5, parts[3] == HalqahStage.ourSheikhID {
+            switch parts[4] {
+            case "stage": respond(200, LeaderStageAudit.stage())
+            case "zikr-stages": respond(200, LeaderStageAudit.stages)
+            default: respond(404, "{}")
+            }
+            return
+        }
         if ProcessInfo.processInfo.arguments.contains("--uitesting-halqah-duas"),
            parts.count >= 5, parts[4] == "duas" {
             let result = duaResponse(parts: parts)
@@ -436,5 +447,59 @@ private final class HalqahAuditProtocol: URLProtocol {
         client?.urlProtocolDidFinishLoading(self)
     }
     override func stopLoading() {}
+}
+
+/// Our Sheikh's stage during a live Zikr, for pictures of the lines naming who
+/// leads it (owner 2026-12-08): `--uitesting-leader-stage`, with
+/// `--uitesting-leader` and a key (sheikh, ghazi-faiz or haleem) to have one
+/// named; without a key nobody is named yet. The words are the ones the
+/// platform sends (Server/src/zikrLeaders.ts); the picture is the platform's.
+private enum LeaderStageAudit {
+    static let isOn = ProcessInfo.processInfo.arguments.contains("--uitesting-leader-stage")
+
+    private static let leaders: [String: [String: String]] = [
+        "sheikh": ["key": "sheikh", "heading": "Sheikh-ul-Mukarram", "name": "Hazrat Abdul Qadeer Awan", "suffix": "MZA"],
+        "ghazi-faiz": ["key": "ghazi-faiz", "heading": "Zikr led by Khalifa-e-Majaz", "name": "Ghazi Faiz"],
+        "haleem": ["key": "haleem", "heading": "Zikr led by Khalifa-e-Majaz", "name": "Haleem"],
+    ]
+
+    /// The leader this launch names, if any.
+    private static var leader: [String: String]? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let at = arguments.firstIndex(of: "--uitesting-leader"), at + 1 < arguments.count else { return nil }
+        return leaders[arguments[at + 1]]
+    }
+
+    /// A stage name in the app's own Urdu words, as the platform sends it.
+    private static func urdu(_ key: String) -> String {
+        guard let path = Bundle.main.path(forResource: "ur", ofType: "lproj"),
+              let bundle = Bundle(path: path) else { return key }
+        return bundle.localizedString(forKey: key, value: key, table: nil)
+    }
+
+    /// GET v1/groups/our-sheikh/stage: live for twenty minutes, at the first Latifa.
+    static func stage() -> String {
+        let started = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-1200))
+        var live: [String: Any] = ["startedAt": started, "sessionID": "leader-audit"]
+        if let leader { live["leader"] = leader }
+        let pictures = OfficialPlatformService.baseURL.appendingPathComponent("v1/pictures")
+        let cue: [String: Any] = [
+            "sequence": 1, "id": "leader-audit-cue", "stageID": "latifa-1", "title": "1st Latifa",
+            "titleUr": urdu("1st Latifa"), "authorID": "audit", "createdAt": started,
+            "notificationState": "complete",
+        ]
+        let body: [String: Any] = [
+            "live": live,
+            "pictureURL": pictures.appendingPathComponent("our-sheikh-hq-7e7c82bc.jpg").absoluteString,
+            "pictureHDURL": pictures.appendingPathComponent("our-sheikh-hd-2fc90954.jpg").absoluteString,
+            "canLead": false, "canModerate": false, "cues": [cue], "nextCue": 1,
+            "messages": [], "nextChat": 0, "hidden": [],
+        ]
+        let data = (try? JSONSerialization.data(withJSONObject: body)) ?? Data("{}".utf8)
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    /// GET v1/groups/our-sheikh/zikr-stages: a member's, with nothing to announce.
+    static let stages = "{\"canBroadcast\":false,\"stages\":[]}"
 }
 #endif

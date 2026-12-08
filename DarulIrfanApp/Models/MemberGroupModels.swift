@@ -647,6 +647,9 @@ struct HalqaStageUpdate: Codable, Sendable {
         /// The session shown, so a new one in its place clears the stage.
         /// Absent from an older server.
         var sessionID: String? = nil
+        /// Who leads the Zikr, once the relay knows: absent while nobody is
+        /// named, and from an older server.
+        var leader: ZikrLeaderField? = nil
     }
     let live: Live?
     let pictureURL: URL?
@@ -675,6 +678,50 @@ struct HalqaStageMessage: Codable, Sendable, Identifiable, Equatable {
     let createdAt: Date
 }
 struct HalqaStageMessageResult: Codable, Sendable { let message: HalqaStageMessage }
+
+/// Who leads the live Zikr, in the platform's own words: a small heading
+/// over a larger name, with the name's small letters after it where it has
+/// them (owner 2026-12-08). The words come from the platform as they are to
+/// be shown; nothing is shown rather than a guess.
+struct ZikrLeader: Codable, Sendable, Equatable {
+    var key: String
+    var heading: String
+    var name: String
+    var suffix: String? = nil
+
+    /// A leader with a key, a heading and a name to show; nil otherwise.
+    var shown: ZikrLeader? {
+        let trimmed = ZikrLeader(
+            key: key.trimmingCharacters(in: .whitespacesAndNewlines),
+            heading: heading.trimmingCharacters(in: .whitespacesAndNewlines),
+            name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+            suffix: suffix?.trimmingCharacters(in: .whitespacesAndNewlines)
+        )
+        guard !trimmed.key.isEmpty, !trimmed.heading.isEmpty, !trimmed.name.isEmpty else { return nil }
+        return trimmed.suffix?.isEmpty == true
+            ? ZikrLeader(key: trimmed.key, heading: trimmed.heading, name: trimmed.name)
+            : trimmed
+    }
+}
+
+/// `live.leader` as read: a leader this build cannot read leaves the rest of
+/// the stage's answer standing, with no leader.
+struct ZikrLeaderField: Codable, Sendable, Equatable {
+    let value: ZikrLeader?
+
+    init(_ value: ZikrLeader?) {
+        self.value = value
+    }
+
+    init(from decoder: Decoder) throws {
+        value = (try? ZikrLeader(from: decoder))?.shown
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(value)
+    }
+}
 struct HalqaZikrCue: Codable, Sendable, Identifiable, Equatable {
     let sequence: Int64
     let id: String

@@ -614,10 +614,34 @@ struct ZikrStageView: View {
                 portrait
             }
             nowShowing
+            if ourSheikh && model.live != nil { leaderLines }
             if ourSheikh && !presenting && (model.live != nil || model.canModerate) { liveAudioControls }
             if model.canLead && !presenting { leadControls }
             if model.canModerate && !presenting && !model.cues.isEmpty { announcementList }
         }
+    }
+
+    /// Who leads the Zikr, centred under both cards: a small heading over a
+    /// larger name, as the platform words it (owner 2026-12-08). The two
+    /// lines keep their place while nobody is named, so the stage does not
+    /// move when they come and go.
+    private var leaderLines: some View {
+        let leader = model.live?.leader?.value
+        return ZStack {
+            // The space two lines take, kept while nobody is named.
+            StageLeaderLines(heading: "M", name: "M", suffix: nil, compact: presenting == false)
+                .hidden()
+                .accessibilityHidden(true)
+            if let leader {
+                StageLeaderLines(
+                    heading: leader.heading, name: leader.name, suffix: leader.suffix, compact: presenting == false
+                )
+                .id(leader.key + "|" + leader.heading + "|" + leader.name)
+                .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .animation(.easeInOut(duration: reduceMotion ? 0.2 : 0.8), value: leader)
     }
 
     /// This session's stage announcements, newest first, for admins to take
@@ -1301,6 +1325,60 @@ private struct StageMuraqabaEditor: View {
 /// Islamic pattern turning slowly, a rosette of octagrams turning the other
 /// way, the seal faintly behind it all, a breathing gold glow and rising
 /// motes of light.
+/// The two lines of who leads the Zikr: the heading in small spaced gold
+/// capitals between two short rules, and the name in the stage's serif with
+/// its small letters after it. Shown as the platform sends them.
+private struct StageLeaderLines: View {
+    let heading: String
+    let name: String
+    let suffix: String?
+    /// The phone's stage; false when it is shown on a large screen.
+    let compact: Bool
+
+    var body: some View {
+        VStack(spacing: compact ? 4 : 8) {
+            HStack(spacing: 12) {
+                rule
+                Text(verbatim: heading)
+                    .textCase(.uppercase)
+                    .font(.system(size: compact ? 11 : 15, weight: .semibold))
+                    .tracking(compact ? 2.4 : 3.6)
+                    .foregroundStyle(DIColor.accent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .layoutPriority(1)
+                rule
+            }
+            HStack(alignment: .firstTextBaseline, spacing: compact ? 5 : 8) {
+                Text(verbatim: name)
+                    .font(.system(size: compact ? 24 : 36, weight: .regular, design: .serif))
+                    .foregroundStyle(DIColor.onPrimary)
+                if let suffix {
+                    Text(verbatim: suffix)
+                        .font(.system(size: compact ? 11 : 16, weight: .semibold, design: .serif))
+                        .tracking(1.2)
+                        .foregroundStyle(DIColor.onPrimary.opacity(0.85))
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, DISpacing.md)
+        .frame(maxWidth: 640)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: [heading, name, suffix].compactMap { $0 }.joined(separator: ", ")))
+        .accessibilityIdentifier("stage-leader")
+    }
+
+    private var rule: some View {
+        Rectangle()
+            .fill(DIColor.accent.opacity(0.45))
+            .frame(maxWidth: 56, maxHeight: 1)
+            .accessibilityHidden(true)
+    }
+}
+
 private struct StageBackdrop: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var turning = false

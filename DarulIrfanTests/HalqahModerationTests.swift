@@ -20,6 +20,50 @@ final class HalqahModerationTests: XCTestCase {
         XCTAssertEqual(update.hiddenCues, ["e-1"])
     }
 
+    func testStagePollNamesWhoLeadsTheZikr() throws {
+        let json = #"{"live":{"title":"Online Zikr","sessionID":"s-1","leader":{"key":"sheikh","heading":"Sheikh-ul-Mukarram","name":"Hazrat Abdul Qadeer Awan","suffix":"MZA"}},"#
+            + #""canLead":false,"cues":[],"nextCue":0,"messages":[],"nextChat":0,"hidden":[]}"#
+        let update = try decoder.decode(HalqaStageUpdate.self, from: Data(json.utf8))
+        XCTAssertEqual(
+            update.live?.leader?.value,
+            ZikrLeader(key: "sheikh", heading: "Sheikh-ul-Mukarram", name: "Hazrat Abdul Qadeer Awan", suffix: "MZA")
+        )
+
+        let khalifa = #"{"live":{"title":"Online Zikr","leader":{"key":"haleem","heading":"Zikr led by Khalifa-e-Majaz","name":"Haleem"}},"#
+            + #""canLead":false,"cues":[],"nextCue":0,"messages":[],"nextChat":0,"hidden":[]}"#
+        let led = try decoder.decode(HalqaStageUpdate.self, from: Data(khalifa.utf8))
+        XCTAssertEqual(led.live?.leader?.value?.name, "Haleem")
+        XCTAssertNil(led.live?.leader?.value?.suffix)
+    }
+
+    func testAStagePollWithoutALeaderOrWithOneItCannotReadStillDecodes() throws {
+        let leaders = [
+            "",
+            #","leader":null"#,
+            #","leader":"sheikh""#,
+            #","leader":{"key":"sheikh","heading":"Sheikh-ul-Mukarram"}"#,
+            #","leader":{"key":"sheikh","heading":"Sheikh-ul-Mukarram","name":"   "}"#,
+            #","leader":{"key":"","heading":"Sheikh-ul-Mukarram","name":"Hazrat Abdul Qadeer Awan"}"#,
+            #","leader":[1,2]"#,
+        ]
+        for leader in leaders {
+            let json = #"{"live":{"title":"Online Zikr","sessionID":"s-1""# + leader + #"},"#
+                + #""canLead":false,"cues":[],"nextCue":0,"messages":[],"nextChat":0,"hidden":[]}"#
+            let update = try decoder.decode(HalqaStageUpdate.self, from: Data(json.utf8))
+            XCTAssertEqual(update.live?.sessionID, "s-1", leader)
+            XCTAssertNil(update.live?.leader?.value, "Nothing is shown rather than a guess: \(leader)")
+        }
+    }
+
+    func testALeaderIsShownAsTheServerWordsIt() {
+        let spaced = ZikrLeader(key: " ghazi-faiz ", heading: " Zikr led by Khalifa-e-Majaz ", name: " Ghazi Faiz ", suffix: " ")
+        XCTAssertEqual(
+            spaced.shown,
+            ZikrLeader(key: "ghazi-faiz", heading: "Zikr led by Khalifa-e-Majaz", name: "Ghazi Faiz")
+        )
+        XCTAssertNil(ZikrLeader(key: "sheikh", heading: "", name: "Hazrat Abdul Qadeer Awan").shown)
+    }
+
     func testOlderStagePollStillDecodes() throws {
         let json = #"{"live":null,"canLead":false,"cues":[],"nextCue":0,"messages":[],"nextChat":0,"hidden":[]}"#
         let update = try decoder.decode(HalqaStageUpdate.self, from: Data(json.utf8))
