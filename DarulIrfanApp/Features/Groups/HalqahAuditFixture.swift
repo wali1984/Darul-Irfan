@@ -233,6 +233,15 @@ private final class HalqahAuditProtocol: URLProtocol {
             respond(result.0, result.1)
             return
         }
+        // Our Sheikh's live stage, before the guard below lets only the member and admin Halqahs through.
+        if LeaderStageAudit.isOn, parts.count == 5, parts[3] == HalqahStage.ourSheikhID {
+            switch parts[4] {
+            case "stage": respond(200, LeaderStageAudit.stage())
+            case "zikr-stages": respond(200, LeaderStageAudit.stages)
+            default: respond(404, "{}")
+            }
+            return
+        }
         guard parts.count >= 4, parts[1] == "v1", parts[2] == "groups",
               ["member", "admin"].contains(parts[3]) else {
             respond(404, "{}")
@@ -242,14 +251,6 @@ private final class HalqahAuditProtocol: URLProtocol {
            parts.count == 5, ["zikr-stages", "zikr-cues"].contains(parts[4]) {
             let result = stageResponse(parts: parts)
             respond(result.0, result.1)
-            return
-        }
-        if LeaderStageAudit.isOn, parts.count == 5, parts[3] == HalqahStage.ourSheikhID {
-            switch parts[4] {
-            case "stage": respond(200, LeaderStageAudit.stage())
-            case "zikr-stages": respond(200, LeaderStageAudit.stages)
-            default: respond(404, "{}")
-            }
             return
         }
         if ProcessInfo.processInfo.arguments.contains("--uitesting-halqah-duas"),
