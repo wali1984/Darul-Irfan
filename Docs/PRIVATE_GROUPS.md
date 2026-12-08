@@ -18,6 +18,12 @@ app shows two faces (`DarulIrfanApp/App/AppPhase.swift`; on the server `Server/s
 - **Links.** A link or a notice that names a Halqah opens it in the full app. In Phase 1 Our Sheikh's goes to
   the live stage on the Zikr tab and any other lands on the More tab (`PhaseOneRoutes`). Search leaves the
   private groups' page out of Phase 1, and "Halqah Zikr live now" on the Zikr tab lists Our Sheikh's alone.
+- **The Zikr tab opens on the ayah alone** (owner, 2026-12-08: "Under Zikr tab i still see Quran, Hadith,
+  aqwal-e-sheikh tabs on top which needs to be removed and only show ayat and translation"). In Phase 1 the head
+  panel is Qur'an 7:205, its Akram-ut-Tarajum translation in the reading language and its reference: no Hadith
+  face, no Aqwal-e-Sheikh face, so no labels over it and nothing to swipe to
+  (`ZikrPoolPanelModel`, `zikrPageFaces(ayahAlone:)`). The full app has the three faces as before, from pool
+  `zikr`.
 - **The recorded Zikr is for the admins** (owner, 2026-12-08: "general public shouldnt have access to recorded
   zikr Youtube (both in Zikr page and Discover"). The channel's recordings of the daily online Zikr (a video
   whose title holds "online zikr", `PhaseOneRoutes.isRecordedZikr`) are listed in the full app as before: the

@@ -245,9 +245,15 @@ struct ZikrPoolResolver: Sendable {
 
     /// The Zikr page's faces: the day's items of its pool, with the page's
     /// own ayah (`ZikrPoolRules.standingAyah`) as the Qur'an face when the
-    /// pool gives none.
-    func zikrPageFaces(of pool: ContentPool?, day: Int, urdu: Bool) async -> ZikrPoolFaces {
-        var found = await faces(of: pool, day: day, urdu: urdu)
+    /// pool gives none. With `ayahAlone` (Phase 1) only the ayah is found:
+    /// the panel shows it and its translation, and no other face.
+    func zikrPageFaces(of pool: ContentPool?, day: Int, urdu: Bool, ayahAlone: Bool = false) async -> ZikrPoolFaces {
+        var found: ZikrPoolFaces
+        if ayahAlone {
+            found = ZikrPoolFaces(ayah: await ayah(in: pool?.items(of: .ayah) ?? [], day: day, urdu: urdu))
+        } else {
+            found = await faces(of: pool, day: day, urdu: urdu)
+        }
         if found.ayah == nil {
             found.ayah = await ayah(in: [ZikrPoolRules.standingAyah], day: 0, urdu: urdu)
         }
@@ -350,6 +356,11 @@ struct ZikrPoolResolver: Sendable {
 /// page's own ayah, Qur'an 7:205, as the Qur'an face whenever the pool gives
 /// none; and only the seal for the moment before, or while the app's own text
 /// cannot be read yet.
+///
+/// Phase 1 shows the ayah and its translation alone (owner, 2026-12-08:
+/// "Quran, Hadith, aqwal-e-sheikh tabs on top which needs to be removed and
+/// only show ayat and translation"): no narration, no saying, and so no
+/// labels to choose between. The full app has the three faces.
 @Observable
 @MainActor
 final class ZikrPoolPanelModel {
@@ -362,6 +373,9 @@ final class ZikrPoolPanelModel {
     private(set) var shown = Shown.finding
 
     private let resolver: ZikrPoolResolver
+    /// The tests' own answer to "is this the full app?"; nil asks the app.
+    private let fullAppOverride: Bool?
+    private var showsFullApp: Bool { fullAppOverride ?? AppPhase.shared.showsFullApp }
     /// What `shown` was found for.
     @ObservationIgnored private var foundFor: Key?
     @ObservationIgnored private var asking = 0
@@ -370,24 +384,33 @@ final class ZikrPoolPanelModel {
         let day: Int
         let urdu: Bool
         let pool: ContentPool?
+        let ayahAlone: Bool
     }
 
     init(
         quranRepository: any QuranRepositoryProtocol,
-        hadithRepository: any HadithRepositoryProtocol
+        hadithRepository: any HadithRepositoryProtocol,
+        fullApp: Bool? = nil
     ) {
         resolver = ZikrPoolResolver(quranRepository: quranRepository, hadithRepository: hadithRepository)
+        fullAppOverride = fullApp
     }
 
-    /// Finds the day's items again when the day, the reading language or the
-    /// pool is another than the one they were found for. The day is the
-    /// phone's own calendar date, so it changes at local midnight.
+    /// Finds the day's items again when the day, the reading language, the
+    /// pool, or the app's phase is another than the one they were found for.
+    /// The day is the phone's own calendar date, so it changes at local
+    /// midnight.
     func load(document: ContentPoolsDocument, urdu: Bool, on date: Date = Date()) async {
-        let key = Key(day: ContentPoolDay.number(for: date), urdu: urdu, pool: document.pool(ZikrPoolRules.poolID))
+        let key = Key(
+            day: ContentPoolDay.number(for: date), urdu: urdu,
+            pool: document.pool(ZikrPoolRules.poolID), ayahAlone: !showsFullApp
+        )
         guard key != foundFor else { return }
         asking += 1
         let request = asking
-        let faces = await resolver.zikrPageFaces(of: key.pool, day: key.day, urdu: urdu)
+        let faces = await resolver.zikrPageFaces(
+            of: key.pool, day: key.day, urdu: urdu, ayahAlone: key.ayahAlone
+        )
         // A later question has been asked since: its answer stands.
         guard request == asking else { return }
         guard !faces.isEmpty else {

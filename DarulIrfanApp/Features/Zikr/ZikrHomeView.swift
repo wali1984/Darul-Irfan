@@ -236,9 +236,12 @@ struct ZikrHomeView: View {
         }
         .task { await viewModel.load() }
         // The full app was switched on or off: the recorded Zikr, which only
-        // the full app lists, is read or let go.
+        // the full app lists, is read or let go, and the head panel has its
+        // three faces or the ayah alone.
         .onChange(of: AppPhase.shared.showsFullApp) { _, _ in
             Task { await viewModel.loadRecordedZikr() }
+            poolFace = .quran
+            loadPoolPanel()
         }
         // The pools' copy in use changed (the Markaz changed a pool): the
         // panel follows, with nothing said about it.

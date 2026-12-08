@@ -339,7 +339,9 @@ final class ZikrPoolPanelTests: XCTestCase {
         let document = ContentPoolsDocument(revision: 5, pools: [
             ContentPool(id: "zikr", title: "Zikr", items: [ayahItem(13, 28, 28), hadithItem("muslim|1|1")]),
         ])
-        let model = ZikrPoolPanelModel(quranRepository: quranRepository, hadithRepository: hadithRepository)
+        let model = ZikrPoolPanelModel(
+            quranRepository: quranRepository, hadithRepository: hadithRepository, fullApp: true
+        )
         XCTAssertEqual(model.shown, .finding)
 
         await model.load(document: document, urdu: false)
@@ -372,7 +374,9 @@ final class ZikrPoolPanelTests: XCTestCase {
             arabic: [Fixture.arabic7205], translations: [Fixture.english7205], isUrdu: false
         )
 
-        let none = ZikrPoolPanelModel(quranRepository: quranRepository, hadithRepository: hadithRepository)
+        let none = ZikrPoolPanelModel(
+            quranRepository: quranRepository, hadithRepository: hadithRepository, fullApp: true
+        )
         await none.load(document: .empty, urdu: false)
         XCTAssertEqual(none.shown, .faces(ZikrPoolFaces(ayah: standing)), "No pool at all")
 
@@ -380,7 +384,9 @@ final class ZikrPoolPanelTests: XCTestCase {
             ContentPool(id: "other", title: "Other", items: [ayahItem(13, 28, 28)]),
             ContentPool(id: "zikr", title: "Zikr", items: []),
         ])
-        let empty = ZikrPoolPanelModel(quranRepository: quranRepository, hadithRepository: hadithRepository)
+        let empty = ZikrPoolPanelModel(
+            quranRepository: quranRepository, hadithRepository: hadithRepository, fullApp: true
+        )
         await empty.load(document: other, urdu: false)
         XCTAssertEqual(empty.shown, .faces(ZikrPoolFaces(ayah: standing)), "Only pool zikr is shown here")
 
@@ -389,7 +395,9 @@ final class ZikrPoolPanelTests: XCTestCase {
         let unresolved = ContentPoolsDocument(revision: 6, pools: [
             ContentPool(id: "zikr", title: "Zikr", items: [ayahItem(99, 1, 1), hadithItem("muslim|1|1")]),
         ])
-        let model = ZikrPoolPanelModel(quranRepository: quranRepository, hadithRepository: hadithRepository)
+        let model = ZikrPoolPanelModel(
+            quranRepository: quranRepository, hadithRepository: hadithRepository, fullApp: true
+        )
         await model.load(document: unresolved, urdu: false)
         guard case .faces(let faces) = model.shown else {
             return XCTFail("The page's own ayah and the narration are shown")
@@ -413,7 +421,9 @@ final class ZikrPoolPanelTests: XCTestCase {
         let before = ContentPoolsDocument(revision: 5, pools: [
             ContentPool(id: "zikr", title: "Zikr", items: [ayahItem(13, 28, 28)]),
         ])
-        let model = ZikrPoolPanelModel(quranRepository: quranRepository, hadithRepository: hadithRepository)
+        let model = ZikrPoolPanelModel(
+            quranRepository: quranRepository, hadithRepository: hadithRepository, fullApp: true
+        )
         await model.load(document: before, urdu: false)
         guard case .faces(let first) = model.shown else {
             return XCTFail("The day's items are shown")
@@ -438,13 +448,90 @@ final class ZikrPoolPanelTests: XCTestCase {
         XCTAssertEqual(third.ayah?.from, 205)
     }
 
+    // MARK: - Phase 1
+
+    /// Phase 1 shows the ayah and its translation alone (owner, 2026-12-08:
+    /// "Quran, Hadith, aqwal-e-sheikh tabs on top which needs to be removed
+    /// and only show ayat and translation"): the pool's narration and saying
+    /// are no faces there, so the panel has no labels and nothing to swipe
+    /// to. The full app shows the same pool's three faces.
+    @MainActor
+    func testPhaseOneShowsTheAyahAndItsTranslationAlone() async throws {
+        let document = ContentPoolsDocument(revision: 5, pools: [
+            ContentPool(id: "zikr", title: "Zikr", items: [
+                ayahItem(7, 205, 205),
+                hadithItem("muslim|1|1"),
+                ContentPoolItem(id: "s", content: .saying(ContentPoolSaying(urdu: "قول", english: "A saying"))),
+            ]),
+        ])
+
+        let phaseOne = ZikrPoolPanelModel(
+            quranRepository: quranRepository, hadithRepository: hadithRepository, fullApp: false
+        )
+        await phaseOne.load(document: document, urdu: false)
+        guard case .faces(let alone) = phaseOne.shown else {
+            return XCTFail("The ayah is shown")
+        }
+        XCTAssertEqual(alone.kinds, [.quran], "One face: no labels")
+        XCTAssertNil(alone.hadith)
+        XCTAssertNil(alone.saying)
+        XCTAssertEqual(alone.ayah?.arabic, [Fixture.arabic7205])
+        XCTAssertEqual(alone.ayah?.translations, [Fixture.english7205])
+        XCTAssertNil(alone.face(from: .quran, by: 1), "Nothing to swipe to")
+        XCTAssertEqual(alone.shown(asked: .hadith), .quran)
+
+        // An Urdu reader: the same ayah with Akram-ut-Tarajum in Urdu.
+        await phaseOne.load(document: document, urdu: true)
+        guard case .faces(let urdu) = phaseOne.shown else {
+            return XCTFail("The ayah is shown in Urdu")
+        }
+        XCTAssertEqual(urdu.kinds, [.quran])
+        XCTAssertEqual(urdu.ayah?.translations, [Fixture.urdu7205])
+
+        let fullApp = ZikrPoolPanelModel(
+            quranRepository: quranRepository, hadithRepository: hadithRepository, fullApp: true
+        )
+        await fullApp.load(document: document, urdu: false)
+        guard case .faces(let all) = fullApp.shown else {
+            return XCTFail("The day's items are shown")
+        }
+        XCTAssertEqual(all.kinds, [.quran, .hadith, .saying])
+    }
+
+    /// Phase 1 with no pool, or a pool that gives no ayah: the page's own
+    /// ayah, 7:205, and still nothing beside it.
+    @MainActor
+    func testPhaseOneWithNoAyahInThePoolShowsThePagesOwnAyahAlone() async throws {
+        let standing = ZikrPoolAyah(
+            surah: 7, from: 205, to: 205,
+            arabic: [Fixture.arabic7205], translations: [Fixture.english7205], isUrdu: false
+        )
+
+        let none = ZikrPoolPanelModel(
+            quranRepository: quranRepository, hadithRepository: hadithRepository, fullApp: false
+        )
+        await none.load(document: .empty, urdu: false)
+        XCTAssertEqual(none.shown, .faces(ZikrPoolFaces(ayah: standing)), "No pool at all")
+
+        let narrationsOnly = ContentPoolsDocument(revision: 6, pools: [
+            ContentPool(id: "zikr", title: "Zikr", items: [ayahItem(99, 1, 1), hadithItem("muslim|1|1")]),
+        ])
+        let model = ZikrPoolPanelModel(
+            quranRepository: quranRepository, hadithRepository: hadithRepository, fullApp: false
+        )
+        await model.load(document: narrationsOnly, urdu: false)
+        XCTAssertEqual(model.shown, .faces(ZikrPoolFaces(ayah: standing)), "The narration is no face in Phase 1")
+    }
+
     /// Before the app's own text is in place nothing can be read: the seal
     /// stays, and the next time the page asks the ayah is looked for again.
     @MainActor
     func testWithoutTheAppsTextThePanelWaitsAndAsksAgain() async throws {
         let blank = try await AppDatabase.inMemory()
         let quran = QuranRepository(database: blank)
-        let model = ZikrPoolPanelModel(quranRepository: quran, hadithRepository: HadithRepository(database: blank))
+        let model = ZikrPoolPanelModel(
+            quranRepository: quran, hadithRepository: HadithRepository(database: blank), fullApp: true
+        )
         let day = Date(timeIntervalSince1970: 1_800_000_000)
 
         await model.load(document: .empty, urdu: false, on: day)

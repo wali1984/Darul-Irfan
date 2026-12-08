@@ -3,7 +3,9 @@ import SwiftUI
 /// The head of the Zikr tab (owner, 2026-12-05): the day's ayah, hadith and
 /// saying on Zikr from the pool the Markaz keeps, on the panel where Qur'an
 /// 13:28 stood. The page's ayah is Qur'an 7:205 (owner, 2026-12-08), which
-/// is the Qur'an face whenever the pool gives this reader no ayah.
+/// is the Qur'an face whenever the pool gives this reader no ayah. In Phase 1
+/// the panel is that ayah and its translation alone, with no labels over it
+/// (`ZikrPoolPanelModel` finds no other face); the full app has all three.
 @MainActor
 struct ZikrHeadPanel: View {
     let shown: ZikrPoolPanelModel.Shown
