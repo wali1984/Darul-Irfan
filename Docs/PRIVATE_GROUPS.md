@@ -5,16 +5,19 @@
 Not the "Phase 1 community features" below, which is the groups' own first stage. This is how one build of the
 app shows two faces (`DarulIrfanApp/App/AppPhase.swift`; on the server `Server/src/appAccess.ts`).
 
-- **Phase 1, for everyone.** The fifth tab is named More and does not show My Halqahs. Its first group is the
-  person's own practice: Self-accountability, My Day, Private notes and the Fasting record. Nothing else is taken
-  out of the app: Our Sheikh's public stage, the Zikr tab, the Silsila pages, Settings, Halqah notifications and
-  the account are where they were.
+- **Phase 1, for everyone.** The fifth tab is named More and does not show My Halqahs. Nothing is taken out of
+  the app: Our Sheikh's public stage, the Zikr tab, Settings, Halqah notifications and the account are where
+  they were. Since the owner's list of 2026-12-08 the fifth tab is Settings and the account, in both faces: the
+  person's own practice (Self-accountability, My Day, Private notes and the Fasting record), which Phase 1 first
+  listed there, is opened from Today (the My Day orb, All tools) and from search, and the Silsila pages are in
+  Discover › Silsila.
 - **The full app, for the accounts the admins chose.** `GET /v1/members/me` says `fullApp: true` for the app's
   admins and for the people on the Markaz console's list (People, "The full app"). Such an account finds the
   switch "The full app" as the last row of Settings and on the Admin sign-in page. It starts off, the app never
   turns it on for the person, and signing out forgets it. Nobody else is shown the switch.
-- **The way in.** More > About Darul Irfan > Admin sign-in (`AdminAccessView`): Sign in with Apple or an
-  invitation code, the same account and the same sign-in My Halqahs uses.
+- **The way in.** More > Settings > About Darul Irfan App > Admin sign-in (`AdminAccessView`): Sign in with
+  Apple or an invitation code, the same account and the same sign-in My Halqahs uses. About Darul Irfan App is
+  the first row of Settings; until 2026-12-08 it was "About Darul Irfan", among the Silsila's rows.
 - **Links.** A link or a notice that names a Halqah opens it in the full app. In Phase 1 Our Sheikh's goes to
   the live stage on the Zikr tab and any other lands on the More tab (`PhaseOneRoutes`). Search leaves the
   private groups' page out of Phase 1, and "Halqah Zikr live now" on the Zikr tab lists Our Sheikh's alone.

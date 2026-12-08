@@ -3,9 +3,10 @@ import XCTest
 @testable import DarulIrfan
 
 /// The October 2026 redesign of the Halqah tab: every setting in one list,
-/// Language first; the Silsila's pages; and one Notifications screen that
-/// gathers the reminders and notices offered elsewhere, under the very same
-/// keys and with the very same effect on the saved settings.
+/// About Darul Irfan App first since December 2026 and Language after it; the
+/// Silsila's pages, which Discover shows since then; and one Notifications
+/// screen that gathers the reminders and notices offered elsewhere, under the
+/// very same keys and with the very same effect on the saved settings.
 final class HalqahRedesignTests: XCTestCase {
 
     private var defaults: UserDefaults!
@@ -25,9 +26,13 @@ final class HalqahRedesignTests: XCTestCase {
 
     // MARK: - Settings
 
-    func testSettingsListLanguageFirstInTheBriefsOrder() {
-        XCTAssertEqual(SettingsEntry.allCases.first, .language)
+    /// About Darul Irfan App first (owner, 2026-12-08), then the brief's
+    /// order, which Language leads.
+    func testSettingsListAboutFirstThenTheBriefsOrder() {
+        XCTAssertEqual(SettingsEntry.allCases.first, .about)
+        XCTAssertEqual(SettingsEntry.about.id, "about")
         XCTAssertEqual(SettingsEntry.allCases.map(\.title), [
+            "About Darul Irfan App",
             "Language",
             "Location",
             "Prayer calculation",

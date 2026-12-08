@@ -1,10 +1,11 @@
 import SwiftUI
 import Observation
 
-/// The spiritual topics as a page of their own (from Tools, and the
-/// Qur'an's topics card): the theme of the day, then the themes. Discover ›
-/// Topics shows the same `TopicsSection` under its switch. Tapping a topic
-/// opens its Quran verses plus related tafseer, books, and audio bayans.
+/// The spiritual topics as a page of their own (from Tools, the Qur'an's
+/// topics card, search and a topics link): the theme of the day, then the
+/// themes. Today shows the same `TopicsSection` as its last section, with
+/// fewer themes before "All themes". Tapping a topic opens its Quran verses
+/// plus related tafseer, books, and audio bayans.
 struct TopicsBrowseView: View {
     let dependencies: AppDependencies
     let appState: AppState

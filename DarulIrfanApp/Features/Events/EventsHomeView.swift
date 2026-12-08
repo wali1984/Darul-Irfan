@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Events & Dar-ul-Irfan as a page of its own (the Halqah tab's link to it).
-/// Discover shows the same `EventsSection` under its switch.
+/// Events & Dar-ul-Irfan as a page of its own: the centre's card, then the
+/// programmes. Discover › Silsila shows the same card and `EventsSection`,
+/// with the Silsila's pages between them.
 @MainActor
 struct EventsHomeView: View {
     @State private var viewModel: EventsHomeViewModel
@@ -20,9 +21,12 @@ struct EventsHomeView: View {
 
     var body: some View {
         ScrollView {
-            EventsSection(viewModel: viewModel, dependencies: dependencies, appState: appState, followsLinks: followsLinks)
-                .padding(DISpacing.md)
-                .diResponsiveWidth()
+            VStack(alignment: .leading, spacing: DISpacing.md) {
+                DarulIrfanCentreCard(viewModel: viewModel)
+                EventsSection(viewModel: viewModel, dependencies: dependencies, appState: appState, followsLinks: followsLinks)
+            }
+            .padding(DISpacing.md)
+            .diResponsiveWidth()
         }
         .diPageHeading("Events & Dar-ul-Irfan")
         .diScreenBackground()
@@ -32,9 +36,12 @@ struct EventsHomeView: View {
 
 // MARK: - Section
 
-/// Discover › Events: the programmes to come and the regular ones, the
-/// Dar-ul-Irfan card with the Silsila's seal, and the past programmes
-/// folded into one row. The announcements moved to Updates.
+/// The programmes of Discover › Silsila (the section named Events until
+/// December 2026): those to come and the regular ones, and the past
+/// programmes folded into one row. The Dar-ul-Irfan card, which sat between
+/// them, is at the top of the section (`DarulIrfanCentreCard`; owner,
+/// 2026-12-08: "The center Widget (under Events) needs to be on top"). The
+/// announcements moved to Updates.
 @MainActor
 struct EventsSection: View {
     let viewModel: EventsHomeViewModel
@@ -63,10 +70,6 @@ struct EventsSection: View {
                     .padding(DISpacing.xl)
             } else if viewModel.isLoaded {
                 programmes
-                if let place = viewModel.place {
-                    DarulIrfanHeroCard(place: place)
-                        .diAppear(delay: 0.08)
-                }
                 if !viewModel.past.isEmpty {
                     NavigationLink {
                         PastProgrammesView(events: viewModel.past, notifications: dependencies.notifications)
@@ -252,7 +255,7 @@ private struct EventDatesLine: View {
 // MARK: - Past programmes
 
 /// The programmes that have taken place, newest first, folded behind one
-/// row of the Events section.
+/// row under the programmes.
 private struct PastProgrammesView: View {
     let events: [CommunityEvent]
     let notifications: any NotificationScheduling
@@ -332,6 +335,21 @@ private struct EventRowCard: View {
 
 // MARK: - Dar-ul-Irfan
 
+/// The centre's card for the top of Discover › Silsila. The place is in the
+/// app's own bundle, so the card is there as soon as the section is, whether
+/// or not the programmes have loaded.
+@MainActor
+struct DarulIrfanCentreCard: View {
+    let viewModel: EventsHomeViewModel
+
+    var body: some View {
+        if let place = viewModel.place {
+            DarulIrfanHeroCard(place: place)
+                .diAppear()
+        }
+    }
+}
+
 /// The centre on the emerald hero: the Silsila's seal, its name and
 /// address, and Directions, Call and Email. The name opens the full card,
 /// with the map and the number and address to copy.
@@ -350,6 +368,7 @@ private struct DarulIrfanHeroCard: View {
             }
             .buttonStyle(DIPressableStyle())
             .accessibilityHint(Text("Map showing the location of Dar-ul-Irfan"))
+            .accessibilityIdentifier("discover-centre")
             let actionsLayout = dynamicTypeSize >= .xxLarge
                 ? AnyLayout(VStackLayout(spacing: 10))
                 : AnyLayout(HStackLayout(spacing: 10))

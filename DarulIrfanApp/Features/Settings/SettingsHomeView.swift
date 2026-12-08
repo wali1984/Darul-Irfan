@@ -1,10 +1,13 @@
 import SwiftUI
 
-/// Every setting, in the order the redesign lists them: Language first, then
-/// Location, Prayer calculation and Notifications (one screen for every
-/// alert and reminder); then Appearance, Widgets (how to place them), the
-/// Hijri calendar, Content and storage, and Privacy.
+/// Every setting, in one list. About Darul Irfan App is first (owner,
+/// 2026-12-08: it left the Silsila's rows for the top of Settings; its page
+/// ends with Admin sign-in). Then the order the redesign lists them in:
+/// Language, Location, Prayer calculation and Notifications (one screen for
+/// every alert and reminder); then Appearance, Widgets (how to place them),
+/// the Hijri calendar, Content and storage, and Privacy.
 enum SettingsEntry: String, CaseIterable, Identifiable {
+    case about
     case language
     case location
     case prayerCalculation
@@ -20,6 +23,7 @@ enum SettingsEntry: String, CaseIterable, Identifiable {
     /// The row's name: an English key the string catalogue translates.
     var title: String {
         switch self {
+        case .about: return "About Darul Irfan App"
         case .language: return "Language"
         case .location: return "Location"
         case .prayerCalculation: return "Prayer calculation"
@@ -34,6 +38,7 @@ enum SettingsEntry: String, CaseIterable, Identifiable {
 
     var systemImage: String {
         switch self {
+        case .about: return "info.circle.fill"
         case .language: return "globe"
         case .location: return "location.fill"
         case .prayerCalculation: return "clock.fill"
@@ -81,6 +86,11 @@ struct SettingsList: View {
     @ViewBuilder
     private func row(for entry: SettingsEntry) -> some View {
         switch entry {
+        case .about:
+            // The app's own page; Admin sign-in is its last row.
+            SettingsRowLink(entry: entry, value: nil) {
+                AboutView(dependencies: dependencies)
+            }
         case .language:
             languageRow
         case .location:
@@ -123,8 +133,8 @@ struct SettingsList: View {
 
     // MARK: - Language
 
-    /// The app language, first and one tap away: a menu, as on Today. The
-    /// whole app turns to the language chosen at once.
+    /// The app language, one tap away: a menu, as on Today. The whole app
+    /// turns to the language chosen at once.
     private var languageRow: some View {
         Menu {
             Picker("Language", selection: languageBinding) {

@@ -65,7 +65,9 @@ enum SearchAppDestination: String, CaseIterable, Identifiable {
         case .contentStorage: return ["Content & Storage"]
         case .officialAlerts: return ["Official Alerts & Privacy"]
         case .privacy: return ["Privacy"]
-        case .about: return ["About"]
+        // "About Darul Irfan App" is its row, the first of Settings;
+        // "About" is the title of its page.
+        case .about: return ["About Darul Irfan App", "About"]
         }
     }
 
@@ -111,10 +113,10 @@ enum SearchAppDestination: String, CaseIterable, Identifiable {
         switch self {
         case .methodOfZikr, .shajra:
             return "Zikr"
-        case .privateGroups, .about:
+        case .privateGroups:
             return fullApp ? "Halqah" : "More"
         case .settings, .language, .location, .calculation, .manualOffsets, .notifications, .appearance,
-             .hijri, .contentStorage, .officialAlerts, .privacy:
+             .hijri, .contentStorage, .officialAlerts, .privacy, .about:
             return "Settings"
         default:
             return "Tools"
@@ -212,7 +214,7 @@ struct SearchAppDestinationScreen: View {
         case .privateGroups:
             GroupsHomeView(dependencies: dependencies)
         case .settings, .language:
-            // Language is the first row of Settings.
+            // Language is a row of Settings.
             SettingsHomeView(dependencies: dependencies, appState: appState)
         case .location:
             LocationSettingsView(dependencies: dependencies, appState: appState)

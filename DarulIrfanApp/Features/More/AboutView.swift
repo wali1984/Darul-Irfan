@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// About Darul Irfan: a premium brand moment (living emerald crest, seal,
-/// wordmark, anchor verse and version), followed by a short verified
+/// About Darul Irfan App, the first row of Settings (its page is titled
+/// About): a premium brand moment (living emerald crest, seal, wordmark,
+/// anchor verse and version), followed by a short verified
 /// introduction to Silsila Naqshbandia Owaisiah and contact details; the
 /// page ends with the contact card and, under it, Admin sign-in: the way in
 /// for the Silsila's admins and the people they chose, which Phase 1 has

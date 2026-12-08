@@ -1,11 +1,14 @@
 import SwiftUI
 
-// The Silsila on the Halqah tab: the library's About and Teachings pages,
-// which leave Discover's library for here, then About Darul Irfan.
+// The Silsila's pages: the library's About and Teachings pages, in Discover ›
+// Silsila since December 2026 (owner, 2026-12-08: the Silsila's rows left the
+// fifth tab for Discover, all but About Darul Irfan, which is the first row
+// of Settings as About Darul Irfan App). The file stays beside the fifth
+// tab's list pieces, which draw its rows.
 
 // MARK: - Entries
 
-/// One of the Silsila's pages on the Halqah tab: a library category.
+/// One of the Silsila's pages: a library category.
 struct SilsilaEntry: Identifiable, Equatable {
     let category: ContentCategory
     /// The row's name: an English key the string catalogue translates.
@@ -55,8 +58,10 @@ enum SilsilaOpening: Equatable {
 
 // MARK: - Section
 
-/// The Silsila's rows on the Halqah tab: About the Silsila, the two
-/// Sheikhs, the Shajra, the Teachings, and About Darul Irfan.
+/// The Silsila's rows in Discover › Silsila, under the centre's card: the
+/// Method of Zikr, About the Silsila, the two Sheikhs, the Shajra and the
+/// Teachings. The label over them is the Silsila's full name, since the
+/// section they are in is itself named Silsila.
 @MainActor
 struct SilsilaSection: View {
     let dependencies: AppDependencies
@@ -64,8 +69,8 @@ struct SilsilaSection: View {
     let library: LibraryViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DISpacing.sm) {
-            HalqahSectionLabel(titleKey: "Silsila")
+        VStack(alignment: .leading, spacing: DISpacing.md) {
+            DiscoverSectionLabel(key: "Silsila Naqshbandia Owaisiah")
             MethodOfZikrLink(compact: true)
             HalqahGlassList {
                 ForEach(Array(SilsilaEntry.about.enumerated()), id: \.element.id) { index, entry in
@@ -82,14 +87,6 @@ struct SilsilaSection: View {
                 }
                 .buttonStyle(DIPressableStyle())
                 .accessibilityIdentifier("silsila-teachings")
-                HalqahRowDivider()
-                NavigationLink {
-                    AboutView(dependencies: dependencies)
-                } label: {
-                    HalqahListRowLabel(titleKey: "About Darul Irfan", systemImage: "info.circle.fill")
-                }
-                .buttonStyle(DIPressableStyle())
-                .accessibilityIdentifier("silsila-about-app")
             }
         }
     }

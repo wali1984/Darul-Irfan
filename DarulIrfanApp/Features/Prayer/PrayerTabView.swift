@@ -5,9 +5,10 @@ import SwiftUI
 /// it; a live strip only while a session is on air; the prayer card (the
 /// next prayer and its countdown, the five prayers to mark, and the way to
 /// every time and alert); the tool orbs; Today's Light, the six daily cards
-/// in one place; and where reading and listening left off. The times list,
-/// the bells, the method, the Ramadan card and the tracker for earlier days
-/// are on the Prayer times page the prayer card opens.
+/// in one place; where reading and listening left off; and the Topics, which
+/// left Discover for the foot of this page. The times list, the bells, the
+/// method, the Ramadan card and the tracker for earlier days are on the
+/// Prayer times page the prayer card opens.
 struct PrayerTabView: View {
     private let dependencies: AppDependencies
     private let appState: AppState
@@ -47,6 +48,8 @@ struct PrayerTabView: View {
                     TodayDailySection(appState: appState, dependencies: dependencies, viewModel: dailyModel)
                         .diAppear(delay: 0.10)
                     TodayContinueCard(dependencies: dependencies)
+                    TodayTopicsSection(dependencies: dependencies, appState: appState)
+                        .diAppear(delay: 0.15)
                 }
                 .padding(DISpacing.md)
                 .diResponsiveWidth()
@@ -83,6 +86,8 @@ struct PrayerTabView: View {
             .sheet(isPresented: $isSearchPresented) {
                 GlobalSearchView(dependencies: dependencies, appState: appState)
             }
+            // A link that asks for the topics opens their page here.
+            .modifier(TodayTopicsLink(dependencies: dependencies, appState: appState))
             .task {
                 await viewModel.refresh()
             }

@@ -37,7 +37,7 @@ extension TodayDailyViewModel {
     func dhikrShare() -> ShareableContent? {
         guard let dhikr else { return nil }
         return ShareableContent(
-            badge: String(localized: "Zikr of the Day"),
+            badge: String(localized: "Tasbih of the Day"),
             arabic: dhikr.arabic,
             translation: readsUrdu ? DailyNoorText.localized(dhikr.meaning, urdu: true) : "\(dhikr.transliteration)\n\(dhikr.meaning)",
             attribution: DailyNoorText.reference(dhikr.source, urdu: readsUrdu)

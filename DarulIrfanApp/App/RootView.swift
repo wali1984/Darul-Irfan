@@ -220,7 +220,11 @@ struct RootView: View {
             selectedTab = .more
             router.clear(route)
             linkedComputer = LinkedComputer(code: code)
-        case .updates, .events, .media, .topics:
+        case .topics:
+            // The Topics moved from Discover to Today, which opens their
+            // page over itself (`TodayTopicsLink`).
+            selectedTab = .today
+        case .updates, .events, .media:
             selectedTab = .explore
         }
     }

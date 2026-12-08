@@ -2,52 +2,71 @@ import Foundation
 import XCTest
 @testable import DarulIrfan
 
-/// The Discover redesign (parity-spec/redesign, October 2026): the section
-/// it opens on, the theme of the day it took from Today, the Library's news
-/// joining Updates, and the bayans on YouTube.
+/// The Discover redesign (parity-spec/redesign, October 2026, in the owner's
+/// order of December 2026): the section it opens on, the theme of the day
+/// (which went back to Today with the Topics), the Library's news joining
+/// Updates, and the bayans on YouTube.
 final class DiscoverRedesignTests: XCTestCase {
 
     // MARK: - Section
 
-    /// Bayans on the first visit, then the last section chosen.
-    func testBayansOnTheFirstVisitThenTheLastChoice() throws {
+    /// Silsila, the first section, on the first visit; then the last section
+    /// chosen.
+    func testSilsilaOnTheFirstVisitThenTheLastChoice() throws {
         let suite = "DiscoverRedesignTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
 
+        XCTAssertEqual(DiscoverSection.remembered(in: defaults), .silsila)
+        defaults.set(DiscoverSection.bayans.rawValue, forKey: DiscoverSection.storageKey)
         XCTAssertEqual(DiscoverSection.remembered(in: defaults), .bayans)
-        defaults.set(DiscoverSection.events.rawValue, forKey: DiscoverSection.storageKey)
-        XCTAssertEqual(DiscoverSection.remembered(in: defaults), .events)
-        defaults.set(DiscoverSection.topics.rawValue, forKey: DiscoverSection.storageKey)
-        XCTAssertEqual(DiscoverSection.remembered(in: defaults), .topics)
+        defaults.set(DiscoverSection.updates.rawValue, forKey: DiscoverSection.storageKey)
+        XCTAssertEqual(DiscoverSection.remembered(in: defaults), .updates)
 
-        // The older layout's chips are not sections any more.
-        for stale in ["library", "media", "Topics", ""] {
-            XCTAssertEqual(DiscoverSection.remembered(stale), .bayans, stale)
+        // The sections of the layouts before are not sections any more:
+        // Events and Topics (until December 2026), the Library and Media chips.
+        for stale in ["events", "topics", "library", "media", "Topics", ""] {
+            XCTAssertEqual(DiscoverSection.remembered(stale), .silsila, stale)
         }
-        XCTAssertEqual(DiscoverSection.remembered(nil), .bayans)
-        XCTAssertEqual(DiscoverSection.allCases, [.bayans, .updates, .events, .topics])
+        XCTAssertEqual(DiscoverSection.remembered(nil), .silsila)
+        XCTAssertEqual(DiscoverSection.allCases, [.silsila, .bayans, .updates])
     }
 
-    /// Links and notifications still open the right section. A library link
-    /// is no longer Discover's: the books moved to Read.
+    /// The December 2026 order keeps the last choice under a key of its own,
+    /// so a choice kept under the older key does not decide where Discover
+    /// opens: everyone meets Silsila, the new first section, once.
+    func testAChoiceKeptBeforeTheNewOrderIsLeftBehind() throws {
+        let suite = "DiscoverRedesignTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        XCTAssertNotEqual(DiscoverSection.storageKey, "discover.section")
+        defaults.set("updates", forKey: "discover.section")
+        XCTAssertEqual(DiscoverSection.remembered(in: defaults), .silsila)
+    }
+
+    /// Links and notifications still open the right section. A link to the
+    /// events, or to one of them, opens Silsila, where the programmes are. A
+    /// library link is no longer Discover's (the books moved to Read), nor is
+    /// a topics link (the Topics moved to Today).
     func testLinksSelectTheirSection() {
         XCTAssertEqual(DiscoverSection(route: .media), .bayans)
         XCTAssertEqual(DiscoverSection(route: .updates(itemID: nil)), .updates)
         XCTAssertEqual(DiscoverSection(route: .updates(itemID: "post-1")), .updates)
-        XCTAssertEqual(DiscoverSection(route: .events(eventID: nil)), .events)
-        XCTAssertEqual(DiscoverSection(route: .events(eventID: "seminar-1")), .events)
-        XCTAssertEqual(DiscoverSection(route: .topics), .topics)
+        XCTAssertEqual(DiscoverSection(route: .events(eventID: nil)), .silsila)
+        XCTAssertEqual(DiscoverSection(route: .events(eventID: "seminar-1")), .silsila)
+        XCTAssertNil(DiscoverSection(route: .topics))
         XCTAssertNil(DiscoverSection(route: .library))
         XCTAssertNil(DiscoverSection(route: .today))
         XCTAssertNil(DiscoverSection(route: .live))
         XCTAssertNil(DiscoverSection(route: .groups))
 
         XCTAssertEqual(AppRoute(path: "feed/abc").flatMap { DiscoverSection(route: $0) }, .updates)
-        XCTAssertEqual(AppRoute(path: "darulirfan://events/seminar-1").flatMap { DiscoverSection(route: $0) }, .events)
+        XCTAssertEqual(AppRoute(path: "darulirfan://events/seminar-1").flatMap { DiscoverSection(route: $0) }, .silsila)
         XCTAssertEqual(AppRoute(path: "lectures").flatMap { DiscoverSection(route: $0) }, .bayans)
         XCTAssertEqual(AppRoute(path: "media").flatMap { DiscoverSection(route: $0) }, .bayans)
-        XCTAssertEqual(AppRoute(path: "topics").flatMap { DiscoverSection(route: $0) }, .topics)
+        XCTAssertEqual(AppRoute(path: "topics"), .topics)
+        XCTAssertNil(AppRoute(path: "topics").flatMap { DiscoverSection(route: $0) })
     }
 
     // MARK: - Theme of the day
@@ -159,7 +178,7 @@ final class DiscoverRedesignTests: XCTestCase {
     }
 
     /// The filters: All, Videos, Posts, Articles, and Announcements and
-    /// press. Events have their own section and no filter.
+    /// press. The programmes are in Silsila and have no filter.
     func testUpdatesFilters() {
         let now = Date()
         let items = [

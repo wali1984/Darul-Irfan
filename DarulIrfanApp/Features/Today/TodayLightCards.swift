@@ -10,14 +10,15 @@ enum TodayLightKind: String, CaseIterable, Identifiable, Hashable {
 
     var id: String { rawValue }
 
-    /// The switch's short name.
+    /// The switch's short name. The zikr card is named Tasbih (owner,
+    /// 2026-12-08), on the switch and in its heading; only the names changed.
     var segmentTitle: LocalizedStringKey {
         switch self {
         case .ayah: return "Ayah"
         case .hadith: return "Hadith"
         case .saying: return "Saying"
         case .dua: return "Dua"
-        case .zikr: return "Zikr"
+        case .zikr: return "Tasbih"
         case .name: return "Name"
         }
     }
@@ -472,9 +473,9 @@ struct TodayDuaCard: View {
 
 // MARK: - Zikr
 
-/// Zikr of the Day: the words inside a slowly turning gold ring with the
-/// count, the transliteration and meaning, the source, and Count with
-/// Tasbih, which opens the counters.
+/// Tasbih of the Day (named Zikr of the Day until December 2026): the words
+/// inside a slowly turning gold ring with the count, the transliteration and
+/// meaning, the source, and Count with Tasbih, which opens the counters.
 struct TodayZikrCard: View {
     @Environment(\.locale) private var locale
     let dhikr: DailyDhikr?
@@ -485,7 +486,7 @@ struct TodayZikrCard: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            TodayLightCardHeader(titleKey: "Zikr of the Day", onShare: onShare)
+            TodayLightCardHeader(titleKey: "Tasbih of the Day", onShare: onShare)
             if let dhikr {
                 TodayZikrRing(arabic: dhikr.arabic, turns: isShown)
                     // Built afresh when shown or hidden, so it starts or rests.

@@ -3,36 +3,41 @@ import UIKit
 
 // MARK: - Sections
 
-/// The Discover tab's four sections, in the order of its switch. The Library
-/// moved to Read › Books; the Daily Zikr live card is on the Zikr tab.
+/// The Discover tab's three sections, in the order of its switch (owner,
+/// 2026-12-08): Silsila, which is the Events section renamed and moved to
+/// the left, with the Silsila's pages from the fifth tab; then Bayans and
+/// Updates. The Topics moved to Today. The Library moved to Read › Books; the
+/// Daily Zikr live card is on the Zikr tab.
 enum DiscoverSection: String, CaseIterable, Identifiable, Hashable {
+    case silsila
     case bayans
     case updates
-    case events
-    case topics
 
     var id: String { rawValue }
 
-    /// The key the last choice is kept under, across launches.
-    static let storageKey = "discover.section"
+    /// The key the last choice is kept under, across launches. It is new
+    /// with the December 2026 order, so everyone meets Silsila, the new first
+    /// section, once: a choice kept under the older key ("discover.section")
+    /// is left behind.
+    static let storageKey = "discover.section.2026-12"
 
     var titleKey: LocalizedStringKey {
         switch self {
+        case .silsila: return "Silsila"
         case .bayans: return "Bayans"
         case .updates: return "Updates"
-        case .events: return "Events"
-        case .topics: return "Topics"
         }
     }
 
-    /// The section Discover opens on: the last one chosen, and Bayans on the
-    /// first visit. A value this build does not know (the Library or Media
-    /// chip of the older layout) also opens Bayans.
+    /// The section Discover opens on: the last one chosen, and Silsila, its
+    /// first, until one is. A value this build does not know (the Events and
+    /// Topics sections of the layout before, the Library or Media chip of the
+    /// one before that) also opens Silsila.
     static func remembered(_ stored: String?) -> DiscoverSection {
         if let stored, let section = DiscoverSection(rawValue: stored) {
             return section
         }
-        return .bayans
+        return .silsila
     }
 
     /// The same, read from `defaults`; the tab keeps it in the standard ones.
@@ -42,14 +47,15 @@ enum DiscoverSection: String, CaseIterable, Identifiable, Hashable {
 }
 
 extension DiscoverSection {
-    /// The section a route opens, when it is one of Discover's. A library
-    /// route is not: the books moved to Read.
+    /// The section a route opens, when it is one of Discover's. A link to
+    /// the events, or to one of them, opens Silsila, where the programmes
+    /// are. A library route is not Discover's (the books moved to Read), nor
+    /// is a topics route (the Topics moved to Today, which opens their page).
     init?(route: AppRoute) {
         switch route {
         case .media: self = .bayans
         case .updates: self = .updates
-        case .events: self = .events
-        case .topics: self = .topics
+        case .events: self = .silsila
         default: return nil
         }
     }
@@ -58,13 +64,14 @@ extension DiscoverSection {
 // MARK: - Discover
 
 /// The Discover tab: one large title with Search, and one switch for
-/// Bayans, Updates, Events and Topics (boards/Discover.dc.html).
+/// Silsila, Bayans and Updates (boards/Discover.dc.html, in the owner's
+/// order of 2026-12-08).
 @MainActor
 struct ExploreTabView: View {
     let dependencies: AppDependencies
     let appState: AppState
 
-    /// The last section chosen; Bayans until one is.
+    /// The last section chosen; Silsila until one is.
     @AppStorage(DiscoverSection.storageKey) private var storedSection: String = ""
     @State private var showsSearch = false
     /// Changed to bring Discover back to its first page when a link asks
@@ -80,7 +87,8 @@ struct ExploreTabView: View {
     @State private var news: UpdatesNewsModel
     @State private var updatesFilter: UpdatesFilter = .all
     @State private var events: EventsHomeViewModel
-    @State private var topics = TopicsBrowseViewModel()
+    /// The Silsila's pages: their favourites and their lists.
+    @State private var library: LibraryViewModel
 
     init(dependencies: AppDependencies, appState: AppState) {
         self.dependencies = dependencies
@@ -101,6 +109,7 @@ struct ExploreTabView: View {
             eventsRepository: dependencies.eventsRepository
         ))
         _events = State(initialValue: EventsHomeViewModel(eventsRepository: dependencies.eventsRepository))
+        _library = State(initialValue: LibraryViewModel(contentRepository: dependencies.contentRepository))
     }
 
     private var section: DiscoverSection {
@@ -156,6 +165,12 @@ struct ExploreTabView: View {
     @ViewBuilder
     private var sectionContent: some View {
         switch section {
+        case .silsila:
+            // The centre first, then the Silsila's pages, then the programmes.
+            DarulIrfanCentreCard(viewModel: events)
+            SilsilaSection(dependencies: dependencies, appState: appState, library: library)
+                .diAppear(delay: 0.05)
+            EventsSection(viewModel: events, dependencies: dependencies, appState: appState, followsLinks: true)
         case .bayans:
             BayansSection(media: media, feed: bayanVideos, dependencies: dependencies)
         case .updates:
@@ -167,26 +182,20 @@ struct ExploreTabView: View {
                 appState: appState,
                 followsLinks: true
             )
-        case .events:
-            EventsSection(viewModel: events, dependencies: dependencies, appState: appState, followsLinks: true)
-        case .topics:
-            TopicsSection(viewModel: topics, dependencies: dependencies, appState: appState)
         }
     }
 
     /// Pull to refresh: the section on screen.
     private func refresh() async {
         switch section {
+        case .silsila:
+            await events.load()
         case .bayans:
             await media.load()
             await bayanVideos.load(forceRefresh: true)
         case .updates:
             await news.load()
             await feed.load(forceRefresh: true)
-        case .events:
-            await events.load()
-        case .topics:
-            topics.load()
         }
     }
 
@@ -208,7 +217,7 @@ struct ExploreTabView: View {
 
 // MARK: - Shared pieces
 
-/// Colours the four sections share, from the board
+/// Colours the sections share, from the board
 /// (parity-spec/redesign/boards/Discover.dc.html).
 enum DiscoverStyle {
     /// Small gold text on the ground: #7A5A14 on cream and #E0B75F on the

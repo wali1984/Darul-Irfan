@@ -5,8 +5,9 @@ import UserNotifications
 // listening left off, and the pieces of the Prayer times page that say how
 // the times are calculated and whether alerts will arrive. My Day,
 // Understand and Upcoming left Today in the October 2026 redesign (to the
-// My Day orb, Discover's Theme of the day and the Zikr tab); their cards are
-// kept here for the screens that take them up.
+// My Day orb, the Theme of the day and the Zikr tab); their cards are kept
+// here for the screens that take them up. The Theme of the day came back to
+// Today with the Topics in December 2026 (`TodayTopicsSection`).
 
 // MARK: - Quick tools
 
