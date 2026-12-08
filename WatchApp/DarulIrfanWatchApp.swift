@@ -39,7 +39,9 @@ final class WatchPrayerStore: NSObject, WCSessionDelegate {
         activationDidCompleteWith activationState: WCSessionActivationState,
         error: Error?
     ) {
-        guard let data = session.applicationContext["prayerSnapshot"] as? Data else { return }
+        // What the iPhone last left for this Watch, whenever it left it: the
+        // sending side's own `applicationContext` is always empty here.
+        guard let data = session.receivedApplicationContext["prayerSnapshot"] as? Data else { return }
         receive(data)
     }
 
