@@ -491,6 +491,7 @@ struct UpdatesSection: View {
             Button { open(item) } label: { feedRow(item) }
                 .buttonStyle(DIPressableStyle())
                 .accessibilityHint(hint(for: item))
+                .accessibilityIdentifier("updates-item-" + item.id)
         case .article(let article):
             articleRow(article)
         }
@@ -531,6 +532,7 @@ struct UpdatesSection: View {
             }
             .buttonStyle(DIPressableStyle())
             .accessibilityHint(Text("Read in Darul Irfan"))
+            .accessibilityIdentifier("updates-article-" + article.id)
         }
     }
 
@@ -578,6 +580,7 @@ struct UpdatesSection: View {
             Button { open(item) } label: { feedRow(item) }
                 .buttonStyle(DIPressableStyle())
                 .accessibilityHint(hint(for: item))
+                .accessibilityIdentifier("updates-item-" + item.id)
         case .library(let item):
             if let appState {
                 NavigationLink {

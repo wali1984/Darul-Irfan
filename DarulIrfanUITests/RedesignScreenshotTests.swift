@@ -11,7 +11,9 @@ import XCTest
 /// DI_SCREENSHOTS=shajra only the Shajra. DI_SCREENSHOTS=phase1 takes what
 /// Phase 1 changed, and the switch to the full app. DI_SCREENSHOTS=more-discover
 /// takes the fifth tab, Discover and Today in the owner's order of December
-/// 2026. Required routes and reading endpoints assert their presence;
+/// 2026. DI_SCREENSHOTS=posts-notices takes Updates' Articles and Posts with
+/// their samples, and the Encouragement notices with one as it arrives.
+/// Required routes and reading endpoints assert their presence;
 /// screenshots remain available on failure.
 final class RedesignScreenshotTests: XCTestCase {
 
@@ -25,6 +27,7 @@ final class RedesignScreenshotTests: XCTestCase {
             "Read in App": "Read in App", "Notifications": "Notifications", "Booklets": "Booklets",
             "Pages": "Pages", "Text": "Text", "Keep reading": "Keep reading",
             "Chain of Transmission": "Chain of Transmission", "Shajra": "Shajra",
+            "Articles": "Articles", "Posts": "Posts",
         ],
         "ur": [
             "Quran": "قرآن", "Hadith": "حدیث", "Books": "کتابیں",
@@ -34,6 +37,7 @@ final class RedesignScreenshotTests: XCTestCase {
             "Read in App": "ایپ میں پڑھیں", "Notifications": "اطلاعات", "Booklets": "کتابچے",
             "Pages": "صفحات", "Text": "متن", "Keep reading": "پڑھنا جاری رکھیں",
             "Chain of Transmission": "شجرہ مبارک", "Shajra": "شجرہ",
+            "Articles": "مضامین", "Posts": "پوسٹس",
         ],
     ]
 
@@ -43,7 +47,7 @@ final class RedesignScreenshotTests: XCTestCase {
 
     override func setUpWithError() throws {
         try XCTSkipUnless(
-            ["1", "books", "shajra", "today", "audit", "silsila", "practice", "pages", "settings", "companion", "companion-fixes", "timezone", "resources", "guide-recovery", "parahs", "reader-controls", "reader-audit", "reader-performance", "reader-position", "halqah-resources", "personal-history", "appearance-controls", "notification-choices", "tasbih-preset", "teaching-resources", "reading-controls", "audio-follow", "audio-transport", "halqah-history", "halqah-duas", "dua-race", "sheikh-stage", "pdf-controls", "halqah-schedule", "picture-refresh", "directory-detail", "recording-library", "playback-choices", "phase1", "more-discover"].contains(ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] ?? ""),
+            ["1", "books", "shajra", "today", "audit", "silsila", "practice", "pages", "settings", "companion", "companion-fixes", "timezone", "resources", "guide-recovery", "parahs", "reader-controls", "reader-audit", "reader-performance", "reader-position", "halqah-resources", "personal-history", "appearance-controls", "notification-choices", "tasbih-preset", "teaching-resources", "reading-controls", "audio-follow", "audio-transport", "halqah-history", "halqah-duas", "dua-race", "sheikh-stage", "pdf-controls", "halqah-schedule", "picture-refresh", "directory-detail", "recording-library", "playback-choices", "phase1", "more-discover", "posts-notices"].contains(ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] ?? ""),
             "Screenshots run only in the ios-screens workflow"
         )
         continueAfterFailure = true
@@ -280,6 +284,9 @@ final class RedesignScreenshotTests: XCTestCase {
             "-AppleLanguages", "(\(language))", "-AppleLocale", locale,
             "--uitesting-complete-onboarding", dark ? "--uitesting-theme-dark" : "--uitesting-theme-light",
         ]
+        if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "posts-notices" {
+            app.launchArguments += ["--uitesting-articles", "--uitesting-posts"]
+        }
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "guide-recovery" {
             app.launchArguments.append("--uitesting-method-guide-failure")
         }
@@ -424,6 +431,10 @@ final class RedesignScreenshotTests: XCTestCase {
             guard seek("settings-notifications") else { XCTFail("Notifications route missing"); return }
             shot("notification-choices-top")
             scrollShots("notification-choices", count: 6)
+            return
+        }
+        if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "posts-notices" {
+            postsNoticesTour()
             return
         }
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "reading-controls" {
@@ -914,6 +925,122 @@ final class RedesignScreenshotTests: XCTestCase {
             pause(1.5)
             shot("\(name)-\(index + 1)")
         }
+    }
+
+    /// Updates > Articles and Posts with their samples, then the
+    /// Encouragement notices: their switches in Settings, and one as it
+    /// arrives, closed and opened on its buttons.
+    private func postsNoticesTour() {
+        selectTab(3)
+        pause(4)
+        guard tap(button("Updates")) else {
+            shot("no-updates")
+            XCTFail("Discover must offer Updates")
+            return
+        }
+        pause(4)
+        shot("updates-all")
+
+        // Articles: the Markaz's list, and one article on its page.
+        if tap(button("Articles")) {
+            pause(2)
+            shot("updates-articles")
+            let first = app.buttons["updates-article-ar-00000000000000a1"]
+            XCTAssertTrue(first.waitForExistence(timeout: 6), "The sample articles must be listed under Articles")
+            XCTAssertTrue(app.buttons["updates-article-ar-00000000000000a2"].exists, "Both sample articles must be listed")
+            if tap(first) {
+                pause(3)
+                shot("article")
+                stepShots("article", count: 2)
+                goBack()
+            }
+        } else {
+            shot("no-articles")
+            XCTFail("Updates must offer Articles")
+        }
+
+        // Posts: the Sheikh's two accounts in one list, and one post.
+        scrollToTop()
+        if tap(button("Posts")) {
+            pause(2)
+            shot("updates-posts")
+            let post = app.buttons["updates-item-facebook:sample-1"]
+            XCTAssertTrue(post.waitForExistence(timeout: 6), "The sample posts must be listed under Posts")
+            XCTAssertTrue(app.buttons["updates-item-x:sample-2"].exists, "A post from X is listed with the Facebook ones")
+            if tap(post) {
+                pause(3)
+                shot("post")
+                _ = tap(app.buttons[label("Done")].firstMatch)
+                pause(1.5)
+            }
+        } else {
+            shot("no-posts")
+            XCTFail("Updates must offer Posts")
+        }
+
+        // The notices: Settings > Notifications > Encouragement.
+        selectTab(4)
+        pause(2)
+        scrollToTop()
+        guard seek("settings-notifications") else { return }
+        pause(2)
+        allowNotifications()
+        let prayer = app.switches["encouragement-prayer"]
+        guard bringUp(prayer, raised: true) else {
+            shot("no-encouragement")
+            XCTFail("Notifications must hold the Encouragement switches")
+            return
+        }
+        for identifier in ["encouragement-prayer", "encouragement-zikr", "encouragement-praise"] {
+            XCTAssertTrue(app.switches[identifier].exists, "Missing in Encouragement: \(identifier)")
+        }
+        shot("encouragement")
+
+        // One as it arrives: about five seconds after the button.
+        let send = app.buttons["encouragement-send-now"]
+        guard bringUp(send), send.isEnabled else {
+            shot("encouragement-not-allowed")
+            XCTFail("A sample notice needs notifications to be allowed")
+            return
+        }
+        send.tap()
+        pause(1)
+        shot("encouragement-sent")
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let banner = springboard.otherElements["NotificationShortLookView"].firstMatch
+        let found = banner.waitForExistence(timeout: 7.5)
+        pause(0.6)
+        screenShot("notice")
+        if found {
+            // Held, it opens on its buttons.
+            banner.press(forDuration: 1.2)
+            pause(2)
+            screenShot("notice-buttons")
+            springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.96)).tap()
+            pause(1.5)
+        }
+    }
+
+    /// Gives the app leave to send notices as a person does: its own button,
+    /// then the phone's question. Nothing to do once leave is given.
+    private func allowNotifications() {
+        let allow = app.buttons["notifications-allow"]
+        guard allow.waitForExistence(timeout: 3), allow.isHittable else { return }
+        allow.tap()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let answer = springboard.alerts.buttons.element(boundBy: 1)
+        if answer.waitForExistence(timeout: 8) { answer.tap() }
+        pause(2.5)
+    }
+
+    /// Keeps the whole screen, with what the phone itself shows over the
+    /// app (a notice arriving), named as `shot` names.
+    private func screenShot(_ name: String) {
+        shotNumber += 1
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = String(format: "%@-%03ld-%@", prefix, shotNumber, name)
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     private func companionTour() {

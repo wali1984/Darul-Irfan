@@ -154,6 +154,7 @@ struct NotificationSettingsView: View {
                 .disabled(viewModel.isRequestingPermission)
                 .foregroundStyle(DIColor.actionForeground)
                 .listRowBackground(DIColor.surface)
+                .accessibilityIdentifier("notifications-allow")
             case .denied:
                 Button {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
@@ -395,6 +396,7 @@ struct NotificationSettingsView: View {
                     set: { settings, on in settings.encouragement.prayerCheckIns = on }
                 )
             )
+            .accessibilityIdentifier("encouragement-prayer")
             encouragementSwitch(
                 "Zikr check-in",
                 detail: "Asks in the evening, if no Zikr is marked that day.",
@@ -404,6 +406,7 @@ struct NotificationSettingsView: View {
                     set: { settings, on in settings.encouragement.zikrCheckIn = on }
                 )
             )
+            .accessibilityIdentifier("encouragement-zikr")
             encouragementSwitch(
                 "Words of appreciation",
                 detail: "When a day's prayers, Zikr or practices are all marked, and when such days come in a row.",
@@ -413,6 +416,7 @@ struct NotificationSettingsView: View {
                     set: { settings, on in settings.encouragement.appreciation = on }
                 )
             )
+            .accessibilityIdentifier("encouragement-praise")
             Button {
                 Task {
                     encouragementSample = await EncouragementCenter.shared.sendOneNow(
@@ -427,6 +431,7 @@ struct NotificationSettingsView: View {
             .disabled(viewModel.permission != .authorized)
             .foregroundStyle(DIColor.actionForeground)
             .listRowBackground(DIColor.surface)
+            .accessibilityIdentifier("encouragement-send-now")
             if let encouragementSample {
                 encouragementSampleLine(encouragementSample)
                     .diInterfaceFont(.footnote)

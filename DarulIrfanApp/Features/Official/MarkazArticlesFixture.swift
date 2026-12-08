@@ -91,7 +91,7 @@ enum MarkazArticlesFixture {
 
     /// A plain emerald picture with the seal, drawn here and kept as a file
     /// for the run: it holds the place a real picture takes.
-    private static func samplePicture() -> MarkazArticlePicture? {
+    static func samplePicture() -> MarkazArticlePicture? {
         let size = CGSize(width: 1600, height: 900)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1

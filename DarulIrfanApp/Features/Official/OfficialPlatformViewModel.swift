@@ -18,7 +18,12 @@ final class OfficialPlatformViewModel {
     /// Phase 1 all but the recordings of the daily online Zikr, which are for
     /// the Silsila's admins (`PhaseOneRoutes.updates`).
     var feedItems: [OfficialFeedItem] {
-        PhaseOneRoutes.updates(readItems, fullApp: showsFullApp)
+        let listed = PhaseOneRoutes.updates(readItems, fullApp: showsFullApp)
+        #if DEBUG
+        // A test run that asks for them lists the sample posts first.
+        if let samples = PostsFixture.listed { return samples + listed }
+        #endif
+        return listed
     }
     private(set) var live: LiveBroadcast = .offline
     private(set) var nextCursor: String?
