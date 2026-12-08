@@ -14,6 +14,9 @@ final class ZikrHomeViewModel {
     private let prayerCalculation: any PrayerCalculationServicing
     /// The personal counters, for the Tasbih tile; nil shows no count.
     private let trackerRepository: (any TrackerRepositoryProtocol)?
+    /// Whether this person is shown the full app; nil asks `AppPhase`.
+    private let fullAppOverride: Bool?
+    private var showsFullApp: Bool { fullAppOverride ?? AppPhase.shared.showsFullApp }
 
     private(set) var sessions: [ZikrSession] = []
     private(set) var nextOccurrences: [String: Date] = [:]
@@ -30,7 +33,9 @@ final class ZikrHomeViewModel {
     /// left of the ended one's scheduled time (owner, 2026-12-08).
     var sheikhEndedAt: Date? { sheikhMemory.endedAt }
     /// The channel's recordings of the daily online zikr, newest first,
-    /// listed under the Our Sheikh card's Join for anyone who wants to play one.
+    /// listed under the Our Sheikh card's Join in the full app. The recorded
+    /// Zikr is for the Silsila's admins (owner, 2026-12-08): Phase 1 neither
+    /// reads nor keeps them, and the list is empty there.
     private(set) var recordedZikr: [OfficialFeedItem] = []
     /// The signed-in member's groups where zikr (or a meeting) is live now.
     private(set) var liveGroups: [MemberGroup] = []
@@ -43,13 +48,15 @@ final class ZikrHomeViewModel {
         platform: OfficialPlatformService,
         watchSync: WatchSyncService,
         prayerCalculation: any PrayerCalculationServicing,
-        trackerRepository: (any TrackerRepositoryProtocol)? = nil
+        trackerRepository: (any TrackerRepositoryProtocol)? = nil,
+        fullApp: Bool? = nil
     ) {
         self.notifications = notifications
         self.platform = platform
         self.watchSync = watchSync
         self.prayerCalculation = prayerCalculation
         self.trackerRepository = trackerRepository
+        self.fullAppOverride = fullApp
     }
 
     /// Daily Zikr's session, shown on the Our Sheikh card. It stays in
@@ -72,26 +79,39 @@ final class ZikrHomeViewModel {
         item.title.localizedCaseInsensitiveContains("online zikr")
     }
 
-    func load(forceRefresh: Bool = false) async {
-        let bootstrap = await platform.bootstrap(forceRefresh: forceRefresh)
-        live = await platform.currentLiveBroadcast(forceRefresh: forceRefresh)
-        sheikhMemory.hear(await platform.sheikhLiveState(), at: Date())
-        // The channel's uploads are mostly the daily zikr streams, which are
-        // listed as recordings under the Join button. The feed is read on
-        // (three pages at most) until the list is full. When no page loads,
-        // the list keeps what it showed.
+    /// The recordings for the card, in the full app only. The channel's
+    /// uploads are mostly the daily zikr streams; the feed is read on (three
+    /// pages at most) until the list is full. When no page loads, the list
+    /// keeps what it showed. In Phase 1 nothing is read and nothing is kept.
+    func loadRecordedZikr(forceRefresh: Bool = false) async {
+        guard showsFullApp else {
+            if !recordedZikr.isEmpty { recordedZikr = [] }
+            return
+        }
         var recordings: [OfficialFeedItem]?
         var cursor: String?
         for _ in 0..<3 {
             guard let page = try? await platform.feed(after: cursor, forceRefresh: forceRefresh) else { break }
-            let found = page.items.filter { $0.videoID != nil && Self.isZikrRecording($0) }
+            let found = page.items.filter { PhaseOneRoutes.isRecordedZikr($0) }
             recordings = (recordings ?? []) + found
             guard (recordings?.count ?? 0) < Self.recordingsListed, let next = page.nextCursor else { break }
             cursor = next
         }
+        // The switch may have been turned off while the pages were read.
+        guard showsFullApp else {
+            if !recordedZikr.isEmpty { recordedZikr = [] }
+            return
+        }
         if let recordings {
             recordedZikr = Array(recordings.sorted { $0.publishedAt > $1.publishedAt }.prefix(Self.recordingsListed))
         }
+    }
+
+    func load(forceRefresh: Bool = false) async {
+        let bootstrap = await platform.bootstrap(forceRefresh: forceRefresh)
+        live = await platform.currentLiveBroadcast(forceRefresh: forceRefresh)
+        sheikhMemory.hear(await platform.sheikhLiveState(), at: Date())
+        await loadRecordedZikr(forceRefresh: forceRefresh)
         let remote = bootstrap.schedules.map { schedule in
             ZikrSession(
                 id: schedule.id,

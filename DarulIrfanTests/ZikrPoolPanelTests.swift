@@ -8,8 +8,8 @@ import XCTest
 /// with Akram-ut-Tarajum in the reading language; a narration is shown to an
 /// Urdu reader only when it has Urdu and to another only when it has English;
 /// a saying only with words in the reading language. What cannot be shown is
-/// passed over for the next item, and with nothing to show the panel is
-/// Qur'an 13:28.
+/// passed over for the next item, and when the pool gives no ayah the page's
+/// own, Qur'an 7:205, is the Qur'an face.
 ///
 /// The text is a small database of the tests' own.
 final class ZikrPoolPanelTests: XCTestCase {
@@ -332,16 +332,14 @@ final class ZikrPoolPanelTests: XCTestCase {
 
     // MARK: - The panel's state
 
-    /// The panel waits for the day's items while the pool has some, and
-    /// then shows them.
+    /// The panel shows only the seal until the day's items are found, and
+    /// then shows them. An ayah the pool holds is the Qur'an face.
     @MainActor
     func testThePanelShowsTheDaysItemsOnceTheyAreFound() async throws {
         let document = ContentPoolsDocument(revision: 5, pools: [
             ContentPool(id: "zikr", title: "Zikr", items: [ayahItem(13, 28, 28), hadithItem("muslim|1|1")]),
         ])
-        let model = ZikrPoolPanelModel(
-            quranRepository: quranRepository, hadithRepository: hadithRepository, document: document
-        )
+        let model = ZikrPoolPanelModel(quranRepository: quranRepository, hadithRepository: hadithRepository)
         XCTAssertEqual(model.shown, .finding)
 
         await model.load(document: document, urdu: false)
@@ -359,46 +357,63 @@ final class ZikrPoolPanelTests: XCTestCase {
         XCTAssertEqual(urdu.ayah?.translations, [Fixture.urdu1328])
     }
 
-    /// No pool, an empty pool, or nothing that resolves: Qur'an 13:28, as
-    /// the panel always was.
+    /// The page's own ayah is Qur'an 7:205, a reference like any pool's.
+    func testThePagesOwnAyahIsSurah7Ayah205() {
+        XCTAssertEqual(ZikrPoolRules.standingAyah.content, .ayah(surah: 7, from: 205, to: 205))
+    }
+
+    /// No pool, an empty pool, a pool with no ayah, or none that can be
+    /// read: the Qur'an face is the page's own ayah, 7:205, from the app's
+    /// own text in the reading language, and never 13:28.
     @MainActor
-    func testWithNothingToShowThePanelIsTheAnchorVerse() async throws {
-        let none = ZikrPoolPanelModel(
-            quranRepository: quranRepository, hadithRepository: hadithRepository, document: .empty
+    func testWithNoAyahInThePoolThePagesOwnAyahStands() async throws {
+        let standing = ZikrPoolAyah(
+            surah: 7, from: 205, to: 205,
+            arabic: [Fixture.arabic7205], translations: [Fixture.english7205], isUrdu: false
         )
-        XCTAssertEqual(none.shown, .anchorVerse)
+
+        let none = ZikrPoolPanelModel(quranRepository: quranRepository, hadithRepository: hadithRepository)
         await none.load(document: .empty, urdu: false)
-        XCTAssertEqual(none.shown, .anchorVerse)
+        XCTAssertEqual(none.shown, .faces(ZikrPoolFaces(ayah: standing)), "No pool at all")
 
         let other = ContentPoolsDocument(revision: 5, pools: [
             ContentPool(id: "other", title: "Other", items: [ayahItem(13, 28, 28)]),
             ContentPool(id: "zikr", title: "Zikr", items: []),
         ])
-        let empty = ZikrPoolPanelModel(
-            quranRepository: quranRepository, hadithRepository: hadithRepository, document: other
-        )
-        XCTAssertEqual(empty.shown, .anchorVerse, "Only pool zikr is shown here")
+        let empty = ZikrPoolPanelModel(quranRepository: quranRepository, hadithRepository: hadithRepository)
+        await empty.load(document: other, urdu: false)
+        XCTAssertEqual(empty.shown, .faces(ZikrPoolFaces(ayah: standing)), "Only pool zikr is shown here")
 
+        // An ayah that cannot be read, and a narration: the page's own ayah
+        // with the day's narration beside it.
         let unresolved = ContentPoolsDocument(revision: 6, pools: [
-            ContentPool(id: "zikr", title: "Zikr", items: [ayahItem(99, 1, 1)]),
+            ContentPool(id: "zikr", title: "Zikr", items: [ayahItem(99, 1, 1), hadithItem("muslim|1|1")]),
         ])
-        let model = ZikrPoolPanelModel(
-            quranRepository: quranRepository, hadithRepository: hadithRepository, document: unresolved
-        )
-        XCTAssertEqual(model.shown, .finding)
+        let model = ZikrPoolPanelModel(quranRepository: quranRepository, hadithRepository: hadithRepository)
         await model.load(document: unresolved, urdu: false)
-        XCTAssertEqual(model.shown, .anchorVerse)
+        guard case .faces(let faces) = model.shown else {
+            return XCTFail("The page's own ayah and the narration are shown")
+        }
+        XCTAssertEqual(faces.kinds, [.quran, .hadith])
+        XCTAssertEqual(faces.ayah, standing)
+
+        // An Urdu reader: Akram-ut-Tarajum in Urdu.
+        await model.load(document: unresolved, urdu: true)
+        guard case .faces(let urdu) = model.shown else {
+            return XCTFail("The page's own ayah is shown in Urdu")
+        }
+        XCTAssertEqual(urdu.ayah?.surah, 7)
+        XCTAssertEqual(urdu.ayah?.translations, [Fixture.urdu7205])
     }
 
-    /// When the Markaz changes the pool, the panel follows the new copy.
+    /// When the Markaz changes the pool, the panel follows the new copy; with
+    /// the pool taken away, the page's own ayah stands.
     @MainActor
     func testThePanelFollowsANewCopyOfThePool() async throws {
         let before = ContentPoolsDocument(revision: 5, pools: [
             ContentPool(id: "zikr", title: "Zikr", items: [ayahItem(13, 28, 28)]),
         ])
-        let model = ZikrPoolPanelModel(
-            quranRepository: quranRepository, hadithRepository: hadithRepository, document: before
-        )
+        let model = ZikrPoolPanelModel(quranRepository: quranRepository, hadithRepository: hadithRepository)
         await model.load(document: before, urdu: false)
         guard case .faces(let first) = model.shown else {
             return XCTFail("The day's items are shown")
@@ -415,7 +430,39 @@ final class ZikrPoolPanelTests: XCTestCase {
         XCTAssertEqual(second.ayah?.surah, 2)
 
         await model.load(document: ContentPoolsDocument(revision: 7, pools: []), urdu: false)
-        XCTAssertEqual(model.shown, .anchorVerse, "The pool was taken away")
+        guard case .faces(let third) = model.shown else {
+            return XCTFail("The page's own ayah is shown")
+        }
+        XCTAssertEqual(third.kinds, [.quran])
+        XCTAssertEqual(third.ayah?.surah, 7, "The pool was taken away")
+        XCTAssertEqual(third.ayah?.from, 205)
+    }
+
+    /// Before the app's own text is in place nothing can be read: the seal
+    /// stays, and the next time the page asks the ayah is looked for again.
+    @MainActor
+    func testWithoutTheAppsTextThePanelWaitsAndAsksAgain() async throws {
+        let blank = try await AppDatabase.inMemory()
+        let quran = QuranRepository(database: blank)
+        let model = ZikrPoolPanelModel(quranRepository: quran, hadithRepository: HadithRepository(database: blank))
+        let day = Date(timeIntervalSince1970: 1_800_000_000)
+
+        await model.load(document: .empty, urdu: false, on: day)
+        XCTAssertEqual(model.shown, .finding)
+
+        try await quran.upsertSurahs([surah(7, "الأعراف", "Al-A'raf", 206)])
+        try await quran.upsertAyahs([QuranAyah(surahNumber: 7, ayahNumber: 205, textArabic: Fixture.arabic7205)])
+        try await quran.upsertEditions([edition("akram-ut-tarajum-en", language: "en")])
+        try await quran.upsertTranslations([
+            QuranTranslation(editionID: "akram-ut-tarajum-en", surahNumber: 7, ayahNumber: 205, text: Fixture.english7205),
+        ])
+
+        // The same day, language and pool: asked again all the same.
+        await model.load(document: .empty, urdu: false, on: day)
+        guard case .faces(let faces) = model.shown else {
+            return XCTFail("The page's own ayah is shown once it can be read")
+        }
+        XCTAssertEqual(faces.ayah?.translations, [Fixture.english7205])
     }
 
     // MARK: - Helpers
@@ -431,11 +478,13 @@ final class ZikrPoolPanelTests: XCTestCase {
     private func importText() async throws {
         try await quranRepository.upsertSurahs([
             surah(2, "البقرة", "Al-Baqarah", 286),
+            surah(7, "الأعراف", "Al-A'raf", 206),
             surah(13, "الرعد", "Ar-Ra'd", 43),
             surah(33, "الأحزاب", "Al-Ahzab", 73),
         ])
         try await quranRepository.upsertAyahs([
             QuranAyah(surahNumber: 2, ayahNumber: 152, textArabic: Fixture.arabic2152),
+            QuranAyah(surahNumber: 7, ayahNumber: 205, textArabic: Fixture.arabic7205),
             QuranAyah(surahNumber: 13, ayahNumber: 28, textArabic: Fixture.arabic1328),
             QuranAyah(surahNumber: 33, ayahNumber: 41, textArabic: Fixture.arabic3341),
             QuranAyah(surahNumber: 33, ayahNumber: 42, textArabic: Fixture.arabic3342),
@@ -447,9 +496,11 @@ final class ZikrPoolPanelTests: XCTestCase {
         // 33:42 has no English here.
         try await quranRepository.upsertTranslations([
             QuranTranslation(editionID: "akram-ut-tarajum-en", surahNumber: 2, ayahNumber: 152, text: Fixture.english2152),
+            QuranTranslation(editionID: "akram-ut-tarajum-en", surahNumber: 7, ayahNumber: 205, text: Fixture.english7205),
             QuranTranslation(editionID: "akram-ut-tarajum-en", surahNumber: 13, ayahNumber: 28, text: Fixture.english1328),
             QuranTranslation(editionID: "akram-ut-tarajum-en", surahNumber: 33, ayahNumber: 41, text: Fixture.english3341),
             QuranTranslation(editionID: "akram-ut-tarajum-ur", surahNumber: 2, ayahNumber: 152, text: Fixture.urdu2152),
+            QuranTranslation(editionID: "akram-ut-tarajum-ur", surahNumber: 7, ayahNumber: 205, text: Fixture.urdu7205),
             QuranTranslation(editionID: "akram-ut-tarajum-ur", surahNumber: 13, ayahNumber: 28, text: Fixture.urdu1328),
             QuranTranslation(editionID: "akram-ut-tarajum-ur", surahNumber: 33, ayahNumber: 41, text: Fixture.urdu3341),
             QuranTranslation(editionID: "akram-ut-tarajum-ur", surahNumber: 33, ayahNumber: 42, text: Fixture.urdu3342),
@@ -508,6 +559,10 @@ private enum Fixture {
     static let arabic1328 = "الثاني"
     static let arabic3341 = "الثالث"
     static let arabic3342 = "الرابع"
+    static let arabic7205 = "الخامس"
+
+    static let english7205 = "The translation of 7:205 in English."
+    static let urdu7205 = "7:205 کا ترجمہ"
 
     static let english2152 = "The translation of 2:152 in English."
     static let english1328 = "The translation of 13:28 in English."

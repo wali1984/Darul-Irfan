@@ -18,6 +18,13 @@ app shows two faces (`DarulIrfanApp/App/AppPhase.swift`; on the server `Server/s
 - **Links.** A link or a notice that names a Halqah opens it in the full app. In Phase 1 Our Sheikh's goes to
   the live stage on the Zikr tab and any other lands on the More tab (`PhaseOneRoutes`). Search leaves the
   private groups' page out of Phase 1, and "Halqah Zikr live now" on the Zikr tab lists Our Sheikh's alone.
+- **The recorded Zikr is for the admins** (owner, 2026-12-08: "general public shouldnt have access to recorded
+  zikr Youtube (both in Zikr page and Discover"). The channel's recordings of the daily online Zikr (a video
+  whose title holds "online zikr", `PhaseOneRoutes.isRecordedZikr`) are listed in the full app as before: the
+  "Recorded zikr" fold under Join on the Our Sheikh card, and Discover's Updates. Phase 1 has no fold, does not
+  read the recordings for it, leaves them out of Updates (reading on past pages of nothing else), and a link to
+  one opens nothing, as a link to an update that is gone. Discover's Bayans never listed them. The live Zikr
+  itself is joined by everyone on the Zikr tab's stage, as before.
 - **Self-accountability** is the Silsila's form as a list the person taps (`SelfAccountability`,
   `SelfAccountabilityView`): seven practices, a mark a day, a month's calendar and count. The person may switch a
   practice off and add their own. The marks are in My Day's file on the phone and are never sent.

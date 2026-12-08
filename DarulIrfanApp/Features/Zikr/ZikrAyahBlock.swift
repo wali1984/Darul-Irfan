@@ -1,30 +1,12 @@
 import SwiftUI
 
-/// Qur'an 13:28 at the head of the Zikr tab, centred on a glass panel (the
-/// owner: "Ayat and its translation needs to be centerd as well as add
-/// animations to it"): the living seal, the ayah with a band of gold light
-/// passing over it and slow rays turning behind, then the Silsila's own
-/// translation rising in under it, and the reference.
-///
-/// It stands there whenever the Markaz's pool has nothing to show this
-/// reader (`ZikrPoolPanel` shows the day's items on the same panel).
-struct ZikrAyahBlock: View {
-    @Environment(\.locale) private var locale
-
-    private var inUrdu: Bool { DIBrand.readsUrdu(locale) }
-
-    var body: some View {
-        ZikrPanelSurface {
-            ZikrPanelArabic(text: Text(DIBrand.anchorVerseArabic).font(DIFont.quranArabic(scale: 1.1)))
-            // The Silsila's translation of 13:28 in the reader's language.
-            ZikrPanelTranslation(text: inUrdu ? DIBrand.anchorVerseUrdu : DIBrand.anchorVerseEnglish, urdu: inUrdu)
-                .diAppear(delay: 0.3)
-            ZikrPanelReference(text: DIBrand.anchorVerseReference)
-                .diAppear(delay: 0.7)
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
+// The panel at the head of the Zikr tab and its pieces, centred on glass (the
+// owner: "Ayat and its translation needs to be centerd as well as add
+// animations to it"): the living seal, the ayah with a band of gold light
+// passing over it and slow rays turning behind, then the Silsila's own
+// translation rising in under it, and the reference. `ZikrPoolPanel` puts the
+// day's faces on it; Qur'an 13:28, which stood here alone before the pools,
+// has left the page (owner, 2026-12-08: the page's ayah is 7:205).
 
 // MARK: - The panel and its pieces
 

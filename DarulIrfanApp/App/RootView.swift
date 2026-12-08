@@ -253,6 +253,23 @@ enum PhaseOneRoutes {
     static func liveHalqahs(_ groups: [MemberGroup], fullApp: Bool) -> [MemberGroup] {
         fullApp ? groups : groups.filter { $0.id == HalqahStage.ourSheikhID }
     }
+
+    /// A recording of the daily online Zikr on the channel: a video with the
+    /// title the channel gives every one of them.
+    @MainActor
+    static func isRecordedZikr(_ item: OfficialFeedItem) -> Bool {
+        item.videoID != nil && ZikrHomeViewModel.isZikrRecording(item)
+    }
+
+    /// The official updates a person is listed. The recorded Zikr is for the
+    /// Silsila's admins (owner, 2026-12-08: "general public shouldnt have
+    /// access to recorded zikr"): the full app lists the recordings as it
+    /// always has, and Phase 1 leaves them out of every list, on the Zikr
+    /// page and in Discover alike.
+    @MainActor
+    static func updates(_ items: [OfficialFeedItem], fullApp: Bool) -> [OfficialFeedItem] {
+        fullApp ? items : items.filter { !isRecordedZikr($0) }
+    }
 }
 
 /// A computer's code, from the QR the desktop app shows. Each scan is a new

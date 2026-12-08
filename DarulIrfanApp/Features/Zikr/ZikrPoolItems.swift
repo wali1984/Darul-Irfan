@@ -8,6 +8,11 @@ import Observation
 // repositories the readers, Today and Topics read, so a text the Markaz has
 // corrected is corrected here as well. What the panel decides from data
 // rather than draws is kept in this file, so each rule has a test.
+//
+// The page's ayah is Qur'an 7:205 (owner, 2026-12-08: "the only ayat that
+// needs to be displayed is 7:205"): the pool holds it alone among its ayat,
+// and it stands here from the app's own text whenever the pool gives this
+// reader no ayah, so the Qur'an face is never another ayah by default.
 
 // MARK: - What the panel shows
 
@@ -110,7 +115,7 @@ struct ZikrPoolFaces: Equatable {
         return faces
     }
 
-    /// Nothing to show: the panel is Qur'an 13:28, as it always was.
+    /// Nothing to show: not even the page's own ayah could be read yet.
     var isEmpty: Bool { kinds.isEmpty }
 
     /// The face showing when `asked` is: that face when it has an item,
@@ -134,6 +139,14 @@ struct ZikrPoolFaces: Equatable {
 enum ZikrPoolRules {
     /// The pool the Zikr tab's head panel shows.
     static let poolID = "zikr"
+
+    /// The page's own ayah, Qur'an 7:205: a reference, read from the mushaf
+    /// and Akram-ut-Tarajum as a pool's ayah is. It is the Qur'an face
+    /// whenever the pool gives this reader no ayah (no pool yet, none in it,
+    /// none that can be read).
+    static let standingAyah = ContentPoolItem(
+        id: "standing-ayah", content: .ayah(surah: 7, from: 205, to: 205)
+    )
 
     /// A translation, a narration's text and a saying are cut at about ten
     /// lines, so the panel does not push the Our Sheikh card off the first
@@ -230,6 +243,17 @@ struct ZikrPoolResolver: Sendable {
         return ZikrPoolFaces(ayah: dayAyah, hadith: dayHadith, saying: daySaying)
     }
 
+    /// The Zikr page's faces: the day's items of its pool, with the page's
+    /// own ayah (`ZikrPoolRules.standingAyah`) as the Qur'an face when the
+    /// pool gives none.
+    func zikrPageFaces(of pool: ContentPool?, day: Int, urdu: Bool) async -> ZikrPoolFaces {
+        var found = await faces(of: pool, day: day, urdu: urdu)
+        if found.ayah == nil {
+            found.ayah = await ayah(in: [ZikrPoolRules.standingAyah], day: 0, urdu: urdu)
+        }
+        return found
+    }
+
     func ayah(in items: [ContentPoolItem], day: Int, urdu: Bool) async -> ZikrPoolAyah? {
         await Self.ayah(in: items, day: day, urdu: urdu, repository: quranRepository)
     }
@@ -322,21 +346,20 @@ struct ZikrPoolResolver: Sendable {
 
 // MARK: - The panel's state
 
-/// What the head panel shows: the day's items once they are found, Qur'an
-/// 13:28 when there is nothing for this reader, and only the seal for the
-/// moment in between.
+/// What the head panel shows: the day's items once they are found, with the
+/// page's own ayah, Qur'an 7:205, as the Qur'an face whenever the pool gives
+/// none; and only the seal for the moment before, or while the app's own text
+/// cannot be read yet.
 @Observable
 @MainActor
 final class ZikrPoolPanelModel {
     enum Shown: Equatable {
-        /// The pool has items, and they are being found.
+        /// The faces are being found, or nothing could be read yet.
         case finding
-        /// No pool, an empty pool, or nothing that resolves: Qur'an 13:28.
-        case anchorVerse
         case faces(ZikrPoolFaces)
     }
 
-    private(set) var shown = Shown.anchorVerse
+    private(set) var shown = Shown.finding
 
     private let resolver: ZikrPoolResolver
     /// What `shown` was found for.
@@ -349,16 +372,11 @@ final class ZikrPoolPanelModel {
         let pool: ContentPool?
     }
 
-    /// - Parameter document: the pools in use as the screen is built, which
-    ///   says whether there is anything to find.
     init(
         quranRepository: any QuranRepositoryProtocol,
-        hadithRepository: any HadithRepositoryProtocol,
-        document: ContentPoolsDocument
+        hadithRepository: any HadithRepositoryProtocol
     ) {
         resolver = ZikrPoolResolver(quranRepository: quranRepository, hadithRepository: hadithRepository)
-        let pool = document.pool(ZikrPoolRules.poolID)
-        shown = pool?.items.isEmpty == false ? .finding : .anchorVerse
     }
 
     /// Finds the day's items again when the day, the reading language or the
@@ -369,11 +387,19 @@ final class ZikrPoolPanelModel {
         guard key != foundFor else { return }
         asking += 1
         let request = asking
-        let faces = await resolver.faces(of: key.pool, day: key.day, urdu: urdu)
+        let faces = await resolver.zikrPageFaces(of: key.pool, day: key.day, urdu: urdu)
         // A later question has been asked since: its answer stands.
         guard request == asking else { return }
+        guard !faces.isEmpty else {
+            // Not even the page's own ayah could be read (the app's text is
+            // still being put in place): the seal stays, and the next time
+            // the page asks, it is looked for again.
+            foundFor = nil
+            if shown != .finding { shown = .finding }
+            return
+        }
         foundFor = key
-        let next: Shown = faces.isEmpty ? .anchorVerse : .faces(faces)
+        let next = Shown.faces(faces)
         if next != shown { shown = next }
     }
 }

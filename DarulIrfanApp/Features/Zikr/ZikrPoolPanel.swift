@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The head of the Zikr tab (owner, 2026-12-05): the day's ayah, hadith and
 /// saying on Zikr from the pool the Markaz keeps, on the panel where Qur'an
-/// 13:28 stands; and 13:28 itself, exactly as before, whenever the pool has
-/// nothing to show this reader.
+/// 13:28 stood. The page's ayah is Qur'an 7:205 (owner, 2026-12-08), which
+/// is the Qur'an face whenever the pool gives this reader no ayah.
 @MainActor
 struct ZikrHeadPanel: View {
     let shown: ZikrPoolPanelModel.Shown
@@ -22,8 +22,6 @@ struct ZikrHeadPanel: View {
                 Color.clear.frame(height: 96)
             }
             .accessibilityHidden(true)
-        case .anchorVerse:
-            ZikrAyahBlock()
         case .faces(let faces):
             ZikrPoolPanel(faces: faces, face: $face, openHadith: openHadith, playVideo: playVideo)
         }

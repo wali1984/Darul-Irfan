@@ -6,10 +6,20 @@ import Observation
 final class OfficialPlatformViewModel {
     private let feedService: any OfficialFeedServicing
     private let liveService: any LiveBroadcastServicing
+    /// Whether this person is shown the full app; nil asks `AppPhase`.
+    private let fullAppOverride: Bool?
+    private var showsFullApp: Bool { fullAppOverride ?? AppPhase.shared.showsFullApp }
     private var generation = 0
 
     private(set) var bootstrap: AppBootstrap = .offline
-    private(set) var feedItems: [OfficialFeedItem] = []
+    /// Every update read so far, in the feed's order.
+    private var readItems: [OfficialFeedItem] = []
+    /// The updates this person is listed: every one read in the full app; in
+    /// Phase 1 all but the recordings of the daily online Zikr, which are for
+    /// the Silsila's admins (`PhaseOneRoutes.updates`).
+    var feedItems: [OfficialFeedItem] {
+        PhaseOneRoutes.updates(readItems, fullApp: showsFullApp)
+    }
     private(set) var live: LiveBroadcast = .offline
     private(set) var nextCursor: String?
     private(set) var isLoading = false
@@ -25,9 +35,28 @@ final class OfficialPlatformViewModel {
         bootstrap.generatedAt == .distantPast || bootstrap.featureFlags.liveHub
     }
 
-    init(feedService: any OfficialFeedServicing, liveService: any LiveBroadcastServicing) {
+    /// How many updates the first read looks for, and how many more pages a
+    /// read goes on for, when Phase 1 left most of a page unlisted.
+    private static let listedAtFirst = 8
+    private static let pagesReadOn = 3
+
+    init(
+        feedService: any OfficialFeedServicing,
+        liveService: any LiveBroadcastServicing,
+        fullApp: Bool? = nil
+    ) {
         self.feedService = feedService
         self.liveService = liveService
+        self.fullAppOverride = fullApp
+    }
+
+    /// Whether more should be read before a list is shown: something read
+    /// was left unlisted, and what is listed is less than a screenful. With
+    /// nothing left unlisted (the full app, or a page with no recordings) a
+    /// read is exactly the one page it always was.
+    private func needsMore(_ items: [OfficialFeedItem]) -> Bool {
+        let listed = PhaseOneRoutes.updates(items, fullApp: showsFullApp).count
+        return listed < items.count && listed < Self.listedAtFirst
     }
 
     func load(forceRefresh: Bool = false) async {
@@ -45,8 +74,21 @@ final class OfficialPlatformViewModel {
             do {
                 let page = try await feedService.feed(after: nil, forceRefresh: forceRefresh)
                 try Task.checkCancellation()
-                feedItems = Self.deduplicated(page.items)
-                nextCursor = page.nextCursor
+                var items = Self.deduplicated(page.items)
+                var cursor = page.nextCursor
+                // The channel uploads the daily Zikr every day, so most of a
+                // page can be recordings Phase 1 does not list: read on, a
+                // few pages at most, until there is a screenful.
+                var readOn = 0
+                while !page.isFromCache, readOn < Self.pagesReadOn, let next = cursor, needsMore(items) {
+                    guard let more = try? await feedService.feed(after: next, forceRefresh: forceRefresh) else { break }
+                    items = Self.deduplicated(items + more.items)
+                    cursor = more.nextCursor
+                    readOn += 1
+                }
+                try Task.checkCancellation()
+                readItems = items
+                nextCursor = cursor
                 isShowingCachedContent = page.isFromCache
             } catch is CancellationError {
                 return
@@ -55,7 +97,7 @@ final class OfficialPlatformViewModel {
                 errorMessage = String(localized: "Official updates could not be refreshed. Please check your connection and try again.")
             }
         } else {
-            feedItems = []
+            readItems = []
             nextCursor = nil
             isShowingCachedContent = false
         }
@@ -78,9 +120,25 @@ final class OfficialPlatformViewModel {
             let page = try await feedService.feed(after: cursor, forceRefresh: true)
             try Task.checkCancellation()
             guard requestGeneration == generation else { return }
+            var added = page.items
+            var following = page.nextCursor
+            // A page of nothing but recordings adds nothing to a Phase 1
+            // list: read on, a few pages at most, until something is listed.
+            var readOn = 0
+            while readOn < Self.pagesReadOn, let next = following, !added.isEmpty,
+                  PhaseOneRoutes.updates(added, fullApp: showsFullApp).isEmpty {
+                guard let more = try? await feedService.feed(after: next, forceRefresh: true) else { break }
+                try Task.checkCancellation()
+                guard requestGeneration == generation else { return }
+                added += more.items
+                following = more.nextCursor
+                readOn += 1
+            }
+            try Task.checkCancellation()
+            guard requestGeneration == generation else { return }
             if errorMessage == String(localized: "More updates could not be loaded.") { errorMessage = nil }
-            feedItems = Self.deduplicated(feedItems + page.items)
-            nextCursor = page.nextCursor
+            readItems = Self.deduplicated(readItems + added)
+            nextCursor = following
         } catch is CancellationError {
             return
         } catch {
@@ -90,8 +148,12 @@ final class OfficialPlatformViewModel {
     }
 
     /// Resolve a notification without changing the visible feed or pagination cursor.
+    /// A link to an update this person is not listed (a recording of the
+    /// daily Zikr, in Phase 1) finds nothing, as a link to one that is gone.
     func findLinkedUpdate(id: String) async throws -> OfficialFeedItem? {
-        if let item = feedItems.first(where: { $0.id == id }) { return item }
+        if let item = readItems.first(where: { $0.id == id }) {
+            return PhaseOneRoutes.updates([item], fullApp: showsFullApp).first
+        }
         guard isOfficialFeedEnabled else { throw OfficialPlatformError.invalidResponse }
         var visited = Set<String?>()
         var cursor: String?
@@ -99,7 +161,9 @@ final class OfficialPlatformViewModel {
             try Task.checkCancellation()
             let page = try await feedService.feed(after: cursor, forceRefresh: true)
             try Task.checkCancellation()
-            if let item = page.items.first(where: { $0.id == id }) { return item }
+            if let item = page.items.first(where: { $0.id == id }) {
+                return PhaseOneRoutes.updates([item], fullApp: showsFullApp).first
+            }
             guard !page.isFromCache else { throw OfficialPlatformError.noCachedContent }
             guard let next = page.nextCursor else { return nil }
             cursor = next

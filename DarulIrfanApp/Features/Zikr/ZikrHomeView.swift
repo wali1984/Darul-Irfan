@@ -68,8 +68,7 @@ struct ZikrHomeView: View {
         ))
         _poolModel = State(initialValue: ZikrPoolPanelModel(
             quranRepository: dependencies.quranRepository,
-            hadithRepository: dependencies.hadithRepository,
-            document: ContentPoolsLibrary.shared.document
+            hadithRepository: dependencies.hadithRepository
         ))
     }
 
@@ -236,6 +235,11 @@ struct ZikrHomeView: View {
             }
         }
         .task { await viewModel.load() }
+        // The full app was switched on or off: the recorded Zikr, which only
+        // the full app lists, is read or let go.
+        .onChange(of: AppPhase.shared.showsFullApp) { _, _ in
+            Task { await viewModel.loadRecordedZikr() }
+        }
         // The pools' copy in use changed (the Markaz changed a pool): the
         // panel follows, with nothing said about it.
         .onChange(of: pools.document) { _, _ in loadPoolPanel() }
@@ -312,7 +316,7 @@ struct ZikrHomeView: View {
             sheikhLive: viewModel.sheikhLive,
             dailySession: daily,
             tahajjudSession: tahajjud,
-            recordings: viewModel.recordedZikr,
+            recordings: AppPhase.shared.showsFullApp ? viewModel.recordedZikr : [],
             alertsWhenLive: liveAlertsBinding,
             reminderBeforeDaily: daily.map { reminderBinding(for: $0) },
             reminderBeforeTahajjud: tahajjud.map { reminderBinding(for: $0) },
