@@ -9,7 +9,7 @@
 // no link to another site); a Halqah's own Zikr is in the app. north-america. is
 // the one page that is a Halqah's own (owner 2026-11-17), reached only by its
 // own address.
-import { broadcastPage, homePage } from "./home.js";
+import { broadcastPage, homePage, leaderStripPage } from "./home.js";
 import { previewStage } from "./stage.js";
 import { nextZikr, schedule } from "./times.js";
 import { zikrPage } from "./zikr-page.js";
@@ -272,6 +272,23 @@ export default {
     if (url.pathname === "/broadcast") {
       const halqah = url.searchParams.get("halqah") ?? "our-sheikh";
       if (!site.halqahs.some(h => h.id === halqah)) return Response.redirect(new URL("/broadcast", url).toString(), 302);
+      // Who leads the Zikr, under the two cards of Our Sheikh's picture (owner 2026-12-08). The
+      // picture itself carries no name: the relay lays the leader's heading on every picture it
+      // shows, those drawn ahead of the Zikr too, from strips made of
+      // ?strip=<leader>&on=black|white (the heading alone, where the picture carries it).
+      // ?leader=<leader> draws the picture with that heading, to look at one; ?leader=live
+      // follows the session's own. The texts are the platform's (its sheikh-stage answer).
+      let leader = null;
+      const strip = url.searchParams.get("strip"), named = url.searchParams.get("leader");
+      if (halqah === "our-sheikh" && named === "live" && strip === null) leader = "live";
+      else if (halqah === "our-sheikh" && (strip !== null || named !== null)) {
+        const sheikh = await api(env, "/v1/public/sheikh-stage");
+        const known = (Array.isArray(sheikh.body?.leaders) ? sheikh.body.leaders : [])
+          .find(l => l && l.key === (strip ?? named) && typeof l.name === "string" && l.name);
+        if (!known) return new Response("Unknown leader", { status: 404, headers: { "cache-control": "no-store" } });
+        leader = { heading: String(known.heading ?? ""), name: known.name, suffix: String(known.suffix ?? "") };
+        if (strip !== null) return html(leaderStripPage(leader, url.searchParams.get("on") === "white" ? "white" : "black"), 0);
+      }
       // ?stage=<id> (&roll=0..1 for the Shajra): that stage drawn ahead of
       // time, so the relay has every picture ready and swaps it the moment
       // the stage changes (owner 2026-11-11: the stream's picture lagged).
@@ -282,9 +299,9 @@ export default {
         const now = await data(env, key);
         now.halqahs = now.halqahs.map(h => h.id === halqah ? { ...h, live: { kind: "zikr", title: "Preview", startedAt: "preview" }, stage } : h);
         const roll = Math.min(1, Math.max(0, Number(url.searchParams.get("roll")) || 0));
-        return html(broadcastPage(site, now, halqah, { roll }), 0);
+        return html(broadcastPage(site, now, halqah, { roll }, leader), 0);
       }
-      return html(broadcastPage(site, await data(env, key), halqah), 0);
+      return html(broadcastPage(site, await data(env, key), halqah, null, leader), 0);
     }
     if (url.pathname === "/method-of-zikr") return html(methodPage(site, others, { footer: !zikrInterface }), 3600);
     if (url.pathname === "/shajra") return html(shajraPage(site, others, { footer: !zikrInterface }), 3600);

@@ -272,13 +272,26 @@ test("every other site is unchanged; North America only swaps its Halqah (and it
   // names a Halqah. Both are set aside on both sides; everything else must still be the same.
   const withoutHalqahLinks = text => text.replace(/<a href="https:\/\/(?:oursheikh|north-america|uk)\.[a-z.]+">[^<]+<\/a>/g, "")
     .replace("Your name and place are shared with the Halqah's admins only.", "Your name and place are shown to the Zikr's admins only.");
+  // Owner 2026-12-08, on purpose: the stage keeps a place for who leads the Zikr (its markup, rules and
+  // script), and Our Sheikh's /broadcast picture carries the Silsila's name on top, its two cards in a band
+  // and the leader's line beneath (stage.test.mjs and stage-browser.mjs hold both to that). The new parts are
+  // set aside on the new side; everything else must still be the same, byte for byte.
+  const withoutLeader = text => text
+    .replace(/\n      <div class="leader" hidden><span class="rank"><\/span><b class="name"><span class="who"><\/span><small><\/small><\/b><\/div>/g, "")
+    .replace(/\/\* Who leads the Zikr \(owner 2026-12-08\)[\s\S]*?(?=\/\* The order of the Zikr beneath the stage)/g, "")
+    .replace(/\/\/ Who leads the Zikr \(owner 2026-12-08\)[\s\S]*?(?=function showStage\(box, s, live, o\) \{)/g, "")
+    .replace(/  \/\/ The leader can become known, or change, while the stage stays as it is\.\n  showLeader\(box, [^\n]*\n/g, "")
+    .replace(/\/\* Our Sheikh's picture: the top line[\s\S]*?(?=<\/style>)/, "")
+    .replace('<body class="sheikh">', "<body>").replace(/<header class="mast">[\s\S]*?<\/header>\n/, "")
+    .replace('<div class="brandline">Silsila Naqshbandia', '<div class="brandline">Naqshbandia')
+    .replace("  const leader = null;\n", "").replace("minTitle: 48, leader,", "minTitle: 48,");
   for (const [host, paths, northAmerica] of pages) {
     for (const path of paths) {
       const request = () => new Request(`https://${host}${path}`);
       const [now, then] = await Promise.all([sites.worker.fetch(request(), platform.env), base.worker.fetch(request(), platform.env)]);
       assert.equal(now.status, then.status, `${host}${path} status`);
       assert.equal(headersOf(now), headersOf(then), `${host}${path} headers`);
-      let [a, b] = [lf(await now.text()), lf(await then.text())];
+      let [a, b] = [withoutLeader(lf(await now.text())), lf(await then.text())];
       if (northAmerica) {
         if (a.includes(OLD)) assert.ok(a.includes(NEW), `${host}${path} names the new Halqah`);
         a = withoutPlayer(a.replaceAll(NEW, OLD)); b = withoutPlayer(b);

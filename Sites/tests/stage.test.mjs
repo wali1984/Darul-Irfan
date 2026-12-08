@@ -51,6 +51,68 @@ test("/broadcast keeps its 1920x1080 picture: Hazrat ji's picture and the card, 
   for (const code of scripts(body)) assert.doesNotThrow(() => new Function(code));
 });
 
+test("Our Sheikh's picture carries the Silsila's name on top and keeps a place for the leader under both cards; no name of its own (owner 2026-12-08)", async () => {
+  const body = await get("oursheikh.wajidali.us", "/broadcast");
+  assert.match(body, /<body class="sheikh">/);
+  assert.match(body, /<header class="mast">[\s\S]*<b>Silsila Naqshbandia Owaisiah<\/b><span class="bar"><\/span><small>Our Sheikh<\/small>/);
+  assert.match(body, /<div class="brandline">Silsila Naqshbandia Owaisiah · Our Sheikh<\/div>/);
+  // The leader's place comes after the stage's card, inside the stage, and is empty and hidden as sent.
+  assert.match(body, /class="now"[\s\S]*<div class="leader" hidden><span class="rank"><\/span><b class="name"><span class="who"><\/span><small><\/small><\/b><\/div>/);
+  // The relay lays the leader's heading on the picture itself: the page draws none unless asked.
+  assert.match(body, /const leader = null;/);
+  platform.state.leader = "haleem";
+  try {
+    assert.match(await get("oursheikh.wajidali.us", "/broadcast"), /const leader = null;/);
+    assert.match(await get("oursheikh.wajidali.us", "/broadcast?leader=live"), /const leader = undefined;/);
+    const data = await (await sites.worker.fetch(new Request("https://oursheikh.wajidali.us/data.json"), platform.env)).json();
+    assert.deepEqual(data.halqahs[0].live.leader, { key: "haleem", heading: "Zikr led by Khalifa-e-Majaz", name: "Haleem" });
+    assert.equal("leaders" in data, false);
+  } finally { platform.state.leader = null; }
+  // A named leader, to look at one: the platform's own wording, never the page's.
+  const named = await get("oursheikh.wajidali.us", "/broadcast?stage=latifa-1&leader=sheikh");
+  assert.match(named, /const leader = \{"heading":"Sheikh-ul-Mukarram","name":"Hazrat Abdul Qadeer Awan","suffix":"MZA"\};/);
+  for (const code of scripts(named)) assert.doesNotThrow(() => new Function(code));
+  for (const path of ["/broadcast?leader=someone", "/broadcast?strip=someone", "/broadcast?stage=latifa-1&leader="]) {
+    const reply = await sites.worker.fetch(new Request(`https://oursheikh.wajidali.us${path}`), platform.env);
+    assert.equal(reply.status, 404, path); assert.equal(await reply.text(), "Unknown leader");
+  }
+  // A platform that lists no leaders (an older one) names nobody.
+  platform.state.noLeaders = true;
+  try {
+    assert.equal((await sites.worker.fetch(new Request("https://oursheikh.wajidali.us/broadcast?leader=sheikh"), platform.env)).status, 404);
+    assert.match(await get("oursheikh.wajidali.us", "/broadcast"), /const leader = null;/);
+  } finally { platform.state.noLeaders = false; }
+});
+
+test("/broadcast?strip= is the leader's heading alone on black or white, for the relay's strips", async () => {
+  for (const [on, colour] of [["black", "#000"], ["white", "#fff"], ["", "#000"]]) {
+    const reply = await sites.worker.fetch(new Request(`https://oursheikh.wajidali.us/broadcast?strip=ghazi-faiz${on ? `&on=${on}` : ""}`), platform.env);
+    assert.equal(reply.status, 200);
+    const body = await reply.text();
+    assert.ok(body.includes(`html,body{background:${colour}}</style>`), on);
+    assert.match(body, /showLeader\(document\.getElementById\("b-stage"\), \{"heading":"Zikr led by Khalifa-e-Majaz","name":"Ghazi Faiz","suffix":""\}\);/);
+    // Nothing else is on the page: no picture, no card, no top line, no sky.
+    assert.doesNotMatch(body, /class="photo"|class="now"|class="mast"|id="sky"|class="aurora"|class="brandline"/);
+    for (const code of scripts(body)) assert.doesNotThrow(() => new Function(code));
+  }
+});
+
+test("the websites' own stage keeps the leader's place under both cards, before the order of the Zikr; another Halqah's picture is as it was", async () => {
+  const body = await get("oursheikh.wajidali.us");
+  for (const id of ["sheikh-stage", "p-stage"]) {
+    const screen = body.slice(body.indexOf(`id="${id}"`));
+    assert.ok(screen.indexOf('class="now"') < screen.indexOf('class="leader" hidden') && screen.indexOf('class="leader" hidden') < screen.indexOf('class="rail"'), id);
+  }
+  assert.match(body, /showLeader\(box, live \? \(o\.leader !== undefined \? o\.leader : live\.leader\) : null\);/);
+  platform.state.otherLive = "north-america-evening-zikr";
+  try {
+    const other = await get(PREVIEW, "/broadcast?site=namerica&halqah=north-america-evening-zikr&leader=sheikh");
+    assert.doesNotMatch(other, /<body class="sheikh">|<header class="mast">/);
+    assert.match(other, /const leader = null;/);
+    assert.match(other, /<div class="brandline">Naqshbandia Owaisiah · /);
+  } finally { platform.state.otherLive = null; }
+});
+
 test("a stage title can never close the script it travels in, on /broadcast or the home page", async () => {
   const title = "</script><script>alert(1)</script>";
   const env = { ...platform.env, API: { fetch: async request => {

@@ -296,6 +296,69 @@ try {
     await page.context().close();
   });
 
+  await check("Our Sheikh's picture: the Silsila's name on top, the leader under both cards in the centre, nothing touching (owner 2026-12-08)", async () => {
+    state.live = true; state.leader = "sheikh"; go("maiyyat");
+    const rect = (page, selector) => page.evaluate(s => { const el = document.querySelector(s); if (!el || getComputedStyle(el).display === "none") return null; const b = el.getBoundingClientRect(); return b.width ? { top: b.top, bottom: b.bottom, left: b.left, right: b.right } : null; }, selector);
+    // Every stage's tallest and widest cards, each with the longest heading and name.
+    for (const [path, who] of [["/broadcast?stage=shajra&roll=0.5&leader=sheikh", "Hazrat Abdul Qadeer Awan"], ["/broadcast?stage=tasbih&leader=ghazi-faiz", "Ghazi Faiz"], ["/broadcast?stage=latifa-1&leader=haleem", "Haleem"], ["/broadcast?leader=live", "Hazrat Abdul Qadeer Awan"]]) {
+      const page = await open(oursheikh.base, path, { width: 1920, height: 1080 });
+      await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(1500);
+      assert.equal(await page.locator(".leader .who").textContent(), who, path);
+      const [mast, words, photo, card, rank, name] = await Promise.all([".mast", ".mast .words", "#b-stage .photo", "#b-stage .now .card", ".leader .rank", ".leader .name"].map(s => rect(page, s)));
+      assert.ok(mast && words && photo && card && rank && name, path);
+      assert.match(await page.locator(".mast b").textContent(), /^Silsila Naqshbandia Owaisiah$/);
+      // The top line is in the middle and clear of the cards (which float up to 10 px); the leader's lines are in the middle, under both cards, inside the picture.
+      assert.ok(Math.abs((words.left + words.right) / 2 - 960) < 80 && mast.bottom <= Math.min(photo.top, card.top) - 10, `${path}: top line ${JSON.stringify({ mast, photo, card })}`);
+      assert.ok(rank.top >= Math.max(photo.bottom, card.bottom) + 10 && name.top >= rank.bottom && name.bottom <= 1080, `${path}: leader ${JSON.stringify({ photo, card, rank, name })}`);
+      const middle = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector(".leader .name")); const b = r.getBoundingClientRect(); return (b.left + b.right) / 2; });
+      assert.ok(Math.abs(middle - 960) < 4, `${path}: the name's middle is at ${middle}`);
+      assert.equal(await page.locator("#b-stage .mark").isVisible(), false); assert.equal(await page.locator(".brandline").isVisible(), false);
+      assert.deepEqual(await page.evaluate(() => [document.scrollingElement.scrollWidth, document.scrollingElement.scrollHeight]), [1920, 1080]);
+      if (path.includes("shajra")) await shot(page, "14-broadcast-leader-shajra");
+      if (path.includes("tasbih")) await shot(page, "14b-broadcast-leader-tasbihat");
+      await page.context().close();
+    }
+    // As the relay captures it: no name on the picture; and at rest the emblem with the Silsila's name beneath.
+    const plain = await open(oursheikh.base, "/broadcast", { width: 1920, height: 1080 });
+    await plain.waitForTimeout(800);
+    assert.equal(await plain.locator(".leader").isVisible(), false); assert.equal(await plain.locator(".mast").isVisible(), true);
+    await shot(plain, "14c-broadcast-no-leader");
+    await plain.context().close();
+    state.live = false;
+    const resting = await open(oursheikh.base, "/broadcast", { width: 1920, height: 1080 });
+    assert.equal(await resting.locator(".mast").isVisible(), false); assert.equal(await resting.locator(".leader").isVisible(), false);
+    assert.equal(await resting.locator(".brandline").textContent(), "Silsila Naqshbandia Owaisiah · Our Sheikh");
+    await resting.context().close();
+    state.live = true; state.leader = null;
+  });
+
+  await check("the leader on the websites' own stage: under both cards, above the order of the Zikr, on a desktop and a phone; gone when unknown", async () => {
+    state.live = true; state.leader = "sheikh"; go("latifa-3");
+    for (const [width, height, name] of [[1440, 900, "desktop"], [390, 844, "phone"], [320, 640, "small-phone"]]) {
+      const page = await open(oursheikh.base, "/", { width, height });
+      await page.locator("#live").scrollIntoViewIfNeeded(); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(900);
+      const f = await page.evaluate(() => { const b = document.getElementById("sheikh-stage"), r = s => { const x = b.querySelector(s).getBoundingClientRect(); return { top: x.top, bottom: x.bottom, left: x.left, right: x.right }; };
+        const n = b.querySelector(".leader .name"); return { photo: r(".photo"), card: r(".now .card"), leader: r(".leader"), rail: r(".rail"), stage: b.getBoundingClientRect().toJSON(), rank: b.querySelector(".leader .rank").textContent, who: b.querySelector(".leader .who").textContent, small: b.querySelector(".leader small").textContent, spill: n.scrollWidth - n.clientWidth }; });
+      assert.deepEqual([f.rank, f.who, f.small], ["Sheikh-ul-Mukarram", "Hazrat Abdul Qadeer Awan", "MZA"]);
+      assert.ok(f.leader.top >= Math.max(f.photo.bottom, f.card.bottom) && f.leader.bottom <= f.rail.top, `${name}: ${JSON.stringify(f)}`);
+      assert.ok(f.leader.left >= f.stage.left && f.leader.right <= f.stage.right && f.spill <= 0, `${name}: the name stays inside the stage ${JSON.stringify(f)}`);
+      assert.ok(Math.abs((f.leader.left + f.leader.right) / 2 - (f.stage.left + f.stage.right) / 2) < 2, `${name}: centred`);
+      await shot(page, `15-leader-${name}`, "#live");
+      if (name === "desktop") {
+        // The leader changes while the stage stays, then is no longer known: the line follows, then goes.
+        state.leader = "ghazi-faiz"; await refresh(page);
+        await page.waitForFunction(() => document.querySelector("#sheikh-stage .leader .who").textContent === "Ghazi Faiz", null, { timeout: 12000 });
+        assert.equal(await page.locator("#sheikh-stage .leader .rank").textContent(), "Zikr led by Khalifa-e-Majaz");
+        state.leader = null; await refresh(page);
+        await page.waitForFunction(() => document.querySelector("#sheikh-stage .leader").hidden, null, { timeout: 12000 });
+        assert.equal(await page.locator("#sheikh-stage .leader").isVisible(), false);
+        state.leader = "sheikh";
+      }
+      await page.context().close();
+    }
+    state.leader = null;
+  });
+
   assert.deepEqual(errors, []);
   console.log(`\n${passed.length} checks passed; screenshots in ${shots}`);
 } finally {

@@ -33,9 +33,16 @@ export const TITLES = {
   waiting: ["Zikr will start soon", "ذکر جلد شروع ہوگا"], bayan: ["Playing Bayan", "بیان جاری ہے"], "bayan-after": ["Playing Bayan", "بیان جاری ہے"],
 };
 
-/** A platform whose state the test sets: live or not, and the stage now. */
+// Who can lead the Zikr, as the platform's sheikh-stage answer lists them (Server/src/zikrLeaders.ts).
+export const LEADERS = [
+  { key: "sheikh", heading: "Sheikh-ul-Mukarram", name: "Hazrat Abdul Qadeer Awan", suffix: "MZA" },
+  { key: "ghazi-faiz", heading: "Zikr led by Khalifa-e-Majaz", name: "Ghazi Faiz" },
+  { key: "haleem", heading: "Zikr led by Khalifa-e-Majaz", name: "Haleem" },
+];
+
+/** A platform whose state the test sets: live or not, the stage now, and who leads (state.leader: a key, or none known). */
 export function mockPlatform() {
-  const state = { live: true, stageID: "maiyyat", isTest: false, picture: PICTURE, startedAt: "2026-11-09T23:23:19.305Z", calls: 0 };
+  const state = { live: true, stageID: "maiyyat", isTest: false, picture: PICTURE, startedAt: "2026-11-09T23:23:19.305Z", calls: 0, leader: null };
   let at = 0;
   const stage = () => state.stageID
     ? { stageID: state.stageID, title: TITLES[state.stageID]?.[0] ?? state.stageID, titleUr: TITLES[state.stageID]?.[1] ?? "", ...(ARABIC[state.stageID] ? { arabic: ARABIC[state.stageID] } : {}), at: new Date(Date.UTC(2026, 10, 10, 0, 0, at)).toISOString() }
@@ -49,12 +56,13 @@ export function mockPlatform() {
       if (url.pathname === "/v1/public/live") {
         const ids = (url.searchParams.get("ids") ?? "our-sheikh").split(",");
         return Response.json({ halqahs: ids.map(id => ({ id, name: id === "our-sheikh" ? "Our Sheikh" : id,
-          live: state.live && (id === "our-sheikh" || id === state.otherLive) ? { kind: "zikr", title: "Daily Zikr", startedAt: state.startedAt, sessionID: "session-fixture", ...(state.isTest ? { isTest: true } : {}) } : null,
+          live: state.live && (id === "our-sheikh" || id === state.otherLive) ? { kind: "zikr", title: "Daily Zikr", startedAt: state.startedAt, sessionID: "session-fixture", ...(state.isTest ? { isTest: true } : {}),
+            ...(id === "our-sheikh" && LEADERS.some(l => l.key === state.leader) ? { leader: LEADERS.find(l => l.key === state.leader) } : {}) } : null,
           stage: state.live && (id === "our-sheikh" || id === state.otherLive) ? stage() : null,
           ...(url.searchParams.get("times") === "1" ? { times: state.times ?? [] } : {}),
           ...(url.searchParams.get("playback") === "1" ? { playing: state.playing ?? null } : {}) })) });
       }
-      if (url.pathname === "/v1/public/sheikh-stage") return Response.json(state.picture ? { pictureHDURL: state.picture, pictureURL: state.picture } : {});
+      if (url.pathname === "/v1/public/sheikh-stage") return Response.json({ ...(state.picture ? { pictureHDURL: state.picture, pictureURL: state.picture } : {}), ...(state.noLeaders ? {} : { leaders: LEADERS }) });
       if (url.pathname === "/v1/live") return Response.json({ room: null });
       if (/\/v1\/public\/halqahs\/[a-z0-9-]+\/(join|presence)$/.test(url.pathname)) {
         state.lastVisit = { path: url.pathname, body: await request.json() };

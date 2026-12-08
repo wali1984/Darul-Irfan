@@ -59,6 +59,13 @@ dialog h3{font-size:28px;margin-bottom:6px}
 #p-sound{font-size:14px;color:var(--muted);text-align:center;padding:10px 16px 18px}
 `;
 
+// Our Sheikh's /broadcast picture, in its 1920x1080 dots: the top line, the band the two cards stand in
+// (the Shajra's card is the tallest: its window of rolling lines is as tall as the band allows), and
+// where the leader's line begins under them.
+const MAST = { top: 24, height: 88, logo: 84 };
+const BAND = { top: 130, bottom: 906, roll: 370 };
+const LEADER_TOP = 918;
+
 const COUNTRIES = "US,CA,GB,PK,IN,AE,SA,QA,KW,BH,OM,AU,NZ,DE,FR,NL,BE,NO,SE,DK,IE,IT,ES,TR,MY,SG,ZA,KE,NG,EG,BD,AF,IR,IQ,JO,MA,DZ,TN,LY,SD,ID,JP,CN,HK,BR,MX,AR,CH,AT,PL,PT,GR,FI,RU,UA";
 
 export function portrait(picture) {
@@ -72,16 +79,14 @@ export function portrait(picture) {
 /** /broadcast: the stage alone, 1920x1080, for the relay to capture as the
  *  picture of the YouTube and Facebook streams (sound comes from the live feed).
  *  Our Sheikh's stage carries Hazrat ji's picture beside the stage, as in the app
- *  (owner 2026-11-05). */
-export function broadcastPage(site, initial, halqahID, preview = null) {
-  const sheikh = halqahID === "our-sheikh";
-  // "\\u003c" as on the home page: a title can never close the script tag it travels in.
-  const state = JSON.stringify({ ...initial, halqahID }).replace(/</g, "\\u003c");
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920,height=1080">
-<title>Stage · ${esc(site.region)}</title><meta name="robots" content="noindex">
-${sheikh && (initial.picture || initial.pictureFallback) ? `<link rel="preload" as="image" href="${esc(initial.picture || initial.pictureFallback)}" fetchpriority="high">` : ""}
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@500;600&family=Amiri:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
-<style>${STAGE_BASE}${STAGE_STYLE}
+ *  (owner 2026-11-05).
+ *
+ *  Our Sheikh's picture as the owner approved it on 8 December 2026: the
+ *  Silsila's name with its logo across the top, the two cards in a band beneath
+ *  it, and under both cards, in the centre, who leads the Zikr (a small heading
+ *  over the name). The stage's card itself is as it was. Another Halqah's
+ *  picture is unchanged. */
+const BROADCAST_STYLE = `${STAGE_BASE}${STAGE_STYLE}
 html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#04150f}
 .stage{position:fixed;inset:0;min-height:0;padding:80px}
 .stage .mark .emblem{--s:520px}
@@ -99,19 +104,57 @@ html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#04150f
 .now .medal{width:150px;height:150px}.now .medal b{font-size:60px}
 .now .roll{max-height:470px}.now .line{font-size:34px}
 .now .card.kind-shajra .title{font-size:84px}.now .card.kind-shajra .urdu{font-size:52px}
-</style></head><body>
+/* Our Sheikh's picture: the top line, the band the two cards stand in and the leader's line under it. */
+.mast{display:none;position:fixed;z-index:3;left:0;right:0;top:${MAST.top}px;height:${MAST.height}px;align-items:center;justify-content:center;gap:30px}
+.sheikh .stage.on~.mast{display:flex}
+.mast .emblem{margin:0}
+.mast .words{display:flex;align-items:center;gap:26px}
+.mast b{display:block;font:600 46px/1 var(--serif);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;
+  background:linear-gradient(100deg,var(--gold2),#fff6dc 30%,var(--gold) 55%,var(--gold2) 80%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 22px rgba(243,220,157,.3))}
+.mast small{color:var(--gold);font:600 22px/1 var(--sans);letter-spacing:.44em;text-transform:uppercase;white-space:nowrap}
+.mast .bar{flex:none;width:1px;height:32px;background:rgba(217,181,106,.75)}
+.mast .rule{flex:0 1 200px;min-width:40px;height:1px;background:linear-gradient(90deg,rgba(217,181,106,0),rgba(217,181,106,.7))}
+.mast .rule.r{transform:scaleX(-1)}
+.sheikh .stage.on{padding-top:${BAND.top}px;padding-bottom:${1080 - BAND.bottom}px}
+.sheikh .stage.on .mark{display:none}
+.sheikh .stage.on~.brandline{display:none}
+.sheikh .stage .photo{top:${(BAND.top + BAND.bottom) / 2}px}
+.sheikh .now .roll{max-height:${BAND.roll}px}
+.stage .leader{position:fixed;left:0;right:0;top:${LEADER_TOP}px;width:auto;padding:0 96px}
+.leader .rank{font-size:24px;line-height:1;letter-spacing:.4em;gap:24px;white-space:nowrap}
+.leader .rank::before,.leader .rank::after{width:120px}
+.leader .name{font-size:68px;line-height:1.12;margin-top:14px;filter:drop-shadow(0 0 22px rgba(243,220,157,.3))}
+`;
+const FACES = `<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@500;600&family=Amiri:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">`;
+
+export function broadcastPage(site, initial, halqahID, preview = null, leader = null) {
+  const sheikh = halqahID === "our-sheikh";
+  // "\\u003c" as on the home page: a title can never close the script tag it travels in.
+  const state = JSON.stringify({ ...initial, halqahID }).replace(/</g, "\\u003c");
+  // Whose name stands under the cards: nobody's (the relay lays the heading on the picture itself, so
+  // every picture it drew ahead of the Zikr carries it), a named leader (?leader=<key>, to look at
+  // one), or the session's own as the platform tells it (?leader=live).
+  const who = JSON.stringify(leader === "live" ? undefined : leader ?? null)?.replace(/</g, "\\u003c") ?? "undefined";
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920,height=1080">
+<title>Stage · ${esc(site.region)}</title><meta name="robots" content="noindex">
+${sheikh && (initial.picture || initial.pictureFallback) ? `<link rel="preload" as="image" href="${esc(initial.picture || initial.pictureFallback)}" fetchpriority="high">` : ""}
+${FACES}
+<style>${BROADCAST_STYLE}</style></head><body${sheikh ? ' class="sheikh"' : ""}>
 <div class="aurora"></div><canvas id="sky"></canvas>
 ${stageScreen("b-stage", "", { rail: false })}
-<div class="brandline">Naqshbandia Owaisiah · ${esc(site.region)}</div>
+${sheikh ? `<header class="mast"><i class="rule"></i>${animatedLogo(`${MAST.logo}px`)}<div class="words"><b>Silsila Naqshbandia Owaisiah</b><span class="bar"></span><small>${esc(site.region)}</small></div><i class="rule r"></i></header>` : ""}
+<div class="brandline">${sheikh ? "Silsila " : ""}Naqshbandia Owaisiah · ${esc(site.region)}</div>
 <script type="application/json" id="initial">${state}</script>
 <script>${SKY_SCRIPT}${STAGE_SCRIPT}
 (() => {
   const $ = id => document.getElementById(id);
   let data = JSON.parse($("initial").textContent), shown = null;
+  const leader = ${who};
   function show() {
     const h = data.halqahs.find(x => x.id === data.halqahID) || data.halqahs[0];
     // Hazrat ji's picture beside Our Sheikh's stage only.
-    shown = showStage($("b-stage"), h && h.stage, h && h.live, { last: shown, waiting: "", minTitle: 48,
+    shown = showStage($("b-stage"), h && h.stage, h && h.live, { last: shown, waiting: "", minTitle: 48, leader,
       picture: ${sheikh} ? data.picture || data.pictureFallback : null, fallback: data.pictureFallback });
   }
   show();
@@ -129,6 +172,23 @@ ${stageScreen("b-stage", "", { rail: false })}
     setInterval(async () => { try { const r = await fetch("/data.json", { cache: "no-store" }); const next = r.ok ? await r.json() : null; if (next && next.ok !== false) { data = { ...next, halqahID: data.halqahID }; show(); } } catch {} }, 3000);
   }
 })();
+</script></body></html>`;
+}
+
+/** /broadcast?strip=<leader>&on=black|white: the leader's heading alone, where
+ *  the picture carries it, on plain black or plain white and with nothing else.
+ *  From the two the relay's strips are made (Tools/LiveRelay/tools/leader_strips.py):
+ *  what differs between them is how much of each dot the heading covers, so the
+ *  heading can be laid on any picture exactly as the page itself would draw it. */
+export function leaderStripPage(leader, on) {
+  const who = JSON.stringify(leader).replace(/</g, "\\u003c");
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920,height=1080">
+<title>Leader</title><meta name="robots" content="noindex">
+${FACES}
+<style>${BROADCAST_STYLE}html,body{background:${on === "white" ? "#fff" : "#000"}}</style></head><body class="sheikh">
+<div class="stage on" id="b-stage"><div class="leader" hidden><span class="rank"></span><b class="name"><span class="who"></span><small></small></b></div></div>
+<script>${STAGE_SCRIPT}
+showLeader(document.getElementById("b-stage"), ${who});
 </script></body></html>`;
 }
 

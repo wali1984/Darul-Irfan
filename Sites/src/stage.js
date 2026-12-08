@@ -156,6 +156,32 @@ function stageRail(box, s, live) {
     g.classList.toggle("past", dots.every(li => li.classList.contains("past")));
   });
 }
+// Who leads the Zikr (owner 2026-12-08): a small heading over the name, beneath
+// both cards, as the platform gives them ({heading, name, suffix}). Nothing
+// stands there until the leader is known, and never a name of our own making.
+function showLeader(box, leader) {
+  const el = box.querySelector(".leader");
+  if (!el) return;
+  const known = !!(leader && typeof leader.name === "string" && leader.name);
+  const key = known ? [leader.heading || "", leader.name, leader.suffix || ""].join("|") : "";
+  const name = el.querySelector(".name");
+  // A long name never runs past its line: it shrinks until it fits, and on the narrowest
+  // phone takes a second line. Fitted again once the faces have loaded and when the
+  // screen's width changes (a phone turned).
+  const fit = () => {
+    name.style.fontSize = name.style.whiteSpace = "";
+    for (let size = parseFloat(getComputedStyle(name).fontSize); name.scrollWidth > name.clientWidth && size > 22; size -= 2) name.style.fontSize = size + "px";
+    if (name.scrollWidth > name.clientWidth) name.style.whiteSpace = "normal";
+    el.dataset.width = String(name.clientWidth);
+  };
+  if (el.dataset.shown === key) { if (known && el.dataset.width !== String(name.clientWidth)) fit(); return; }
+  el.dataset.shown = key;
+  el.hidden = !known;
+  el.querySelector(".rank").textContent = known ? leader.heading || "" : "";
+  el.querySelector(".who").textContent = known ? leader.name : "";
+  el.querySelector(".name small").textContent = known ? leader.suffix || "" : "";
+  if (known) { fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (el.dataset.shown === key) fit(); }); }
+}
 function showStage(box, s, live, o) {
   o = o || {};
   box.classList.toggle("on", !!live);
@@ -167,6 +193,8 @@ function showStage(box, s, live, o) {
     photo.src = o.picture;
   }
   box.classList.toggle("duo", !!(photo && o.picture && live));
+  // The leader can become known, or change, while the stage stays as it is.
+  showLeader(box, live ? (o.leader !== undefined ? o.leader : live.leader) : null);
   const key = live ? (s ? s.stageID + "|" + s.at : "awaiting") + (live.isTest ? "|t" : "") : "off";
   if (key === o.last) return key;
   const card = box.querySelector(".card"), title = card.querySelector(".title");
@@ -203,6 +231,7 @@ export function stageScreen(id, waiting, { rail: withRail = true } = {}) {
       <div class="now"><div class="card"><div class="ring"></div><div class="medal" hidden><i></i><b></b></div><div class="label">Now</div><div class="title"></div>
         <div class="urdu" lang="ur"></div><div class="next"></div><div class="arabic" lang="ar"></div><div class="roll" hidden><div class="lines"></div></div>
         <span class="chip test" hidden>Test Zikr</span></div></div>
+      <div class="leader" hidden><span class="rank"></span><b class="name"><span class="who"></span><small></small></b></div>
       ${withRail ? rail() : ""}
       <p class="say sr" role="status" aria-live="polite" aria-atomic="true"></p>
     </div>`;
@@ -284,6 +313,22 @@ export const STAGE_STYLE = `
 .stage.duo .now .urdu{font-size:clamp(26px,3vw,44px)}
 .stage.duo .now .arabic{font-size:clamp(22px,2.6vw,38px)}
 @media (max-width:820px){.stage.duo{grid-template-columns:minmax(0,1fr)}}
+
+/* Who leads the Zikr (owner 2026-12-08): a small heading over the name, beneath
+   both cards, in the centre. Nothing stands there until it is known. */
+.stage .leader{display:none;grid-column:1/-1;width:100%;min-width:0;text-align:center}
+.stage.on .leader:not([hidden]){display:block}
+.leader .rank{display:flex;align-items:center;justify-content:center;gap:clamp(10px,1.6vw,22px);color:var(--gold);
+  font:600 clamp(11px,1.1vw,14px)/1.3 var(--sans);letter-spacing:.3em;text-transform:uppercase}
+.leader .rank:empty{display:none}
+.leader .rank::before,.leader .rank::after{content:"";flex:none;width:clamp(22px,5vw,72px);height:1px;background:linear-gradient(90deg,rgba(217,181,106,0),rgba(217,181,106,.85))}
+.leader .rank::after{transform:scaleX(-1)}
+.leader .name{display:block;margin-top:8px;font:600 clamp(26px,3.4vw,44px)/1.15 var(--serif);letter-spacing:.01em;white-space:nowrap;text-wrap-style:balance;
+  background:linear-gradient(100deg,var(--gold2),#fff6dc 30%,var(--gold) 55%,var(--gold2) 80%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 18px rgba(243,220,157,.3))}
+.leader .name small{font-size:.46em;letter-spacing:.1em;margin-inline-start:.25em}
+.leader .name small:empty{display:none}
+@media (max-width:520px){.leader .rank{letter-spacing:.2em}.leader .rank::before,.leader .rank::after{display:none}}
 
 /* The order of the Zikr beneath the stage: done, now (lit and breathing), to come. */
 .stage .rail{display:none;list-style:none;margin:6px 0 0;padding:0;grid-column:1/-1;width:100%;
