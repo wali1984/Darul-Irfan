@@ -93,6 +93,29 @@ async function api(env, path, init) {
   }
 }
 
+// Hazrat ji's stage picture as the platform itself keeps it (its /v1/pictures/<name>.jpg, the picture with
+// the Silsila's logo: owner 2026-12-08). The websites hand it out from their own address (/pictures/<name>),
+// so a page never names the platform's; any other picture address (YouTube's) is passed on as it is.
+const PICTURE_NAME = "[a-z0-9-]{1,80}[.]jpg";
+const KEPT_PICTURE = new RegExp(`/v1/pictures/(${PICTURE_NAME})$`), OWN_PICTURE = new RegExp(`^/pictures/(${PICTURE_NAME})$`);
+const ownPicture = address => {
+  const kept = typeof address === "string" ? KEPT_PICTURE.exec(address) : null;
+  return kept ? `/pictures/${kept[1]}` : address ?? null;
+};
+async function keptPicture(env, request, name) {
+  const missing = status => new Response("Not found", { status, headers: { "cache-control": "no-store" } });
+  try {
+    const picture = await env.API.fetch(new Request(`https://platform/v1/pictures/${name}`, { method: request.method }));
+    const type = picture.headers.get("content-type") ?? "";
+    if (picture.status !== 200 || !type.startsWith("image/")) { await picture.body?.cancel(); return missing(404); }
+    const headers = { "content-type": type, "cache-control": picture.headers.get("cache-control") ?? "public, max-age=86400", "x-content-type-options": "nosniff" };
+    for (const name of ["content-length", "etag"]) if (picture.headers.get(name)) headers[name] = picture.headers.get(name);
+    return new Response(request.method === "HEAD" ? null : picture.body, { headers });
+  } catch {
+    return missing(502);
+  }
+}
+
 /** What the page refreshes every few seconds: each Halqah, what is live in it
  *  and its stage. ok:false when the platform could not be asked: one Worker or
  *  D1 error mid-Zikr used to read as "not live" and ended every joined
@@ -119,8 +142,8 @@ async function data(env, key, withTimes = false) {
         ...(withTimes ? { next: nextZikr(live?.times), schedule: schedule(live?.times), playing: live?.playing ?? null } : {}) };
     }),
     // Hazrat ji's picture, as the app shows it on Our Sheikh's stage.
-    picture: sheikh.body?.pictureHDURL ?? sheikh.body?.pictureURL ?? null,
-    pictureFallback: sheikh.body?.pictureURL ?? null,
+    picture: ownPicture(sheikh.body?.pictureHDURL ?? sheikh.body?.pictureURL),
+    pictureFallback: ownPicture(sheikh.body?.pictureURL),
     // The Tahajjud Zikr is joined in the Silsila's Paltalk room while it is open.
     tahajjud: room.body?.room ? { listeners: room.body.room.listeners ?? 0, url: room.body.room.url ?? null } : null,
   };
@@ -250,6 +273,8 @@ export default {
       return jsonResponse(result.status, result.body ?? { error: "Please try again." });
     }
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
+    const kept = OWN_PICTURE.exec(url.pathname);
+    if (kept) return keptPicture(env, request, kept[1]);
     if (url.pathname === "/data.json") {
       const now = await data(env, key, zikrInterface);
       return jsonResponse(now.ok ? 200 : 503, now);

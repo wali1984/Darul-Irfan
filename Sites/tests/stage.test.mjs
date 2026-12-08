@@ -2,7 +2,7 @@
 //   node --test Sites/tests/stage.test.mjs
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { loadSites, mockPlatform } from "./stage-harness.mjs";
+import { KEPT_ADDRESS, KEPT_PICTURE, PICTURE, loadSites, mockPlatform } from "./stage-harness.mjs";
 
 const sites = await loadSites();
 after(sites.close);
@@ -111,6 +111,32 @@ test("the websites' own stage keeps the leader's place under both cards, before 
     assert.match(other, /const leader = null;/);
     assert.match(other, /<div class="brandline">Naqshbandia Owaisiah · /);
   } finally { platform.state.otherLive = null; }
+});
+
+test("the platform's own stage picture is handed out from the site's own address; YouTube's is passed on as it is (owner 2026-12-08)", async () => {
+  const ask = async path => sites.worker.fetch(new Request(`https://oursheikh.wajidali.us${path}`), platform.env);
+  // YouTube's picture: its own address, as before.
+  assert.equal((await (await ask("/data.json")).json()).picture, PICTURE);
+  platform.state.picture = KEPT_ADDRESS;
+  try {
+    const data = await (await ask("/data.json")).json();
+    assert.equal(data.picture, `/pictures/${KEPT_PICTURE}`); assert.equal(data.pictureFallback, `/pictures/${KEPT_PICTURE}`);
+    // No page names the platform's address: not the home page, not the stream's picture.
+    for (const path of ["/", "/broadcast", "/broadcast?stage=latifa-1"]) {
+      const body = await (await ask(path)).text();
+      assert.ok(body.includes(`/pictures/${KEPT_PICTURE}`), path); assert.ok(!body.includes("darul-irfan-platform"), path);
+    }
+    const picture = await ask(`/pictures/${KEPT_PICTURE}`);
+    assert.equal(picture.status, 200); assert.equal(picture.headers.get("content-type"), "image/jpeg");
+    assert.equal(picture.headers.get("cache-control"), "public,max-age=31536000,immutable"); assert.equal(picture.headers.get("x-content-type-options"), "nosniff");
+    assert.deepEqual([...new Uint8Array(await picture.arrayBuffer())], [0xff, 0xd8, 0xff, 0xd9]);
+    const head = await sites.worker.fetch(new Request(`https://oursheikh.wajidali.us/pictures/${KEPT_PICTURE}`, { method: "HEAD" }), platform.env);
+    assert.equal(head.status, 200); assert.equal(head.headers.get("content-length"), "4"); assert.equal((await head.arrayBuffer()).byteLength, 0);
+  } finally { platform.state.picture = PICTURE; }
+  // A name the platform does not keep, and a path that is no picture's name.
+  assert.equal((await ask("/pictures/our-sheikh-hd-00000000.jpg")).status, 404);
+  const other = await sites.worker.fetch(new Request("https://oursheikh.wajidali.us/pictures/..%2Fv1%2Flive", { redirect: "manual" }), platform.env);
+  assert.equal(other.status, 302);
 });
 
 test("a stage title can never close the script it travels in, on /broadcast or the home page", async () => {

@@ -33,6 +33,10 @@ export const TITLES = {
   waiting: ["Zikr will start soon", "ذکر جلد شروع ہوگا"], bayan: ["Playing Bayan", "بیان جاری ہے"], "bayan-after": ["Playing Bayan", "بیان جاری ہے"],
 };
 
+// The platform's own stage picture, as its sheikh-stage answer names it (a test sets state.picture to KEPT_ADDRESS).
+export const KEPT_PICTURE = "our-sheikh-hd-2fc90954.jpg";
+export const KEPT_ADDRESS = `https://darul-irfan-platform.example.workers.dev/v1/pictures/${KEPT_PICTURE}`;
+
 // Who can lead the Zikr, as the platform's sheikh-stage answer lists them (Server/src/zikrLeaders.ts).
 export const LEADERS = [
   { key: "sheikh", heading: "Sheikh-ul-Mukarram", name: "Hazrat Abdul Qadeer Awan", suffix: "MZA" },
@@ -63,6 +67,12 @@ export function mockPlatform() {
           ...(url.searchParams.get("playback") === "1" ? { playing: state.playing ?? null } : {}) })) });
       }
       if (url.pathname === "/v1/public/sheikh-stage") return Response.json({ ...(state.picture ? { pictureHDURL: state.picture, pictureURL: state.picture } : {}), ...(state.noLeaders ? {} : { leaders: LEADERS }) });
+      // The platform's own stage picture (the picture with the Silsila's logo): one kept file, by its name.
+      if (url.pathname.startsWith("/v1/pictures/")) {
+        return url.pathname === `/v1/pictures/${KEPT_PICTURE}`
+          ? new Response(request.method === "HEAD" ? null : new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), { headers: { "content-type": "image/jpeg", "content-length": "4", "cache-control": "public,max-age=31536000,immutable", etag: '"kept"' } })
+          : Response.json({ error: "Not found" }, { status: 404 });
+      }
       if (url.pathname === "/v1/live") return Response.json({ room: null });
       if (/\/v1\/public\/halqahs\/[a-z0-9-]+\/(join|presence)$/.test(url.pathname)) {
         state.lastVisit = { path: url.pathname, body: await request.json() };
