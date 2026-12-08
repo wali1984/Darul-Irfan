@@ -42,7 +42,10 @@ struct SelfAccountabilityView: View {
             Button("OK", role: .cancel) { }
         }
         .tint(DIColor.actionForeground)
-        .diPageHeading("Self-accountability")
+        // Named in both languages, as My Day is: the day's card says only
+        // "Today", and the page is reached from several places.
+        .navigationTitle("Self-accountability")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -300,7 +303,7 @@ struct SelfAccountabilityView: View {
                             }
                             .multilineTextAlignment(.leading)
                             Spacer(minLength: DISpacing.sm)
-                            Text("\(SelfAccountability.count(of: practice.id, in: store.document, dayKeys: keys)) days")
+                            daysText(SelfAccountability.count(of: practice.id, in: store.document, dayKeys: keys))
                                 .monospacedDigit()
                                 .foregroundStyle(DIColor.textMuted)
                         }
@@ -311,6 +314,14 @@ struct SelfAccountabilityView: View {
                 }
             }
         }
+    }
+
+    /// The days of the month a practice is marked on: "1 day", "3 days".
+    private func daysText(_ count: Int) -> Text {
+        if count == 1 {
+            return Text("\(count) day")
+        }
+        return Text("\(count) days")
     }
 }
 

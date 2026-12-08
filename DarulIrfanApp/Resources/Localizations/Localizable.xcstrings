@@ -40526,19 +40526,19 @@
         }
       }
     },
-    "Turn on to see the Halqah tab and My Halqahs. Off, the app looks as it does for everyone.": {
+    "Turn on to see the Halqah tab and My Halqahs.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Turn on to see the Halqah tab and My Halqahs. Off, the app looks as it does for everyone."
+            "value": "Turn on to see the Halqah tab and My Halqahs."
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "آن کریں تو «حلقہ» کا ٹیب اور «میرے حلقے» نظر آئیں گے۔ بند ہو تو ایپ ویسی ہی نظر آئے گی جیسی سب کو نظر آتی ہے۔"
+            "value": "آن کریں تو «حلقہ» کا ٹیب اور «میرے حلقے» نظر آئیں گے۔"
           }
         }
       }
@@ -40573,6 +40573,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "اس اکاؤنٹ پر ایپ ویسی ہی نظر آتی ہے جیسی سب کو۔ کسی اکاؤنٹ کے لیے مکمل ایپ سلسلے کے ایڈمن کھولتے ہیں۔"
+          }
+        }
+      }
+    },
+    "%lld day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld day"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld دن"
           }
         }
       }

@@ -1989,6 +1989,9 @@ final class RedesignScreenshotTests: XCTestCase {
                 shot("admin-sign-in")
                 goBack()
             }
+            // The row is the page's last: show it clear of the tab bar.
+            app.swipeUp()
+            pause(1)
             shot("about-admin-row")
             goBack()
         }
@@ -2039,6 +2042,12 @@ final class RedesignScreenshotTests: XCTestCase {
             pause(2)
         }
         XCTAssertEqual(fullApp.value as? String, "1", "The switch must turn the full app on")
+        // My Halqahs is back above Settings, so the page has grown: bring the
+        // switch into view again.
+        for _ in 0..<10 where !(fullApp.exists && fullApp.isHittable) {
+            app.swipeUp()
+            pause(0.5)
+        }
         shot("offered-switch-on")
         scrollToTop()
         pause(2)

@@ -23,6 +23,7 @@ struct AdminAccessView: View {
     /// signed in keeps its own.
     @State private var joinName = ""
     @FocusState private var isCodeFocused: Bool
+    @Environment(\.colorScheme) private var colorScheme
     /// The symbol circle beside the heading, grown with the text.
     @ScaledMetric(relativeTo: .headline) private var symbolBox: CGFloat = 38
 
@@ -110,7 +111,7 @@ struct AdminAccessView: View {
                 } onCompletion: { result in
                     Task { await model.completeSignIn(result) }
                 }
-                .signInWithAppleButtonStyle(.black)
+                .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
                 .frame(height: 48)
                 .accessibilityLabel("Sign in with Apple")
                 .accessibilityIdentifier("admin-sign-in-apple")
@@ -243,7 +244,7 @@ struct FullAppSwitchRow: View {
                     Text("The full app")
                         .diInterfaceFont(.subheadline, weight: .semibold)
                         .foregroundStyle(DIColor.textPrimary)
-                    Text("Turn on to see the Halqah tab and My Halqahs. Off, the app looks as it does for everyone.")
+                    Text("Turn on to see the Halqah tab and My Halqahs.")
                         .diInterfaceFont(.caption)
                         .foregroundStyle(DIColor.textMuted)
                 }
