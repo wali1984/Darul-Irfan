@@ -35,13 +35,24 @@ _NAMED = [
 ]
 
 
+# One name and a colon before a line: "ameer_imam: 2nd".
+_PASSED_ON = re.compile(r"\s*([^\s:]{2,32})\s*:\s*(\S.*)", re.DOTALL)
+
+
+def passed_on(text: str) -> tuple[str | None, str]:
+    """(whose line a host passes on, that line): ("ameer_imam", "2nd") for
+    "ameer_imam: 2nd"; (None, the text) for a host's own line."""
+    match = _PASSED_ON.fullmatch(text)
+    return (match.group(1), match.group(2)) if match else (None, text)
+
+
 def unquoted(text: str) -> str:
     """A host's line that passes on another's cue - "ameer_imam: 2nd", typed
     by siqarian2 on 22 and 25 November while the leader's own line did not
     reach the room - is that cue: one name and a colon before it are left
-    out. Whose line it is, is still the host's who typed it."""
-    match = re.fullmatch(r"\s*[^\s:]{2,32}\s*:\s*(\S.*)", text, re.DOTALL)
-    return match.group(1) if match else text
+    out. Whose line it is, is still the host's who typed it (whose Zikr it
+    is, is the name's: leader.leader_of)."""
+    return passed_on(text)[1]
 
 
 def is_dua(text: str) -> bool:
@@ -73,6 +84,7 @@ class PlatformCues:
     def __init__(self, platform: str, halqah: str, token: str, test: bool = False) -> None:
         base = f"{platform.rstrip('/')}/v1/service/groups/{halqah}"
         self.url, self.live_url = f"{base}/zikr-cues", f"{base}/live"
+        self.leader_url = f"{base}/leader"
         self.token = token
         self.test = test
         # The platform's live session as the relay last read it (None between
@@ -130,3 +142,17 @@ class PlatformCues:
             if reason in ("closed", "ended"):
                 body["closed"] = True
         return self._send(self.live_url, self._session(body))
+
+    def leader(self, key: str | None, session_id: str | None = None) -> tuple[int, str]:
+        """Who leads the live Zikr ("sheikh", "ghazi-faiz", "haleem"; None
+        takes the name away). 200: the platform has it; 409: no live Zikr,
+        or the name was for another session ("stale session"); 400: a key
+        it does not know; 404: a platform without this route yet.
+        `session_id` is the session the name was read for: a call that waited
+        while a new session began is then refused, never taken for the new
+        one. Without it, the session as last read, as the other calls send."""
+        body: dict = {"leader": key}
+        if session_id:
+            body["sessionID"] = session_id
+            return self._send(self.leader_url, body)
+        return self._send(self.leader_url, self._session(body))

@@ -41,6 +41,7 @@ from audio_picker import BAYAN, BAYAN_AFTER, ORDER, RETURN, WAITING, ahead, plat
 PHASES = (WAITING, BAYAN, BAYAN_AFTER)  # the room outside the stages (11 November)
 from audio_io import BufferTrack, DeviceInput, DeviceOutput, ElasticBuffer, PcmBuffer, drain, elastic_switch  # noqa: E402
 from cues import PlatformCues, is_dua, stage_id  # noqa: E402
+from leader import LEADER_KEYS, Strips, accounts_from, leader_of, leader_switch  # noqa: E402
 from live_client import ApiError, Worker, publish, pull  # noqa: E402
 from programme import Programme  # noqa: E402
 from room_levels import CHANT_BACKGROUND, RoomLevels, chant_over  # noqa: E402
@@ -137,6 +138,12 @@ PENDING_FOR = 600.0  # seconds an unacknowledged cue is kept for a restart to se
 CLOSE_DUA_EVERY = 10.0  # seconds between tries of the dua after the room closed...
 CLOSE_DUA_FOR = 600.0   # ...and how long before giving up on it
 TOKEN_REFUSED = "the platform refused the relay token"
+# Who leads the Zikr (leader.py). A name read this long before a session
+# began is that session's - the typed line that started it; an older one was
+# the last session's, and is dropped.
+LEADER_FRESH = 180.0
+LEADER_POST_EVERY = 5.0   # seconds between tries to tell the platform who leads
+LEADER_ASK_AGAIN = 600.0  # ...after an answer that will not change by itself (no such route yet, a refused token)
 START_VOICE = 5.0    # (kept for tests) seconds of sound; the Zikr now starts on joining the open room
 DUA_SILENCE = 300  # seconds of silence after the last Muraqaba that mean the Zikr is over
 SILENT_END = 600   # seconds more of silence after the Dua card before the session is ended (12 Nov: 'Shajra' for 3 h 53 min)
@@ -703,6 +710,20 @@ class Relay:
         # PLATFORM_TEST=1 (simulations): the platform's Test Zikr - admins
         # only, no notifications.
         self.platform_cues = PlatformCues(platform, self.halqah, token, test=cfg.get("PLATFORM_TEST") == "1") if token else None
+        # Who leads the Zikr (leader.py): read from the hosts' typed stage
+        # lines, told to the platform, and laid as a heading on the stream's
+        # picture. With no name read, none is shown.
+        self.leader: str | None = None           # "sheikh", "ghazi-faiz" or "haleem"
+        self.leader_at = 0.0                     # when a host's line last said so
+        self.leader_session: str | None = None   # the platform's session the name is held for
+        self.leader_posted: tuple | None = None  # (leader, session) as the platform last took it
+        self.leader_retry_at = 0.0               # the platform is not told again before this
+        self.leader_posting = False              # a try is on its way
+        self.leader_said: set[str] = set()       # its troubles, each logged once
+        self.leader_accounts = accounts_from(cfg.get("LEADER_ACCOUNTS"))
+        self.leader_strips = Strips(HERE / "leader", lambda message: log(message))
+        self.stream_raw: bytes | None = None     # the stage picture last given to the stream, as it came...
+        self.stream_mark: tuple | None = None    # ...and the leader's heading it went out under (Strips.mark)
         # The audio picker names the stage from the room's sound; typed cues
         # are its backup (owner, 2026-11-06).
         self.platform_is_live = False
@@ -1679,6 +1700,10 @@ class Relay:
             # at a time, so only the newest counts.
             log(f"{len(cues)} cues at once: only the newest is current")
             cues = cues[-1:]
+        if cues:
+            # Whose Zikr it is, from the newest of them - before the skip of
+            # a cue seen already: a repeated cue still names the leader.
+            self._read_leader(*cues[-1])
         for sender, text in cues:
             if is_dua(text):
                 await self._show_dua(f"{sender} wrote it", "host")
@@ -2244,7 +2269,7 @@ class Relay:
         line = (f"[health] room={self.room_status} speaker={speaker} last-sound={'never' if sound > 1e8 else f'{sound:.0f}s'} "
                 f"publishing={pub or 'no'} platform={'live' if self.platform_is_live else 'off'} "
                 f"lease={'held' if self.has_lease else 'lapsed' if self.carrying else 'no'} gen={self.generation} pending={len(self.pending)} "
-                f"stage={self.platform_stage} dua={'shown' if self.dua_shown else 'no'} "
+                f"stage={self.platform_stage} leader={self._leader_health()} dua={'shown' if self.dua_shown else 'no'} "
                 f"youtube={self.programme.state if self.programme else '-'}/{self.youtube_life} cpu={cpu:.0f}% "
                 f"round={self.round_seconds:.1f}s(max {self.round_max:.1f}s) walk={self.walk_seconds:.1f}s "
                 f"elements={pt.looked[1]} walks={self._walks_health()} chat={getattr(self.chat, 'seconds', 0.0):.2f}s {self._chat_fast_health()}"
@@ -2608,6 +2633,188 @@ class Relay:
             ok = await asyncio.to_thread(pt.RoomWriter().send_chat, title)
             log(f"app cue {title!r} posted in the room" if ok else f"app cue {title!r} not confirmed in chat")
 
+    # MARK: - Who leads the Zikr
+    #
+    # The Sheikh, or a Khalifa-e-Majaz in his place (owner, 8 December): read
+    # from the hosts' typed stage lines (leader.leader_of), told to the
+    # platform, and laid as a heading on the stream's picture (_put_picture).
+    # Never a wrong name: with none read, none is shown. Everything here
+    # fails soft - said once, and the relay goes on as it did without a name.
+    # The file leader-off.flag beside the relay turns it all off while running.
+
+    def _leader_say(self, cause: str, message: str) -> None:
+        """A line about the leader that would repeat: once for each cause."""
+        if cause not in self.leader_said:
+            self.leader_said.add(cause)
+            log(message)
+
+    def _leader_trouble(self, what: str, error: object) -> None:
+        self._leader_say(what, f"[leader] {what} failed ({error!r}): the relay goes on without it")
+
+    def _last_cue_line(self) -> tuple[str, str] | None:
+        """(sender, text) of the newest host's cue or Dua among the chat
+        lines on screen at the last read, top to bottom (the follower's
+        cache, as _last_cue_on_screen reads it). None when not known."""
+        last, previous = None, ""
+        for sender, text in list((getattr(self.chat, "read", None) or {}).values()):
+            sender = (sender or "").strip() or previous
+            previous = sender
+            if sender.lower() in self.cue_hosts and (is_dua(text) or typed_stage(text)):
+                last = (sender, text)
+        return last
+
+    def _read_leader(self, sender: str, text: str) -> None:
+        """A host's stage line just read, the newest of its read: whose Zikr
+        it says it is. A line that names no leader changes nothing - and so
+        does an old line read as new (Paltalk rebuilt the chat: lines over
+        ten minutes old come again), told by a newer stage line under it on
+        screen: who led a quarter of an hour ago is not who leads now."""
+        try:
+            if leader_switch():
+                return
+            key = leader_of(sender, text, self.leader_accounts)
+            if key is None:
+                return
+            newest = self._last_cue_line()
+            if newest is not None and ((newest[0].lower(), " ".join(newest[1].lower().split()))
+                                       != (sender.strip().lower(), " ".join(text.lower().split()))):
+                if key != self.leader:
+                    log(f"[leader] {sender}'s {text[:40]!r} names nobody: an old line read again"
+                        f" ({newest[0]}'s {newest[1][:40]!r} is the newest on screen)")
+                return
+            self.leader_at = time.time()
+            if key != self.leader:
+                self.leader = key
+                # Another name is not held back by the long wait after the
+                # last one's refusal (still never two tries in LEADER_POST_EVERY).
+                self.leader_retry_at = min(self.leader_retry_at, self.leader_at + LEADER_POST_EVERY)
+                log(f"[leader] {key}: {sender}'s {text[:40]!r}")
+        except Exception as error:  # noqa: BLE001 - the cue itself goes as ever
+            self._leader_trouble("reading the leader from the chat", error)
+
+    def _follow_leader(self, live: bool, entry) -> None:  # noqa: ANN001
+        """follow_platform's look at the platform, for the leader's sake,
+        before the relay takes the Zikr as live or not. A new session keeps
+        a name only when a host's line said it under LEADER_FRESH ago (the
+        line that started the session): an older one was the last session's.
+        A relay with no name (started in mid-session) takes the one the
+        platform has for the session. And a name the platform has not taken
+        for this session is sent to it (_post_leader), one try at a time."""
+        try:
+            if leader_switch():
+                # Switched off: no name is held, so none outlives the switch
+                # (taken away, the relay goes on as after a restart).
+                self.leader, self.leader_posted, self.leader_session = None, None, None
+                return
+            if not live:
+                self.leader_session = None  # the next live look is a new session, whatever its name
+                return
+            entry = entry if isinstance(entry, dict) else {}
+            session_id = str(entry["sessionID"]) if entry.get("sessionID") else None
+            session = session_id or str(entry.get("startedAt") or "session")
+            now = time.time()
+            if session != self.leader_session:
+                if self.leader is not None:
+                    age = now - self.leader_at
+                    if 0 <= age < LEADER_FRESH:  # (a clock set back makes no old name new)
+                        log(f"[leader] {self.leader}: said {age:.0f} s before this session, kept for it")
+                    else:
+                        log(f"[leader] {self.leader} was said {age:.0f} s ago, before this session: no leader"
+                            " until a host's line names one")
+                        self.leader = None
+                self.leader_posted = None
+                self.leader_session = session
+            if self.leader is None:
+                theirs = entry.get("leader")
+                theirs = theirs.get("key") if isinstance(theirs, dict) else None
+                if theirs in LEADER_KEYS:
+                    self.leader, self.leader_at = theirs, now
+                    self.leader_posted = (theirs, session)
+                    log(f"[leader] {theirs}: as the platform has it for this session")
+                return
+            if (self.platform_cues is None or not self.has_lease or self.leader_posting or now < self.leader_retry_at
+                    or self.leader_posted == (self.leader, session)):
+                return
+            self.leader_retry_at = now + LEADER_POST_EVERY
+            asyncio.ensure_future(self._post_leader(self.leader, session, session_id))
+            self.leader_posting = True
+        except Exception as error:  # noqa: BLE001 - no name rather than a wrong one
+            self.leader, self.leader_posted = None, None
+            self._leader_trouble("following the platform's session for the leader", error)
+
+    async def _post_leader(self, key: str, session: str, session_id: str | None) -> None:
+        """One try to tell the platform who leads `session`. It never
+        raises; what was not taken, a later look of _follow_leader sends
+        again - not before LEADER_ASK_AGAIN after an answer that will not
+        change by itself."""
+        try:
+            status, why = await asyncio.to_thread(self.platform_cues.leader, key, session_id)
+            if status in (200, 201):
+                self.leader_posted = (key, session)
+                self.leader_said = {cause for cause in self.leader_said if not cause.startswith("post")}
+                self._platform_answered()
+                log(f"[leader] {key} on the platform")
+            elif status in (401, 403):
+                self.leader_retry_at = time.time() + LEADER_ASK_AGAIN
+                self._token_refused("the leader")
+            elif status == 404:
+                self.leader_retry_at = time.time() + LEADER_ASK_AGAIN
+                self._leader_say("post 404", "[leader] the platform has no route for the leader yet (404):"
+                                 f" asked again every {LEADER_ASK_AGAIN / 60:.0f} min")
+            elif 400 <= status < 500 and status not in (408, 409, 429):
+                self.leader_retry_at = time.time() + LEADER_ASK_AGAIN
+                self._leader_say(f"post {status}", f"[leader] {key} refused by the platform ({status} {why}):"
+                                 f" asked again every {LEADER_ASK_AGAIN / 60:.0f} min")
+            else:
+                # 409 (no Zikr live there yet, or another session), the network (0), a 5xx.
+                self._leader_say(f"post {status} {why}", f"[leader] {key} not taken by the platform ({status} {why}):"
+                                 f" tried again every few seconds")
+        except Exception as error:  # noqa: BLE001 - only the name is missing
+            self.leader_retry_at = time.time() + LEADER_ASK_AGAIN
+            self._leader_say("post failed", f"[leader] telling the platform who leads failed ({error!r}):"
+                             f" tried again every {LEADER_ASK_AGAIN / 60:.0f} min")
+        finally:
+            self.leader_posting = False
+
+    def _picture_leader(self) -> str | None:
+        """The leader whose heading the stream's picture carries now: the
+        one named for the platform's live Zikr. None with no Zikr live, no
+        name read, or leader-off.flag."""
+        try:
+            if not self.platform_is_live or leader_switch():
+                return None
+            return self.leader
+        except Exception as error:  # noqa: BLE001 - a plain picture
+            self._leader_trouble("the picture's heading", error)
+            return None
+
+    def _leader_switch_line(self) -> str:
+        """The start's line about the leader, as the other switches have
+        one: whose accounts name whom, where the headings and the switch
+        are looked for, and what is missing of them now."""
+        accounts = ", ".join(f"{name}={key}" for name, key in self.leader_accounts.items())
+        unread = sorted(name for name in self.leader_accounts if name not in self.cue_hosts)
+        missing = [f"{key}.png" for key in LEADER_KEYS if self.leader_strips.mark(key) == (key, None)]
+        return (f"[switches] who leads the Zikr, from the hosts' stage lines ({accounts}), told to the platform and laid on the "
+                f"stream's picture: {HERE / 'leader-off.flag'} turns it off, looked at while running - {leader_switch() or 'on'}; "
+                f"headings in {self.leader_strips.folder}"
+                + (f", not there: {', '.join(missing)} (those leaders go out with no heading)" if missing else "")
+                + (f"; not among CUE_HOSTS, so their own lines name nobody: {', '.join(unread)}" if unread else ""))
+
+    def _leader_health(self) -> str:
+        """The health line's leader=: the name as the relay holds it ("-"
+        for none), "(not on the platform)" until the platform has taken it
+        for this session; "off" under leader-off.flag."""
+        try:
+            if leader_switch():
+                return "off"
+            if self.leader is None:
+                return "-"
+            taken = self.leader_posted == (self.leader, self.leader_session)
+            return self.leader if taken else f"{self.leader}(not on the platform)"
+        except Exception:  # noqa: BLE001 - only the health line
+            return "?"
+
     # MARK: - Programme -> YouTube
 
     async def run_programme(self) -> None:
@@ -2672,9 +2879,7 @@ class Relay:
                         log(f"[stage] picture not refreshed: {error!r}")
                         picture = None
                     if picture:
-                        self.programme.set_picture(picture)
-                        if self.camera:
-                            await asyncio.to_thread(self.camera.set_picture, picture)
+                        await self._put_picture(picture)
                 self.programme.start()
             else:
                 self.programme.stop()
@@ -2715,7 +2920,9 @@ class Relay:
     async def _show_ready_picture(self) -> None:
         """The current stage's picture drawn ahead of time, on the stream as
         soon as the stage changes; picture_shown is None when there is none
-        for it (the live page is captured instead)."""
+        for it (the live page is captured instead). The picture on the
+        stream is laid again when the leader changed though the stage did
+        not (_leader_on_picture)."""
         stage = self.platform_stage if self.platform_is_live else None
         if stage != self.picture_stage:
             self.picture_stage, self.picture_since = stage, time.time()
@@ -2725,13 +2932,55 @@ class Relay:
             png = None
         if png is None:
             self.picture_shown = None
-            return
-        if png is not self.picture_shown:
+        elif png is not self.picture_shown:
             self.picture_shown = png
-            self.programme.set_picture(png)
+            await self._put_picture(png)
             log(f"[stage] picture: {stage or 'before the first stage'} (drawn ahead)")
-            if self.camera:
-                await asyncio.to_thread(self.camera.set_picture, png)
+            return
+        await self._leader_on_picture()
+
+    async def _put_picture(self, raw: bytes) -> None:
+        """A stage picture to the stream (and Paltalk's camera), under the
+        leader's heading while a leader is named (leader.Strips, in a thread:
+        the event loop paces the listeners' sound). Whatever fails, the
+        picture goes out as it came. What was given, and the heading it went
+        out under, are kept: _leader_on_picture lays it again when the
+        leader changes."""
+        picture, mark = raw, None
+        try:
+            key = self._picture_leader()
+            mark = self.leader_strips.mark(key)
+            if key is not None:
+                picture = await asyncio.to_thread(self.leader_strips.apply, raw, key)
+        except Exception as error:  # noqa: BLE001 - the picture as it came
+            picture = raw
+            self._leader_trouble("laying the leader's heading on the picture", error)
+        self.stream_raw, self.stream_mark = raw, mark
+        self.programme.set_picture(picture)
+        if self.camera:
+            await asyncio.to_thread(self.camera.set_picture, picture)
+
+    async def _leader_on_picture(self) -> None:
+        """The picture on the stream again, when it went out under another
+        heading than the leader's now: another host leads, a heading's file
+        was replaced, or leader-off.flag came or went. The stage is the same,
+        so nothing else would lay it again."""
+        raw = self.stream_raw
+        if raw is None:
+            return
+        try:
+            mark = self.leader_strips.mark(self._picture_leader())
+        except Exception as error:  # noqa: BLE001 - the picture stays as it is
+            self._leader_trouble("looking at the leader's heading", error)
+            return
+        if mark != self.stream_mark:
+            try:
+                await self._put_picture(raw)
+            except Exception as error:  # noqa: BLE001 - the picture stays as it is, and is not tried for this change again
+                self.stream_mark = mark
+                self._leader_trouble("laying the stream's picture again", error)
+                return
+            log(f"[leader] the stream's picture laid again: {mark[0] if mark else 'no leader'}")
 
     async def _youtube_live(self, session_key: str, title: str) -> None:
         """The session's broadcast made (or found again) and, every 30 s,
@@ -2953,6 +3202,9 @@ class Relay:
                 live = bool(entry.get("live"))
                 live_entry = entry.get("live")
                 self._set_session(live_entry.get("sessionID") if live and isinstance(live_entry, dict) else None)
+                # Before the Zikr is taken as live below: a name held from
+                # the last session is never shown with this one.
+                self._follow_leader(live, live_entry)
                 if live != self.platform_is_live:
                     log(f"[platform] Zikr {'live' if live else 'not live'}")
                     if not live and self.platform_is_live and self.joined and not self.dua_given:
@@ -3017,6 +3269,10 @@ class Relay:
             f"(or CHAT_FAST), looked at while running - {chat_fast_mode(self.cfg)}")
         log(f"[switches] the follower in a process of its own: {FOLLOWER_FLAG} (or FOLLOWER_PROCESS=0) keeps it "
             f"inside the relay's, read at the start - {follower_switch(self.cfg) or 'on'}")
+        try:
+            log(self._leader_switch_line())
+        except Exception as error:  # noqa: BLE001 - only a log line
+            log(f"[switches] the leader's not read ({error!r})")
         check_pywin32()
         self.loop = asyncio.get_running_loop()
         # Platform calls wait up to 10 s each; with the default six threads on
