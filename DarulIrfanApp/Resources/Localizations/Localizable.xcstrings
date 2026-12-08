@@ -41137,6 +41137,40 @@
           }
         }
       }
+    },
+    "No articles yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No articles yet"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ابھی کوئی مضمون نہیں"
+          }
+        }
+      }
+    },
+    "Articles from Dar-ul-Irfan will appear here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Articles from Dar-ul-Irfan will appear here."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دارالعرفان کے مضامین یہاں نظر آئیں گے۔"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

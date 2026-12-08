@@ -166,6 +166,9 @@ struct UpdatesSection: View {
     @State private var opening: Task<Void, Never>?
     /// For a library item opened from here: its favourite star.
     @State private var libraryViewModel: LibraryViewModel
+    /// An article of the Markaz's, opened on its own page.
+    @State private var openedArticle: MarkazArticle?
+    @Environment(\.locale) private var locale
 
     init(
         feed: OfficialPlatformViewModel,
@@ -184,8 +187,24 @@ struct UpdatesSection: View {
         _libraryViewModel = State(initialValue: LibraryViewModel(contentRepository: dependencies.contentRepository))
     }
 
-    private var visibleItems: [OfficialFeedItem] {
-        feed.feedItems.filter(filter.includes)
+    /// The Markaz's articles as held. Read here, so that a new answer of
+    /// their feed draws the list again.
+    private var articles: MarkazArticlesDocument {
+        MarkazArticlesLibrary.shared.document
+    }
+
+    private var readsUrdu: Bool { DIBrand.readsUrdu(locale) }
+
+    /// What the filter lists: the official updates, with the Markaz's
+    /// articles in their places once its list stands in.
+    private var entries: [UpdatesEntry] {
+        UpdatesListing.entries(
+            filter: filter,
+            feed: feed.feedItems,
+            articles: articles,
+            urdu: readsUrdu,
+            feedHasMore: feed.nextCursor != nil
+        )
     }
 
     var body: some View {
@@ -231,6 +250,8 @@ struct UpdatesSection: View {
             filterBar
             if filter == .announcements {
                 newsContent
+            } else if filter == .articles, articles.standsIn {
+                articlesContent
             } else {
                 feedContent
             }
@@ -270,6 +291,17 @@ struct UpdatesSection: View {
         )) {
             if let openedEvent {
                 EventDetailView(event: openedEvent, notifications: dependencies.notifications)
+            }
+        }
+        .navigationDestination(isPresented: Binding(
+            get: { openedArticle != nil },
+            set: { if !$0 { openedArticle = nil } }
+        )) {
+            if let openedArticle {
+                MarkazArticleView(
+                    article: openedArticle,
+                    scale: appState?.settings.readerFontScale.rawValue ?? 1
+                )
             }
         }
     }
@@ -375,23 +407,24 @@ struct UpdatesSection: View {
 
     @ViewBuilder
     private var feedContent: some View {
-        if feed.isLoading && feed.feedItems.isEmpty {
+        let listed = entries
+        if feed.isLoading && feed.feedItems.isEmpty && listed.isEmpty {
             ProgressView("Loading official updates…")
                 .frame(maxWidth: .infinity)
                 .padding(DISpacing.xl)
-        } else if !feed.isOfficialFeedEnabled {
+        } else if !feed.isOfficialFeedEnabled && listed.isEmpty {
             DIEmptyState(
                 systemImage: "newspaper",
                 titleKey: "Official updates are temporarily paused",
                 messageKey: "Previously saved content remains available throughout the app."
             )
-        } else if feed.feedItems.isEmpty {
+        } else if feed.feedItems.isEmpty && listed.isEmpty {
             DIEmptyState(
                 systemImage: "newspaper",
                 titleKey: "No official updates yet",
                 messageKey: "Pull down to check for new updates."
             )
-        } else if visibleItems.isEmpty {
+        } else if listed.isEmpty {
             DIEmptyState(
                 systemImage: "line.3.horizontal.decrease.circle",
                 titleKey: "No updates in this section",
@@ -404,13 +437,11 @@ struct UpdatesSection: View {
             }
         } else {
             LazyVStack(alignment: .leading, spacing: 10) {
-                ForEach(visibleItems) { item in
-                    Button { open(item) } label: { feedRow(item) }
-                        .buttonStyle(DIPressableStyle())
-                        .accessibilityHint(hint(for: item))
+                ForEach(listed) { entry in
+                    entryRow(entry)
                         .diScrollReveal()
                         .task {
-                            if item.id == visibleItems.last?.id, feed.nextCursor != nil {
+                            if entry.id == listed.last?.id, feed.nextCursor != nil {
                                 await feed.loadMore()
                             }
                         }
@@ -451,6 +482,56 @@ struct UpdatesSection: View {
 
     private func hint(for item: OfficialFeedItem) -> Text {
         item.source == .youtube ? Text("Plays in Darul Irfan") : Text("Read in Darul Irfan")
+    }
+
+    @ViewBuilder
+    private func entryRow(_ entry: UpdatesEntry) -> some View {
+        switch entry {
+        case .update(let item):
+            Button { open(item) } label: { feedRow(item) }
+                .buttonStyle(DIPressableStyle())
+                .accessibilityHint(hint(for: item))
+        case .article(let article):
+            articleRow(article)
+        }
+    }
+
+    // MARK: The Markaz's articles
+
+    /// Updates > Articles once the Markaz's list stands in: its articles in
+    /// the reader's language, newest first.
+    @ViewBuilder
+    private var articlesContent: some View {
+        let written = articles.articles(urdu: readsUrdu)
+        if written.isEmpty {
+            DIEmptyState(
+                systemImage: "doc.text",
+                titleKey: "No articles yet",
+                messageKey: "Articles from Dar-ul-Irfan will appear here."
+            )
+        } else {
+            LazyVStack(alignment: .leading, spacing: 10) {
+                ForEach(written) { article in
+                    articleRow(article)
+                        .diScrollReveal()
+                }
+            }
+        }
+    }
+
+    /// An article opens on its own page, in the app.
+    @ViewBuilder
+    private func articleRow(_ article: MarkazArticle) -> some View {
+        if let text = article.text(urdu: readsUrdu) {
+            Button {
+                DIHaptics.light()
+                openedArticle = article
+            } label: {
+                MarkazArticleRow(article: article, text: text, urdu: readsUrdu)
+            }
+            .buttonStyle(DIPressableStyle())
+            .accessibilityHint(Text("Read in Darul Irfan"))
+        }
     }
 
     // MARK: Announcements and press

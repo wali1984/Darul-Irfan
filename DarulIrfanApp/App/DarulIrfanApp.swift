@@ -235,6 +235,10 @@ struct DarulIrfanApp: App {
     /// the same schedule, each of the two by itself: a whole answer becomes
     /// the copy the Zikr tab's head panel and Today's daily cards show, and
     /// the widgets' Ayah of the Day for the days ahead is chosen from it.
+    ///
+    /// The articles the Markaz publishes (`MarkazArticlesService`) are asked
+    /// for on that schedule too: a whole answer becomes the list Updates
+    /// shows under Articles.
     @MainActor
     private func startContentUpdates(dependencies: AppDependencies, appState: AppState) {
         let quranRepository = dependencies.quranRepository
@@ -255,13 +259,18 @@ struct DarulIrfanApp: App {
             let language = await MainActor.run { appState.settings.language.contentLanguageCode }
             await WidgetAyahSync.refresh(repository: quranRepository, language: language, pools: document)
         })
+        let articles = MarkazArticlesService(changed: { document in
+            await MainActor.run { MarkazArticlesLibrary.shared.use(document) }
+        })
         AppUpdateChecker.shared.alongside = {
             // The pools do not wait for the texts, nor the texts for them.
             Task { _ = await contentPools.check() }
+            Task { _ = await articles.check() }
             _ = await contentUpdates.check()
         }
         Task { _ = await contentUpdates.check() }
         Task { _ = await contentPools.check() }
+        Task { _ = await articles.check() }
     }
 
     // MARK: - Lifecycle side effects
