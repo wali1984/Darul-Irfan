@@ -3,7 +3,9 @@ import type { Env } from "./contracts";
 import { canManage, canSee, memberRole, notifyGroup, zikrNoticeLink } from "./community";
 import { announceDailyZikr } from "./live";
 import { beginSessionIfIdle, endSession } from "./session";
+import { sheikhPicture } from "./sheikhPicture";
 import { json } from "./util";
+import { ZIKR_LEADERS, zikrLeader } from "./zikrLeaders";
 
 export const SHEIKH_HALQA_ID = "our-sheikh";
 export interface ZikrStage { id: string; title: string; titleUr?: string; isCustom: boolean }
@@ -124,11 +126,15 @@ export const STAGE_PRESETS = [
   { id: "cannot-hear", title: "The sound is not clear", titleUr: "آواز صاف نہیں آ رہی" },
 ];
 
-interface LiveZikr { title: string | null; video_id: string | null; started_at: string | null; is_test: number; session_id: string | null }
+interface LiveZikr {
+  title: string | null; video_id: string | null; started_at: string | null; is_test: number; session_id: string | null;
+  /** Who leads it, as the relay read it: a key from zikrLeaders.ts, null while not known. */
+  leader: string | null;
+}
 
 /** The live Zikr as this person may see it: a test Zikr exists only for the Halqah's admins. */
 async function liveZikr(env: Env, groupID: string, managing = true): Promise<LiveZikr | null> {
-  const live = await env.DB.prepare("SELECT title,video_id,started_at,is_test,session_id FROM group_live WHERE group_id=? AND state='live' AND kind='zikr'")
+  const live = await env.DB.prepare("SELECT title,video_id,started_at,is_test,session_id,leader FROM group_live WHERE group_id=? AND state='live' AND kind='zikr'")
     .bind(groupID).first<LiveZikr>();
   return live && (!live.is_test || managing) ? live : null;
 }
@@ -349,6 +355,27 @@ async function latestCue(env: Env, groupID: string, live: Pick<LiveZikr, "starte
 const meetingLive = () => json({ error: "A meeting is live in this Halqah" }, { status: 409 });
 /** The relay named a session that is not the live one: nothing changes on its word. */
 const staleSession = () => json({ error: "stale session" }, { status: 409 });
+
+/** The relay says who leads the live Zikr, as it reads it from the hosts'
+ *  typed stage lines (owner 2026-12-08: the stage shows the Sheikh's picture
+ *  also on the days a Khalifa-e-Majaz leads). {leader: key | null, sessionID?}:
+ *  a key from zikrLeaders.ts, or null to take the name off again. Every screen
+ *  reads it back as `live.leader`. Nothing else about the session changes:
+ *  not the end its dua set, not its stage, and nobody is notified. A Test Zikr
+ *  takes it like any other. With `sessionID` a call meant for another session
+ *  is refused as stale; the name belongs to its session and goes with it. */
+export async function relayLeader(env: Env, groupID: string, input: Record<string, unknown>): Promise<Response> {
+  const live = await liveZikr(env, groupID);
+  if (!live) return json({ error: "No live Zikr in this Halqah." }, { status: 409 });
+  if (input.sessionID != null && input.sessionID !== live.session_id) return staleSession();
+  const leader = input.leader === null ? null : zikrLeader(input.leader);
+  if (leader === undefined) return json({ error: "Unknown leader" }, { status: 400 });
+  // The write names the session read above: a newer session in its place is left alone.
+  const saved = await env.DB.prepare("UPDATE group_live SET leader=? WHERE group_id=? AND state='live' AND kind='zikr' AND session_id IS ?")
+    .bind(leader?.key ?? null, groupID, live.session_id).run();
+  if (!saved.meta?.changes) return staleSession();
+  return json({ leader });
+}
 
 /** On a resume every dua (or "ended") card that announced the end leaves the
  *  stage, so the stage before them shows again everywhere. Hiding only the
@@ -658,7 +685,9 @@ export async function zikrStage(env: Env, memberID: string, groupID: string, url
     // The session id lets a screen tell a new session from the one it shows
     // (a real Zikr replacing a Test Zikr in one step) and start its stage afresh.
     live: zikr ? { title: live?.title ?? undefined, videoID: live?.video_id ?? undefined, startedAt: live?.started_at ?? undefined,
-      isTest: live?.is_test ? true : undefined, sessionID: live?.session_id ?? undefined } : null,
+      isTest: live?.is_test ? true : undefined, sessionID: live?.session_id ?? undefined,
+      // Who leads it, once the relay knows: a small heading over a name (zikrLeaders.ts).
+      leader: zikrLeader(live?.leader) } : null,
     pictureURL: picture?.pictureURL, canLead: managing && zikr,
     // Admins and the Super admin may take anything off the stage, live or not.
     canModerate: managing,
@@ -666,16 +695,6 @@ export async function zikrStage(env: Env, memberID: string, groupID: string, url
     cues: cues.map(presentCue), nextCue: cues.at(-1)?.sequence ?? cueAfter ?? 0, hiddenCues,
     messages: messages.map(presentMessage), nextChat: messages.at(-1)?.sequence ?? chatAfter ?? 0, hidden,
   });
-}
-
-/** Hazrat ji's picture: the thumbnail of the latest official Daily Zikr, and
- * YouTube's full-size frame where the video has one (apps fall back to pictureURL). */
-async function sheikhPicture(env: Env): Promise<{ pictureURL: string; pictureHDURL?: string; videoID?: string } | null> {
-  const row = await env.DB.prepare(`SELECT image_url,video_id FROM feed_items WHERE source='youtube' AND image_url IS NOT NULL
-      AND title LIKE 'Online Zikr with%' ORDER BY published_at DESC LIMIT 1`).first<{ image_url: string; video_id: string | null }>();
-  if (!row) return null;
-  const videoID = row.video_id && /^[A-Za-z0-9_-]{11}$/.test(row.video_id) ? row.video_id : undefined;
-  return { pictureURL: row.image_url, videoID, pictureHDURL: videoID ? `https://i.ytimg.com/vi/${videoID}/maxresdefault.jpg` : undefined };
 }
 
 /** An admin takes a stage announcement off the stage (a mistaken tap, a test). */
@@ -698,12 +717,15 @@ export async function publicSheikhStage(env: Env): Promise<Record<string, unknow
     .bind(SHEIKH_HALQA_ID, sessionStart(live)).first<CueRow>() : null;
   const picture = await sheikhPicture(env);
   return {
-    live: live ? { title: live.title ?? undefined, startedAt: live.started_at ?? undefined, isTest: live.is_test ? true : undefined } : null,
+    live: live ? { title: live.title ?? undefined, startedAt: live.started_at ?? undefined, isTest: live.is_test ? true : undefined,
+      leader: zikrLeader(live.leader) } : null,
     stage: cue ? { title: cue.title, titleUr: cue.title_ur ?? undefined, at: cue.created_at,
       arabic: RECITATIONS.find(recitation => recitation.id === cue.stage_id)?.arabic } : null,
     pictureURL: picture?.pictureURL, pictureHDURL: picture?.pictureHDURL,
     // The latest Daily Zikr, for the websites to play when nothing is live.
     latestVideoID: picture?.videoID,
+    // Every leader's heading and name, so a website can draw one before a Zikr names it (its previews).
+    leaders: ZIKR_LEADERS,
   };
 }
 

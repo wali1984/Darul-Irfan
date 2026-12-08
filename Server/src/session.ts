@@ -30,6 +30,8 @@ type LiveRow = {
   notice: string | null; notice_at: string | null; room_recording: number;
   /** A test session: only the Halqah's admins see it, nobody is notified. */
   is_test: number;
+  /** Who leads the live Zikr, as the relay read it (a key from zikrLeaders.ts); null while not known. */
+  leader: string | null;
 };
 
 const notFound = () => json({ error: "Not found" }, { status: 404 });
@@ -60,7 +62,7 @@ export function playbackAt(queue: QueueItem[], index: number, position: number, 
 
 export async function liveRow(env: Env, groupID: string): Promise<LiveRow | null> {
   return env.DB.prepare(`SELECT state,kind,title,video_id,room_id,started_at,started_by,session_id,queue_json,queue_index,
-    position_seconds,position_at,paused,notice,notice_at,room_recording,is_test FROM group_live WHERE group_id=?`).bind(groupID).first<LiveRow>();
+    position_seconds,position_at,paused,notice,notice_at,leader,room_recording,is_test FROM group_live WHERE group_id=?`).bind(groupID).first<LiveRow>();
 }
 
 /** What is live, as this person may see it: a test session exists only for the Halqah's admins. */
@@ -183,13 +185,13 @@ async function writeLiveSession(env: Env, groupID: string, startedBy: string, se
   const now = new Date().toISOString();
   const sessionID = `session-${crypto.randomUUID().slice(0, 12)}`;
   const result = await env.DB.prepare(`INSERT INTO group_live(group_id,state,kind,title,video_id,room_id,started_at,started_by,updated_at,
-      session_id,queue_json,queue_index,position_seconds,position_at,paused,notice,notice_at,room_recording,is_test)
-    VALUES(?,'live',?,?,?,?,?,?,?,?,?,0,0,?,0,NULL,NULL,?,?)
+      session_id,queue_json,queue_index,position_seconds,position_at,paused,notice,notice_at,room_recording,is_test,leader)
+    VALUES(?,'live',?,?,?,?,?,?,?,?,?,0,0,?,0,NULL,NULL,?,?,NULL)
     ON CONFLICT(group_id) DO UPDATE SET state='live',kind=excluded.kind,title=excluded.title,video_id=excluded.video_id,
       room_id=excluded.room_id,started_at=excluded.started_at,started_by=excluded.started_by,updated_at=excluded.updated_at,
       session_id=excluded.session_id,queue_json=excluded.queue_json,queue_index=0,position_seconds=0,
       position_at=excluded.position_at,paused=0,notice=NULL,notice_at=NULL,room_recording=excluded.room_recording,
-      is_test=excluded.is_test,auto_end_at=NULL${onlyIfIdle ? " WHERE group_live.state!='live'" : ""}`)
+      is_test=excluded.is_test,auto_end_at=NULL,leader=NULL${onlyIfIdle ? " WHERE group_live.state!='live'" : ""}`)
     .bind(groupID, session.kind, session.title, session.videoID, session.roomID, now, startedBy, now, sessionID,
       JSON.stringify(session.queue), now, session.roomRecording ? 1 : 0, session.test ? 1 : 0).run();
   return { sessionID, changes: result.meta?.changes ?? 0 };
@@ -236,7 +238,7 @@ export async function beginSessionIfIdle(env: Env, groupID: string, startedBy: s
 export type SessionFence = { sessionID: string; dueBy?: string; autoEndAt?: string };
 
 const OFFLINE_FIELDS = `state='offline',video_id=NULL,room_id=NULL,session_id=NULL,queue_json='[]',
-      queue_index=0,position_seconds=0,position_at=NULL,paused=0,notice=NULL,notice_at=NULL,room_recording=0,is_test=0,auto_end_at=NULL`;
+      queue_index=0,position_seconds=0,position_at=NULL,paused=0,notice=NULL,notice_at=NULL,room_recording=0,is_test=0,auto_end_at=NULL,leader=NULL`;
 
 /** Closing the recording is tidying up: the service closes a recording itself
  *  when the room empties, so a failure here never fails the end of the session. */

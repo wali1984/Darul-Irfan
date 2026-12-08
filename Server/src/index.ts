@@ -1,7 +1,8 @@
 import {
   zikrStages, addZikrStage, zikrCues, broadcastZikrCue, dispatchZikrCues, zikrStage, postStageMessage, hideStageMessage,
-  hideZikrCue, publicSheikhStage, relayZikrCue, relayLive, endAfterDua, endStaleRelaySessions,
+  hideZikrCue, publicSheikhStage, relayZikrCue, relayLive, relayLeader, endAfterDua, endStaleRelaySessions,
 } from "./groupZikrStages";
+import { checkSheikhPicture, sheikhPictureFile } from "./sheikhPicture";
 import { joinOurSheikh } from "./sheikhPublicJoin";
 import type { AndroidDeviceRegistration, DeviceRegistration, Env } from "./contracts";
 import { refreshPaltalkRoom } from "./paltalkRoom";
@@ -74,8 +75,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     return cachedJSON(await publicLive(env, ids, url.searchParams.get("times") === "1", url.searchParams.get("playback") === "1"), request, 2);
   }
   // The live relay (bearer RELAY_TOKEN): posts the stage called in Paltalk ({id: uuid, stageID}),
-  // starts the Zikr ({state: "live"}) and says when the dua begins ({state: "dua"}).
-  const relay = /^\/v1\/service\/groups\/([a-z0-9-]{1,40})\/(zikr-cues|live)$/.exec(path);
+  // starts the Zikr ({state: "live"}), says when the dua begins ({state: "dua"}) and who leads
+  // the Zikr ({leader: "sheikh" | "ghazi-faiz" | "haleem" | null}).
+  const relay = /^\/v1\/service\/groups\/([a-z0-9-]{1,40})\/(zikr-cues|live|leader)$/.exec(path);
   if (relay && request.method === "POST") {
     const bearer = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
     if (!env.RELAY_TOKEN || bearer.length !== env.RELAY_TOKEN.length || bearer !== env.RELAY_TOKEN) {
@@ -84,6 +86,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     let input: Record<string, unknown>;
     try { input = await request.json(); } catch { return json({ error: "Invalid request" }, { status: 400 }); }
     if (!input || typeof input !== "object" || Array.isArray(input)) return json({ error: "Invalid request" }, { status: 400 });
+    if (relay[2] === "leader") return relayLeader(env, relay[1]!, input);
     return relay[2] === "live" ? relayLive(env, relay[1]!, input) : relayZikrCue(env, relay[1]!, input);
   }
   // A website visitor joins a live Zikr (name and place) and stays counted while listening.
@@ -176,6 +179,10 @@ async function route(request: Request, env: Env): Promise<Response> {
     const member = await authenticatedMember(request, env);
     if (!member) return json({ error: "Member sign-in required" }, { status: 401 });
     return consoleRequest(request, env, member, path.slice("/v1/console/".length), url, () => withinWriteLimit(request, env, "console-write", 3000));
+  }
+  // Our Sheikh's stage picture as the Silsila shows it (sheikhPicture.ts): public, and a name never changes what it shows.
+  if ((request.method === "GET" || request.method === "HEAD") && path.startsWith("/v1/pictures/")) {
+    return sheikhPictureFile(request, path.slice("/v1/pictures/".length));
   }
   // The newest app build out to testers, for the update banner on Today.
   if ((request.method === "GET" || request.method === "HEAD") && path === "/v1/app/releases") return appReleases(env);
@@ -528,6 +535,8 @@ export default {
       { name: "end-stale-relay-sessions", run: endStaleRelaySessions(env) },
       // At 12:00 UTC: yesterday's Zikr in one line to the Markaz's officers.
       { name: "markaz-digest", run: markazDigest(env) },
+      // Whether the official picture is still the one Our Sheikh's stage picture was made from.
+      { name: "sheikh-picture", run: checkSheikhPicture(env) },
       { name: "live", run: Promise.allSettled([refreshPaltalkRoom(env), refreshYouTube(env)])
           .then(async results => {
             await reconcileLive(env);

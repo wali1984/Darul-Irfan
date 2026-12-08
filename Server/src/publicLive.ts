@@ -2,6 +2,7 @@ import type { Env } from "./contracts";
 import { RECITATIONS } from "./groupZikrStages";
 import { liveRow, playbackAt, queueOf } from "./session";
 import { json, sha256 } from "./util";
+import { zikrLeader, type ZikrLeader } from "./zikrLeaders";
 
 // The websites (oursheikh., namerica., uk. on wajidali.us and naqshbandiaowaisiah.us) show every
 // named Halqah's live Zikr and let anyone join it from the browser (owner
@@ -9,7 +10,7 @@ import { json, sha256 } from "./util";
 // controls. A visitor is not made a member of the Halqah; they are counted in
 // the session's attendance, which the Halqah's admins see.
 
-interface PublicLive { kind: string; title?: string; isTest?: boolean; startedAt?: string; sessionID?: string }
+interface PublicLive { kind: string; title?: string; isTest?: boolean; startedAt?: string; sessionID?: string; leader?: ZikrLeader }
 
 async function liveOf(env: Env, groupID: string): Promise<{ live: PublicLive; row: NonNullable<Awaited<ReturnType<typeof liveRow>>> } | null> {
   const row = await liveRow(env, groupID);
@@ -17,7 +18,9 @@ async function liveOf(env: Env, groupID: string): Promise<{ live: PublicLive; ro
   if (row?.state !== "live" || row.kind !== "zikr") return null;
   // The session id lets the live Worker follow one session; a random id with no secret value.
   return { row, live: { kind: row.kind, title: row.title ?? undefined, isTest: row.is_test ? true : undefined, startedAt: row.started_at ?? undefined,
-    sessionID: row.session_id ?? undefined } };
+    sessionID: row.session_id ?? undefined,
+    // Who leads the Zikr, once the relay knows (zikrLeaders.ts): a small heading over a name.
+    leader: zikrLeader(row.leader) } };
 }
 
 /** The stage being followed in this session: the latest announcement since it began. */

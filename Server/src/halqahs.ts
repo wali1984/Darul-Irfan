@@ -69,7 +69,8 @@ export async function retireHalqah(env: Env, memberID: string, groupID: string):
   const result = await env.DB.prepare("UPDATE member_groups SET is_active=0,updated_at=? WHERE id=? AND is_active=1")
     .bind(new Date().toISOString(), groupID).run();
   if ((result.meta?.changes ?? 0) === 0) return notFound();
-  await env.DB.prepare(`UPDATE group_live SET state='offline',updated_at=? WHERE group_id=?`).bind(new Date().toISOString(), groupID).run();
+  // Whatever was live there is over, and who led it goes with it.
+  await env.DB.prepare(`UPDATE group_live SET state='offline',leader=NULL,updated_at=? WHERE group_id=?`).bind(new Date().toISOString(), groupID).run();
   return new Response(null, { status: 204 });
 }
 
