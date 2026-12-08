@@ -1362,6 +1362,9 @@ private struct StageLeaderLines: View {
             }
             .lineLimit(1)
             .minimumScaleFactor(0.6)
+            // The name is laid out in its own writing direction, not the app's: in Urdu the platform's English
+            // words still read "Hazrat Abdul Qadeer Awan MZA", with the small letters after the name.
+            .environment(\.layoutDirection, Self.isWrittenRightToLeft(name) ? .rightToLeft : .leftToRight)
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, DISpacing.md)
@@ -1376,6 +1379,14 @@ private struct StageLeaderLines: View {
             .fill(DIColor.accent.opacity(0.45))
             .frame(maxWidth: 56, maxHeight: 1)
             .accessibilityHidden(true)
+    }
+
+    /// Whether the words are written right to left: any letter of the Hebrew, Arabic or Urdu blocks.
+    static func isWrittenRightToLeft(_ text: String) -> Bool {
+        text.unicodeScalars.contains { scalar in
+            (0x0590...0x08FF).contains(scalar.value) || (0xFB1D...0xFDFF).contains(scalar.value)
+                || (0xFE70...0xFEFF).contains(scalar.value)
+        }
     }
 }
 
