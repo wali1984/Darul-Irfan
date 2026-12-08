@@ -44,6 +44,7 @@ import { libraryPDFRoute } from "./pdfProxy";
 import { acceptCommunityConsent, moderationReports, reportCommunityContent, resolveCommunityReport } from "./communitySafety";
 import { consoleRequest, contentUpdates } from "./content";
 import { poolsFeed } from "./pools";
+import { gatherLecturesIfDue, mediaFeed } from "./lectures";
 
 const allowedTopics = new Set(["liveZikr", "broadcasts", "announcements", "events"]);
 
@@ -171,6 +172,8 @@ async function route(request: Request, env: Env): Promise<Response> {
   if ((request.method === "GET" || request.method === "HEAD") && path === "/v1/content/updates") return contentUpdates(env, url);
   // The pools the Markaz keeps (the day's ayah, narration and saying on the Zikr page): public, whole, small.
   if ((request.method === "GET" || request.method === "HEAD") && path === "/v1/content/pools") return poolsFeed(env, url);
+  // The lectures the platform gathers from the Silsila's site, for the apps' lecture lists: public, whole, small.
+  if ((request.method === "GET" || request.method === "HEAD") && path === "/v1/content/media") return mediaFeed(env, url);
   // The Markaz console's text review: reviewers, approvers and the app's admins, by their role in it.
   if (path.startsWith("/v1/console/")) {
     const member = await authenticatedMember(request, env);
@@ -503,7 +506,7 @@ export default {
       const response = await route(request, env);
       // Public, read-only feeds are intentionally available to web companions.
       // Administrative and device routes never receive browser CORS permission.
-      if (request.method === "GET" && (["/v1/live", "/v1/bootstrap", "/v1/feed", "/v1/audio/quran/manifest", "/v1/content/updates", "/v1/content/pools"].includes(new URL(request.url).pathname) || new URL(request.url).pathname.startsWith("/v1/audio/quran/") || new URL(request.url).pathname.startsWith("/v1/transcripts/") || new URL(request.url).pathname.startsWith("/v1/live/audio/"))) response.headers.set("access-control-allow-origin", "*");
+      if (request.method === "GET" && (["/v1/live", "/v1/bootstrap", "/v1/feed", "/v1/audio/quran/manifest", "/v1/content/updates", "/v1/content/pools", "/v1/content/media"].includes(new URL(request.url).pathname) || new URL(request.url).pathname.startsWith("/v1/audio/quran/") || new URL(request.url).pathname.startsWith("/v1/transcripts/") || new URL(request.url).pathname.startsWith("/v1/live/audio/"))) response.headers.set("access-control-allow-origin", "*");
       return response;
     }
     catch (error) {
@@ -564,6 +567,12 @@ export default {
     }
     await env.DB.prepare("DELETE FROM diagnostics WHERE expires_at < ?").bind(new Date().toISOString()).run();
     await env.DB.prepare("DELETE FROM rate_limits WHERE window_start < ?").bind(new Date(Date.now() - 2 * 86_400_000).toISOString()).run();
+    // The Silsila's lectures (pw/MEDIA_FEED_CONTRACT.md), last: everything else of this minute is done and
+    // recorded, so a slow answer from the site can hold up nothing above; and in a minute of the quarter
+    // hour when no other reader runs. It reads the site only when a reading is due (at most once in six
+    // hours), and keeps what it did in content_settings, not in source_health: a site that does not
+    // answer is not the platform being unwell.
+    if (minute % 15 === 7) await gatherLecturesIfDue(env);
   }
 } satisfies ExportedHandler<Env>;
 

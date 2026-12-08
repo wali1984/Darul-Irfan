@@ -4,3 +4,7 @@
 # rewrites them on checkout, which breaks that parity and changes what ships,
 # so every JSON payload is pinned to LF on every platform.
 *.json text eol=lf
+
+# The lectures-feed tests (Server/test/lectures.test.ts) read the Silsila's own
+# pages as the site sent them, byte for byte: their line ends are left alone.
+Server/test/fixtures/*.html -text
