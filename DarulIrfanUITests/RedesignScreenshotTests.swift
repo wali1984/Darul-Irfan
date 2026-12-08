@@ -677,11 +677,16 @@ final class RedesignScreenshotTests: XCTestCase {
         )))
     }
 
-    /// One short drag up the page: a part of a screen and no flick, so
-    /// nothing is carried past.
+    /// One short drag up the page, held at its end so the page stops where
+    /// the finger does: a part of a screen and no flick, so nothing is
+    /// carried past.
     private func nudgeUp(by fraction: CGFloat = 0.24) {
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68))
-            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68 - fraction)))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68)).press(
+            forDuration: 0.05,
+            thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68 - fraction)),
+            withVelocity: .default,
+            thenHoldForDuration: 0.3
+        )
         pause(0.4)
     }
 
@@ -691,8 +696,9 @@ final class RedesignScreenshotTests: XCTestCase {
     }
 
     /// Scrolls a little at a time until the element is in view; with
-    /// `raised`, on until it is near the top of the page or the page ends,
-    /// so what follows it shows as well.
+    /// `raised`, on until it is in the upper third of the page or the page
+    /// ends, so what follows it shows as well and what is over it stays
+    /// clear of the buttons at the top.
     @discardableResult
     private func bringUp(_ element: XCUIElement, raised: Bool = false) -> Bool {
         _ = element.waitForExistence(timeout: 6)
@@ -705,7 +711,7 @@ final class RedesignScreenshotTests: XCTestCase {
         guard raised else { return true }
         var last = element.frame.minY
         for _ in 0..<14 {
-            if last <= app.frame.height * 0.22 { break }
+            if last <= app.frame.height * 0.30 { break }
             nudgeUp(by: 0.08)
             let now = element.frame.minY
             if abs(now - last) < 2 { break }

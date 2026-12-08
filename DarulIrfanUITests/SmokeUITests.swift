@@ -501,9 +501,15 @@ final class SmokeUITests: XCTestCase {
     private func bringIntoView(_ element: XCUIElement, in app: XCUIApplication) {
         _ = element.waitForExistence(timeout: 10)
         let tabBarTop = app.tabBars.firstMatch.frame.minY
-        for _ in 0..<30 where !(element.exists && element.isHittable && element.frame.maxY < tabBarTop) {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.44)))
+        for _ in 0..<30 {
+            if element.exists && element.isHittable && element.frame.maxY < tabBarTop { break }
+            // Held at its end, so the page stops where the finger does.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68)).press(
+                forDuration: 0.05,
+                thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.44)),
+                withVelocity: .default,
+                thenHoldForDuration: 0.2
+            )
         }
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: element)
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed, "Could not reach \(element)")
