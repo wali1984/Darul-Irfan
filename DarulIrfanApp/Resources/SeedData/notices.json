@@ -1,0 +1,22 @@
+{"revision":1,"pools":[
+{"id":"notice-salah","title":"Prayer check-ins","titleUrdu":"نماز کے نشان کی یاد دہانی","items":[
+{"id":"ns-2-238","kind":"ayah","surah":2,"from":238,"to":238},
+{"id":"ns-2-153","kind":"ayah","surah":2,"from":153,"to":153},
+{"id":"ns-11-114","kind":"ayah","surah":11,"from":114,"to":114},
+{"id":"ns-14-40","kind":"ayah","surah":14,"from":40,"to":40},
+{"id":"ns-23-1","kind":"ayah","surah":23,"from":1,"to":2}]},
+{"id":"notice-zikr","title":"Zikr check-in","titleUrdu":"ذکر کے نشان کی یاد دہانی","items":[
+{"id":"nz-7-205","kind":"ayah","surah":7,"from":205,"to":205},
+{"id":"nz-2-152","kind":"ayah","surah":2,"from":152,"to":152},
+{"id":"nz-33-41","kind":"ayah","surah":33,"from":41,"to":42},
+{"id":"nz-73-8","kind":"ayah","surah":73,"from":8,"to":8},
+{"id":"nz-76-25","kind":"ayah","surah":76,"from":25,"to":25}]},
+{"id":"notice-praise","title":"Words of appreciation","titleUrdu":"مبارک باد کے پیغامات","items":[
+{"id":"np-18-30","kind":"ayah","surah":18,"from":30,"to":30},
+{"id":"np-21-94","kind":"ayah","surah":21,"from":94,"to":94},
+{"id":"np-16-128","kind":"ayah","surah":16,"from":128,"to":128}]},
+{"id":"notice-steadfast","title":"Steadfastness","titleUrdu":"استقامت","items":[
+{"id":"nf-46-13","kind":"ayah","surah":46,"from":13,"to":13},
+{"id":"nf-29-69","kind":"ayah","surah":29,"from":69,"to":69},
+{"id":"nf-15-99","kind":"ayah","surah":15,"from":99,"to":99}]}
+]}

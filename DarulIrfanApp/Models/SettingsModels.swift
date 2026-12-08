@@ -127,6 +127,9 @@ struct AppSettings: Codable, Sendable, Equatable {
     var diagnosticsConsent: DiagnosticsConsent = .notAsked
     var liveActivitiesEnabled = false
 
+    // Check-ins and words of appreciation (Settings > Notifications).
+    var encouragement = EncouragementPreferences()
+
     static let `default` = AppSettings()
 
     private enum CodingKeys: String, CodingKey {
@@ -134,6 +137,7 @@ struct AppSettings: Codable, Sendable, Equatable {
         case language, theme, readerFontScale, quranReaderDisplayMode, quranAutoAdvanceSurah, locationMode, manualPlace
         case lastKnownPlace, calculation, prayerNotifications, hijri
         case hasCompletedOnboarding, autoDownloadOnWifi, push, diagnosticsConsent, liveActivitiesEnabled
+        case encouragement
     }
 
     init() {}
@@ -161,6 +165,8 @@ struct AppSettings: Codable, Sendable, Equatable {
         push = try values.decodeIfPresent(PushPreferences.self, forKey: .push) ?? PushPreferences()
         diagnosticsConsent = try values.decodeIfPresent(DiagnosticsConsent.self, forKey: .diagnosticsConsent) ?? .notAsked
         liveActivitiesEnabled = try values.decodeIfPresent(Bool.self, forKey: .liveActivitiesEnabled) ?? false
+        encouragement = try values.decodeIfPresent(EncouragementPreferences.self, forKey: .encouragement)
+            ?? EncouragementPreferences()
     }
 }
 

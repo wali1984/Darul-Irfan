@@ -7,9 +7,10 @@ import UserNotifications
 /// Notifications: one screen for every alert and reminder. Permission
 /// status; the prayer alerts (per-prayer styles, the pre-prayer and iqamah
 /// reminders); the zikr reminders (each session's "10 minutes before" and
-/// Daily Zikr going live, the same settings the Zikr tab uses); Halqah
-/// notifications; the official alerts and their topics; the event reminders
-/// that are set; a test reminder; and the alert sound and full azan.
+/// Daily Zikr going live, the same settings the Zikr tab uses); the check-ins
+/// and words of appreciation; Halqah notifications; the official alerts and
+/// their topics; the event reminders that are set; a test reminder; and the
+/// alert sound and full azan.
 @MainActor
 struct NotificationSettingsView: View {
     private let appState: AppState
@@ -22,6 +23,8 @@ struct NotificationSettingsView: View {
     @State private var eventsWithReminders: [CommunityEvent] = []
     @State private var liveAlertsDenied = false
     @State private var officialAlertsDenied = false
+    /// What "Send one now" found to send, said under its button.
+    @State private var encouragementSample: EncouragementCenter.Sample?
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.locale) private var locale
@@ -46,6 +49,7 @@ struct NotificationSettingsView: View {
             preReminderSection
             iqamahSection
             zikrSection
+            encouragementSection
             halqahSection
             officialAlertsSection
             eventRemindersSection
@@ -373,6 +377,95 @@ struct NotificationSettingsView: View {
             .listRowBackground(DIColor.surface)
         } header: {
             SettingsSectionHeader(titleKey: "Zikr reminders", systemImage: "sparkles")
+        }
+    }
+
+    // MARK: - Encouragement
+
+    /// The check-ins and words of appreciation (`EncouragementCenter`). Each
+    /// can be switched off, and one can be sent now to see how it comes.
+    private var encouragementSection: some View {
+        Section {
+            encouragementSwitch(
+                "Prayer check-ins",
+                detail: "Asks before a prayer's time ends, if it is not yet marked.",
+                isOn: SettingsBinding.value(
+                    in: appState,
+                    get: { $0.encouragement.prayerCheckIns },
+                    set: { settings, on in settings.encouragement.prayerCheckIns = on }
+                )
+            )
+            encouragementSwitch(
+                "Zikr check-in",
+                detail: "Asks in the evening, if no Zikr is marked that day.",
+                isOn: SettingsBinding.value(
+                    in: appState,
+                    get: { $0.encouragement.zikrCheckIn },
+                    set: { settings, on in settings.encouragement.zikrCheckIn = on }
+                )
+            )
+            encouragementSwitch(
+                "Words of appreciation",
+                detail: "When a day's prayers, Zikr or practices are all marked, and when such days come in a row.",
+                isOn: SettingsBinding.value(
+                    in: appState,
+                    get: { $0.encouragement.appreciation },
+                    set: { settings, on in settings.encouragement.appreciation = on }
+                )
+            )
+            Button {
+                Task {
+                    encouragementSample = await EncouragementCenter.shared.sendOneNow(
+                        dependencies: dependencies, settings: appState.settings
+                    )
+                    await viewModel.refresh()
+                }
+            } label: {
+                Label("Send one now", systemImage: "paperplane.fill")
+            }
+            .buttonStyle(DISecondaryButtonStyle())
+            .disabled(viewModel.permission != .authorized)
+            .foregroundStyle(DIColor.actionForeground)
+            .listRowBackground(DIColor.surface)
+            if let encouragementSample {
+                encouragementSampleLine(encouragementSample)
+                    .diInterfaceFont(.footnote)
+                    .foregroundStyle(DIColor.textMuted)
+                    .listRowBackground(DIColor.surface)
+            }
+        } header: {
+            SettingsSectionHeader(titleKey: "Encouragement", systemImage: "heart.text.square.fill")
+        } footer: {
+            Text("Each carries an ayah of the Qur'an and can be answered from the notification itself. Your marks stay on this phone. Paused check-ins start again when you next mark a prayer.")
+                .diInterfaceFont(.footnote)
+                .foregroundStyle(DIColor.textMuted)
+        }
+    }
+
+    private func encouragementSwitch(
+        _ title: LocalizedStringKey, detail: LocalizedStringKey, isOn: Binding<Bool>
+    ) -> some View {
+        Toggle(isOn: isOn) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .foregroundStyle(DIColor.textPrimary)
+                Text(detail)
+                    .diInterfaceFont(.footnote)
+                    .foregroundStyle(DIColor.textMuted)
+            }
+        }
+        .tint(DIColor.primary)
+        .listRowBackground(DIColor.surface)
+    }
+
+    private func encouragementSampleLine(_ sample: EncouragementCenter.Sample) -> Text {
+        switch sample {
+        case .prayer:
+            return Text("A prayer check-in will arrive in about five seconds. Its buttons work: your answer marks the prayer.")
+        case .zikr:
+            return Text("A Zikr check-in will arrive in about five seconds. Its buttons work: your answer marks today's Zikr.")
+        case .nothing:
+            return Text("There is nothing to ask about yet. Choose your city for prayer times first.")
         }
     }
 

@@ -11,14 +11,25 @@ import Foundation
 
 extension Notification.Name {
     /// A prayer mark or a practice mark was written and saved. Posted on the
-    /// main thread by the code that wrote it; no object and no user info.
+    /// main thread by the code that wrote it. Its object is the writer when
+    /// the writer named itself, otherwise nil; there is no user info.
     static let devotionalMarksChanged = Notification.Name("DarulIrfan.devotionalMarksChanged")
 }
 
 enum DevotionalMarks {
     /// Says that a mark was written. Call it after the write is saved.
+    ///
+    /// A writer that also listens (a view model whose screen already shows
+    /// the mark it wrote) gives itself as `writer`, and leaves aside the
+    /// notifications that carry it.
     @MainActor
-    static func changed() {
-        NotificationCenter.default.post(name: .devotionalMarksChanged, object: nil)
+    static func changed(by writer: AnyObject? = nil) {
+        NotificationCenter.default.post(name: .devotionalMarksChanged, object: writer)
+    }
+
+    /// Whether a notification came from `writer` itself.
+    static func isOwn(_ notification: Notification, of writer: AnyObject) -> Bool {
+        guard let object = notification.object else { return false }
+        return (object as AnyObject) === writer
     }
 }

@@ -40593,6 +40593,550 @@
           }
         }
       }
+    },
+    "Have you prayed Fajr?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Have you prayed Fajr?"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کیا آپ نے فجر کی نماز ادا کر لی؟"
+          }
+        }
+      }
+    },
+    "Have you prayed Dhuhr?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Have you prayed Dhuhr?"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کیا آپ نے ظہر کی نماز ادا کر لی؟"
+          }
+        }
+      }
+    },
+    "Have you prayed Asr?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Have you prayed Asr?"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کیا آپ نے عصر کی نماز ادا کر لی؟"
+          }
+        }
+      }
+    },
+    "Have you prayed Maghrib?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Have you prayed Maghrib?"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کیا آپ نے مغرب کی نماز ادا کر لی؟"
+          }
+        }
+      }
+    },
+    "Have you prayed Isha?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Have you prayed Isha?"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کیا آپ نے عشاء کی نماز ادا کر لی؟"
+          }
+        }
+      }
+    },
+    "Sunrise is at %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunrise is at %@"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "طلوعِ آفتاب %@ پر ہو گا"
+          }
+        }
+      }
+    },
+    "Asr begins at %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asr begins at %@"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عصر کا وقت %@ پر شروع ہو گا"
+          }
+        }
+      }
+    },
+    "Maghrib begins at %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maghrib begins at %@"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مغرب کا وقت %@ پر شروع ہو گا"
+          }
+        }
+      }
+    },
+    "Isha begins at %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Isha begins at %@"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عشاء کا وقت %@ پر شروع ہو گا"
+          }
+        }
+      }
+    },
+    "Have you done your Zikr today?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Have you done your Zikr today?"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کیا آپ نے آج ذکر کر لیا؟"
+          }
+        }
+      }
+    },
+    "MashaAllah": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MashaAllah"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ماشاء اللہ"
+          }
+        }
+      }
+    },
+    "All five prayers today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All five prayers today."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آج کی پانچوں نمازیں ادا ہو گئیں۔"
+          }
+        }
+      }
+    },
+    "Today's Zikr is done.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today's Zikr is done."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آج کا ذکر ہو گیا۔"
+          }
+        }
+      }
+    },
+    "Every practice on your list today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every practice on your list today."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آج فہرست کا ہر معمول پورا ہو گیا۔"
+          }
+        }
+      }
+    },
+    "%lld days of consistent prayer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld days of consistent prayer."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسلسل %lld دن نماز کی پابندی۔"
+          }
+        }
+      }
+    },
+    "%lld days of consistent Zikr.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld days of consistent Zikr."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسلسل %lld دن ذکر کی پابندی۔"
+          }
+        }
+      }
+    },
+    "%lld days with every practice done.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld days with every practice done."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسلسل %lld دن ہر معمول پورا۔"
+          }
+        }
+      }
+    },
+    "I prayed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I prayed"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ادا کر لی"
+          }
+        }
+      }
+    },
+    "Pause check-ins": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause check-ins"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یہ یاد دہانیاں روک دیں"
+          }
+        }
+      }
+    },
+    "Start Zikr now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Zikr now"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ابھی ذکر شروع کریں"
+          }
+        }
+      }
+    },
+    "Encouragement": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encouragement"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حوصلہ افزائی"
+          }
+        }
+      }
+    },
+    "Prayer check-ins": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prayer check-ins"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نماز کے نشان کی یاد دہانی"
+          }
+        }
+      }
+    },
+    "Asks before a prayer's time ends, if it is not yet marked.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asks before a prayer's time ends, if it is not yet marked."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نماز کا وقت ختم ہونے سے پہلے پوچھا جاتا ہے، اگر اس پر ابھی نشان نہیں لگا۔"
+          }
+        }
+      }
+    },
+    "Zikr check-in": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zikr check-in"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ذکر کے نشان کی یاد دہانی"
+          }
+        }
+      }
+    },
+    "Asks in the evening, if no Zikr is marked that day.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asks in the evening, if no Zikr is marked that day."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شام کو پوچھا جاتا ہے، اگر اس دن ذکر پر نشان نہیں لگا۔"
+          }
+        }
+      }
+    },
+    "Words of appreciation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Words of appreciation"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مبارک باد کے پیغامات"
+          }
+        }
+      }
+    },
+    "When a day's prayers, Zikr or practices are all marked, and when such days come in a row.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When a day's prayers, Zikr or practices are all marked, and when such days come in a row."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جب دن کی نمازوں، ذکر یا سب معمولات پر نشان لگ جائے، اور جب ایسے دن مسلسل آئیں۔"
+          }
+        }
+      }
+    },
+    "Send one now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send one now"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ابھی ایک بھیجیں"
+          }
+        }
+      }
+    },
+    "Each carries an ayah of the Qur'an and can be answered from the notification itself. Your marks stay on this phone. Paused check-ins start again when you next mark a prayer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each carries an ayah of the Qur'an and can be answered from the notification itself. Your marks stay on this phone. Paused check-ins start again when you next mark a prayer."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ہر ایک کے ساتھ قرآن کی ایک آیت ہوتی ہے اور اس کا جواب اطلاع ہی سے دیا جا سکتا ہے۔ آپ کے نشان اسی فون پر رہتے ہیں۔ روکی ہوئی یاد دہانیاں تب دوبارہ شروع ہوتی ہیں جب آپ اگلی بار کسی نماز پر نشان لگائیں۔"
+          }
+        }
+      }
+    },
+    "A prayer check-in will arrive in about five seconds. Its buttons work: your answer marks the prayer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A prayer check-in will arrive in about five seconds. Its buttons work: your answer marks the prayer."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تقریباً پانچ سیکنڈ میں نماز کی ایک یاد دہانی آئے گی۔ اس کے بٹن کام کرتے ہیں: آپ کے جواب سے نماز پر نشان لگ جائے گا۔"
+          }
+        }
+      }
+    },
+    "A Zikr check-in will arrive in about five seconds. Its buttons work: your answer marks today's Zikr.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Zikr check-in will arrive in about five seconds. Its buttons work: your answer marks today's Zikr."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تقریباً پانچ سیکنڈ میں ذکر کی ایک یاد دہانی آئے گی۔ اس کے بٹن کام کرتے ہیں: آپ کے جواب سے آج کے ذکر پر نشان لگ جائے گا۔"
+          }
+        }
+      }
+    },
+    "There is nothing to ask about yet. Choose your city for prayer times first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is nothing to ask about yet. Choose your city for prayer times first."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ابھی پوچھنے کو کچھ نہیں۔ پہلے اوقاتِ نماز کے لیے اپنا شہر منتخب کریں۔"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

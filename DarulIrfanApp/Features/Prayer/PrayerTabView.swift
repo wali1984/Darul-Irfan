@@ -107,6 +107,16 @@ struct PrayerTabView: View {
             .onChange(of: appState.settings) {
                 Task { await viewModel.refresh() }
             }
+            // A mark written elsewhere (a notice's button, My Day): the
+            // prayer card and the tracker read the marks again. The view
+            // model's own are on screen already.
+            .onReceive(NotificationCenter.default.publisher(for: .devotionalMarksChanged)) { notification in
+                guard !DevotionalMarks.isOwn(notification, of: viewModel) else { return }
+                Task {
+                    await viewModel.refresh()
+                    await viewModel.reloadTrackerWeek()
+                }
+            }
         }
     }
 

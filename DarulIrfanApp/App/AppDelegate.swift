@@ -61,6 +61,19 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
+        // A button of a check-in or a word of appreciation. The app may have
+        // been started for this alone and is put to sleep once the system
+        // hears the answer is dealt with, so the mark is written first.
+        if let answer = EncouragementAnswer(
+            action: response.actionIdentifier,
+            userInfo: response.notification.request.content.userInfo
+        ) {
+            Task { @MainActor in
+                await EncouragementCenter.shared.answer(answer)
+                completionHandler()
+            }
+            return
+        }
         if let path = response.notification.request.content.userInfo["path"] as? String {
             // Kept until the screen it opens exists: with the app closed, this
             // arrives during the splash, before any screen is listening.

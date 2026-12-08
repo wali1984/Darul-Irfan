@@ -31,12 +31,21 @@ final class AppState {
     @ObservationIgnored private var refreshGeneration = 0
     /// Whether notifications were allowed when the alerts were last scheduled.
     @ObservationIgnored private var notificationsAllowedAtLastRefresh: Bool?
+    /// Listens for a written mark (`DevotionalMarks`), so the check-ins and
+    /// words of appreciation follow it at once.
+    @ObservationIgnored private var marksObserver: NSObjectProtocol?
 
     init(dependencies: AppDependencies) {
         self.dependencies = dependencies
         // Zikr sessions announced against a prayer time are resolved day by
         // day for the widgets and the Watch.
         dependencies.watchSync.prayerCalculation = dependencies.prayerCalculation
+        marksObserver = NotificationCenter.default.addObserver(
+            forName: .devotionalMarksChanged, object: nil, queue: .main
+        ) { [weak self] notification in
+            let writer = notification.object.map { ObjectIdentifier($0 as AnyObject) }
+            Task { @MainActor in await self?.marksChanged(writer: writer) }
+        }
     }
 
     // MARK: - Lifecycle
@@ -83,6 +92,7 @@ final class AppState {
             || before.hijri != updated.hijri
             || before.language != updated.language
             || before.liveActivitiesEnabled != updated.liveActivitiesEnabled
+            || before.encouragement != updated.encouragement
         if alertsOrWidgetsChanged {
             await refreshScheduledNotificationsAndWidgets()
         }
@@ -151,6 +161,9 @@ final class AppState {
         guard let place = activePlace else {
             // No place (device mode without a fix): the alerts and widget
             // times of a place no longer in use must not stay behind.
+            await EncouragementCenter.shared.refresh(
+                dependencies: dependencies, settings: settings, schedules: [], marked: false
+            )
             await dependencies.notifications.reschedulePrayerNotifications(
                 schedules: [],
                 preferences: settings.prayerNotifications
@@ -180,12 +193,25 @@ final class AppState {
             notifications: dependencies.notifications,
             calculator: dependencies.prayerCalculation
         )
+        // The check-ins and words of appreciation too, for the same reason.
+        await EncouragementCenter.shared.refresh(
+            dependencies: dependencies, settings: settings, schedules: schedules, marked: false
+        )
         await dependencies.notifications.reschedulePrayerNotifications(
             schedules: schedules,
             preferences: settings.prayerNotifications
         )
         writeWidgetSnapshot(schedules: schedules, place: place, settings: settings)
         WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// A prayer or practice mark was written: the check-ins and words of
+    /// appreciation follow it at once, without waiting for the next refresh.
+    /// A mark the centre wrote itself (a notice's button) it has followed
+    /// already.
+    private func marksChanged(writer: ObjectIdentifier?) async {
+        guard settings.hasCompletedOnboarding, writer != ObjectIdentifier(EncouragementCenter.shared) else { return }
+        await EncouragementCenter.shared.refresh(dependencies: dependencies, settings: settings, marked: true)
     }
 
     private func writeWidgetSnapshot(schedules: [PrayerDaySchedule], place: PlaceCoordinate, settings: AppSettings) {

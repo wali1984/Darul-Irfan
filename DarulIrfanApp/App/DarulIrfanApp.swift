@@ -117,7 +117,7 @@ struct DarulIrfanApp: App {
         #endif
         let launchStart = Date()
         do {
-            let dependencies = try await AppDependencies.live()
+            let dependencies = try await AppRuntime.dependencies()
             #if DEBUG
             QuranAudioAuditCheckpoint.record(["checkpoint": "dependencies-created"])
             #endif

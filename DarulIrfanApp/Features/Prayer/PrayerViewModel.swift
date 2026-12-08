@@ -318,6 +318,9 @@ final class PrayerViewModel {
         trackerMarks[entry.dayKey, default: [:]][prayer] = entry.completion
         do {
             try await trackerRepository.savePrayerLog(entry)
+            // Whoever plans from the marks or shows them elsewhere reads
+            // them afresh (`DevotionalMarks`).
+            DevotionalMarks.changed(by: self)
             // The streak always runs to today, whichever day was marked.
             streakSummary = try await trackerRepository.streakSummary(
                 endingAt: todayKey,
