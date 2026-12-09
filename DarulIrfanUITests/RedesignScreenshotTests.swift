@@ -2468,7 +2468,7 @@ final class RedesignScreenshotTests: XCTestCase {
         guard openMyDay() else { return }
         pause(2.5)
         shot("my-day")
-        XCTAssertTrue(app.buttons["my-day-strip-day-0"].exists, "The strip ends on today")
+        XCTAssertTrue(onScreen(app.buttons["my-day-strip-day-0"]), "The strip opens on today, at its end")
         XCTAssertFalse(app.buttons["my-day-strip-today"].exists, "On today there is no way back to it")
 
         // The sample day's Personal Zikr and Tilawat were marked by the app;
@@ -2497,8 +2497,11 @@ final class RedesignScreenshotTests: XCTestCase {
         )
         shot("my-day-practices")
 
-        // What the practices mean, behind the card's info button.
-        if tap(app.buttons["my-day-practice-info"]) {
+        // What the practices mean, behind the card's info button (in the
+        // card's head, which the tiles above may have scrolled away).
+        scrollToTop()
+        let practiceInfo = app.buttons["my-day-practice-info"]
+        if bring(practiceInfo, swipes: 3), tap(practiceInfo) {
             pause(1.5)
             shot("my-day-practice-info")
             if !tap(app.buttons["practice-info-done"]) { app.swipeDown() }
@@ -2547,7 +2550,8 @@ final class RedesignScreenshotTests: XCTestCase {
 
         // A past day, chosen in the strip: everything under it follows.
         scrollToTop()
-        if tap(app.buttons["my-day-strip-day-3"]) {
+        let pastDay = app.buttons["my-day-strip-day-3"]
+        if onScreen(pastDay), tap(pastDay) {
             pause(1.8)
             shot("my-day-past-day")
             XCTAssertTrue(app.buttons["my-day-strip-today"].waitForExistence(timeout: 3), "A past day offers the way back to today")
@@ -2624,14 +2628,20 @@ final class RedesignScreenshotTests: XCTestCase {
         if strip.exists {
             let far = app.buttons["my-day-strip-day-40"]
             var swipes = 0
-            while !(far.exists && far.isHittable) && swipes < 12 {
-                strip.swipeRight(velocity: .slow)
+            while !(onScreen(far) && far.isHittable) && swipes < 12 {
+                // Older days lie before today: to the left in English,
+                // to the right in Urdu.
+                if language == "ur" {
+                    strip.swipeLeft(velocity: .slow)
+                } else {
+                    strip.swipeRight(velocity: .slow)
+                }
                 swipes += 1
                 pause(0.6)
             }
             pause(0.8)
             shot("my-day-strip-back")
-            if far.exists, far.isHittable {
+            if onScreen(far), far.isHittable {
                 far.tap()
                 pause(1.8)
                 shot("my-day-strip-far-day")
@@ -2825,6 +2835,15 @@ final class RedesignScreenshotTests: XCTestCase {
             pause(0.5)
         }
         return element.exists && element.isHittable
+    }
+
+    /// Whether the element's middle is on the screen. Asked of a day far
+    /// along My Day's strip, `isHittable` fails instead of saying no.
+    private func onScreen(_ element: XCUIElement) -> Bool {
+        guard element.exists else { return false }
+        let frame = element.frame
+        guard !frame.isEmpty else { return false }
+        return app.windows.firstMatch.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
     }
 
     /// The key a day is kept under ("yyyy-MM-dd"), so many days before today.

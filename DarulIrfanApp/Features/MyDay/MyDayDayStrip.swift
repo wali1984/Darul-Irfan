@@ -67,14 +67,20 @@ struct MyDayDayStrip: View {
                             .id(key(day))
                     }
                 }
-                // Room for the chosen day's shadow, which the strip would
-                // otherwise cut; the page does not keep that room.
+                // In line with the page at either end; and room for the
+                // chosen day's shadow, which the strip would otherwise cut
+                // (the page does not keep that room).
+                .padding(.horizontal, inset)
                 .padding(.vertical, 12)
             }
-            .contentMargins(.horizontal, inset, for: .scrollContent)
             .padding(.vertical, -10)
             .onAppear {
                 proxy.scrollTo(key(selected), anchor: .center)
+                // Once more after the first layout, so the strip opens on
+                // the chosen day (today) and not on its oldest.
+                Task { @MainActor in
+                    proxy.scrollTo(key(selected), anchor: .center)
+                }
             }
             .onChange(of: key(selected)) { _, newKey in
                 if reduceMotion {
