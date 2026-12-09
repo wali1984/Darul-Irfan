@@ -35324,6 +35324,57 @@
         }
       }
     },
+    "Monthly Ijtema starts from Asr Prayer on First Saturday of every month": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly Ijtema starts from Asr Prayer on First Saturday of every month"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ماہانہ اجتماع ہر مہینے کے پہلے ہفتے کے دن نمازِ عصر سے شروع ہوتا ہے"
+          }
+        }
+      }
+    },
+    "Yearly 40 days Ijtema during summer holidays": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yearly 40 days Ijtema during summer holidays"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گرمیوں کی چھٹیوں میں 40 دن کا سالانہ اجتماع"
+          }
+        }
+      }
+    },
+    "Ramadan Aitekaaf held on last 10 days of Holy month of Ramadan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramadan Aitekaaf held on last 10 days of Holy month of Ramadan"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رمضان کا اعتکاف رمضان المبارک کے آخری 10 دنوں میں ہوتا ہے"
+          }
+        }
+      }
+    },
     "Dar-ul-Irfan, Munara, District Chakwal": {
       "extractionState": "manual",
       "localizations": {

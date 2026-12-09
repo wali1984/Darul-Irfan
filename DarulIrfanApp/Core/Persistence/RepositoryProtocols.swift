@@ -195,6 +195,9 @@ protocol EventsRepositoryProtocol: Sendable {
     func events() async throws -> [CommunityEvent]
     func announcements(limit: Int) async throws -> [Announcement]
     func upsertEvents(_ events: [CommunityEvent]) async throws
+    /// Takes programmes out of the list (those the programmes feed gave
+    /// earlier and no longer does). An id that is not there is not an error.
+    func deleteEvents(ids: [String]) async throws
     func upsertAnnouncements(_ announcements: [Announcement]) async throws
 }
 

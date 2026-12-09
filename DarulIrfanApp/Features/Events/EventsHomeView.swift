@@ -88,6 +88,11 @@ struct EventsSection: View {
         .task {
             if !viewModel.isLoaded { await viewModel.load() }
         }
+        // The programmes feed brought programmes or the site's lines
+        // (pw/PROGRAMMES_FEED_CONTRACT.md): the lists are read again.
+        .onChange(of: ProgrammesFeedLibrary.shared.answersTaken) { _, _ in
+            Task { await viewModel.load() }
+        }
         .onAppear(perform: openLinkedEvent)
         .onChange(of: viewModel.isLoaded) { _, _ in openLinkedEvent() }
         .onChange(of: DeepLinkRouter.shared.requestCount) { _, _ in openLinkedEvent() }

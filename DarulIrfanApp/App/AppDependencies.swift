@@ -117,7 +117,8 @@ final class AppDependencies {
             eventsRepository: eventsRepository,
             database: database,
             searchIndex: searchIndex,
-            lecturesFeed: .live
+            lecturesFeed: .live,
+            programmesFeed: .live
         )
         let officialPlatform = OfficialPlatformService(database: database)
         let metricKitDiagnostics = MetricKitDiagnosticsBridge(uploader: officialPlatform)

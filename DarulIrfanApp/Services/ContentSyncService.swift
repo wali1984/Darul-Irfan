@@ -114,6 +114,10 @@ struct ContentSyncService: ContentSyncServicing {
     /// Where the lectures feed's last answer is kept: its lectures stay in
     /// the media list through an import of the seed's. Nil keeps none.
     let lecturesFeed: LecturesFeedStore?
+    /// Where the programmes feed's last answer is kept: its programmes and
+    /// the regular programmes' lines stay through an import of the seed's.
+    /// Nil keeps none.
+    let programmesFeed: ProgrammesFeedStore?
 
     init(
         quranRepository: any QuranRepositoryProtocol,
@@ -123,7 +127,8 @@ struct ContentSyncService: ContentSyncServicing {
         eventsRepository: any EventsRepositoryProtocol,
         database: AppDatabase,
         searchIndex: any SearchIndexServicing,
-        lecturesFeed: LecturesFeedStore? = nil
+        lecturesFeed: LecturesFeedStore? = nil,
+        programmesFeed: ProgrammesFeedStore? = nil
     ) {
         self.quranRepository = quranRepository
         self.hadithRepository = hadithRepository
@@ -133,6 +138,7 @@ struct ContentSyncService: ContentSyncServicing {
         self.database = database
         self.searchIndex = searchIndex
         self.lecturesFeed = lecturesFeed
+        self.programmesFeed = programmesFeed
     }
 
     // MARK: Constants
@@ -443,6 +449,12 @@ struct ContentSyncService: ContentSyncServicing {
         var imported = 0
         if !events.isEmpty {
             try await eventsRepository.upsertEvents(events)
+            // What the programmes feed gave since this seed was made stays:
+            // its dated programmes beside the seed's, and the site's lines
+            // on the regular programmes (pw/PROGRAMMES_FEED_CONTRACT.md).
+            let held = programmesFeed?.held() ?? .empty
+            try await ProgrammesFeedMerger(eventsRepository: eventsRepository, seed: { events })
+                .merge(held, replacing: held)
             imported += events.count
         }
         if !announcements.isEmpty {

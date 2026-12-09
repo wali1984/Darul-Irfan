@@ -182,5 +182,6 @@ private actor FailingEventsRepository: EventsRepositoryProtocol {
     }
     func announcements(limit: Int) async throws -> [Announcement] { [] }
     func upsertEvents(_ events: [CommunityEvent]) async throws {}
+    func deleteEvents(ids: [String]) async throws {}
     func upsertAnnouncements(_ announcements: [Announcement]) async throws {}
 }

@@ -402,6 +402,10 @@ struct TodayUpcomingCard: View {
                 Task { await load() }
             }
         }
+        // The programmes feed brought a programme: it may be the next one.
+        .onChange(of: ProgrammesFeedLibrary.shared.answersTaken) { _, _ in
+            Task { await load() }
+        }
     }
 
     @ViewBuilder

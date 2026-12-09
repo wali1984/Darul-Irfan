@@ -247,6 +247,10 @@ struct DarulIrfanApp: App {
     /// So are the lectures the platform gathers from the Silsila's site
     /// (`LecturesFeedService`): those the seed does not hold go into the
     /// media list, and are listed and played as the seed's are.
+    ///
+    /// And the programmes it gathers there (`ProgrammesFeedService`): the
+    /// dated ones the seed does not hold go into the programmes list, and
+    /// the three regular programmes carry the site's own lines.
     @MainActor
     private func startContentUpdates(dependencies: AppDependencies, appState: AppState) {
         let quranRepository = dependencies.quranRepository
@@ -279,17 +283,27 @@ struct DarulIrfanApp: App {
             merge: { document in try await lecturesMerger.merge(document) },
             changed: { _ in await MainActor.run { LecturesFeedLibrary.shared.answerTaken() } }
         )
+        let programmesMerger = ProgrammesFeedMerger(
+            eventsRepository: dependencies.eventsRepository,
+            searchIndex: dependencies.searchIndex
+        )
+        let programmes = ProgrammesFeedService(
+            merge: { document, earlier in try await programmesMerger.merge(document, replacing: earlier) },
+            changed: { _ in await MainActor.run { ProgrammesFeedLibrary.shared.answerTaken() } }
+        )
         AppUpdateChecker.shared.alongside = {
             // The pools do not wait for the texts, nor the texts for them.
             Task { _ = await contentPools.check() }
             Task { _ = await articles.check() }
             Task { _ = await lectures.check() }
+            Task { _ = await programmes.check() }
             _ = await contentUpdates.check()
         }
         Task { _ = await contentUpdates.check() }
         Task { _ = await contentPools.check() }
         Task { _ = await articles.check() }
         Task { _ = await lectures.check() }
+        Task { _ = await programmes.check() }
     }
 
     // MARK: - Lifecycle side effects

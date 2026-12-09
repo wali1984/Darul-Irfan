@@ -114,6 +114,14 @@ struct EventsRepository: EventsRepositoryProtocol {
         try await database.connection.executeBatch(statements)
     }
 
+    func deleteEvents(ids: [String]) async throws {
+        guard !ids.isEmpty else { return }
+        let statements: [(sql: String, parameters: [SQLValue])] = ids.map { id in
+            (sql: "DELETE FROM events WHERE id = ?", parameters: [.text(id)])
+        }
+        try await database.connection.executeBatch(statements)
+    }
+
     func upsertAnnouncements(_ announcements: [Announcement]) async throws {
         guard !announcements.isEmpty else { return }
         let statements: [(sql: String, parameters: [SQLValue])] = announcements.map { announcement in
