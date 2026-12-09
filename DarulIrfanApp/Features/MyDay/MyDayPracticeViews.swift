@@ -523,7 +523,6 @@ struct PracticeCounterPage: View {
         do {
             counter = try await PracticeCounters.counter(
                 for: practice.id,
-                title: String(localized: String.LocalizationValue(practice.title)),
                 repository: dependencies.trackerRepository
             )
         } catch {

@@ -16,7 +16,9 @@ struct TasbihEditorView: View {
     init(counter: TasbihCounter?, onSave: @escaping (TasbihCounter) async throws -> Void) {
         self.original = counter
         self.onSave = onSave
-        _title = State(initialValue: counter?.title ?? "")
+        // The name as the person sees it: a practice's own counter is
+        // named in the app's language (`PracticeCounters`).
+        _title = State(initialValue: counter.map { PracticeCounters.shownTitle(of: $0) } ?? "")
         _targetText = State(initialValue: counter?.target.map { String($0) } ?? "")
     }
 
@@ -105,7 +107,8 @@ struct TasbihEditorView: View {
             lifetimeCount: 0,
             updatedAt: Date()
         )
-        counter.title = name
+        // Left as the practice's own name, it goes on following the language.
+        counter.title = PracticeCounters.titleToKeep(name, for: original)
         counter.target = target
         counter.updatedAt = Date()
         isSaving = true

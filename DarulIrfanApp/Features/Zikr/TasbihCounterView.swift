@@ -71,7 +71,7 @@ struct TasbihCounterView: View {
                     } label: {
                         VStack(spacing: DISpacing.lg) {
                             if showFullText {
-                                Text.mushaf(verbatim: viewModel.counter.title, scale: 1)
+                                Text.mushaf(verbatim: shownTitle, scale: 1)
                                     .foregroundStyle(DIColor.actionForeground)
                                     .multilineTextAlignment(.center)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -112,7 +112,7 @@ struct TasbihCounterView: View {
                 .padding(.vertical, DISpacing.sm)
             controlBar.disabled(viewModel.loadFailed || viewModel.missing)
         }
-        .navigationTitle(showFullText ? String(localized: "Tasbih") : viewModel.counter.title)
+        .navigationTitle(showFullText ? String(localized: "Tasbih") : shownTitle)
         .navigationBarTitleDisplayMode(.inline)
         .diScreenBackground()
         .onChange(of: viewModel.counter.count) { _, _ in
@@ -200,6 +200,12 @@ struct TasbihCounterView: View {
             guard isVisible, !showResetDialog, !shortcutHelp, viewModel.counter.target == nil else { return }
             isEditing = true
         }
+    }
+
+    /// The counter's name: a practice's own counter follows the app's
+    /// language until the person renames it (`PracticeCounters`).
+    private var shownTitle: String {
+        PracticeCounters.shownTitle(of: viewModel.counter)
     }
 
     // MARK: - Tap ring
