@@ -148,9 +148,9 @@ enum SearchAppDestination: String, CaseIterable, Identifiable {
         let found = allCases.filter { destination in
             destination.isAvailable(fullApp: fullApp) && names(destination).contains { fold($0).contains(needle) }
         }
-        let typed = SearchIndexService.typedTitle(of: needle)
+        let typed = SearchIndexService.titleKey(of: needle)
         let named = found.filter { destination in
-            names(destination).contains { SearchIndexService.typedTitle(of: fold($0)) == typed }
+            names(destination).contains { SearchIndexService.titleKey(of: $0) == typed }
         }
         return named + found.filter { !named.contains($0) }
     }

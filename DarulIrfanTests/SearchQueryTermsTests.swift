@@ -145,15 +145,27 @@ final class SearchQueryTermsTests: XCTestCase {
 
     // MARK: - A title typed in full comes first
 
-    /// A title reads as a query does: its words folded, a word with no letter
-    /// or digit left out, the rest joined by one space.
-    func testATitleReadsAsItsWordsJoinedByOneSpace() {
-        XCTAssertEqual(SearchIndexService.typedTitle(of: "Islam  -  Love (1)"), "Islam Love (1)")
+    /// A title's key is its runs of letters and digits, folded, in lower case
+    /// and without accents, joined by one space: the same for a title and
+    /// for that title typed in full in any case, with or without its marks.
+    func testATitleKeyIsItsLettersAndDigitsInLowerCase() {
+        XCTAssertEqual(SearchIndexService.titleKey(of: "Islam  -  Love (1)"), "islam love 1")
         XCTAssertEqual(
-            SearchIndexService.typedTitle(of: "Islam \(Self.emDash) Love \(Self.urduQuestionMark)"),
-            SearchIndexService.typedTitle(of: "Islam Love")
+            SearchIndexService.titleKey(of: "Islam \(Self.emDash) Love \(Self.urduQuestionMark)"),
+            SearchIndexService.titleKey(of: "Islam Love")
         )
-        XCTAssertEqual(SearchIndexService.typedTitle(of: "- " + Self.urduFullStop), "")
+        XCTAssertEqual(SearchIndexService.titleKey(of: "- " + Self.urduFullStop), "")
+        let title = "Al-Example TV Program (Episode - 1)"
+        for typed in [
+            "al-example tv program (episode - 1)", "Al-example tv program (episode - 1)",
+            "Al-Example TV Program Episode 1", "Al Example TV Program (Episode - 1)", "AL EXAMPLE TV PROGRAM EPISODE 1",
+        ] {
+            XCTAssertEqual(SearchIndexService.titleKey(of: typed), SearchIndexService.titleKey(of: title), typed)
+        }
+        XCTAssertNotEqual(SearchIndexService.titleKey(of: "Al-Example TV Program (Episode - 10)"), SearchIndexService.titleKey(of: title))
+        // A phone keyboard's curly apostrophe and the straight one; an accent.
+        XCTAssertEqual(SearchIndexService.titleKey(of: "Qur" + Self.character(0x2019) + "an"), SearchIndexService.titleKey(of: "Qur'an"))
+        XCTAssertEqual(SearchIndexService.titleKey(of: "Caf" + Self.character(0x00E9)), "cafe")
     }
 
     /// In a section the results titled as typed come first, and the rest
@@ -170,18 +182,24 @@ final class SearchQueryTermsTests: XCTestCase {
             ["c", "d", "a", "b"]
         )
         XCTAssertEqual(
+            SearchIndexService.typedTitlesFirst(results, terms: SearchIndexService.searchTerms(from: "episode (1)")).map(\.itemID),
+            ["c", "d", "a", "b"]
+        )
+        XCTAssertEqual(
             SearchIndexService.typedTitlesFirst(results, terms: SearchIndexService.searchTerms(from: "Episode")).map(\.itemID),
             ["a", "b", "c", "d"]
         )
     }
 
-    /// Every title the search holds, typed in full, is on the Search screen.
-    /// In each section searched by title (the Qur'an's ayat, the library, the
-    /// lectures and the programmes) the first result is titled as typed, and
-    /// an item with that very title is within the screen's limit a section
-    /// (`SearchViewModel.resultLimit`). The titles are read back from the
-    /// index as it holds them. The hadith are found by their text, not by the
-    /// title their results are given, so they are not among these sections.
+    /// Every title the search holds, typed in full, is on the Search screen:
+    /// as it is written, in lower case, and with every mark typed as a space
+    /// (`typings(of:)`). In each section searched by title (the Qur'an's ayat,
+    /// the library, the lectures and the programmes) the first result is
+    /// titled as typed, and an item with that very title is within the
+    /// screen's limit a section (`SearchViewModel.resultLimit`). The titles
+    /// are read back from the index as it holds them. The hadith are found by
+    /// their text, not by the title their results are given, so they are not
+    /// among these sections.
     func testEveryStoredTitleTypedInFullIsWithinTheScreensLimit() async throws {
         try XCTSkipIf(SeedBundle.manifest() == nil, "SeedData resources are not visible to this test host")
         let quran = QuranRepository(database: database)
@@ -201,16 +219,56 @@ final class SearchQueryTermsTests: XCTestCase {
             ).compactMap { $0.text("display_title") }
             XCTAssertFalse(stored.isEmpty, domain.rawValue)
             for title in stored {
-                let label = "\(domain.rawValue): \(title)"
-                let shown = try await service.search(title, domains: [domain], limit: limit).prefix(limit)
-                XCTAssertEqual(
-                    shown.first.map { SearchIndexService.typedTitle(of: $0.title) },
-                    SearchIndexService.typedTitle(of: title),
-                    label
-                )
-                XCTAssertTrue(shown.contains { $0.title == title }, label)
+                for typed in Self.typings(of: title) {
+                    let label = "\(domain.rawValue): \(typed)"
+                    let shown = try await service.search(typed, domains: [domain], limit: limit).prefix(limit)
+                    XCTAssertEqual(
+                        shown.first.map { SearchIndexService.titleKey(of: $0.title) },
+                        SearchIndexService.titleKey(of: title),
+                        label
+                    )
+                    XCTAssertTrue(shown.contains { $0.title == title }, label)
+                }
             }
         }
+    }
+
+    /// A title as it is written, in lower case, and with every character that
+    /// is not a letter, a digit or a mark typed as a space: ways a person
+    /// types it in full.
+    private static func typings(of title: String) -> [String] {
+        var spaced = String.UnicodeScalarView()
+        for scalar in title.unicodeScalars {
+            let mark: Bool
+            switch scalar.properties.generalCategory {
+            case .nonspacingMark, .spacingMark, .enclosingMark: mark = true
+            default: mark = false
+            }
+            spaced.append(SearchIndexService.isLetterOrDigit(scalar) || mark ? scalar : " ")
+        }
+        var seen = Set<String>()
+        return [title, title.lowercased(), String(spaced)].filter { seen.insert($0).inserted }
+    }
+
+    /// Every work's Urdu name as the lists show it (with its volume's
+    /// number), typed in full, finds the work within the screen's limit.
+    func testEveryWorksUrduNameTypedInFullFindsIt() async throws {
+        try XCTSkipIf(SeedBundle.manifest() == nil, "SeedData resources are not visible to this test host")
+        let items = SeedBundle.libraryItems()
+        try await contentRepository.upsertItems(items)
+        try await service.reindex(domains: [.library])
+        let indexed = Set(try await database.connection.query(
+            "SELECT item_id FROM search_fts WHERE domain = ?", [.text(SearchDomain.library.rawValue)]
+        ).compactMap { $0.text("item_id") })
+        let limit = SearchViewModel.resultLimit
+        var checked = 0
+        for item in items where indexed.contains(item.id) {
+            guard let urdu = item.urduTitle else { continue }
+            let shown = try await service.search(urdu, domains: [.library], limit: limit).prefix(limit)
+            XCTAssertTrue(shown.contains { $0.itemID == item.id }, "\(item.id): \(urdu)")
+            checked += 1
+        }
+        XCTAssertGreaterThan(checked, 0)
     }
 
     /// The first episodes of the catalogue's largest series of numbered
@@ -236,7 +294,7 @@ final class SearchQueryTermsTests: XCTestCase {
     private static func largestNumberedSeries(_ talks: [MediaItem]) -> [Int: MediaItem] {
         var series: [String: [Int: MediaItem]] = [:]
         for talk in talks {
-            var words = SearchIndexService.typedTitle(of: talk.title).components(separatedBy: " ")
+            var words = SearchIndexService.titleKey(of: talk.title).components(separatedBy: " ")
             guard let last = words.popLast(), !last.contains(where: \.isLetter),
                   let number = Int(String(last.filter { $0.isASCII && $0.isNumber })) else { continue }
             series[words.joined(separator: " "), default: [:]][number] = talk

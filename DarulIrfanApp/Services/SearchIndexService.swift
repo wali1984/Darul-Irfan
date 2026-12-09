@@ -547,7 +547,7 @@ struct SearchIndexService: SearchIndexServicing {
     /// matching tafsir passages, and the library matching pages of the books'
     /// text, after the domain's own rows. The hadith come from their own
     /// index. In every section a result whose title is the query typed in
-    /// full (`typedTitle(of:)`) comes first, found wherever it ranks; the
+    /// full (`titleKey(of:)`) comes first, found wherever it ranks; the
     /// rest keep their order.
     func search(
         _ query: String,
@@ -595,9 +595,11 @@ struct SearchIndexService: SearchIndexServicing {
         return results
     }
 
-    /// The section's rows by rank, those titled as the query was typed in
-    /// full first wherever they rank, so the section's limit never leaves
-    /// them out.
+    /// The section's rows by rank, `limit` at most. When the limit leaves
+    /// rows out, those titled as the query was typed in full are looked for
+    /// among all the matches and put first, so the limit never leaves them
+    /// out; when it does not, every match is here already and
+    /// `typedTitlesFirst` puts them first.
     private func rows(
         matching expression: String,
         terms: [String],
@@ -605,30 +607,15 @@ struct SearchIndexService: SearchIndexServicing {
         limit: Int,
         highlight: [String]
     ) async -> [SearchResult] {
-        let titled = await rowids(titledAs: terms, domain: domain, limit: limit)
-        let first = titled.isEmpty
-            ? ""
-            : "rowid IN (" + Array(repeating: "?", count: titled.count).joined(separator: ", ") + ") DESC, "
-        var parameters: [SQLValue] = [.text(expression), .text(domain.rawValue)]
-        parameters += titled.map(SQLValue.integer)
-        parameters.append(.int(limit))
-        let found: [SQLRow]
-        do {
-            found = try await database.connection.query(
-                """
-                SELECT item_id, display_title, display_body, language
-                FROM search_fts
-                WHERE search_fts MATCH ? AND domain = ?
-                ORDER BY \(first)rank
-                LIMIT ?
-                """,
-                parameters
-            )
-        } catch {
-            // A query the FTS parser rejects should read as "no results",
-            // never as a failure surfaced to the person searching.
-            AppLog.search("Search query failed: \(error.localizedDescription)")
+        guard var found = await rankedRows(matching: expression, domain: domain, limit: limit, first: []) else {
             return []
+        }
+        if found.count >= limit {
+            let titled = await rowids(titledAs: terms, domain: domain, limit: limit)
+            if !titled.isEmpty,
+               let lifted = await rankedRows(matching: expression, domain: domain, limit: limit, first: titled) {
+                found = lifted
+            }
         }
         var results: [SearchResult] = []
         for row in found {
@@ -644,13 +631,50 @@ struct SearchIndexService: SearchIndexServicing {
         return results
     }
 
+    /// The section's rows matching `expression`, `limit` at most: those
+    /// whose rowid is in `first` before the rest, each part by rank. Nil
+    /// when the index rejects the query.
+    private func rankedRows(
+        matching expression: String,
+        domain: SearchDomain,
+        limit: Int,
+        first: [Int64]
+    ) async -> [SQLRow]? {
+        let lifted = first.isEmpty
+            ? ""
+            : "rowid IN (" + Array(repeating: "?", count: first.count).joined(separator: ", ") + ") DESC, "
+        var parameters: [SQLValue] = [.text(expression), .text(domain.rawValue)]
+        parameters += first.map(SQLValue.integer)
+        parameters.append(.int(limit))
+        do {
+            return try await database.connection.query(
+                """
+                SELECT item_id, display_title, display_body, language
+                FROM search_fts
+                WHERE search_fts MATCH ? AND domain = ?
+                ORDER BY \(lifted)rank
+                LIMIT ?
+                """,
+                parameters
+            )
+        } catch {
+            // A query the FTS parser rejects should read as "no results",
+            // never as a failure surfaced to the person searching.
+            AppLog.search("Search query failed: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
     /// The rowids of the section's rows whose title is the query typed in
-    /// full (`typedTitle(of:)`), best ranked first, `limit` at most. The
-    /// index narrows them to the rows whose title holds each of the query's
-    /// words whole; their titles are then compared here.
+    /// full (`titleKey(of:)`), `limit` at most. The index narrows them to
+    /// the rows whose title holds each of the query's words whole. A title
+    /// typed in full holds nothing but those words and the marks between
+    /// them, so it is among the shortest of these: the shortest
+    /// `titleCandidates` are compared here, and a common word costs no more
+    /// than a rare one.
     private func rowids(titledAs terms: [String], domain: SearchDomain, limit: Int) async -> [Int64] {
-        let typed = Self.typedTitle(terms)
-        guard !typed.isEmpty else { return [] }
+        let typed = Self.titleKey(of: terms.joined(separator: " "))
+        guard !typed.isEmpty, limit > 0 else { return [] }
         // Each word a phrase of its own in the title column. The words carry
         // no double quote (`searchTerms(from:)` removes them), so quoting
         // them keeps every operator out.
@@ -660,17 +684,22 @@ struct SearchIndexService: SearchIndexServicing {
             SELECT rowid AS rid, display_title
             FROM search_fts
             WHERE search_fts MATCH ? AND domain = ?
-            ORDER BY rank
+            ORDER BY length(display_title), rank
+            LIMIT ?
             """,
-            [.text(expression), .text(domain.rawValue)]
+            [.text(expression), .text(domain.rawValue), .int(Self.titleCandidates)]
         )) ?? []
         let titled = rows.compactMap { row -> Int64? in
             guard let rowid = row.int64("rid"), let title = row.text("display_title"),
-                  Self.typedTitle(of: title) == typed else { return nil }
+                  Self.titleKey(of: title) == typed else { return nil }
             return rowid
         }
-        return Array(titled.prefix(max(0, limit)))
+        return Array(titled.prefix(limit))
     }
+
+    /// How many of a section's shortest titles holding every word of a
+    /// query are compared with it (`rowids(titledAs:domain:limit:)`).
+    static let titleCandidates = 200
 
     /// Preserve the language and original-verse identity of the displayed snippet.
     private func quranSnippet(itemID: String, highlight: [String]) async throws -> (snippet: String, language: String?, isQuranArabic: Bool)? {
@@ -857,28 +886,44 @@ struct SearchIndexService: SearchIndexServicing {
             .filter(hasLetterOrDigit)
     }
 
-    /// A title, or a query, as the words the search matches, in one line:
-    /// each word as `searchTerms(from:)` keeps it (folded, a word with no
-    /// letter or digit left out), joined by one space. A result whose title
-    /// reads as the query does is that title typed in full, and comes first
-    /// in its section (`typedTitlesFirst`).
-    static func typedTitle(of text: String) -> String {
-        typedTitle(searchTerms(from: text))
-    }
-
-    private static func typedTitle(_ terms: [String]) -> String {
-        terms.joined(separator: " ")
+    /// A title, or a query, as the index compares its words: folded as the
+    /// index holds them (`SearchNormalizer`), in lower case and without
+    /// accents, its runs of letters and digits joined by one space; every
+    /// other character parts two words, as the index's tokenizer does. A
+    /// result whose title has the query's key is that title typed in full,
+    /// however it was typed: in capitals or not, with or without its
+    /// brackets, hyphens, apostrophes and other marks. It comes first in its
+    /// section (`typedTitlesFirst`).
+    static func titleKey(of text: String) -> String {
+        let folded = SearchNormalizer.normalize(text)
+            .lowercased()
+            .folding(options: .diacriticInsensitive, locale: nil)
+        var words: [String] = []
+        var word = String.UnicodeScalarView()
+        for scalar in folded.unicodeScalars {
+            if isLetterOrDigit(scalar) {
+                word.append(scalar)
+            } else if !word.isEmpty {
+                words.append(String(word))
+                word = String.UnicodeScalarView()
+            }
+        }
+        if !word.isEmpty {
+            words.append(String(word))
+        }
+        return words.joined(separator: " ")
     }
 
     /// A section's results with those titled as the query was typed in full
-    /// first, and the rest after them in the order they came.
+    /// (`titleKey(of:)`) first, and the rest after them in the order they
+    /// came.
     static func typedTitlesFirst(_ results: [SearchResult], terms: [String]) -> [SearchResult] {
-        let typed = typedTitle(terms)
+        let typed = titleKey(of: terms.joined(separator: " "))
         guard !typed.isEmpty else { return results }
         var titled: [SearchResult] = []
         var rest: [SearchResult] = []
         for result in results {
-            if typedTitle(of: result.title) == typed {
+            if titleKey(of: result.title) == typed {
                 titled.append(result)
             } else {
                 rest.append(result)
@@ -890,14 +935,18 @@ struct SearchIndexService: SearchIndexServicing {
     /// Whether a word holds a letter or a digit of any script (Unicode
     /// general categories L and N), as every platform's search decides it.
     static func hasLetterOrDigit(_ term: String) -> Bool {
-        term.unicodeScalars.contains { scalar in
-            switch scalar.properties.generalCategory {
-            case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter,
-                 .decimalNumber, .letterNumber, .otherNumber:
-                return true
-            default:
-                return false
-            }
+        term.unicodeScalars.contains(where: isLetterOrDigit)
+    }
+
+    /// Whether a character is a letter or a digit of any script (Unicode
+    /// general categories L and N).
+    static func isLetterOrDigit(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.properties.generalCategory {
+        case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter,
+             .decimalNumber, .letterNumber, .otherNumber:
+            return true
+        default:
+            return false
         }
     }
 
