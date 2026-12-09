@@ -28,6 +28,7 @@ struct SelfAccountabilityView: View {
     @State private var day: Date
     @State private var month: Date
     @State private var isEditingList = false
+    @State private var isSharingReport = false
     /// The summary's span: 7 or 30 days.
     @State private var summaryDays = 7
 
@@ -88,6 +89,10 @@ struct SelfAccountabilityView: View {
         .navigationTitle("Self-accountability")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // The report of a month, a quarter or a year.
+            ToolbarItem(placement: .topBarTrailing) {
+                MyDayReportToolbarButton(identifier: "self-accountability-share-report") { isSharingReport = true }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     isEditingList = true
@@ -103,6 +108,14 @@ struct SelfAccountabilityView: View {
             NavigationStack {
                 SelfAccountabilityListEditor(store: store)
             }
+        }
+        .sheet(isPresented: $isSharingReport) {
+            MyDayReportSheet(
+                store: store,
+                tracker: dependencies.trackerRepository,
+                // Kept on this phone only (More > Name).
+                name: appState.settings.profile.shownName
+            )
         }
         .onAppear { store.loadIfNeeded() }
         // What the app can see without being told: the day's Personal Zikr

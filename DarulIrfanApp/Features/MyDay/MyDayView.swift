@@ -37,6 +37,7 @@ struct MyDayView: View {
     @State private var editing: DayTask?
     @State private var isAdding = false
     @State private var showsSuggestions = false
+    @State private var isSharingReport = false
     @Namespace private var zoom
     @Environment(\.locale) private var locale
     @Environment(\.layoutDirection) private var layoutDirection
@@ -97,6 +98,10 @@ struct MyDayView: View {
         .navigationTitle("My Day")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // The report of a month, a quarter or a year, beside the plus.
+            ToolbarItem(placement: .topBarTrailing) {
+                MyDayReportToolbarButton(identifier: "my-day-share-report") { isSharingReport = true }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 MyDayAddGoalMenu(
                     identifier: "my-day-toolbar-add-goal",
@@ -119,6 +124,14 @@ struct MyDayView: View {
                     refreshReminders()
                 }
             }
+        }
+        .sheet(isPresented: $isSharingReport) {
+            MyDayReportSheet(
+                store: store,
+                tracker: dependencies.trackerRepository,
+                // Kept on this phone only (More > Name).
+                name: appState.settings.profile.shownName
+            )
         }
         .sheet(item: $editing) { task in
             NavigationStack {
