@@ -34,6 +34,29 @@ Run from the iOS checkout (`pw/i-proof`, branch `claude/urdu-proofread`).
 7. `python Tools/Content/urdu_proofread/spread.py` - copies the three files and `manifest.json` to Android
    (`app/src/main/assets/seed`) and the desktop (`content`), byte for byte.
 
+## After the build
+
+Four steps follow `apply_proofread.py --write` (step 5), in this order. Each reports by default and
+writes with `--write`, and each leaves the seed alone where it is not as the step expects.
+
+1. `apply_layout_fixes.py` - layout letters and printed words the text had left out
+   (`layout_fixes.json`). For a fresh build only: run a second time on its own result it would put
+   some of those words in twice.
+2. `remove_outside_translations.py` - takes the translations that are not the Silsila's out of the
+   Asrar-at-Tanzil Urdu books (`outside_translations.json`).
+3. `fix_book_links.py` - verse links that opened another ayah than the one the page quotes, and
+   links on words that are not an ayah (`book_link_fixes.json`, 683 links). Writes `book_links.json`
+   only.
+4. `add_missing_pages.py` - the 21 page numbers inside nine books that had no record
+   (`added_pages.json`): 15 leaves read from the print, 6 records without text for leaves with no
+   printed words, one layout letter of a neighbouring page. Writes `book_pages.json`,
+   `book_links.json` and `book_pages_index.json` (the count of records of each book).
+
+Steps 3 and 4 can be run again on their own result: they say all is in and write nothing. Then the
+checks of step 6 (`verify_arabic.py` takes the added pages from `added_pages.json`: a page that was
+not there before must be one of them, with the very text listed), and step 7 (`spread.py` carries
+`book_pages_index.json` with the others, to the checkouts that share this one's name).
+
 ## What is never changed
 
 - `quran_ayahs.json`, ever; and Arabic wherever it is quoted, except the

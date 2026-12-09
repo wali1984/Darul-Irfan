@@ -1,0 +1,5807 @@
+{
+ "about": "Verse links that opened another ayah than the one the page quotes, and links on words that are not an ayah. Applied by fix_book_links.py after remove_outside_translations.py. \"was\" is the stored target the row was read against; \"now\" the ayah it opens (null: the link goes, or is replaced by \"parts\").",
+ "fixes": [
+  {
+   "book": "asrar-10-en",
+   "page": 30,
+   "m": "ذَٰلِكَ لَأٓيَٰتٍ لِّقَوْمٍ يَسْمَعُونَ",
+   "was": "q:30:23",
+   "now": "q:10:67",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-10-ur",
+   "page": 31,
+   "m": "ذٰلِكَ لَاٰيٰتٍ لِّقَوْمٍ يَّسْمَعُوْنَ",
+   "was": "q:30:23",
+   "now": "q:10:67",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-109-en",
+   "page": 1,
+   "m": "وَلَآ أَنتُمْ عَٰبِدُونَ مَآ أَعْبُدُ",
+   "was": "q:109:3",
+   "now": null,
+   "why": "the same words stand for more than one ayah on this page; each takes the number printed after it",
+   "parts": [
+    {
+     "m": "وَلَآ أَنتُمْ عَٰبِدُونَ مَآ أَعْبُدُ ۝٣",
+     "t": "q:109:3"
+    },
+    {
+     "m": "وَلَآ أَنتُمْ عَٰبِدُونَ مَآ أَعْبُدُ ۝٥",
+     "t": "q:109:5"
+    }
+   ]
+  },
+  {
+   "book": "asrar-11-en",
+   "page": 2,
+   "m": "وَمَا مِن دَآبَّةٍ فِي ٱلْأَرْضِ",
+   "was": "q:6:38",
+   "now": "q:11:6",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-11-en",
+   "page": 30,
+   "m": "قَالَ يَٰقَوْمِ أَرَءَيْتُمْ إِن كُنتُ عَلَىٰ بَيِّنَةٍ مِّن رَّبِّى",
+   "was": "q:11:28",
+   "now": "q:11:63",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "asrar-11-en",
+   "page": 44,
+   "m": "إِنَّ فِى ذَٰلِكَ لَـَٔايَةً",
+   "was": "q:2:248",
+   "now": "q:11:103",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-11-ur",
+   "page": 2,
+   "m": "وَمَا مِنْ دَآبَّةٍ فِي الْاَرْضِ",
+   "was": "q:6:38",
+   "now": "q:11:6",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-11-ur",
+   "page": 30,
+   "m": "قَالَ يٰقَوْمِ اَرَءَيْتُمْ اِنْ كُنْتُ عَلٰى بَيِّنَةٍ مِّنْ رَّبِّيْ",
+   "was": "q:11:28",
+   "now": "q:11:63",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "asrar-11-ur",
+   "page": 44,
+   "m": "اِنَّ فِيْ ذٰلِكَ لَاٰيَةً",
+   "was": "q:2:248",
+   "now": "q:11:103",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-13-en",
+   "page": 2,
+   "m": "ذَٰلِكَ لَءَايَٰتٍ لِّقَوْمٍ يَعْقِلُونَ",
+   "was": "q:30:24",
+   "now": "q:13:4",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-13-ur",
+   "page": 1,
+   "m": "ذٰلِکَ لَاٰیٰتٍ لِّقَوۡمٍ یَّعۡقِلُوۡنَ",
+   "was": "q:30:24",
+   "now": "q:13:4",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-13-ur",
+   "page": 22,
+   "m": "بَعْدَ مَا جَآءَكَ مِنَ الْعِلْمِ",
+   "was": "q:2:145",
+   "now": "q:13:37",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-14-en",
+   "page": 2,
+   "m": "إِنَّ فِي ذَٰلِكَ لَآيَٰتٍ لِّكُلِّ صَبَّارٍ شَكُورٍ",
+   "was": "q:42:33",
+   "now": "q:14:5",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "asrar-14-en",
+   "page": 2,
+   "m": "ذَٰلِكُم بَلَآءٌ مِّن رَّبِّكُمْ عَظِيمٌ",
+   "was": "q:2:49",
+   "now": "q:14:6",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-14-ur",
+   "page": 2,
+   "m": "ذٰلِكُمْ بَلَاۗءٌ مِّنْ رَّبِّكُمْ عَظِيْمٌ",
+   "was": "q:2:49",
+   "now": "q:14:6",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-16-en",
+   "page": 4,
+   "m": "ذَٰلِكَ لَأٓيَٰتٍ لِّقَوْمٍ يَعْقِلُونَ",
+   "was": "q:30:24",
+   "now": "q:16:12",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-16-en",
+   "page": 23,
+   "m": "لَءَايَةً لِّقَوْمٍ يَتَفَكَّرُونَ",
+   "was": "q:16:11",
+   "now": "q:16:69",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-16-en",
+   "page": 30,
+   "m": "ذٰلِكَ لَاٰيٰتٍ لِّقَوْمٍ يُّؤْمِنُوْنَ",
+   "was": "q:30:37",
+   "now": "q:16:79",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-16-ur",
+   "page": 4,
+   "m": "ذٰلِكَ لَاٰيٰتٍ لِّقَوْمٍ يَّعْقِلُوْنَ",
+   "was": "q:30:24",
+   "now": "q:16:12",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-16-ur",
+   "page": 30,
+   "m": "ذٰلِكَ لَاٰيٰتٍ لِّقَوْمٍ يُّؤْمِنُوْنَ",
+   "was": "q:30:37",
+   "now": "q:16:79",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-16-ur",
+   "page": 46,
+   "m": "مِنْ بَعْدِهَا لَغَفُوْرٌ رَّحِيْمٌ۔",
+   "was": "q:16:110",
+   "now": "q:16:119",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "asrar-2-en",
+   "page": 101,
+   "m": "يَٰبَنِيٓ إِسْرَٰٓءِيلَ ٱذْكُرُوا۟ نِعْمَتِيَ ٱلَّتِيٓ أَنْعَمْتُ عَلَيْكُمْ وَأَنِّي فَضَّلْتُكُمْ عَلَى ٱلْعَٰلَمِينَ",
+   "was": "q:2:47",
+   "now": "q:2:122",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-2-en",
+   "page": 228,
+   "m": "وَاللَّهُ عَلِيمٌۢ بِالظَّٰلِمِينَ",
+   "was": "q:2:95",
+   "now": "q:2:246",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-2-en",
+   "page": 259,
+   "m": "أَجْرُهُمْ عِندَ رَبِّهِمْ وَلَا خَوْفٌ عَلَيْهِمْ وَلَا هُمْ يَحْزَنُونَ",
+   "was": "q:2:62",
+   "now": "q:2:277",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-2-ur",
+   "page": 67,
+   "m": "واذا لقوا الذین آمنوا قالوا اٰمنا",
+   "was": "q:2:14",
+   "now": "q:2:76",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "asrar-2-ur",
+   "page": 72,
+   "m": "وما اللہ بغافل عما تعملون",
+   "was": "q:2:74",
+   "now": "q:2:85",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "asrar-2-ur",
+   "page": 91,
+   "m": "ولا خوف عليهم ولا هم يحزنون",
+   "was": "q:2:62",
+   "now": "q:2:112",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "asrar-2-ur",
+   "page": 101,
+   "m": "یٰبَنِیۡۤ اِسۡرَآءِیۡلَ اذۡکُرُوۡا نِعۡمَتِیَ الَّتِیۡۤ اَنۡعَمۡتُ عَلَیۡکُمۡ وَاَنِّیۡ فَضَّلۡتُکُمۡ عَلَی الۡعٰلَمِیۡنَ",
+   "was": "q:2:47",
+   "now": "q:2:122",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-2-ur",
+   "page": 120,
+   "m": "وما اللہ بغافلٍ عما تعملون۔",
+   "was": "q:2:74",
+   "now": "q:2:140",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "asrar-2-ur",
+   "page": 121,
+   "m": "ولا تسئلون عما كانوا يعملون۔",
+   "was": "q:2:134",
+   "now": "q:2:141",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "asrar-2-ur",
+   "page": 136,
+   "m": "انّ اللّٰه علیٰ کُل شیئٍ قدیر",
+   "was": "q:2:20",
+   "now": "q:2:148",
+   "why": "the heading gives the passage that ends with these words: 2:148"
+  },
+  {
+   "book": "asrar-2-ur",
+   "page": 256,
+   "m": "ان اللہ علیٰ کل شیءٍ قدیر۔",
+   "was": "q:2:20",
+   "now": "q:2:259",
+   "why": "the heading gives the ayah of the ruined town, which ends with these words: 2:259"
+  },
+  {
+   "book": "asrar-20-en",
+   "page": 10,
+   "m": "اذْهَبَا إِلَىٰ فِرْعَوْنَ إِنَّهُ طَغَىٰ",
+   "was": "q:20:24",
+   "now": "q:20:43",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-20-en",
+   "page": 38,
+   "m": "سَوْءَاتُهُمَا وَطَفِقَا يَخْصِفَانِ عَلَيْهِمَا مِن وَرَقِ الْجَنَّةِ",
+   "was": "q:7:22",
+   "now": "q:20:121",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-20-ur",
+   "page": 36,
+   "m": "سَوْاٰتُهُمَا وَطَفِقَا يَخْصِفٰنِ عَلَيْهِمَا مِنْ وَّرَقِ الْجَنَّةِ",
+   "was": "q:7:22",
+   "now": "q:20:121",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-22-en",
+   "page": 17,
+   "m": "دَفْعُ ٱللَّهِ ٱلنَّاسَ بَعْضَهُم بِبَعْضٍ",
+   "was": "q:2:251",
+   "now": "q:22:40",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-22-en",
+   "page": 28,
+   "m": "فِى كِتَٰبٍ إِنَّ ذَٰلِكَ عَلَى ٱللَّهِ يَسِيرٌ",
+   "was": "q:35:11",
+   "now": "q:22:70",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-22-ur",
+   "page": 15,
+   "m": "دَفْعُ اللّٰهِ النَّاسَ بَعْضَهُمْ بِبَعْضٍ",
+   "was": "q:2:251",
+   "now": "q:22:40",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-22-ur",
+   "page": 26,
+   "m": "فِيْ كِتٰبٍ ؕ اِنَّ ذٰلِكَ عَلَى اللّٰهِ يَسِيْرٌ",
+   "was": "q:35:11",
+   "now": "q:22:70",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-23-en",
+   "page": 1,
+   "m": "فَمَنِ ابْتَغٰى وَرَآءَ ذٰلِكَ فَأُولٰٓئِكَ هُمُ الْعٰدُونَ",
+   "was": "q:70:31",
+   "now": "q:23:7",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-23-ur",
+   "page": 1,
+   "m": "ذٰلِكَ فَاُولٰٓئِكَ هُمُ الْعٰدُوْنَ ۝٧ وَالَّذِيْنَ هُمْ لِاَمٰنٰتِهِمْ وَعَهْدِهِمْ رٰعُوْنَ ۝٨ وَالَّذِيْنَ هُمْ",
+   "was": "q:70:31-33",
+   "now": "q:23:7-9",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 1,
+   "m": "اِنَّ فِيْ ذٰلِكَ لَاٰيَةً ۭ وَمَا كَانَ اَكْثَرُهُمْ مُّؤْمِنِيْنَ",
+   "was": "q:26:139",
+   "now": "q:26:8",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 4,
+   "m": "فَاَلْقٰی عَصَاهُ فَاِذَا هِیَ ثُعْبَانٌ مُّبِیْنٌ",
+   "was": "q:7:107",
+   "now": "q:26:32",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 12,
+   "m": "إِنَّ فِى ذَٰلِكَ لَءَايَةً ۖ وَمَا كَانَ أَكْثَرُهُم مُّؤْمِنِينَ",
+   "was": "q:26:139",
+   "now": "q:26:67",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 12,
+   "m": "وَإِنَّ رَبَّكَ لَهُوَ ٱلْعَزِيزُ ٱلرَّحِيمُ",
+   "was": "q:26:9",
+   "now": "q:26:68",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 15,
+   "m": "لَهُمْ أَيْنَ مَا كُنتُمْ",
+   "was": "q:40:73",
+   "now": "q:26:92",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 16,
+   "m": "إِنَّ فِى ذَٰلِكَ لَءَايَةً ۖ وَمَا كَانَ أَكْثَرُهُم مُّؤْمِنِينَ",
+   "was": "q:26:139",
+   "now": "q:26:103",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 16,
+   "m": "وَإِنَّ رَبَّكَ لَهُوَ ٱلْعَزِيزُ ٱلرَّحِيمُ",
+   "was": "q:26:9",
+   "now": "q:26:104",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 19,
+   "m": "فَٱتَّقُوا۟ ٱللَّهَ وَأَطِيعُونِ",
+   "was": "q:26:108",
+   "now": "q:26:110",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 19,
+   "m": "إِنَّ فِى ذَٰلِكَ لَـَٔايَةً ۖ وَمَا كَانَ أَكْثَرُهُم مُّؤْمِنِينَ",
+   "was": "q:26:139",
+   "now": "q:26:121",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 19,
+   "m": "وَإِنَّ رَبَّكَ لَهُوَ ٱلْعَزِيزُ ٱلرَّحِيمُ",
+   "was": "q:26:9",
+   "now": "q:26:122",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 21,
+   "m": "إِنِّي لَكُمْ رَسُولٌ أَمِينٌ",
+   "was": "q:26:107",
+   "now": "q:26:125",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 21,
+   "m": "فَاتَّقُوا اللَّهَ وَأَطِيعُونِ",
+   "was": "q:26:108",
+   "now": null,
+   "why": "the same words stand for more than one ayah on this page; each takes the number printed after it",
+   "parts": [
+    {
+     "m": "فَاتَّقُوا اللَّهَ وَأَطِيعُونِ ﴿١٢٦﴾",
+     "t": "q:26:126"
+    },
+    {
+     "m": "فَاتَّقُوا اللَّهَ وَأَطِيعُونِ ﴿١٣١﴾",
+     "t": "q:26:131"
+    }
+   ]
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 21,
+   "m": "وَمَا أَسْئَلُكُمْ عَلَيْهِ مِنْ أَجْرٍ إِنْ أَجْرِيَ إِلَّا عَلَىٰ رَبِّ الْعَٰلَمِينَ",
+   "was": "q:26:109",
+   "now": "q:26:127",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 22,
+   "m": "وَإِنَّ رَبَّكَ لَهُوَ الْعَزِيْزُ الرَّحِيْمُ",
+   "was": "q:26:9",
+   "now": "q:26:140",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 23,
+   "m": "إِنِّي لَكُمْ رَسُولٌ أَمِينٌ",
+   "was": "q:26:107",
+   "now": "q:26:143",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 23,
+   "m": "فَاتَّقُوا اللَّهَ وَأَطِيعُونِ",
+   "was": "q:26:108",
+   "now": null,
+   "why": "the same words stand for more than one ayah on this page; each takes the number printed after it",
+   "parts": [
+    {
+     "m": "فَاتَّقُوا اللَّهَ وَأَطِيعُونِ ﴿١٤٤﴾",
+     "t": "q:26:144"
+    },
+    {
+     "m": "فَاتَّقُوا اللَّهَ وَأَطِيعُونِ ﴿١٥٠﴾",
+     "t": "q:26:150"
+    }
+   ]
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 23,
+   "m": "وَمَا أَسْأَلُكُمْ عَلَيْهِ مِنْ أَجْرٍ إِنْ أَجْرِيَ إِلَّا عَلَىٰ رَبِّ الْعَالَمِينَ",
+   "was": "q:26:109",
+   "now": "q:26:145",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 24,
+   "m": "ذَٰلِكَ لَـَٔايَةً وَمَا كَانَ أَكْثَرُهُم مُّؤْمِنِينَ",
+   "was": "q:26:139",
+   "now": "q:26:158",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 24,
+   "m": "وَإِنَّ رَبَّكَ لَهُوَ ٱلْعَزِيزُ ٱلرَّحِيمُ",
+   "was": "q:26:9",
+   "now": "q:26:159",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 25,
+   "m": "إِنِّي لَكُمْ رَسُولٌ أَمِينٌ",
+   "was": "q:26:107",
+   "now": "q:26:162",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 25,
+   "m": "فَاتَّقُوا اللَّهَ وَأَطِيعُونِ",
+   "was": "q:26:108",
+   "now": "q:26:163",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 26,
+   "m": "وَمَآ أَسْـَٔلُكُمْ عَلَيْهِ مِنْ أَجْرٍ ۖ إِنْ أَجْرِىَ إِلَّا عَلَىٰ رَبِّ ٱلْعَـٰلَمِينَ",
+   "was": "q:26:109",
+   "now": "q:26:164",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 26,
+   "m": "إِنَّ فِى ذَٰلِكَ لَـَٔايَةً ۖ وَمَا كَانَ أَكْثَرُهُم مُّؤْمِنِينَ",
+   "was": "q:26:139",
+   "now": "q:26:174",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 26,
+   "m": "وَإِنَّ رَبَّكَ لَهُوَ ٱلْعَزِيزُ ٱلرَّحِيمُ",
+   "was": "q:26:9",
+   "now": "q:26:175",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 27,
+   "m": "إِنِّیْ لَكُمْ رَسُوْلٌ أَمِيْنٌ",
+   "was": "q:26:107",
+   "now": "q:26:178",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 27,
+   "m": "فَاتَّقُوا اللّٰهَ وَأَطِيْعُوْنِ",
+   "was": "q:26:108",
+   "now": "q:26:179",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 27,
+   "m": "وَمَا أَسْـَٔلُكُمْ عَلَيْهِ مِنْ أَجْرٍ إِنْ أَجْرِیَ إِلَّا عَلٰى رَبِّ الْعٰلَمِيْنَ",
+   "was": "q:26:109",
+   "now": "q:26:180",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 28,
+   "m": "قَالُوا إِنَّمَا أَنتَ مِنَ الْمُسَحَّرِينَ",
+   "was": "q:26:153",
+   "now": "q:26:185",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 28,
+   "m": "إِنَّ فِي ذَٰلِكَ لَآيَةً وَمَا كَانَ أَكْثَرُهُم مُّؤْمِنِينَ",
+   "was": "q:26:139",
+   "now": "q:26:190",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-en",
+   "page": 28,
+   "m": "وَإِنَّ رَبَّكَ لَهُوَ الْعَزِيزُ الرَّحِيمُ",
+   "was": "q:26:9",
+   "now": "q:26:191",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-ur",
+   "page": 1,
+   "m": "ذٰلِكَ لَاٰيَةً ۚ وَمَا كَانَ اَكْثَرُهُمْ مُّؤْمِنِيْنَ ۞ وَاِنَّ رَبَّكَ لَهُوَ الْعَزِيْزُ الرَّحِيْمُ",
+   "was": "q:26:139-140",
+   "now": "q:26:8-9",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-26-ur",
+   "page": 4,
+   "m": "فَأَلْقٰى عَصَاهُ فَإِذَا هِيَ ثُعْبَانٌ مُّبِيْنٌ ﴿٣٢﴾ وَّنَزَعَ يَدَهٗ فَإِذَا هِيَ بَيْضَآءُ لِلنّٰظِرِيْنَ",
+   "was": "q:7:107-108",
+   "now": "q:26:32-33",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-ur",
+   "page": 13,
+   "m": "إِنَّ فِي ذَٰلِكَ لَآيَةً ۖ وَمَا كَانَ أَكْثَرُهُم مُّؤْمِنِينَ",
+   "was": "q:26:139",
+   "now": "q:26:67",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-ur",
+   "page": 13,
+   "m": "وَإِنَّ رَبَّكَ لَهُوَ الْعَزِيزُ الرَّحِيمُ",
+   "was": "q:26:9",
+   "now": "q:26:68",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-ur",
+   "page": 16,
+   "m": "ذٰلِكَ لَاٰيَةً ۭ وَمَا كَانَ اَكْثَرُهُمْ مُّؤْمِنِيْنَ ﴿١٠٣﴾ وَاِنَّ رَبَّكَ لَهُوَ الْعَزِيْزُ الرَّحِيْمُ",
+   "was": "q:26:139-140",
+   "now": "q:26:103-104",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-ur",
+   "page": 20,
+   "m": "ذٰلِكَ لَاٰیَةً ؕ وَمَا كَانَ اَكْثَرُهُمْ مُّؤْمِنِیْنَ ﴿١٢١﴾ وَاِنَّ رَبَّكَ لَهُوَ الْعَزِیْزُ الرَّحِیْمُ",
+   "was": "q:26:139-140",
+   "now": "q:26:121-122",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-26-ur",
+   "page": 24,
+   "m": "ذٰلِكَ لَاٰیَةً ۭ وَمَا كَانَ اَكْثَرُهُمْ مُّؤْمِنِیْنَ ۞ وَاِنَّ رَبَّكَ لَهُوَ الْعَزِیْزُ الرَّحِیْمُ",
+   "was": "q:26:139-140",
+   "now": "q:26:158-159",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-26-ur",
+   "page": 26,
+   "m": "ذٰلِكَ لَاٰيَةً ۗ وَمَا كَانَ اَكْثَرُهُمْ مُّؤْمِنِيْنَ ۝ وَاِنَّ رَبَّكَ لَهُوَ الْعَزِيْزُ الرَّحِيْمُ",
+   "was": "q:26:139-140",
+   "now": "q:26:174-175",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-26-ur",
+   "page": 28,
+   "m": "ذٰلِكَ لَاٰيَةً وَمَا كَانَ اَكْثَرُهُمْ مُّؤْمِنِيْنَ ۝ وَاِنَّ رَبَّكَ لَهُوَ الْعَزِيْزُ الرَّحِيْمُ",
+   "was": "q:26:139-140",
+   "now": "q:26:190-191",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-27-en",
+   "page": 26,
+   "m": "ذَٰلِكَ لَـَٔايَـٰتٍ لِّقَوْمٍ يُؤْمِنُونَ",
+   "was": "q:30:37",
+   "now": "q:27:86",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-27-ur",
+   "page": 25,
+   "m": "ذٰلِكَ لَاٰيٰتٍ لِّقَوْمٍ يُّؤْمِنُوْنَ",
+   "was": "q:30:37",
+   "now": "q:27:86",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-28-en",
+   "page": 22,
+   "m": "وَيَوْمَ يُنَادِيهِمْ فَيَقُولُ أَيْنَ شُرَكَآءِىَ",
+   "was": "q:28:62",
+   "now": "q:28:74",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "asrar-28-en",
+   "page": 23,
+   "m": "ٱلَّذِينَ كُنتُمْ تَزْعُمُونَ",
+   "was": "q:28:62",
+   "now": "q:28:74",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-28-ur",
+   "page": 22,
+   "m": "وَيَوْمَ يُنَادِيْهِمْ فَيَقُوْلُ اَيْنَ شُرَكَاۗءِيَ الَّذِيْنَ كُنْتُمْ تَزْعُمُوْنَ",
+   "was": "q:28:62",
+   "now": "q:28:74",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-29-en",
+   "page": 4,
+   "m": "ذَٰلِكُمْ خَيْرٌ لَّكُمْ إِن كُنتُمْ تَعْلَمُونَ",
+   "was": "q:61:11",
+   "now": "q:29:16",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-29-en",
+   "page": 5,
+   "m": "ذَٰلِكَ عَلَى اللَّهِ يَسِيرٌ",
+   "was": "q:35:11",
+   "now": "q:29:19",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-29-en",
+   "page": 7,
+   "m": "ذَٰلِكَ لَآيَاتٍ لِّقَوْمٍ يُؤْمِنُونَ",
+   "was": "q:30:37",
+   "now": "q:29:24",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-29-en",
+   "page": 12,
+   "m": "ذٰلِكَ لَآيَةً لِّلْمُؤْمِنِينَ",
+   "was": "q:15:77",
+   "now": "q:29:44",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-29-ur",
+   "page": 4,
+   "m": "ذٰلِكُمْ خَيْرٌ لَّكُمْ اِنْ كُنْتُمْ تَعْلَمُوْنَ",
+   "was": "q:61:11",
+   "now": "q:29:16",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-29-ur",
+   "page": 7,
+   "m": "ذٰلِكَ لَاٰيٰتٍ لِّقَوْمٍ يُّؤْمِنُوْنَ",
+   "was": "q:30:37",
+   "now": "q:29:24",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-29-ur",
+   "page": 17,
+   "m": "وَهُوَ السَّمِيْعُ الْعَلِيْمُ",
+   "was": "q:29:5",
+   "now": "q:29:60",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-3-en",
+   "page": 33,
+   "m": "ذٰلِكَ مِنْ أَنْبَآءِ الْغَيْبِ نُوْحِيْهِ إِلَيْكَ ۚ وَمَا كُنْتَ لَدَيْهِمْ إِذْ",
+   "was": "q:12:102",
+   "now": "q:3:44",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-3-en",
+   "page": 34,
+   "m": "ذَٰلِكَ لَـَٔايَةً لَّكُمْ إِن كُنتُم مُّؤْمِنِينَ",
+   "was": "q:2:248",
+   "now": "q:3:49",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-3-en",
+   "page": 59,
+   "m": "إِلَّا ٱلَّذِينَ تَابُوا۟ مِنۢ بَعْدِ ذَٰلِكَ وَأَصْلَحُوا۟ فَإِنَّ ٱللَّهَ غَفُورٌ رَّحِيمٌ",
+   "was": "q:24:5",
+   "now": "q:3:89",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-3-en",
+   "page": 83,
+   "m": "ذَٰلِكَ بِأَنَّهُمْ كَانُوا يَكْفُرُونَ بِـَٔايَٰتِ اللَّهِ وَيَقْتُلُونَ",
+   "was": "q:2:61",
+   "now": "q:3:112",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-3-en",
+   "page": 83,
+   "m": "ذَٰلِكَ بِمَا عَصَوا وَّكَانُوا يَعْتَدُونَ",
+   "was": "q:2:61",
+   "now": "q:3:112",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-3-en",
+   "page": 132,
+   "m": "ذٰلِكَ بِمَا قَدَّمَتْ أَيْدِيكُمْ وَأَنَّ اللّٰهَ لَيْسَ بِظَلَّامٍ لِّلْعَبِيدِ",
+   "was": "q:8:51",
+   "now": "q:3:182",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-3-ur",
+   "page": 33,
+   "m": "ذٰلِكَ مِنْ اَنْۢبَآءِ الْغَيْبِ نُوْحِيْهِ اِلَيْكَ ۭ وَمَا كُنْتَ لَدَيْهِمْ اِذْ",
+   "was": "q:12:102",
+   "now": "q:3:44",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-3-ur",
+   "page": 34,
+   "m": "ذٰلِكَ لَاٰيَةً لَّكُمْ إِنْ كُنْتُمْ مُّؤْمِنِيْنَ",
+   "was": "q:2:248",
+   "now": "q:3:49",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-3-ur",
+   "page": 58,
+   "m": "ذٰلِكَ وَ اَصْلَحُوْا فَاِنَّ اللّٰهَ غَفُوْرٌ رَّحِیْمٌ",
+   "was": "q:24:5",
+   "now": "q:3:89",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-3-ur",
+   "page": 85,
+   "m": "ذٰلِكَ بِاَنَّھُمْ كَانُوْا يَكْفُرُوْنَ بِاٰيٰتِ اللّٰهِ وَيَقْتُلُوْنَ",
+   "was": "q:2:61",
+   "now": "q:3:112",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-3-ur",
+   "page": 85,
+   "m": "ذٰلِكَ بِمَا عَصَوْا وَّكَانُوْا يَعْتَدُوْنَ",
+   "was": "q:2:61",
+   "now": "q:3:112",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-3-ur",
+   "page": 85,
+   "m": "اِنَّ الَّذِيْنَ كَفَرُوْا لَنْ تُغْنِىَ عَنْھُمْ اَمْوَالُھُمْ وَلَآ اَوْلَادُھُمْ مِّنَ اللّٰهِ شَيْـــًٔـا",
+   "was": "q:3:10",
+   "now": "q:3:116",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "asrar-3-ur",
+   "page": 90,
+   "m": "ذالک بما عصوا و کانوا یعتدون",
+   "was": "q:2:61",
+   "now": "q:3:112",
+   "why": "the only place in the volume's own surah or part"
+  },
+  {
+   "book": "asrar-3-ur",
+   "page": 136,
+   "m": "ذٰلِكَ بِمَا قَدَّمَتْ اَيْدِيْكُمْ وَاَنَّ اللّٰهَ لَيْسَ بِظَلَّامٍ لِّلْعَبِيْدِ",
+   "was": "q:8:51",
+   "now": "q:3:182",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "asrar-3-ur",
+   "page": 137,
+   "m": "وَاللّٰهُ عَلٰی کُلِّ شَیْءٍ قَدِیْرٌ",
+   "was": "q:3:29",
+   "now": "q:3:189",
+   "why": "carries on the quotation of the page before"
+  },
+  {
+   "book": "asrar-3-ur",
+   "page": 139,
+   "m": "واللہ علیٰ کل شیٍٔ قدیر۔",
+   "was": "q:3:29",
+   "now": "q:3:189",
+   "why": "the heading gives the passage from 3:187 to these words: 3:189"
+  },
+  {
+   "book": "asrar-30-en",
+   "page": 8,
+   "m": "ذَٰلِكَ ٱلدِّينُ ٱلْقَيِّمُ وَلَٰكِنَّ أَكْثَرَ ٱلنَّاسِ لَا يَعْلَمُونَ",
+   "was": "q:12:40",
+   "now": "q:30:30",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-30-ur",
+   "page": 8,
+   "m": "ذٰلِكَ الدِّيْنُ الْقَيِّمُ ۙ وَلٰكِنَّ اَكْثَرَ النَّاسِ لَا يَعْلَمُوْنَ",
+   "was": "q:12:40",
+   "now": "q:30:30",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-31-en",
+   "page": 9,
+   "m": "ذَٰلِكَ لَآيَاتٍ لِّكُلِّ صَبَّارٍ شَكُورٍ",
+   "was": "q:42:33",
+   "now": "q:31:31",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-31-ur",
+   "page": 11,
+   "m": "ذٰلِكَ لَاٰیٰتٍ لِّكُلِّ صَبَّارٍ شَكُوْرٍ",
+   "was": "q:42:33",
+   "now": "q:31:31",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-33-en",
+   "page": 6,
+   "m": "ذَٰلِكَ عَلَى اللَّهِ يَسِيرًا",
+   "was": "q:35:11",
+   "now": "q:33:19",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-33-en",
+   "page": 24,
+   "m": "وَتَوَكَّلْ عَلَى اللَّهِ ۚ وَكَفَىٰ بِاللَّهِ وَكِيلًا",
+   "was": "q:33:3",
+   "now": "q:33:48",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-33-ur",
+   "page": 6,
+   "m": "ذٰلِكَ عَلَی اللّٰهِ یَسِیْرًا",
+   "was": "q:35:11",
+   "now": "q:33:19",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-33-ur",
+   "page": 14,
+   "m": "ذٰلِكَ عَلَى اللّٰهِ يَسِيْرًا",
+   "was": "q:35:11",
+   "now": "q:33:30",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-33-ur",
+   "page": 24,
+   "m": "وَتَوَكَّلْ عَلَى اللّٰهِ ۚ وَكَفٰى بِاللّٰهِ وَكِيْلًا",
+   "was": "q:33:3",
+   "now": "q:33:48",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-34-en",
+   "page": 6,
+   "m": "إِنَّ فِي ذَٰلِكَ لَآيَٰتٍ لِّكُلِّ صَبَّارٍ شَكُورٍ",
+   "was": "q:42:33",
+   "now": "q:34:19",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-34-ur",
+   "page": 5,
+   "m": "ذٰلِكَ لَاٰيٰتٍ لِّكُلِّ صَبَّارٍ شَكُوْرٍ",
+   "was": "q:42:33",
+   "now": "q:34:19",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-35-en",
+   "page": 2,
+   "m": "الدُّنْيَا ۟ وَلَا يَغُرَّنَّكُمْ بِاللّٰهِ الْغَرُوْرُ",
+   "was": "q:31:33",
+   "now": "q:35:5",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "asrar-35-en",
+   "page": 7,
+   "m": "وَمَا ذَٰلِكَ عَلَى ٱللَّهِ بِعَزِيزٍ",
+   "was": "q:14:20",
+   "now": "q:35:17",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-35-ur",
+   "page": 1,
+   "m": "الدُّنْيَا ۪ وَلَا يَغُرَّنَّكُمْ بِاللّٰهِ الْغَرُوْرُ ۝۵ اِنَّ",
+   "was": "q:31:33-34",
+   "now": "q:35:5-6",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-35-ur",
+   "page": 6,
+   "m": "وَمَا ذٰلِكَ عَلَى اللّٰهِ بِعَزِيْزٍ",
+   "was": "q:14:20",
+   "now": "q:35:17",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-35-ur",
+   "page": 15,
+   "m": "دَآبَّةٍ وَّلٰكِنْ يُّؤَخِّرُهُمْ اِلٰٓى اَجَلٍ مُّسَمًّى ۚ فَاِذَا جَآءَ اَجَلُهُمْ",
+   "was": "q:16:61",
+   "now": "q:35:45",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-37-en",
+   "page": 7,
+   "m": "إِلَّا عِبَادَ ٱللَّهِ ٱلْمُخْلَصِينَ",
+   "was": "q:37:40",
+   "now": "q:37:74",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-37-en",
+   "page": 12,
+   "m": "وَتَرَكْنَا عَلَيْهِ فِى ٱلْءَاخِرِينَ",
+   "was": "q:37:78",
+   "now": "q:37:108",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-37-en",
+   "page": 12,
+   "m": "كَذَٰلِكَ نَجْزِى ٱلْمُحْسِنِينَ",
+   "was": "q:37:80",
+   "now": "q:37:110",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-37-en",
+   "page": 12,
+   "m": "إِنَّهُۥ مِنْ عِبَادِنَا ٱلْمُؤْمِنِينَ",
+   "was": "q:37:81",
+   "now": "q:37:111",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-37-en",
+   "page": 16,
+   "m": "إِنَّا كَذَٰلِكَ نَجْزِى ٱلْمُحْسِنِينَ",
+   "was": "q:37:80",
+   "now": "q:37:121",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-37-en",
+   "page": 16,
+   "m": "إِلَّا عِبَادَ ٱللَّهِ ٱلْمُخْلَصِينَ",
+   "was": "q:37:40",
+   "now": "q:37:128",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-37-en",
+   "page": 16,
+   "m": "وَتَرَكْنَا عَلَيْهِ فِى ٱلْءَاخِرِينَ",
+   "was": "q:37:78",
+   "now": "q:37:129",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-37-en",
+   "page": 17,
+   "m": "إِنَّا كَذَٰلِكَ نَجْزِى ٱلْمُحْسِنِينَ",
+   "was": "q:37:80",
+   "now": "q:37:131",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-37-en",
+   "page": 17,
+   "m": "إِنَّهُۥ مِنْ عِبَادِنَا ٱلْمُؤْمِنِينَ",
+   "was": "q:37:81",
+   "now": "q:37:132",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-37-en",
+   "page": 20,
+   "m": "إِلَّا عِبَادَ ٱللَّهِ ٱلْمُخْلَصِينَ",
+   "was": "q:37:40",
+   "now": "q:37:160",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-38-en",
+   "page": 8,
+   "m": "وَإِنَّ لَهُ عِندَنَا لَزُلْفَىٰ وَحُسْنَ مَآبٍ",
+   "was": "q:38:25",
+   "now": "q:38:40",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-38-ur",
+   "page": 7,
+   "m": "وَاِنَّ لَهٗ عِنْدَنَا لَزُلْفٰى وَحُسْنَ مَاٰبٍ",
+   "was": "q:38:25",
+   "now": "q:38:40",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-39-en",
+   "page": 10,
+   "m": "لَهُم مَّا يَشَآءُونَ عِندَ رَبِّهِمْ ۚ ذَٰلِكَ",
+   "was": "q:42:22",
+   "now": "q:39:34",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "asrar-39-en",
+   "page": 10,
+   "m": "وَلَئِن سَأَلْتَهُم مَّنْ خَلَقَ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ لَيَقُولُنَّ ٱللَّهُ ۚ قُلْ",
+   "was": "q:31:25",
+   "now": "q:39:38",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-39-ur",
+   "page": 10,
+   "m": "لَهُمْ مَّا يَشَآءُوْنَ عِنْدَ رَبِّهِمْ ؕ ذٰلِكَ",
+   "was": "q:42:22",
+   "now": "q:39:34",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-39-ur",
+   "page": 10,
+   "m": "وَلَئِنْ سَاَلْتَهُمْ مَّنْ خَلَقَ السَّمٰوٰتِ وَالْاَرْضَ لَيَقُوْلُنَّ اللّٰهُ ؕ قُلْ",
+   "was": "q:31:25",
+   "now": "q:39:38",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-4-en",
+   "page": 38,
+   "m": "ذَٰلِكَ عَلَى اللَّهِ يَسِيرًا",
+   "was": "q:35:11",
+   "now": "q:4:30",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-4-en",
+   "page": 117,
+   "m": "إِنَّ ٱللَّهَ لَا يَغْفِرُ أَن يُشْرَكَ بِهِۦ وَيَغْفِرُ مَا دُونَ",
+   "was": "q:4:48",
+   "now": "q:4:116",
+   "why": "the ayah is printed in full with its number 116"
+  },
+  {
+   "book": "asrar-4-en",
+   "page": 146,
+   "m": "ذَٰلِكَ عَلَى ٱللَّهِ يَسِيرًا",
+   "was": "q:35:11",
+   "now": "q:4:169",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-4-ur",
+   "page": 115,
+   "m": "اِنَّ اللّٰهَ لَا يَغْفِرُ اَنْ يُّشْرَكَ بِهٖ وَيَغْفِرُ مَا دُوْنَ",
+   "was": "q:4:48",
+   "now": "q:4:116",
+   "why": "the ayah goes on as 4:116, and 4:117 follows it"
+  },
+  {
+   "book": "asrar-4-ur",
+   "page": 141,
+   "m": "ذٰلِكَ عَلَى اللّٰهِ يَسِيْرًا",
+   "was": "q:35:11",
+   "now": "q:4:169",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-41-en",
+   "page": 4,
+   "m": "ذَٰلِكَ تَقْدِيرُ الْعَزِيزِ الْعَلِيمِ",
+   "was": "q:6:96",
+   "now": "q:41:12",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-41-ur",
+   "page": 4,
+   "m": "ذٰلِكَ تَقْدِیْرُ الْعَزِیْزِ الْعَلِیْمِ",
+   "was": "q:6:96",
+   "now": "q:41:12",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-44-en",
+   "page": 8,
+   "m": "ذَٰلِكَ هُوَ الْفَوْزُ الْعَظِيمُ",
+   "was": "q:10:64",
+   "now": "q:44:57",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-44-ur",
+   "page": 8,
+   "m": "ذٰلِكَ هُوَ الْفَوْزُ الْعَظِيْمُ",
+   "was": "q:10:64",
+   "now": "q:44:57",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-5-en",
+   "page": 14,
+   "m": "يَا أَيُّهَا الَّذِينَ آمَنُوا كُونُوا قَوَّامِينَ",
+   "was": "q:4:135",
+   "now": "q:5:8",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-5-en",
+   "page": 37,
+   "m": "ذَٰلِكَ ۚ وَمَآ أُو۟لَٰٓئِكَ بِٱلْمُؤْمِنِينَ",
+   "was": "q:24:47",
+   "now": "q:5:43",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-5-en",
+   "page": 50,
+   "m": "ذَٰلِكَ فَضْلُ ٱللَّهِ يُؤْتِيهِ مَن يَشَآءُ ۚ وَٱللَّهُ",
+   "was": "q:57:21",
+   "now": "q:5:54",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-5-en",
+   "page": 55,
+   "m": "ذٰلِكَ بِاَنَّهُمْ قَوْمٌ لَّا يَعْقِلُوْنَ",
+   "was": "q:59:14",
+   "now": "q:5:58",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-5-en",
+   "page": 67,
+   "m": "ذَٰلِكَ بِمَا عَصَوا۟ وَّكَانُوا۟ يَعْتَدُونَ",
+   "was": "q:2:61",
+   "now": "q:5:78",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-5-en",
+   "page": 69,
+   "m": "وَالَّذِينَ كَفَرُوا وَكَذَّبُوا بِـَٔايَـٰتِنَآ أُوْلَـٰٓئِكَ أَصْحَـٰبُ الْجَحِيمِ",
+   "was": "q:5:10",
+   "now": "q:5:86",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-5-en",
+   "page": 76,
+   "m": "ذَٰلِكَ فَلَهُۥ عَذَابٌ أَلِيمٌ",
+   "was": "q:2:178",
+   "now": "q:5:94",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-5-en",
+   "page": 93,
+   "m": "ذَٰلِكَ ٱلْفَوْزُ ٱلْعَظِيمُ",
+   "was": "q:61:12",
+   "now": "q:5:119",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-5-ur",
+   "page": 13,
+   "m": "يٰٓاَيُّهَا الَّذِيْنَ اٰمَنُوْا كُوْنُوْا قَوّٰمِيْنَ",
+   "was": "q:4:135",
+   "now": "q:5:8",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-5-ur",
+   "page": 35,
+   "m": "وَّلَهُمْ فِي الْاٰخِرَةِ عَذَابٌ عَظِيْمٌ",
+   "was": "q:5:33",
+   "now": "q:5:41",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-5-ur",
+   "page": 49,
+   "m": "ذٰلِكَ فَضْلُ اللّٰهِ يُؤْتِيْهِ مَنْ يَّشَآءُ وَاللّٰهُ",
+   "was": "q:57:21",
+   "now": "q:5:54",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-5-ur",
+   "page": 54,
+   "m": "ذٰلِكَ بِاَنَّهُمْ قَوْمٌ لَّا يَعْقِلُوْنَ",
+   "was": "q:59:14",
+   "now": "q:5:58",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-5-ur",
+   "page": 65,
+   "m": "ذٰلِكَ بِمَا عَصَوْا وَّكَانُوْا يَعْتَدُوْنَ",
+   "was": "q:2:61",
+   "now": "q:5:78",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-5-ur",
+   "page": 74,
+   "m": "ذٰلِكَ فَلَهٗ عَذَابٌ اَلِيْمٌ",
+   "was": "q:2:178",
+   "now": "q:5:94",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-5-ur",
+   "page": 91,
+   "m": "ذٰلِكَ الْفَوْزُ الْعَظِيْمُ",
+   "was": "q:61:12",
+   "now": "q:5:119",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-54-en",
+   "page": 3,
+   "m": "فَكَيْفَ كَانَ عَذَابِي وَنُذُرِ",
+   "was": "q:54:16",
+   "now": "q:54:21",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-54-en",
+   "page": 3,
+   "m": "وَلَقَدْ يَسَّرْنَا الْقُرْاٰنَ لِلذِّكْرِ فَهَلْ مِنْ مُّدَّكِرٍ",
+   "was": "q:54:17",
+   "now": "q:54:22",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-54-en",
+   "page": 5,
+   "m": "فَكَيْفَ كَانَ عَذَابِي وَنُذُرِ",
+   "was": "q:54:16",
+   "now": "q:54:30",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-54-en",
+   "page": 5,
+   "m": "وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِن مُّدَّكِرٍ",
+   "was": "q:54:17",
+   "now": "q:54:32",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-54-en",
+   "page": 6,
+   "m": "فَذُوقُوا عَذَابِي وَنُذُرِ",
+   "was": "q:54:37",
+   "now": "q:54:39",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-54-en",
+   "page": 6,
+   "m": "وَلَقَدْ يَسَّرْنَا الْقُرْاٰنَ لِلذِّكْرِ فَهَلْ مِنْ مُّدَّكِرٍ",
+   "was": "q:54:17",
+   "now": "q:54:40",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-54-ur",
+   "page": 2,
+   "m": "فَکَیْفَ کَانَ عَذَابِیْ وَنُذُرِ",
+   "was": "q:54:16",
+   "now": null,
+   "why": "the same words stand for more than one ayah on this page; each takes the number printed after it",
+   "parts": [
+    {
+     "m": "فَکَیْفَ کَانَ عَذَابِیْ وَنُذُرِ ﴿۱۶﴾",
+     "t": "q:54:16"
+    },
+    {
+     "m": "فَکَیْفَ کَانَ عَذَابِیْ وَنُذُرِ ﴿۲۱﴾",
+     "t": "q:54:21"
+    }
+   ]
+  },
+  {
+   "book": "asrar-54-ur",
+   "page": 2,
+   "m": "وَلَقَدْ یَسَّرْنَا الْقُرْاٰنَ لِلذِّکْرِ فَهَلْ مِنْ مُّدَّکِرٍ",
+   "was": "q:54:17",
+   "now": null,
+   "why": "the same words stand for more than one ayah on this page; each takes the number printed after it",
+   "parts": [
+    {
+     "m": "وَلَقَدْ یَسَّرْنَا الْقُرْاٰنَ لِلذِّکْرِ فَهَلْ مِنْ مُّدَّکِرٍ ﴿۱۷﴾",
+     "t": "q:54:17"
+    },
+    {
+     "m": "وَلَقَدْ یَسَّرْنَا الْقُرْاٰنَ لِلذِّکْرِ فَهَلْ مِنْ مُّدَّکِرٍ ﴿۲۲﴾",
+     "t": "q:54:22"
+    }
+   ]
+  },
+  {
+   "book": "asrar-55-en",
+   "page": 2,
+   "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ",
+   "was": "q:55:13",
+   "now": null,
+   "why": "the same words stand for more than one ayah on this page; each takes the number printed after it",
+   "parts": [
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿١٣﴾",
+     "t": "q:55:13"
+    },
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿١٦﴾",
+     "t": "q:55:16"
+    },
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿١٨﴾",
+     "t": "q:55:18"
+    },
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٢١﴾",
+     "t": "q:55:21"
+    },
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٢٣﴾",
+     "t": "q:55:23"
+    },
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٢٥﴾",
+     "t": "q:55:25"
+    }
+   ]
+  },
+  {
+   "book": "asrar-55-en",
+   "page": 4,
+   "m": "فَبِأَيِّ آلَاءِ رَبِّكُمَا تُكَذِّبَانِ",
+   "was": "q:55:13",
+   "now": null,
+   "why": "the same words stand for more than one ayah on this page; each takes the number printed after it",
+   "parts": [
+    {
+     "m": "فَبِأَيِّ آلَاءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٢٨﴾",
+     "t": "q:55:28"
+    },
+    {
+     "m": "فَبِأَيِّ آلَاءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٣٠﴾",
+     "t": "q:55:30"
+    },
+    {
+     "m": "فَبِأَيِّ آلَاءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٣٢﴾",
+     "t": "q:55:32"
+    }
+   ]
+  },
+  {
+   "book": "asrar-55-en",
+   "page": 5,
+   "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ",
+   "was": "q:55:13",
+   "now": null,
+   "why": "the same words stand for more than one ayah on this page; each takes the number printed after it",
+   "parts": [
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٣٤﴾",
+     "t": "q:55:34"
+    },
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٣٦﴾",
+     "t": "q:55:36"
+    },
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٣٨﴾",
+     "t": "q:55:38"
+    },
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٤٠﴾",
+     "t": "q:55:40"
+    },
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٤٢﴾",
+     "t": "q:55:42"
+    },
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٤٥﴾",
+     "t": "q:55:45"
+    }
+   ]
+  },
+  {
+   "book": "asrar-55-en",
+   "page": 7,
+   "m": "فَبِاَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ",
+   "was": "q:55:13",
+   "now": null,
+   "why": "the same words stand for more than one ayah on this page; each takes the number printed after it",
+   "parts": [
+    {
+     "m": "فَبِاَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿۴۷﴾",
+     "t": "q:55:47"
+    },
+    {
+     "m": "فَبِاَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿۴۹﴾",
+     "t": "q:55:49"
+    },
+    {
+     "m": "فَبِاَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿۵۱﴾",
+     "t": "q:55:51"
+    },
+    {
+     "m": "فَبِاَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿۵۳﴾",
+     "t": "q:55:53"
+    },
+    {
+     "m": "فَبِاَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿۵۵﴾",
+     "t": "q:55:55"
+    }
+   ]
+  },
+  {
+   "book": "asrar-55-en",
+   "page": 8,
+   "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ",
+   "was": "q:55:13",
+   "now": null,
+   "why": "the same words stand for more than one ayah on this page; each takes the number printed after it",
+   "parts": [
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٥٧﴾",
+     "t": "q:55:57"
+    },
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٥٩﴾",
+     "t": "q:55:59"
+    },
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٦١﴾",
+     "t": "q:55:61"
+    },
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٦٣﴾",
+     "t": "q:55:63"
+    },
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٦٥﴾",
+     "t": "q:55:65"
+    },
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٦٧﴾",
+     "t": "q:55:67"
+    },
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٦٩﴾",
+     "t": "q:55:69"
+    },
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٧١﴾",
+     "t": "q:55:71"
+    },
+    {
+     "m": "فَبِأَيِّ ءَالَآءِ رَبِّكُمَا تُكَذِّبَانِ ﴿٧٣﴾",
+     "t": "q:55:73"
+    }
+   ]
+  },
+  {
+   "book": "asrar-55-en",
+   "page": 9,
+   "m": "لَمْ يَطْمِثْهُنَّ إِنْسٌ قَبْلَهُمْ وَلَا جَانٌّ",
+   "was": "q:55:56",
+   "now": "q:55:74",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-55-en",
+   "page": 9,
+   "m": "فَبِأَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ",
+   "was": "q:55:13",
+   "now": null,
+   "why": "the same words stand for more than one ayah on this page; each takes the number printed after it",
+   "parts": [
+    {
+     "m": "فَبِأَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿٧٥﴾",
+     "t": "q:55:75"
+    },
+    {
+     "m": "فَبِأَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿٧٧﴾",
+     "t": "q:55:77"
+    }
+   ]
+  },
+  {
+   "book": "asrar-55-ur",
+   "page": 2,
+   "m": "فَبِأَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ",
+   "was": "q:55:13",
+   "now": null,
+   "why": "the same words stand for more than one ayah on this page; each takes the number printed after it",
+   "parts": [
+    {
+     "m": "فَبِأَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿۲۱﴾",
+     "t": "q:55:21"
+    },
+    {
+     "m": "فَبِأَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿۲۳﴾",
+     "t": "q:55:23"
+    },
+    {
+     "m": "فَبِأَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿۲۵﴾",
+     "t": "q:55:25"
+    }
+   ]
+  },
+  {
+   "book": "asrar-55-ur",
+   "page": 5,
+   "m": "فَبِاَیِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ",
+   "was": "q:55:13",
+   "now": "q:55:45",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-55-ur",
+   "page": 7,
+   "m": "فَبِأَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ",
+   "was": "q:55:13",
+   "now": null,
+   "why": "the same words stand for more than one ayah on this page; each takes the number printed after it",
+   "parts": [
+    {
+     "m": "فَبِأَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿٥٧﴾",
+     "t": "q:55:57"
+    },
+    {
+     "m": "فَبِأَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿٥٩﴾",
+     "t": "q:55:59"
+    },
+    {
+     "m": "فَبِأَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿٦١﴾",
+     "t": "q:55:61"
+    },
+    {
+     "m": "فَبِأَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿٦٣﴾",
+     "t": "q:55:63"
+    },
+    {
+     "m": "فَبِأَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿٦٥﴾",
+     "t": "q:55:65"
+    },
+    {
+     "m": "فَبِأَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿٦٧﴾",
+     "t": "q:55:67"
+    },
+    {
+     "m": "فَبِأَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿٦٩﴾",
+     "t": "q:55:69"
+    },
+    {
+     "m": "فَبِأَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿٧١﴾",
+     "t": "q:55:71"
+    },
+    {
+     "m": "فَبِأَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿٧٣﴾",
+     "t": "q:55:73"
+    },
+    {
+     "m": "فَبِأَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿٧٥﴾",
+     "t": "q:55:75"
+    },
+    {
+     "m": "فَبِأَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿٧٧﴾",
+     "t": "q:55:77"
+    }
+   ]
+  },
+  {
+   "book": "asrar-55-ur",
+   "page": 7,
+   "m": "لَمْ يَطْمِثْهُنَّ إِنْسٌ قَبْلَهُمْ وَلَا جَآنٌّ",
+   "was": "q:55:56",
+   "now": "q:55:74",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-56-en",
+   "page": 5,
+   "m": "إِنَّهُمْ كَانُوا قَبْلَ ذَٰلِكَ",
+   "was": "q:51:16",
+   "now": "q:56:45",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-56-en",
+   "page": 9,
+   "m": "فَسَبِّحْ بِٱسْمِ رَبِّكَ ٱلْعَظِيمِ",
+   "was": "q:56:74",
+   "now": "q:56:96",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-56-ur",
+   "page": 5,
+   "m": "اِنَّهُمْ كَانُوْا قَبْلَ ذٰلِكَ",
+   "was": "q:51:16",
+   "now": "q:56:45",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-57-en",
+   "page": 8,
+   "m": "ذَٰلِكَ عَلَى اللَّهِ يَسِيرٌ",
+   "was": "q:35:11",
+   "now": "q:57:22",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-57-ur",
+   "page": 10,
+   "m": "ذٰلِكَ عَلَى اللّٰهِ يَسِيْرٌ",
+   "was": "q:35:11",
+   "now": "q:57:22",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-57-ur",
+   "page": 15,
+   "m": "والحمد للہ ربّ العلمین",
+   "was": "q:6:45",
+   "now": "q:37:182",
+   "why": "the closing praise of the volume"
+  },
+  {
+   "book": "asrar-6-en",
+   "page": 83,
+   "m": "فَذَرْهُمْ وَمَا يَفْتَرُونَ",
+   "was": "q:6:112",
+   "now": "q:6:137",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-62-en",
+   "page": 1,
+   "m": "ذٰلِكَ فَضْلُ اللّٰهِ يُؤْتِيْهِ مَنْ يَّشَآءُ وَاللّٰهُ ذُو الْفَضْلِ الْعَظِيْمِ",
+   "was": "q:57:21",
+   "now": "q:62:4",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-62-en",
+   "page": 5,
+   "m": "ذٰلِكُمْ خَيْرٌ لَّكُمْ اِنْ كُنْتُمْ تَعْلَمُوْنَ",
+   "was": "q:61:11",
+   "now": "q:62:9",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-62-ur",
+   "page": 1,
+   "m": "ذٰلِكَ فَضْلُ اللّٰهِ يُؤْتِيْهِ مَنْ يَّشَآءُ وَاللّٰهُ ذُو الْفَضْلِ الْعَظِيْمِ",
+   "was": "q:57:21",
+   "now": "q:62:4",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-62-ur",
+   "page": 5,
+   "m": "ذٰلِكُمْ خَيْرٌ لَّكُمْ اِنْ كُنْتُمْ تَعْلَمُوْنَ",
+   "was": "q:61:11",
+   "now": "q:62:9",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-64-en",
+   "page": 2,
+   "m": "ذَٰلِكَ ٱلْفَوْزُ ٱلْعَظِيمُ",
+   "was": "q:61:12",
+   "now": "q:64:9",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-7-en",
+   "page": 49,
+   "m": "ذَٰلِكُمْ خَيْرٌ لَّكُمْ إِن كُنتُم",
+   "was": "q:61:11",
+   "now": "q:7:85",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-7-en",
+   "page": 50,
+   "m": "فَأَخَذَتْهُمُ ٱلرَّجْفَةُ فَأَصْبَحُوا۟ فِى دَارِهِمْ جَٰثِمِينَ",
+   "was": "q:7:78",
+   "now": "q:7:91",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-7-en",
+   "page": 69,
+   "m": "ذَٰلِكُم بَلَآءٌ مِّن رَّبِّكُمْ عَظِيمٌ",
+   "was": "q:2:49",
+   "now": "q:7:141",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-7-en",
+   "page": 73,
+   "m": "بِأَنَّهُمْ كَذَّبُواْ بِـَٔايَٰتِنَا وَكَانُواْ عَنْهَا غَٰفِلِينَ",
+   "was": "q:7:136",
+   "now": "q:7:146",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-7-ur",
+   "page": 47,
+   "m": "ذٰلِكُمْ خَيْرٌ لَّكُمْ اِنْ كُنْتُمْ",
+   "was": "q:61:11",
+   "now": "q:7:85",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-7-ur",
+   "page": 50,
+   "m": "فَاَخَذَتْهُمُ الرَّجْفَةُ فَاَصْبَحُوْا فِيْ دَارِهِمْ جٰثِمِيْنَ",
+   "was": "q:7:78",
+   "now": "q:7:91",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-7-ur",
+   "page": 70,
+   "m": "بِاَنَّهُمْ كَذَّبُوْا بِاٰیٰتِنَا وَكَانُوْا عَنْهَا غٰفِلِیْنَ",
+   "was": "q:7:136",
+   "now": "q:7:146",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-77-en",
+   "page": 2,
+   "m": "وَيْلٌ يَوْمَئِذٍ لِّلْمُكَذِّبِينَ",
+   "was": "q:77:15",
+   "now": null,
+   "why": "the same words stand for more than one ayah on this page; each takes the number printed after it",
+   "parts": [
+    {
+     "m": "وَيْلٌ يَوْمَئِذٍ لِّلْمُكَذِّبِينَ ﴿١٥﴾",
+     "t": "q:77:15"
+    },
+    {
+     "m": "وَيْلٌ يَوْمَئِذٍ لِّلْمُكَذِّبِينَ ﴿١٩﴾",
+     "t": "q:77:19"
+    },
+    {
+     "m": "وَيْلٌ يَوْمَئِذٍ لِّلْمُكَذِّبِينَ ﴿٢٤﴾",
+     "t": "q:77:24"
+    },
+    {
+     "m": "وَيْلٌ يَوْمَئِذٍ لِّلْمُكَذِّبِينَ ﴿٢٨﴾",
+     "t": "q:77:28"
+    }
+   ]
+  },
+  {
+   "book": "asrar-77-en",
+   "page": 3,
+   "m": "وَيْلٌ يَوْمَئِذٍ لِّلْمُكَذِّبِينَ",
+   "was": "q:77:15",
+   "now": null,
+   "why": "the same words stand for more than one ayah on this page; each takes the number printed after it",
+   "parts": [
+    {
+     "m": "وَيْلٌ يَوْمَئِذٍ لِّلْمُكَذِّبِينَ ﴿٣٤﴾",
+     "t": "q:77:34"
+    },
+    {
+     "m": "وَيْلٌ يَوْمَئِذٍ لِّلْمُكَذِّبِينَ ﴿٣٧﴾",
+     "t": "q:77:37"
+    },
+    {
+     "m": "وَيْلٌ يَوْمَئِذٍ لِّلْمُكَذِّبِينَ ﴿٤٠﴾",
+     "t": "q:77:40"
+    }
+   ]
+  },
+  {
+   "book": "asrar-77-en",
+   "page": 5,
+   "m": "وَيْلٌ يَوْمَئِذٍ لِّلْمُكَذِّبِينَ",
+   "was": "q:77:15",
+   "now": null,
+   "why": "the same words stand for more than one ayah on this page; each takes the number printed after it",
+   "parts": [
+    {
+     "m": "وَيْلٌ يَوْمَئِذٍ لِّلْمُكَذِّبِينَ ﴿٤٥﴾",
+     "t": "q:77:45"
+    },
+    {
+     "m": "وَيْلٌ يَوْمَئِذٍ لِّلْمُكَذِّبِينَ ﴿٤٧﴾",
+     "t": "q:77:47"
+    },
+    {
+     "m": "وَيْلٌ يَوْمَئِذٍ لِّلْمُكَذِّبِينَ ﴿٤٩﴾",
+     "t": "q:77:49"
+    }
+   ]
+  },
+  {
+   "book": "asrar-77-ur",
+   "page": 2,
+   "m": "وَيْلٌ يَّوْمَئِذٍ لِّلْمُكَذِّبِيْنَ",
+   "was": "q:77:15",
+   "now": "q:77:19",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-8-en",
+   "page": 9,
+   "m": "بِأَنَّهُمْ شَآقُّوا۟ ٱللَّهَ وَرَسُولَهُۥ ۚ وَمَن",
+   "was": "q:59:4",
+   "now": "q:8:13",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-8-ur",
+   "page": 9,
+   "m": "بِاَنَّهُمْ شَآقُّوا اللّٰهَ وَرَسُوْلَهٗ ۚ وَمَنْ",
+   "was": "q:59:4",
+   "now": "q:8:13",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-83-en",
+   "page": 3,
+   "m": "عَلَى ٱلْأَرَآئِكِ يَنظُرُونَ",
+   "was": "q:83:23",
+   "now": "q:83:35",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-83-ur",
+   "page": 2,
+   "m": "عَلَى الْاَرَآئِكِ يَنْظُرُوْنَ",
+   "was": "q:83:23",
+   "now": null,
+   "why": "the same words stand for more than one ayah on this page; each takes the number printed after it",
+   "parts": [
+    {
+     "m": "عَلَى الْاَرَآئِكِ يَنْظُرُوْنَ ﴿۲۳﴾",
+     "t": "q:83:23"
+    },
+    {
+     "m": "عَلَى الْاَرَآئِكِ يَنْظُرُوْنَ ﴿۳۵﴾",
+     "t": "q:83:35"
+    }
+   ]
+  },
+  {
+   "book": "asrar-84-en",
+   "page": 1,
+   "m": "وَأَذِنَتْ لِرَبِّهَا وَحُقَّتْ",
+   "was": "q:84:2",
+   "now": null,
+   "why": "the same words stand for more than one ayah on this page; each takes the number printed after it",
+   "parts": [
+    {
+     "m": "وَأَذِنَتْ لِرَبِّهَا وَحُقَّتْ ﴿٢﴾",
+     "t": "q:84:2"
+    },
+    {
+     "m": "وَأَذِنَتْ لِرَبِّهَا وَحُقَّتْ ﴿٥﴾",
+     "t": "q:84:5"
+    }
+   ]
+  },
+  {
+   "book": "asrar-9-en",
+   "page": 3,
+   "m": "ذَٰلِكَ بِأَنَّهُمْ قَوْمٌ لَّا",
+   "was": "q:59:13",
+   "now": "q:9:6",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-9-en",
+   "page": 34,
+   "m": "ذَٰلِكُمْ خَيْرٌ لَّكُمْ إِن كُنتُمْ تَعْلَمُونَ",
+   "was": "q:61:11",
+   "now": "q:9:41",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-9-en",
+   "page": 54,
+   "m": "ذَٰلِكَ هُوَ ٱلْفَوْزُ ٱلْعَظِيمُ",
+   "was": "q:10:64",
+   "now": "q:9:72",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-9-en",
+   "page": 63,
+   "m": "ذَٰلِكَ الْفَوْزُ الْعَظِيمُ",
+   "was": "q:61:12",
+   "now": "q:9:89",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-9-en",
+   "page": 71,
+   "m": "ذٰلِكَ الْفَوْزُ الْعَظِيْمُ",
+   "was": "q:61:12",
+   "now": "q:9:100",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-9-ur",
+   "page": 32,
+   "m": "ذٰلِكُمْ خَيْرٌ لَّكُمْ اِنْ كُنْتُمْ تَعْلَمُوْنَ",
+   "was": "q:61:11",
+   "now": "q:9:41",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "asrar-9-ur",
+   "page": 52,
+   "m": "ذٰلِكَ هُوَ الْفَوْزُ الْعَظِيْمُ",
+   "was": "q:10:64",
+   "now": "q:9:72",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-9-ur",
+   "page": 60,
+   "m": "ذٰلِكَ الْفَوْزُ الْعَظِيْمُ",
+   "was": "q:61:12",
+   "now": "q:9:89",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "asrar-9-ur",
+   "page": 70,
+   "m": "ذٰلِكَ الْفَوْزُ الْعَظِیْمُ",
+   "was": "q:61:12",
+   "now": "q:9:100",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "book-dalael-us-salook-urdu",
+   "page": 52,
+   "m": "وَالْعَشِیِّ یُرِیْدُوْنَ وَجْھَہ‘",
+   "was": "q:6:52",
+   "now": "q:18:28",
+   "why": "the end of the ayah whose opening is quoted just before it: 18:28"
+  },
+  {
+   "book": "book-dalael-us-salook-urdu",
+   "page": 90,
+   "m": "اللّٰهِ ﷺ اِنَّ اللّٰهَ یُحِبُّ",
+   "was": "q:2:222",
+   "now": null,
+   "why": "words of a hadith, not an ayah"
+  },
+  {
+   "book": "book-hayyat-e-tayyabah-i",
+   "page": 25,
+   "m": "ذٰلِكَ فَضْلُ اللّٰهِ يُؤْتِيْهِ مَنْ يَّشَآءُ",
+   "was": "q:57:21",
+   "now": "q:5:54",
+   "why": "the page names this ayah"
+  },
+  {
+   "book": "book-hayyat-e-tayyabah-i",
+   "page": 63,
+   "m": "ذٰلِكَ فَضْلُ اللّٰهِ يُؤْتِيْهِ مَنْ يَّشَآءُ",
+   "was": "q:57:21",
+   "now": "q:5:54",
+   "why": "the page names this ayah"
+  },
+  {
+   "book": "book-hayyat-e-tayyabah-i",
+   "page": 139,
+   "m": "ذٰلِكَ فَضْلُ اللّٰهِ يُؤْتِيْهِ مَنْ يَّشَآءُ",
+   "was": "q:57:21",
+   "now": "q:5:54",
+   "why": "the page names this ayah"
+  },
+  {
+   "book": "book-hayyat-e-tayyabah-i",
+   "page": 269,
+   "m": "ذٰلِكَ فَضْلُ اللهِ يُؤْتِيْهِ مَنْ يَّشَآءُ",
+   "was": "q:57:21",
+   "now": "q:5:54",
+   "why": "the page names this ayah"
+  },
+  {
+   "book": "book-hayyat-e-tayyabah-i",
+   "page": 645,
+   "m": "وَنَكُوْنَ مِنَ الْمُؤْمِنِيْنَ۔",
+   "was": "q:6:27",
+   "now": "q:28:47",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "book-ocr-hasht-roza-course",
+   "page": 69,
+   "m": "اَجْرَهُمْ بِاَحْسَنِ مَا كَانُوْا يَعْمَلُوْنَ",
+   "was": "q:16:96",
+   "now": "q:16:97",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "book-ocr-hasht-roza-course",
+   "page": 76,
+   "m": "يَاَيُّهَا الَّذِيْنَ اٰمَنُوْا كُوْنُوْا قَوّٰمِيْنَ",
+   "was": "q:4:135",
+   "now": "q:5:8",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "book-ocr-hasht-roza-course",
+   "page": 90,
+   "m": "تَمُوْتُنَّ اِلَّا وَاَنْتُمْ مُّسْلِمُوْنَ",
+   "was": "q:2:132",
+   "now": "q:3:102",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "book-ocr-hasht-roza-course",
+   "page": 99,
+   "m": "وَاذْكُرُوْا نِعْمَتَ اللّٰهِ",
+   "was": "q:2:231",
+   "now": "q:3:103",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "book-ocr-hasht-roza-course",
+   "page": 111,
+   "m": "ابْتَغٰى وَرَآءَ ذٰلِكَ فَاُولٰٓئِكَ هُمُ الْعٰدُوْنَ",
+   "was": "q:70:31",
+   "now": "q:23:7",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "book-ocr-hasht-roza-course",
+   "page": 115,
+   "m": "وَالَّذِیْنَ هُمْ لِفُرُوْجِهِمْ حٰفِظُوْنَ ۝ اِلَّا عَلٰٓی اَزْوَاجِهِمْ اَوْ مَا مَلَـكَتْ اَیْمَانُهُمْ فَاِنَّهُمْ غَیْرُ مَلُوْمِیْنَ فَمَنِ ابْتَغٰی وَرَآءَ ذٰلِكَ",
+   "was": "q:70:29-31",
+   "now": "q:23:5-7",
+   "why": "the lesson is on the opening ayat of Surah al-Mu'minun"
+  },
+  {
+   "book": "book-ocr-hasht-roza-course",
+   "page": 121,
+   "m": "فَاُولٰٓئِکَ ھُمُ الْفٰسِقُوْنَ",
+   "was": "q:3:82",
+   "now": "q:24:55",
+   "why": "the page explains 24:55 phrase by phrase and these are its last words"
+  },
+  {
+   "book": "book-ocr-hasht-roza-course",
+   "page": 131,
+   "m": "فَاُولٰٓئِكَ هُمُ الْفٰسِقُوْنَ",
+   "was": "q:3:82",
+   "now": "q:24:55",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "book-ocr-hasht-roza-course",
+   "page": 172,
+   "m": "اَنْ لَّآ اِلٰهَ اِلَّا",
+   "was": "q:21:87",
+   "now": null,
+   "why": "words of the shahada, not the prayer of Yunus (AS)"
+  },
+  {
+   "book": "book-ocr-hasht-roza-course",
+   "page": 172,
+   "m": "بِاللّٰهِ وَ مَلٰٓئِكَتِهٖ وَكُتُبِهٖ وَرُسُلِهٖ وَالْيَوْمِ الْاٰخِرِ",
+   "was": "q:4:136",
+   "now": null,
+   "why": "words of the Iman Mufassal, not an ayah"
+  },
+  {
+   "book": "book-ocr-hasht-roza-course",
+   "page": 183,
+   "m": "اَنْ لَّآ اِلٰہَ اِلَّا",
+   "was": "q:21:87",
+   "now": null,
+   "why": "words of the shahada, not the prayer of Yunus (AS)"
+  },
+  {
+   "book": "book-ocr-sai-hafta-course",
+   "page": 5,
+   "m": "وَمَا مِنْ دَآبَّةٍ فِي الْاَرْضِ",
+   "was": "q:6:38",
+   "now": "q:11:6",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "book-ocr-sai-hafta-course",
+   "page": 12,
+   "m": "وَهُوَ الَّذِيْ خَلَقَ السَّمٰوٰتِ وَالْاَرْضَ",
+   "was": "q:6:73",
+   "now": "q:11:7",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "book-ocr-sai-hafta-course",
+   "page": 64,
+   "m": "فَلَمْ یَسْتَجِیْبُوْا لَهُم",
+   "was": "q:18:52",
+   "now": "q:28:64",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "book-ocr-sai-hafta-course",
+   "page": 79,
+   "m": "”وَمَا تُـنْفِقُوْا مِنْ شَىْءٍ“",
+   "was": "q:3:92",
+   "now": "q:8:60",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "book-ocr-sai-hafta-course",
+   "page": 96,
+   "m": "وَيَقُوْلُ الَّذِيْنَ كَفَرُوْا",
+   "was": "q:13:7",
+   "now": "q:13:27",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "book-ocr-sai-hafta-course",
+   "page": 111,
+   "m": "وَ اَعْرِضْ عَنِ الْمُشْرِکِیْن",
+   "was": "q:6:106",
+   "now": "q:15:94",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "book-ocr-sai-hafta-course",
+   "page": 112,
+   "m": "''وَ اَعْرِضْ عَنِ الْمُشْرِکِیْن''",
+   "was": "q:6:106",
+   "now": "q:15:94",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "book-ocr-sai-hafta-course",
+   "page": 119,
+   "m": "وَ لَا تَقْرَبُوْا مَالَ الْيَتِيْمِ",
+   "was": "q:6:152",
+   "now": "q:17:34",
+   "why": "the ayah of Surah Bani Isra'il printed in full just above it"
+  },
+  {
+   "book": "book-ocr-sai-hafta-course",
+   "page": 142,
+   "m": "يَبْتَغُوْنَ فَضْلًا مِّنَ اللّٰهِ وَرِضْوَانًا",
+   "was": "q:59:8",
+   "now": "q:48:29",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "book-ocr-sai-hafta-course",
+   "page": 147,
+   "m": "اِنَّ اللّٰہَ یُحِبُّ الْمُقْسِطِیْنَ۝",
+   "was": "q:5:42",
+   "now": "q:49:9",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "book-ocr-sai-hafta-course",
+   "page": 151,
+   "m": "وَاِلٰى مَدْيَنَ اَخَاهُمْ شُعَيْبًا ۗ قَالَ يٰقَوْمِ اعْبُدُوا",
+   "was": "q:7:85",
+   "now": "q:11:84",
+   "why": "the page names this ayah"
+  },
+  {
+   "book": "book-ocr-sai-hafta-course",
+   "page": 200,
+   "m": "اَنْ لَّا اِلٰہَ اِلَّا",
+   "was": "q:21:87",
+   "now": null,
+   "why": "words of the shahada, not the prayer of Yunus (AS)"
+  },
+  {
+   "book": "book-ocr-sai-hafta-course",
+   "page": 312,
+   "m": "اَنْ لَّآ اِلٰہَ اِلَّا",
+   "was": "q:21:87",
+   "now": null,
+   "why": "words of the shahada, not the prayer of Yunus (AS)"
+  },
+  {
+   "book": "book-ocr-sai-hafta-course",
+   "page": 316,
+   "m": "بِاللّٰهِ وَمَلٰٓئِكَتِهٖ وَكُتُبِهٖ وَرُسُلِهٖ وَالْيَوْمِ الْاٰخِرِ",
+   "was": "q:4:136",
+   "now": null,
+   "why": "words of the Iman Mufassal, not an ayah"
+  },
+  {
+   "book": "book-ocr-sai-hafta-course",
+   "page": 317,
+   "m": "اَنْ لَّآ اِلٰهَ اِلَّا",
+   "was": "q:21:87",
+   "now": null,
+   "why": "words of the shahada, not the prayer of Yunus (AS)"
+  },
+  {
+   "book": "book-ocr-sai-hafta-course",
+   "page": 319,
+   "m": "بِالْحَقِّ بَشِيْراً وَّنَذِيْراً",
+   "was": "q:2:119",
+   "now": null,
+   "why": "words of the Friday sermon, not an ayah"
+  },
+  {
+   "book": "book-ocr-sai-hafta-course",
+   "page": 320,
+   "m": "يُطِعِ اللّٰهَ وَرَسُوْلَهٗ فَقَدْ",
+   "was": "q:33:71",
+   "now": null,
+   "why": "words of the sermon, not an ayah"
+  },
+  {
+   "book": "book-ocr-sai-hafta-course",
+   "page": 320,
+   "m": "عَلَى الْمُؤْمِنِيْنَ وَالْمُؤْمِنَاتِ",
+   "was": "q:33:73",
+   "now": null,
+   "why": "words of the blessing in the sermon, not an ayah"
+  },
+  {
+   "book": "book-ocr-sai-hafta-course",
+   "page": 320,
+   "m": "اَنْ لَّآ اِلٰهَ اِلَّا",
+   "was": "q:21:87",
+   "now": null,
+   "why": "words of the shahada, not the prayer of Yunus (AS)"
+  },
+  {
+   "book": "book-ocr-shajarah-e-silsilah-e-nisbaat-e-owaisiah",
+   "page": 3,
+   "m": "لَا خَوْفٌ عَلَيْهِمْ وَلَا هُمْ يَحْزَنُوْنَ",
+   "was": "q:3:170",
+   "now": "q:10:62",
+   "why": "said of the friends of Allah: 10:62, where the words stand exactly"
+  },
+  {
+   "book": "book-ocr-zikr-allah",
+   "page": 7,
+   "m": "وَاذْكُرُوا اللهَ كَثِيْرًا لَّعَلَّكُمْ تُفْلِحُوْنَ",
+   "was": "q:8:45",
+   "now": "q:62:10",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "book-ocr-zikr-allah",
+   "page": 8,
+   "m": "فَسْئَلُوْٓا اَهْلَ الذِّکْرِ اِنْ کُنْتُمْ لَا تَعْلَمُوْنَ",
+   "was": "q:16:43",
+   "now": "q:21:7",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "book-ocr-zikr-pas-anfas",
+   "page": 11,
+   "m": "ان الابرار لفی نعیم اعلی",
+   "was": "q:83:22-23",
+   "now": null,
+   "why": "the words that follow are 82:14; the stored link ran one word too far and opened 83:22",
+   "parts": [
+    {
+     "m": "ان الابرار لفی نعیم",
+     "t": "q:82:13"
+    }
+   ]
+  },
+  {
+   "book": "tafaseer-parah-1",
+   "page": 119,
+   "m": "يٰبَنِيْٓ اِسْرَآءِيْلَ اذْكُرُوْا نِعْمَتِيَ الَّتِيْٓ اَنْعَمْتُ عَلَيْكُمْ",
+   "was": "q:2:40",
+   "now": "q:2:47",
+   "why": "opens the commentary on the section of ayat 47 to 59"
+  },
+  {
+   "book": "tafaseer-parah-1",
+   "page": 179,
+   "m": "قَالُوا ادْعُ لَنَا رَبَّكَ يُبَيِّنْ لَّنَا مَا هِيَ",
+   "was": "q:2:68",
+   "now": "q:2:70",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-1",
+   "page": 191,
+   "m": "وَاِذَا لَقُوا الَّذِیْنَ اٰمَنُوْا قَالُوْٓا اٰمَنَّا",
+   "was": "q:2:14",
+   "now": "q:2:76",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-1",
+   "page": 206,
+   "m": "وَمَا اللّٰهُ بِغَافِلٍ عَمَّا تَعْمَلُوْنَ﴿۸۵﴾",
+   "was": "q:2:74",
+   "now": "q:2:85",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-1",
+   "page": 215,
+   "m": "ثُمَّ اتَّخَذْتُمُ الْعِجْلَ مِنْۢ بَعْدِهٖ وَاَنْتُمْ ظٰلِمُوْنَ۝",
+   "was": "q:2:51",
+   "now": "q:2:92",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-1",
+   "page": 257,
+   "m": "اِنَّ اللّٰهَ عَلٰى كُلِّ شَيْءٍ قَدِيْرٌ",
+   "was": "q:2:20",
+   "now": "q:2:109",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-1",
+   "page": 258,
+   "m": "وَاَقِيْمُوا الصَّلٰوةَ وَاٰتُوا الزَّكٰوةَ",
+   "was": "q:2:43",
+   "now": "q:2:110",
+   "why": "the commentary here is on 2:109 and 2:110"
+  },
+  {
+   "book": "tafaseer-parah-1",
+   "page": 264,
+   "m": "وَلَا خَوۡفٌ عَلَيۡهِمۡ وَلَا هُمۡ يَحۡزَنُوۡنَ﴿۱۱۲﴾",
+   "was": "q:2:62",
+   "now": "q:2:112",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-1",
+   "page": 297,
+   "m": "یٰبَنِیۡۤ اِسۡرَآءِیۡلَ اذۡکُرُوۡا نِعۡمَتِیَ الَّتِیۡۤ اَنۡعَمۡتُ عَلَیۡکُمۡ وَاَنِّیۡ فَضَّلۡتُکُمۡ عَلَی الۡعٰلَمِیۡنَ﴿۱۲۲﴾",
+   "was": "q:2:47",
+   "now": "q:2:122",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-1",
+   "page": 297,
+   "m": "وَاتَّقُوۡا یَوۡمًا لَّا تَجۡزِیۡ نَفۡسٌ عَنۡ نَّفۡسٍ شَیۡـًٔا",
+   "was": "q:2:48",
+   "now": "q:2:123",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-1",
+   "page": 315,
+   "m": "وَنَحْنُ لَهٗ مُسْلِمُوْنَ",
+   "was": "q:2:133",
+   "now": "q:2:136",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-1",
+   "page": 317,
+   "m": "وَمَا اللّٰهُ بِغَافِلٍ عَمَّا تَعْمَلُوْنَ",
+   "was": "q:2:74",
+   "now": "q:2:140",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-1",
+   "page": 317,
+   "m": "تِلْكَ اُمَّةٌ قَدْ خَلَتْ",
+   "was": "q:2:134",
+   "now": "q:2:141",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-1",
+   "page": 317,
+   "m": "تِلْكَ اُمَّةٌ قَدْ خَلَتْ لَهَا مَا كَسَبَتْ",
+   "was": "q:2:134",
+   "now": "q:2:141",
+   "why": "the page is the commentary on 2:140 and 2:141, the last ayat of the part"
+  },
+  {
+   "book": "tafaseer-parah-1",
+   "page": 317,
+   "m": "وَلَا تُسْئَلُوْنَ عَمَّا كَانُوْا يَعْمَلُوْنَ",
+   "was": "q:2:134",
+   "now": "q:2:141",
+   "why": "the page is the commentary on 2:140 and 2:141, the last ayat of the part"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 27,
+   "m": "لِيَقْضِيَ اللّٰهُ اَمْرًا كَانَ مَفْعُوْلًا",
+   "was": "q:8:42",
+   "now": "q:8:44",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 107,
+   "m": "اَنَّكُمْ غَيْرُ مُعْجِزِي اللّٰهِ",
+   "was": "q:9:2",
+   "now": "q:9:3",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 110,
+   "m": "اِنَّ اللّٰهَ غَفُوْرٌ رَّحِيْمٌ",
+   "was": "q:8:69",
+   "now": "q:9:5",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 112,
+   "m": "ذٰلِكَ بِاَنَّهُمْ قَوْمٌ لَّا",
+   "was": "q:59:13",
+   "now": "q:9:6",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 124,
+   "m": "فَاِنْ تَابُوْا وَاَقَامُوا الصَّلٰوةَ وَاٰتَوُا الزَّكٰوةَ",
+   "was": "q:9:5",
+   "now": "q:9:11",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 124,
+   "m": "وَاَقَامُوا الصَّلٰوةَ وَاٰتَوُا الزَّكٰوةَ",
+   "was": "q:9:5",
+   "now": "q:9:11",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 134,
+   "m": "وَاللّٰہُ عَلِیْمٌ حَکِیْمٌ",
+   "was": "q:8:71",
+   "now": "q:9:15",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 157,
+   "m": "وَاللهُ غَفُوْرٌ رَّحِيْمٌ",
+   "was": "q:8:70",
+   "now": "q:9:27",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 165,
+   "m": "وَاللّٰهُ غَفُوْرٌ رَّحِيْمٌ",
+   "was": "q:8:70",
+   "now": "q:9:27",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 190,
+   "m": "وَيَصُدُّوْنَ عَنْ سَبِيْلِ اللّٰهِ",
+   "was": "q:8:47",
+   "now": "q:9:34",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 205,
+   "m": "ذٰلِكُمْ خَيْرٌ لَّكُمْ اِنْ كُنْتُمْ تَعْلَمُوْنَ",
+   "was": "q:61:11",
+   "now": "q:9:41",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 211,
+   "m": "وَاللّٰهُ عَلٰى كُلِّ شَيْءٍ قَدِيْرٌ﴿۳۹﴾",
+   "was": "q:8:41",
+   "now": "q:9:39",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 212,
+   "m": "وَاللّٰهُ عَلٰى كُلِّ شَيْءٍ قَدِيْرٌ",
+   "was": "q:8:41",
+   "now": "q:9:39",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 226,
+   "m": "وَ اللّٰهُ عَزِيْزٌ حَكِيْمٌ",
+   "was": "q:8:67",
+   "now": "q:9:40",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 230,
+   "m": "ذٰلِكُمْ خَيْرٌ لَّكُمْ اِنْ كُنْتُمْ تَعْلَمُوْنَ",
+   "was": "q:61:11",
+   "now": "q:9:41",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 275,
+   "m": "وَاللّٰهُ عَلِيْمٌ حَكِيْمٌ",
+   "was": "q:8:71",
+   "now": "q:9:60",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 300,
+   "m": "ذٰلِکَ هُوَ الۡفَوۡزُ الۡعَظِیۡمُ",
+   "was": "q:10:64",
+   "now": "q:9:72",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 318,
+   "m": "وَاللّٰهُ لَا يَهْدِي الْقَوْمَ الْفٰسِقِيْنَ",
+   "was": "q:9:24",
+   "now": "q:9:80",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 318,
+   "m": "لَا يَهْدِي الْقَوْمَ الْفٰسِقِيْنَ",
+   "was": "q:9:24",
+   "now": "q:9:80",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 335,
+   "m": "وَتَزْھَقَ اَنْفُسُھُمْ وَھُمْ کٰفِرُوْنَ﴿۸۵﴾",
+   "was": "q:9:55",
+   "now": "q:9:85",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 337,
+   "m": "وَتَزْهَقَ اَنْفُسُهُمْ وَهُمْ كٰفِرُوْنَ۝۔",
+   "was": "q:9:55",
+   "now": "q:9:85",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 341,
+   "m": "ذٰلِكَ الْفَوْزُ الْعَظِيْمُ",
+   "was": "q:61:12",
+   "now": "q:9:89",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 342,
+   "m": "ذٰلِكَ الْفَوْزُ الْعَظِيْمُ",
+   "was": "q:61:12",
+   "now": "q:9:89",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 346,
+   "m": "وَاللّٰهُ غَفُوْرٌ رَّحِيْمٌ",
+   "was": "q:8:70",
+   "now": "q:9:91",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 351,
+   "m": "وَاللّٰهُ غَفُوْرٌ رَّحِيْمٌ",
+   "was": "q:8:70",
+   "now": "q:9:91",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-10",
+   "page": 352,
+   "m": "رَضُوْا بِاَنْ يَّكُوْنُوْا مَعَ الْخَوَالِفِ",
+   "was": "q:9:87",
+   "now": "q:9:93",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-11",
+   "page": 12,
+   "m": "اَلْحَمْدُ للهِ رَبِّ الْعٰلَمِیْنَ",
+   "was": "q:10:10",
+   "now": "q:1:2",
+   "why": "the opening praise of the sermon, linked as in the other volumes"
+  },
+  {
+   "book": "tafaseer-parah-11",
+   "page": 26,
+   "m": "ذٰلِكَ الْفَوْزُ الْعَظِيْمُ",
+   "was": "q:61:12",
+   "now": "q:9:100",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-11",
+   "page": 33,
+   "m": "ذٰلِكَ الۡفَوۡزُ الۡعَظِیۡمُ",
+   "was": "q:61:12",
+   "now": "q:9:100",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-11",
+   "page": 36,
+   "m": "اِنَّ اللّٰهَ غَفُوْرٌ رَّحِيْمٌ",
+   "was": "q:9:99",
+   "now": "q:9:102",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-11",
+   "page": 37,
+   "m": "وَاللّٰهُ سَمِيْعٌ عَلِيْمٌ",
+   "was": "q:9:98",
+   "now": "q:9:103",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-11",
+   "page": 40,
+   "m": "وَاللّٰهُ عَلِيْمٌ حَكِيْمٌ",
+   "was": "q:9:97",
+   "now": "q:9:106",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-11",
+   "page": 52,
+   "m": "وَاللّٰہُ عَلِیْمٌ حَکِیْمٌ",
+   "was": "q:9:97",
+   "now": "q:9:110",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-11",
+   "page": 224,
+   "m": "یَضْرِبُوْنَ وُجُوْهَهُمْ وَاَدْبَارَهُمْ",
+   "was": "q:8:50",
+   "now": "q:47:27",
+   "why": "the page names the place: Muhammad 27"
+  },
+  {
+   "book": "tafaseer-parah-11",
+   "page": 233,
+   "m": "ذٰلِكَ لَاٰیٰتٍ لِّقَوْمٍ یَّسْمَعُوْنَ",
+   "was": "q:30:23",
+   "now": "q:10:67",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-11",
+   "page": 244,
+   "m": "اِنَّ فِيْ ذٰلِكَ لَاٰيٰتٍ لِّقَوْمٍ يَّسْمَعُوْنَ",
+   "was": "q:30:23",
+   "now": "q:10:67",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-11",
+   "page": 251,
+   "m": "اِنْ اَجْرِيَ اِلَّا عَلَى اللّٰهِ",
+   "was": "q:11:29",
+   "now": "q:10:72",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-11",
+   "page": 252,
+   "m": "اِنْ اَجْرِیَ اِلَّا عَلَی اللّٰہِ",
+   "was": "q:11:29",
+   "now": "q:10:72",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-11",
+   "page": 280,
+   "m": "حَتّٰى يَرَوُا الْعَذَابَ الْاَلِيْمَ",
+   "was": "q:26:201",
+   "now": "q:10:97",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-11",
+   "page": 286,
+   "m": "اِنِّیۡ مَعَکُمۡ مِّنَ الۡمُنۡتَظِرِیۡنَ",
+   "was": "q:10:20",
+   "now": "q:10:102",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-12",
+   "page": 96,
+   "m": "مَا لَکُمْ مِّنْ اِلٰہٍ غَیْرُہٗ",
+   "was": "q:11:50",
+   "now": "q:11:61",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-12",
+   "page": 100,
+   "m": "قَالَ يٰقَوْمِ اَرَءَيْتُمْ اِنْ كُنْتُ عَلٰى بَيِّنَةٍ مِّنْ رَّبِّيْ",
+   "was": "q:11:28",
+   "now": "q:11:63",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-12",
+   "page": 120,
+   "m": "قَالَ يٰقَوْمِ اعْبُدُوا اللّٰهَ مَا لَكُمْ مِّنْ اِلٰهٍ غَيْرُهٗ",
+   "was": "q:11:50",
+   "now": "q:11:84",
+   "why": "said of Shu'ayb, sent to Madyan: 11:84"
+  },
+  {
+   "book": "tafaseer-parah-12",
+   "page": 121,
+   "m": "مَا لَكُمْ مِّنْ اِلٰهٍ غَيْرُهٗ",
+   "was": "q:11:50",
+   "now": "q:11:84",
+   "why": "said of Shu'ayb: 11:84"
+  },
+  {
+   "book": "tafaseer-parah-12",
+   "page": 127,
+   "m": "قَالَ يٰقَوْمِ اَرَءَيْتُمْ اِنْ كُنْتُ عَلٰى بَيِّنَةٍ مِّنْ رَّبِّيْ",
+   "was": "q:11:28",
+   "now": "q:11:88",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-12",
+   "page": 141,
+   "m": "اِنَّ فِيْ ذٰلِكَ لَاٰيَةً",
+   "was": "q:2:248",
+   "now": "q:11:103",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-12",
+   "page": 143,
+   "m": "مَا دَامَتِ السَّمٰوٰتُ وَالْاَرْضُ",
+   "was": "q:11:107",
+   "now": "q:11:108",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-12",
+   "page": 189,
+   "m": "مَكَّنَّا لِيُوْسُفَ فِي الْاَرْضِ",
+   "was": "q:12:56",
+   "now": "q:12:21",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-12",
+   "page": 210,
+   "m": "وَلٰکِنَّ اَکْثَرَ النَّاسِ لَا یَعْلَمُوْنَ۝",
+   "was": "q:12:21",
+   "now": "q:12:40",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-12",
+   "page": 214,
+   "m": "وَّسَبْعِ سُنْۢبُلٰتٍ خُضْرٍ وَّاُخَرَ يٰبِسٰتٍ",
+   "was": "q:12:43",
+   "now": "q:12:46",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-13",
+   "page": 53,
+   "m": "وَهُوَ اَرْحَمُ الرّٰحِمِيْنَ",
+   "was": "q:12:64",
+   "now": "q:12:92",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-13",
+   "page": 60,
+   "m": "اِنَّهٗ هُوَ الْعَلِیْمُ الْحَكِیْمُ",
+   "was": "q:12:83",
+   "now": "q:12:100",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-13",
+   "page": 68,
+   "m": "ذٰلِكَ لَاٰیٰتٍ لِّقَوْمٍ یَّعْقِلُوْنَ",
+   "was": "q:30:24",
+   "now": "q:13:4",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-13",
+   "page": 75,
+   "m": "اِنَّ فِیْ ذٰلِکَ لَاٰیٰتٍ لِّقَوْمٍ یَّعْقِلُوْنَ(۴)",
+   "was": "q:30:24",
+   "now": "q:13:4",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-13",
+   "page": 109,
+   "m": "وَيَقُوْلُ الَّذِيْنَ كَفَرُوْا لَوْلَآ اُنْزِلَ عَلَيْهِ اٰيَةٌ مِّنْ رَّبِّهٖ",
+   "was": "q:13:7",
+   "now": "q:13:27",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-13",
+   "page": 119,
+   "m": "بَعْدَ مَا جَآءَكَ مِنَ الْعِلْمِ",
+   "was": "q:2:145",
+   "now": "q:13:37",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-13",
+   "page": 129,
+   "m": "مَا جَآءَكَ مِنَ الْعِلْمِ",
+   "was": "q:2:145",
+   "now": "q:13:37",
+   "why": "the ayah's opening words are quoted before it and it closes this section: 13:37"
+  },
+  {
+   "book": "tafaseer-parah-13",
+   "page": 138,
+   "m": "اَنْ لَّا اِلٰهَ اِلَّا",
+   "was": "q:21:87",
+   "now": null,
+   "why": "words of the shahada, not the prayer of Yunus (AS)"
+  },
+  {
+   "book": "tafaseer-parah-13",
+   "page": 141,
+   "m": "اِنَّ فِيْ ذٰلِكَ لَاٰيٰتٍ لِّكُلِّ صَبَّارٍ شَكُوْرٍ",
+   "was": "q:42:33",
+   "now": "q:14:5",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-13",
+   "page": 141,
+   "m": "ذٰلِكُمْ بَلَآءٌ مِّنْ رَّبِّكُمْ عَظِيْمٌ",
+   "was": "q:2:49",
+   "now": "q:14:6",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-13",
+   "page": 153,
+   "m": "یَصُدُّوْنَ عَنْ سَبِیْلِ اللّٰہِ",
+   "was": "q:7:45",
+   "now": "q:14:3",
+   "why": "stands between the other words of 14:3 quoted on the page"
+  },
+  {
+   "book": "tafaseer-parah-13",
+   "page": 155,
+   "m": "اِنَّ فِيْ ذٰلِكَ لَاٰيٰتٍ لِّكُلِّ صَبَّارٍ شَكُوْرٍ",
+   "was": "q:42:33",
+   "now": "q:14:5",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-13",
+   "page": 156,
+   "m": "اِنَّ فِیْ ذٰلِكَ لَاٰیٰتٍ لِّكُلِّ صَبَّارٍ شَكُوْرٍ",
+   "was": "q:42:33",
+   "now": "q:14:5",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-13",
+   "page": 156,
+   "m": "وَفِیْ ذٰلِكُمْ بَلَآءٌ مِّنْ رَّبِّكُمْ عَظِيْمٌ",
+   "was": "q:2:49",
+   "now": "q:14:6",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-13",
+   "page": 162,
+   "m": "فَاطِرِ السَّمٰوٰتِ وَالْاَرْضِ",
+   "was": "q:12:101",
+   "now": "q:14:10",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-14",
+   "page": 74,
+   "m": "ذٰلِكَ لَاٰیٰتٍ لِّقَوْمٍ یَّعْقِلُوْنَ",
+   "was": "q:30:24",
+   "now": "q:16:12",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-14",
+   "page": 77,
+   "m": "ذٰلِکَ لَاٰیٰتٍ لِّقَوۡمٍ یَّعۡقِلُوۡنَ﴿۱۲﴾",
+   "was": "q:30:24",
+   "now": "q:16:12",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-14",
+   "page": 78,
+   "m": "اِنَّ فِيْ ذٰلِكَ لَاٰيَةً",
+   "was": "q:15:77",
+   "now": "q:16:13",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-14",
+   "page": 110,
+   "m": "كَذٰلِكَ فَعَلَ الَّذِيْنَ مِنْ قَبْلِهِمْ",
+   "was": "q:16:33",
+   "now": "q:16:35",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-14",
+   "page": 139,
+   "m": "اِنَّ فِيْ ذٰلِكَ لَاٰيَةً",
+   "was": "q:15:77",
+   "now": "q:16:65",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-14",
+   "page": 143,
+   "m": "لَاٰيَةً لِّقَوْمٍ يَّتَفَكَّرُوْنَ",
+   "was": "q:16:11",
+   "now": "q:16:69",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-14",
+   "page": 144,
+   "m": "اِنَّ فِیْ ذٰلِكَ لَاٰیَةً",
+   "was": "q:15:77",
+   "now": "q:16:69",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-14",
+   "page": 154,
+   "m": "ذٰلِكَ لَاٰیٰتٍ لِّقَوْمٍ یُّؤْمِنُوْنَ",
+   "was": "q:30:37",
+   "now": "q:16:79",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-14",
+   "page": 166,
+   "m": "اِنَّ فِیْ ذٰلِكَ لَاٰیٰتٍ لِّقَوْمٍ یُّؤْمِنُوْنَ﴿۷۹﴾",
+   "was": "q:30:37",
+   "now": "q:16:79",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-14",
+   "page": 194,
+   "m": "بَلْ اَكْثَرُهُمْ لَا يَعْلَمُوْنَ﴿۱۰۱﴾",
+   "was": "q:16:75",
+   "now": "q:16:101",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-14",
+   "page": 207,
+   "m": "اِنَّ رَبَّكَ مِنْۢ بَعْدِهَا لَغَفُوْرٌ رَّحِيْمٌ﴿۱۱۹﴾",
+   "was": "q:16:110",
+   "now": "q:16:119",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-15",
+   "page": 187,
+   "m": "وَمَا مِنْ دَآبَّةٍ فِي الْاَرْضِ",
+   "was": "q:6:38",
+   "now": "q:11:6",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-15",
+   "page": 204,
+   "m": "زِیْنَةُ الْحَیٰوةِ الدُّنْیَا",
+   "was": "q:18:28",
+   "now": "q:18:46",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-15",
+   "page": 210,
+   "m": "وَاِذْ قُلْنَا لِلْمَلٰٓئِكَةِ اسْجُدُوْا لِاٰدَمَ فَسَجَدُوْٓا اِلَّآ اِبْلِيْسَ۔۔۔",
+   "was": "q:2:34",
+   "now": "q:18:50",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-15",
+   "page": 220,
+   "m": "وَمَا مَنَعَ النَّاسَ اَنْ یُّؤْمِنُوْٓا اِذْ جَآءَهُمُ الْهُدٰی۔۔۔",
+   "was": "q:17:94",
+   "now": "q:18:55",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-16",
+   "page": 59,
+   "m": "قَالَ كَذٰلِكِ ۚ قَالَ رَبُّكِ هُوَ عَلَيَّ هَيِّنٌ۔۔۔",
+   "was": "q:19:9",
+   "now": "q:19:21",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-16",
+   "page": 126,
+   "m": "اٰمَنُوْا وَعَمِلُوا الصّٰلِحٰتِ۔۔۔",
+   "was": "q:18:107",
+   "now": "q:19:96",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-16",
+   "page": 165,
+   "m": "اِذْهَبَآ اِلٰى فِرْعَوْنَ اِنَّهٗ طَغٰى",
+   "was": "q:20:24",
+   "now": "q:20:43",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-16",
+   "page": 234,
+   "m": "سَوْاٰتُهُمَا وَطَفِقَا يَخْصِفٰنِ عَلَيْهِمَا مِنْ وَّرَقِ الْجَنَّةِ",
+   "was": "q:7:22",
+   "now": "q:20:121",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-16",
+   "page": 240,
+   "m": "سَوْاٰتُهُمَا وَطَفِقَا يَخْصِفٰنِ عَلَيْهِمَا مِنْ وَّرَقِ الْجَنَّةِ",
+   "was": "q:7:22",
+   "now": "q:20:121",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-17",
+   "page": 166,
+   "m": "اِنَّ اللّٰہَ یُدْخِلُ الَّذِیْنَ اٰمَنُوْا وَعَمِلُوا الصّٰلِحٰتِ جَنّٰتٍ تَجْرِیْ مِنْ تَحْتِہَا الْاَنْہٰرُ",
+   "was": "q:22:14",
+   "now": "q:22:23",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-17",
+   "page": 205,
+   "m": "دَفْعُ اللّٰهِ النَّاسَ بَعْضَهُمْ بِبَعْضٍ",
+   "was": "q:2:251",
+   "now": "q:22:40",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-17",
+   "page": 211,
+   "m": "وَلَوْلَا دَفْعُ اللّٰهِ النَّاسَ بَعْضَهُمْ",
+   "was": "q:2:251",
+   "now": "q:22:40",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-17",
+   "page": 251,
+   "m": "بِاَنَّ اللّٰہَ ہُوَ الۡحَقُّ۔۔۔",
+   "was": "q:22:6",
+   "now": "q:22:62",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-17",
+   "page": 255,
+   "m": "فِيْ كِتٰبٍ ؕ اِنَّ ذٰلِكَ عَلَى اللّٰهِ يَسِيْرٌ",
+   "was": "q:35:11",
+   "now": "q:22:70",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-17",
+   "page": 264,
+   "m": "اِنَّ ذٰلِكَ عَلَى اللّٰهِ يَسِيْرٌ۝",
+   "was": "q:35:11",
+   "now": "q:22:70",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-17",
+   "page": 274,
+   "m": "يَعْلَمُ مَا بَيْنَ اَيْدِيهِمْ وَمَا خَلْفَهُمْ",
+   "was": "q:21:28",
+   "now": "q:22:76",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-18",
+   "page": 15,
+   "m": "ذٰلِكَ فَاُولٰٓئِكَ هُمُ الْعٰدُوْنَ ۚ﴿۷﴾ وَالَّذِيْنَ هُمْ لِاَمٰنٰتِهِمْ وَعَهْدِهِمْ رٰعُوْنَ ۙ﴿۸﴾ وَالَّذِيْنَ هُمْ",
+   "was": "q:70:31-33",
+   "now": "q:23:7-9",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-18",
+   "page": 23,
+   "m": "فَمَنِ ابْتَغٰی وَرَآءَ ذٰلِكَ فَاُولٰٓئِكَ هُمُ الْعٰدُوْنَ",
+   "was": "q:70:31",
+   "now": "q:23:7",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-18",
+   "page": 46,
+   "m": "اعْبُدُوا اللّٰهَ مَا لَكُمْ مِّنْ اِلٰهٍ",
+   "was": "q:23:23",
+   "now": "q:23:32",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-18",
+   "page": 55,
+   "m": "قَالَ رَبِّ انْصُرْنِیْ بِمَا كَذَّبُوْنِ﴿۳۹﴾",
+   "was": "q:23:26",
+   "now": "q:23:39",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-18",
+   "page": 116,
+   "m": "وَاَنْتَ خَيْرُ الرّٰحِمِيْنَ",
+   "was": "q:23:109",
+   "now": "q:23:118",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-18",
+   "page": 203,
+   "m": "اَنْ لَّآ اِلٰهَ اِلَّا",
+   "was": "q:21:87",
+   "now": null,
+   "why": "words of the shahada, not the prayer of Yunus (AS)"
+  },
+  {
+   "book": "tafaseer-parah-18",
+   "page": 215,
+   "m": "وَاللّٰهُ سَمِيْعٌ عَلِيْمٌ",
+   "was": "q:24:21",
+   "now": "q:24:60",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 82,
+   "m": "ذٰلِکَ لَاٰیَةً ؕ وَمَا کَانَ اَکْثَرُھُمْ مُّؤْمِنِیْنَ ⑧ وَاِنَّ رَبَّکَ لَھُوَ الْعَزِیْزُ الرَّحِیْمُ",
+   "was": "q:26:139-140",
+   "now": "q:26:8-9",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 88,
+   "m": "ذٰلِكَ لَاٰيَةً ؕ وَمَا كَانَ اَكْثَرُهُمْ مُّؤْمِنِيْنَ",
+   "was": "q:26:139",
+   "now": "q:26:8",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 89,
+   "m": "اِنَّ فِيْ ذٰلِكَ لَاٰيَةً ؕ وَمَا كَانَ اَكْثَرُهُمْ مُّؤْمِنِيْنَ",
+   "was": "q:26:139",
+   "now": "q:26:8",
+   "why": "follows 26:7 of the page before, and 26:9 opens the next page"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 91,
+   "m": "فَاَلْقٰی عَصَاهُ فَاِذَا هِیَ ثُعْبَانٌ مُّبِیْنٌ",
+   "was": "q:7:107",
+   "now": "q:26:32",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 100,
+   "m": "فَاَلْقٰى عَصَاهُ فَاِذَا هِيَ ثُعْبَانٌ مُّبِيْنٌ۝۳۲",
+   "was": "q:7:107",
+   "now": "q:26:32",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 110,
+   "m": "ذٰلِکَ لَاٰیَۃً ؕ وَمَا کَانَ اَکْثَرُہُمْ مُّؤْمِنِیْنَ ﴿۶۷﴾ وَاِنَّ رَبَّکَ لَہُوَ الْعَزِیْزُ الرَّحِیْمُ",
+   "was": "q:26:139-140",
+   "now": "q:26:67-68",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 116,
+   "m": "اِنَّ فِیْ ذٰلِكَ لَاٰیَةً ؕ وَمَا كَانَ اَكْثَرُهُمْ مُّؤْمِنِیْنَ",
+   "was": "q:26:139",
+   "now": "q:26:67",
+   "why": "the page names this ayah"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 116,
+   "m": "وَاِنَّ رَبَّكَ لَهُوَ الْعَزِیْزُ الرَّحِیْمُ",
+   "was": "q:26:9",
+   "now": "q:26:68",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 119,
+   "m": "ذٰلِكَ لَاٰيَةً ۭ وَمَا كَانَ اَكْثَرُهُمْ مُّؤْمِنِيْنَ ﴿١٠٣﴾ وَاِنَّ رَبَّكَ لَهُوَ الْعَزِيْزُ الرَّحِيْمُ",
+   "was": "q:26:139-140",
+   "now": "q:26:103-104",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 130,
+   "m": "لَهُمۡ اَيۡنَ مَا كُنۡتُمۡ",
+   "was": "q:40:73",
+   "now": "q:26:92",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 133,
+   "m": "اِنَّ فِيْ ذٰلِكَ لَاٰيَةً ؕ وَمَا كَانَ اَكْثَرُهُمْ مُّؤْمِنِيْنَ",
+   "was": "q:26:139",
+   "now": "q:26:103",
+   "why": "closes the passage on Ibrahim and the scene of the hereafter: 26:103"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 133,
+   "m": "وَاِنَّ رَبَّكَ لَهُوَ الْعَزِيْزُ الرَّحِيْمُ",
+   "was": "q:26:9",
+   "now": "q:26:104",
+   "why": "follows 26:103 on the same page"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 136,
+   "m": "ذٰلِكَ لَاٰيَةً ؕ وَمَا كَانَ اَكْثَرُهُمْ مُّؤْمِنِيْنَ ﴿۱۲۱﴾ وَاِنَّ رَبَّكَ لَهُوَ الْعَزِيْزُ الرَّحِيْمُ",
+   "was": "q:26:139-140",
+   "now": "q:26:121-122",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 144,
+   "m": "اِنَّ فِیْ ذٰلِکَ لَاٰیَۃً ؕ وَمَا کَانَ اَکْثَرُھُمْ مُّؤْمِنِیْنَ﴿۱۲۱﴾",
+   "was": "q:26:139",
+   "now": "q:26:121",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 145,
+   "m": "وَاِنَّ رَبَّكَ لَهُوَ الْعَزِيْزُ الرَّحِيْمُ",
+   "was": "q:26:9",
+   "now": "q:26:122",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 148,
+   "m": "اِنِّیْ لَکُمْ رَسُوْلٌ اَمِیْنٌ﴿۱۲۵﴾",
+   "was": "q:26:107",
+   "now": "q:26:125",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 148,
+   "m": "فَاتَّقُوا اللّٰہَ وَاَطِیْعُوْنِ﴿۱۲۶﴾",
+   "was": "q:26:108",
+   "now": "q:26:126",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 148,
+   "m": "وَمَآ اَسْـَٔلُکُمْ عَلَیْہِ مِنْ اَجْرٍ ۚ اِنْ اَجْرِیَ اِلَّا عَلٰی رَبِّ الْعٰلَمِیْنَ﴿۱۲۷﴾",
+   "was": "q:26:109",
+   "now": "q:26:127",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 149,
+   "m": "فَاتَّقُوا اللّٰهَ وَاَطِيْعُوْنِ",
+   "was": "q:26:108",
+   "now": "q:26:131",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 152,
+   "m": "وَاِنَّ رَبَّكَ لَهُوَ الْعَزِيْزُ الرَّحِيْمُ",
+   "was": "q:26:9",
+   "now": "q:26:140",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 153,
+   "m": "ذٰلِكَ لَاٰيَةً ؕ وَمَا كَانَ اَكْثَرُهُمْ مُّؤْمِنِيْنَ ﴿۱۵۸﴾ وَاِنَّ رَبَّكَ لَهُوَ الْعَزِيْزُ الرَّحِيْمُ",
+   "was": "q:26:139-140",
+   "now": "q:26:158-159",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 156,
+   "m": "اِنِّیْ لَكُمْ رَسُوْلٌ اَمِیْنٌ﴿۱۴۳﴾",
+   "was": "q:26:107",
+   "now": "q:26:143",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 157,
+   "m": "فَاتَّقُوا اللّٰهَ وَاَطِيْعُوْنِ ﴿١٤٤﴾ وَمَآ اَسْـَٔلُكُمْ عَلَيْهِ مِنْ اَجْرٍ ۚ اِنْ اَجْرِيَ اِلَّا عَلٰى رَبِّ الْعٰلَمِيْنَ",
+   "was": "q:26:108-109",
+   "now": "q:26:144-145",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 159,
+   "m": "فَاتَّقُوا اللّٰهَ وَاَطِيْعُوْنِ﴿۱۵۰﴾",
+   "was": "q:26:108",
+   "now": "q:26:150",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 165,
+   "m": "ذٰلِكَ لَاٰيَةً ؕ وَمَا كَانَ اَكْثَرُهُمْ مُّؤْمِنِيْنَ",
+   "was": "q:26:139",
+   "now": "q:26:158",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 166,
+   "m": "وَاِنَّ رَبَّكَ لَهُوَ الْعَزِيْزُ الرَّحِيْمُ",
+   "was": "q:26:9",
+   "now": "q:26:159",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 167,
+   "m": "ذٰلِكَ لَاٰيَةً ؕ وَمَا كَانَ اَكْثَرُهُمْ مُّؤْمِنِيْنَ ﴿١٧٤﴾ وَاِنَّ رَبَّكَ لَهُوَ الْعَزِيْزُ الرَّحِيْمُ",
+   "was": "q:26:139-140",
+   "now": "q:26:174-175",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 170,
+   "m": "اِنِّیْ لَکُمْ رَسُوْلٌ اَمِیْنٌ",
+   "was": "q:26:107",
+   "now": "q:26:162",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 170,
+   "m": "فَاتَّقُوا اللّٰهَ وَاَطِیْعُوْنِ",
+   "was": "q:26:108",
+   "now": "q:26:163",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 170,
+   "m": "وَمَآ اَسْـَٔلُکُمْ عَلَیْهِ مِنْ اَجْرٍ ۚ اِنْ اَجْرِیَ اِلَّا عَلٰی رَبِّ الْعٰلَمِیْنَ",
+   "was": "q:26:109",
+   "now": "q:26:164",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 173,
+   "m": "اِنَّ فِیْ ذٰلِکَ لَاٰیَۃً ؕ وَمَا کَانَ اَکْثَرُھُمْ مُّؤْمِنِیْنَ﴿۱۷۴﴾",
+   "was": "q:26:139",
+   "now": "q:26:174",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 173,
+   "m": "وَاِنَّ رَبَّکَ لَھُوَ الْعَزِیْزُ الرَّحِیْمُ﴿۱۷۵﴾",
+   "was": "q:26:9",
+   "now": "q:26:175",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 174,
+   "m": "ذٰلِكَ لَاٰیَةً وَمَا كَانَ اَكْثَرُهُمْ مُّؤْمِنِیْنَ ﴿۱۹۰﴾ وَاِنَّ رَبَّكَ لَهُوَ الْعَزِیْزُ الرَّحِیْمُ",
+   "was": "q:26:139-140",
+   "now": "q:26:190-191",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 176,
+   "m": "اِنِّیْ لَكُمْ رَسُوْلٌ اَمِیْنٌ",
+   "was": "q:26:107",
+   "now": "q:26:178",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 176,
+   "m": "فَاتَّقُوا اللّٰهَ وَاَطِیْعُوْنِ",
+   "was": "q:26:108",
+   "now": "q:26:179",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 176,
+   "m": "وَمَآ اَسْـَٔلُكُمْ عَلَیْهِ مِنْ اَجْرٍ۔۔۔",
+   "was": "q:26:109",
+   "now": "q:26:180",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 176,
+   "m": "اِنْ اَجْرِیَ اِلَّا عَلٰی رَبِّ الْعٰلَمِیْنَ",
+   "was": "q:26:109",
+   "now": "q:26:180",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 180,
+   "m": "قَالُوْٓا اِنَّمَآ اَنْتَ مِنَ الْمُسَحَّرِيْنَ",
+   "was": "q:26:153",
+   "now": "q:26:185",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 182,
+   "m": "اِنَّ فِيْ ذٰلِكَ لَاٰيَةً ۭ وَمَا كَانَ اَكْثَرُهُمْ مُّؤْمِنِيْنَ",
+   "was": "q:26:139",
+   "now": "q:26:190",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 182,
+   "m": "وَاِنَّ رَبَّكَ لَهُوَ الْعَزِيْزُ الرَّحِيْمُ",
+   "was": "q:26:9",
+   "now": "q:26:191",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-19",
+   "page": 257,
+   "m": "وَاَمۡطَرۡنَا عَلَيۡهِمۡ مَّطَرًا ۚ فَسَآءَ مَطَرُ الۡمُنۡذَرِيۡنَ",
+   "was": "q:26:173",
+   "now": "q:27:58",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-2",
+   "page": 119,
+   "m": "اِنَّ اللّٰهَ غَفُوْرٌ رَّحِيْمٌ",
+   "was": "q:2:173",
+   "now": "q:2:182",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-2",
+   "page": 206,
+   "m": "اِنَّ اللّٰهَ غَفُوْرٌ رَّحِيْمٌ﴿۱۹۹﴾",
+   "was": "q:2:173",
+   "now": "q:2:199",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-2",
+   "page": 220,
+   "m": "وَلَا تَتَّبِعُوْا خُطُوٰتِ الشَّيْطٰنِ",
+   "was": "q:2:168",
+   "now": "q:2:208",
+   "why": "the end of the ayah is printed after it with its number 208"
+  },
+  {
+   "book": "tafaseer-parah-2",
+   "page": 220,
+   "m": "اِنَّهٗ لَكُمْ عَدُوٌّ مُّبِيْنٌ",
+   "was": "q:2:168",
+   "now": "q:2:208",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-2",
+   "page": 252,
+   "m": "اِنَّ اللّٰہَ عَزِیْزٌ حَکِیْمٌ",
+   "was": "q:2:209",
+   "now": "q:2:220",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-2",
+   "page": 285,
+   "m": "وَاللّٰهُ يَعْلَمُ وَاَنْتُمْ لَا تَعْلَمُوْنَ۝",
+   "was": "q:2:216",
+   "now": "q:2:232",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-2",
+   "page": 307,
+   "m": "اِنَّ اللّٰهَ بِمَا تَعْمَلُوْنَ بَصِيْرٌ",
+   "was": "q:2:233",
+   "now": "q:2:237",
+   "why": "the page before ends with these words of 2:237 and this page explains them"
+  },
+  {
+   "book": "tafaseer-parah-2",
+   "page": 318,
+   "m": "وَالَّذِیْنَ یُتَوَفَّوْنَ مِنْکُمْ وَیَذَرُوْنَ",
+   "was": "q:2:234",
+   "now": "q:2:240",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-2",
+   "page": 326,
+   "m": "وَقَاتِلُوْا فِیْ سَبِیْلِ اللّٰہِ۔۔۔۔",
+   "was": "q:2:190",
+   "now": "q:2:244",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-20",
+   "page": 46,
+   "m": "ذٰلِکَ لَاٰیٰتٍ لِّقَوْمٍ یُّؤْمِنُوْنَ۝۸۶",
+   "was": "q:30:37",
+   "now": "q:27:86",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-20",
+   "page": 49,
+   "m": "ذٰلِكَ لَاٰیٰتٍ لِّقَوْمٍ یُّؤْمِنُوْنَ۝",
+   "was": "q:30:37",
+   "now": "q:27:86",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-20",
+   "page": 133,
+   "m": "وَلٰكِنَّ اَكْثَرَهُمْ لَا يَعْلَمُوْنَ",
+   "was": "q:28:13",
+   "now": "q:28:57",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-20",
+   "page": 145,
+   "m": "وَيَوْمَ يُنَادِيْهِمْ فَيَقُوْلُ اَيْنَ شُرَكَآءِيَ الَّذِيْنَ كُنْتُمْ تَزْعُمُوْنَ﴿۷۴﴾",
+   "was": "q:28:62",
+   "now": "q:28:74",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-20",
+   "page": 183,
+   "m": "ذٰلِكُمْ خَیْرٌ لَّكُمْ اِنْ كُنْتُمْ تَعْلَمُوْنَ",
+   "was": "q:61:11",
+   "now": "q:29:16",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-20",
+   "page": 187,
+   "m": "ذٰلِكُمْ خَيْرٌ لَّكُمْ اِنْ كُنْتُمْ تَعْلَمُوْنَ۝",
+   "was": "q:61:11",
+   "now": "q:29:16",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-20",
+   "page": 194,
+   "m": "ذٰلِكَ لَاٰيٰتٍ لِّقَوْمٍ يُّؤْمِنُوْنَ",
+   "was": "q:30:37",
+   "now": "q:29:24",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-20",
+   "page": 197,
+   "m": "ذٰلِكَ لَاٰيٰتٍ لِّقَوْمٍ يُّؤْمِنُوْنَ﴿۲۴﴾",
+   "was": "q:30:37",
+   "now": "q:29:24",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-20",
+   "page": 198,
+   "m": "اِنَّ فِیْ ذٰلِكَ لَاٰیٰتٍ لِّقَوْمٍ یُّؤْمِنُوْنَ﴿۲۴﴾",
+   "was": "q:30:37",
+   "now": "q:29:24",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-20",
+   "page": 205,
+   "m": "ذٰلِكَ لَاٰيَةً لِّلْمُؤْمِنِيْنَ",
+   "was": "q:15:77",
+   "now": "q:29:44",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-20",
+   "page": 216,
+   "m": "ذٰلِكَ لَاٰيَةً لِّلْمُؤْمِنِيْنَ۝",
+   "was": "q:15:77",
+   "now": "q:29:44",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-21",
+   "page": 62,
+   "m": "وَيَوْمَ تَقُوْمُ السَّاعَةُ",
+   "was": "q:30:12",
+   "now": "q:30:14",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-21",
+   "page": 70,
+   "m": "اِنَّ فِیْ ذٰلِکَ لَاٰیٰتٍ لِّقَوْمٍ",
+   "was": "q:30:23",
+   "now": "q:30:21",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-21",
+   "page": 75,
+   "m": "ذٰلِکَ الدِّیْنُ الْقَیِّمُ ۙ وَلٰکِنَّ اَکْثَرَ النَّاسِ لَا یَعْلَمُوْنَ",
+   "was": "q:12:40",
+   "now": "q:30:30",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-21",
+   "page": 80,
+   "m": "ذٰلِكَ الدِّيْنُ الْقَيِّمُ ۙ وَلٰكِنَّ اَكْثَرَ النَّاسِ لَا يَعْلَمُوْنَ",
+   "was": "q:12:40",
+   "now": "q:30:30",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-21",
+   "page": 81,
+   "m": "وَلٰكِنَّ اَكْثَرَ النَّاسِ لَا يَعْلَمُوْنَ",
+   "was": "q:30:6",
+   "now": "q:30:30",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-21",
+   "page": 112,
+   "m": "اَنْ لَّآ اِلٰهَ اِلَّا",
+   "was": "q:21:87",
+   "now": null,
+   "why": "words of the shahada, not the prayer of Yunus (AS)"
+  },
+  {
+   "book": "tafaseer-parah-21",
+   "page": 116,
+   "m": "وَهُوَ الْعَزِیْزُ الْحَكِیْمُ",
+   "was": "q:30:27",
+   "now": "q:31:9",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-21",
+   "page": 149,
+   "m": "ذٰلِكَ لَاٰیٰتٍ لِّكُلِّ صَبَّارٍ شَكُوْرٍ",
+   "was": "q:42:33",
+   "now": "q:31:31",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-21",
+   "page": 151,
+   "m": "اِنَّ فِيْ ذٰلِكَ لَاٰيٰتٍ لِّكُلِّ صَبَّارٍ شَكُوْرٍ",
+   "was": "q:42:33",
+   "now": "q:31:31",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-21",
+   "page": 156,
+   "m": "اِنَّ وَعْدَ اللّٰهِ حَقٌّ",
+   "was": "q:30:60",
+   "now": "q:31:33",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-21",
+   "page": 195,
+   "m": "اِنَّ فِیْ ذٰلِكَ لَاٰیٰتٍ",
+   "was": "q:30:22",
+   "now": "q:32:26",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-21",
+   "page": 195,
+   "m": "اِنَّ فِیْ ذٰلِكَ لَاٰیٰتٍ۔۔۔",
+   "was": "q:30:22",
+   "now": "q:32:26",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-21",
+   "page": 220,
+   "m": "ذٰلِكَ عَلَى اللهِ يَسِيْرًا",
+   "was": "q:35:11",
+   "now": "q:33:19",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-21",
+   "page": 232,
+   "m": "ذٰلِکَ عَلَی اللّٰہِ یَسِیْرًا",
+   "was": "q:35:11",
+   "now": "q:33:30",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-21",
+   "page": 234,
+   "m": "ذٰلِكَ عَلَى اللّٰهِ يَسِيْرًا۝",
+   "was": "q:35:11",
+   "now": "q:33:30",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-22",
+   "page": 82,
+   "m": "وَكَانَ اللّٰهُ غَفُوْرًا رَّحِيْمًا﴿۵۹﴾",
+   "was": "q:33:50",
+   "now": "q:33:59",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-22",
+   "page": 96,
+   "m": "وَكَانَ اللّٰهُ غَفُوْرًا رَّحِيْمًا",
+   "was": "q:33:50",
+   "now": "q:33:73",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-22",
+   "page": 110,
+   "m": "اِنَّ فِیْ ذٰلِكَ لَاٰیَةً",
+   "was": "q:2:248",
+   "now": "q:34:9",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-22",
+   "page": 112,
+   "m": "ذٰلِكَ لَاٰيٰتٍ لِّكُلِّ صَبَّارٍ شَكُوْرٍ",
+   "was": "q:42:33",
+   "now": "q:34:19",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-22",
+   "page": 130,
+   "m": "اِنَّ فِيْ ذٰلِكَ لَاٰيٰتٍ لِّكُلِّ صَبَّارٍ شَكُوْرٍ",
+   "was": "q:42:33",
+   "now": "q:34:19",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-22",
+   "page": 168,
+   "m": "الدُّنْيَا ٚ وَلَا يَغُرَّنَّكُمْ بِاللّٰهِ الْغَرُوْرُ ⑤ اِنَّ",
+   "was": "q:31:33-34",
+   "now": "q:35:5-6",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-22",
+   "page": 176,
+   "m": "وَلَا یَغُرَّنَّکُمْ بِاللّٰهِ الْغَرُوْرُ؈",
+   "was": "q:31:33",
+   "now": "q:35:5",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-22",
+   "page": 196,
+   "m": "وَمَا ذٰلِكَ عَلَى اللّٰهِ بِعَزِيْزٍ",
+   "was": "q:14:20",
+   "now": "q:35:17",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-22",
+   "page": 234,
+   "m": "فِی السَّمٰوٰتِ وَلَا فِی الْاَرْضِ",
+   "was": "q:34:3",
+   "now": "q:35:44",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-23",
+   "page": 82,
+   "m": "اِلَّا عِبَادَ اللّٰهِ الْمُخْلَصِيْنَ",
+   "was": "q:37:40",
+   "now": "q:37:74",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-23",
+   "page": 96,
+   "m": "كَذٰلِكَ نَجْزِى الْمُحْسِنِيْنَ",
+   "was": "q:37:80",
+   "now": "q:37:110",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-23",
+   "page": 96,
+   "m": "وَتَرَكْنَا عَلَيْهِ فِى الْاٰخِرِيْنَ",
+   "was": "q:37:78",
+   "now": "q:37:108",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-23",
+   "page": 97,
+   "m": "اِنَّهٗ مِنْ عِبَادِنَا الْمُؤْمِنِيْنَ﴿۱۱۱﴾",
+   "was": "q:37:81",
+   "now": "q:37:111",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-23",
+   "page": 102,
+   "m": "اِنَّا کَذٰلِکَ نَجْزِی الْمُحْسِنِیْنَ﴿۱۲۱﴾",
+   "was": "q:37:80",
+   "now": "q:37:121",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-23",
+   "page": 104,
+   "m": "اِلَّا عِبَادَ اللّٰهِ الۡمُخۡلَصِيۡنَ",
+   "was": "q:37:40",
+   "now": "q:37:128",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-23",
+   "page": 104,
+   "m": "وَتَرَكۡنَا عَلَيۡهِ فِى الۡاٰخِرِيۡنَ",
+   "was": "q:37:78",
+   "now": "q:37:129",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-23",
+   "page": 104,
+   "m": "اِنَّا كَذٰلِكَ نَجۡزِى الۡمُحۡسِنِيۡنَ",
+   "was": "q:37:80",
+   "now": "q:37:131",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-23",
+   "page": 104,
+   "m": "اِنَّهٗ مِنۡ عِبَادِنَا الۡمُؤۡمِنِيۡنَ",
+   "was": "q:37:81",
+   "now": "q:37:132",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-23",
+   "page": 114,
+   "m": "يُّرْسِلِ السَّمَاۗءَ عَلَيْكُمْ مِّدْرَارًا",
+   "was": "q:11:52",
+   "now": "q:71:11",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-23",
+   "page": 117,
+   "m": "اِلَّا عِبَادَ اللّٰهِ الْمُخْلَصِيْنَ",
+   "was": "q:37:40",
+   "now": "q:37:160",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-23",
+   "page": 157,
+   "m": "وَاِنَّ لَهٗ عِنْدَنَا لَزُلْفٰى وَحُسْنَ مَاٰبٍ﴿۴۰﴾",
+   "was": "q:38:25",
+   "now": "q:38:40",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-23",
+   "page": 193,
+   "m": "خَلَقَ السَّمٰوٰتِ وَالْاَرْضَ",
+   "was": "q:36:81",
+   "now": "q:39:5",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-23",
+   "page": 214,
+   "m": "اِنَّ فِیْ ذٰلِكَ لَذِكْرٰی",
+   "was": "q:50:37",
+   "now": "q:39:21",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-24",
+   "page": 15,
+   "m": "اَلْحَمْدُ لِلّٰہِ رَبِّ الْعٰلَمِیْنَ",
+   "was": "q:39:75",
+   "now": "q:1:2",
+   "why": "the opening praise of the sermon, linked as in the other volumes"
+  },
+  {
+   "book": "tafaseer-parah-24",
+   "page": 16,
+   "m": "سَاَلْتَهُمْ مَّنْ خَلَقَ السَّمٰوٰتِ وَالْاَرْضَ لَيَقُوْلُنَّ اللّٰهُ ؕ قُلْ",
+   "was": "q:31:25",
+   "now": "q:39:38",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-24",
+   "page": 25,
+   "m": "وَلَئِنْ سَاَلْتَهُمْ مَّنْ خَلَقَ السَّمٰوٰتِ وَالْاَرْضَ لَيَقُوْلُنَّ",
+   "was": "q:31:25",
+   "now": "q:39:38",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-24",
+   "page": 31,
+   "m": "اِنَّ فِیْ ذٰلِكَ لَاٰیٰتٍ لِّقَوْمٍ",
+   "was": "q:39:52",
+   "now": "q:39:42",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-24",
+   "page": 102,
+   "m": "هُوَ السَّمِیْعُ الْبَصِیْرُ﴿۵۶﴾",
+   "was": "q:40:20",
+   "now": "q:40:56",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-24",
+   "page": 114,
+   "m": "اَلْحَمْدُ لِلّٰہِ رَبِّ الْعٰلَمِیْنَ﴿۶۵﴾",
+   "was": "q:39:75",
+   "now": "q:40:65",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-24",
+   "page": 121,
+   "m": "اُدْخُلُوْٓا اَبْوَابَ جَهَنَّمَ خٰلِدِيْنَ فِيْهَا ۚ فَبِئْسَ مَثْوَى الْمُتَكَبِّرِيْنَ۝",
+   "was": "q:39:72",
+   "now": "q:40:76",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-24",
+   "page": 141,
+   "m": "ذٰلِكَ تَقْدِيْرُ الْعَزِيْزِ الْعَلِيْمِ",
+   "was": "q:6:96",
+   "now": "q:41:12",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-24",
+   "page": 147,
+   "m": "ذٰلِكَ تَقْدِيْرُ الْعَزِيْزِ الْعَلِيْمِ",
+   "was": "q:6:96",
+   "now": "q:41:12",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-25",
+   "page": 94,
+   "m": "فِی السَّمٰوٰتِ وَمَا فِی الۡاَرۡضِ۔۔۔",
+   "was": "q:42:4",
+   "now": "q:42:53",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-25",
+   "page": 182,
+   "m": "ذٰلِكَ هُوَ الْفَوْزُ الْعَظِيْمُ",
+   "was": "q:10:64",
+   "now": "q:44:57",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-26",
+   "page": 140,
+   "m": "وَمَنْ يُّطِعِ اللّٰهَ وَرَسُوْلَهٗ يُدْخِلْهُ جَنّٰتٍ تَجْرِيْ مِنْ تَحْتِهَا الْاَنْهٰرُ",
+   "was": "q:4:13",
+   "now": "q:48:17",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-26",
+   "page": 164,
+   "m": "يَّبْتَغُوْنَ فَضْلًا مِّنَ اللّٰهِ وَرِضْوَانًا۔۔۔",
+   "was": "q:59:8",
+   "now": "q:48:29",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-26",
+   "page": 169,
+   "m": "وَاتَّقُوا اللّٰہَ لَعَلَّکُمْ",
+   "was": "q:2:189",
+   "now": "q:49:10",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-27",
+   "page": 29,
+   "m": "اِنِّیْ لَکُمْ مِّنْهُ نَذِیْرٌ مُّبِیْنٌ",
+   "was": "q:51:50",
+   "now": "q:51:51",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-27",
+   "page": 46,
+   "m": "اَنْ لَّا اِلٰهَ اِلَّا",
+   "was": "q:21:87",
+   "now": null,
+   "why": "words of the shahada, not the prayer of Yunus (AS)"
+  },
+  {
+   "book": "tafaseer-parah-27",
+   "page": 97,
+   "m": "فَكَيْفَ كَانَ عَذَابِيْ وَنُذُرِ",
+   "was": "q:54:16",
+   "now": "q:54:21",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-27",
+   "page": 98,
+   "m": "وَلَقَدْ يَسَّرْنَا الْقُرْاٰنَ لِلذِّكْرِ فَهَلْ مِنْ مُّدَّكِرٍ",
+   "was": "q:54:17",
+   "now": "q:54:22",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-27",
+   "page": 102,
+   "m": "فَكَيْفَ كَانَ عَذَابِيْ وَنُذُرِ",
+   "was": "q:54:16",
+   "now": "q:54:30",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-27",
+   "page": 103,
+   "m": "وَلَقَدْ يَسَّرْنَا الْقُرْاٰنَ لِلذِّكْرِ فَهَلْ مِنْ مُّدَّكِرٍ",
+   "was": "q:54:17",
+   "now": "q:54:32",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-27",
+   "page": 105,
+   "m": "فَذُوْقُوْا عَذَابِيْ وَنُذُرِ",
+   "was": "q:54:37",
+   "now": "q:54:39",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-27",
+   "page": 105,
+   "m": "وَلَقَدْ يَسَّرْنَا الْقُرْاٰنَ لِلذِّكْرِ فَهَلْ مِنْ مُّدَّكِرٍ",
+   "was": "q:54:17",
+   "now": "q:54:40",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-27",
+   "page": 120,
+   "m": "فَبِاَیِّ اٰلَآءِ رَبِّکُمَا تُکَذِّبٰنِ",
+   "was": "q:55:13",
+   "now": "q:55:16",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-27",
+   "page": 125,
+   "m": "فَبِاَيِّ اٰلَاۗءِ رَبِّكُمَا تُكَذِّبٰنِ",
+   "was": "q:55:13",
+   "now": "q:55:28",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-27",
+   "page": 126,
+   "m": "فَبِاَيِّ اٰلَاۗءِ رَبِّكُمَا تُكَذِّبٰنِ",
+   "was": "q:55:13",
+   "now": "q:55:30",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-27",
+   "page": 127,
+   "m": "فَبِاَیِّ اٰلَآءِ رَبِّکُمَا تُکَذِّبٰنِ",
+   "was": "q:55:13",
+   "now": "q:55:32",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-27",
+   "page": 128,
+   "m": "فَبِاَیِّ اٰلَآءِ رَبِّکُمَا تُکَذِّبٰنِ۝",
+   "was": "q:55:13",
+   "now": "q:55:34",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-27",
+   "page": 129,
+   "m": "فَبِاَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿۳۶﴾",
+   "was": "q:55:13",
+   "now": "q:55:36",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-27",
+   "page": 129,
+   "m": "فَبِاَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ﴿۳۸﴾",
+   "was": "q:55:13",
+   "now": "q:55:38",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-27",
+   "page": 131,
+   "m": "فَبِاَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ",
+   "was": "q:55:13",
+   "now": null,
+   "why": "the same words stand for more than one ayah on this page; each takes the number printed after it",
+   "parts": [
+    {
+     "m": "فَبِاَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿۴۲﴾",
+     "t": "q:55:42"
+    },
+    {
+     "m": "فَبِاَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ ﴿۴۵﴾",
+     "t": "q:55:45"
+    }
+   ]
+  },
+  {
+   "book": "tafaseer-parah-27",
+   "page": 135,
+   "m": "فَبِاَيِّ اٰلَآءِ رَبِّكُمَا تُكَذِّبٰنِ",
+   "was": "q:55:13",
+   "now": "q:55:55",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-27",
+   "page": 153,
+   "m": "اِنَّهُمۡ كَانُوۡا قَبۡلَ ذٰلِكَ",
+   "was": "q:51:16",
+   "now": "q:56:45",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-27",
+   "page": 169,
+   "m": "فَسَبِّحْ بِاسْمِ رَبِّكَ الْعَظِيْمِ",
+   "was": "q:56:74",
+   "now": "q:56:96",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-27",
+   "page": 219,
+   "m": "وَاللّٰهُ ذُو الْفَضْلِ الْعَظِيْمِ",
+   "was": "q:57:21",
+   "now": "q:57:29",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-28",
+   "page": 41,
+   "m": "يَوْمَ يَبْعَثُهُمُ اللّٰهُ جَمِيْعًا",
+   "was": "q:58:6",
+   "now": "q:58:18",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-28",
+   "page": 80,
+   "m": "هُوَ اللّٰهُ الَّذِیْ لَآ اِلٰهَ اِلَّا هُوَ۔۔۔",
+   "was": "q:59:22",
+   "now": "q:59:23",
+   "why": "59:22 is finished on the page before; this opens 59:23, which the next page closes"
+  },
+  {
+   "book": "tafaseer-parah-28",
+   "page": 82,
+   "m": "وَهُوَ الْعَزِیْزُ الْحَكِیْمُ",
+   "was": "q:59:1",
+   "now": "q:59:24",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-28",
+   "page": 125,
+   "m": "ذٰلِكَ فَضْلُ اللّٰہِ یُؤْتِیْہِ مَنْ یَّشَآءُ ۭ وَاللّٰہُ ذُو الْفَضْلِ الْعَظِیْمِ",
+   "was": "q:57:21",
+   "now": "q:62:4",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-28",
+   "page": 126,
+   "m": "فِی السَّمٰوٰتِ وَمَا فِی الْاَرْضِ",
+   "was": "q:58:7",
+   "now": "q:62:1",
+   "why": "the page says Surah al-Jumu'ah begins and quotes its first ayah"
+  },
+  {
+   "book": "tafaseer-parah-28",
+   "page": 134,
+   "m": "ذٰلِكَ فَضْلُ اللّٰهِ يُؤْتِيْهِ مَنْ يَّشَآءُ ۭ وَاللّٰهُ ذُو الْفَضْلِ الْعَظِيْمِ",
+   "was": "q:57:21",
+   "now": "q:62:4",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-28",
+   "page": 136,
+   "m": "وَاللّٰهُ لَا يَهْدِي الْقَوْمَ الظّٰلِمِيْنَ﴿۵﴾",
+   "was": "q:61:7",
+   "now": "q:62:5",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-28",
+   "page": 139,
+   "m": "ذٰلِكُمْ خَيْرٌ لَّكُمْ اِنْ كُنْتُمْ تَعْلَمُوْنَ",
+   "was": "q:61:11",
+   "now": "q:62:9",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-28",
+   "page": 140,
+   "m": "ذٰلِكُمْ خَیْرٌ لَّكُمْ اِنْ كُنْتُمْ تَعْلَمُوْنَ",
+   "was": "q:61:11",
+   "now": "q:62:9",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-28",
+   "page": 161,
+   "m": "وَاللّٰهُ خَبِيْرٌۢ بِمَا تَعْمَلُوْنَ",
+   "was": "q:58:13",
+   "now": "q:63:11",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-28",
+   "page": 164,
+   "m": "فِی السَّمٰوٰتِ وَمَا فِی الْاَرْضِ۔۔۔",
+   "was": "q:58:7",
+   "now": "q:64:1",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-28",
+   "page": 172,
+   "m": "ذٰلِکَ الْفَوْزُ الْعَظِیْمُ",
+   "was": "q:61:12",
+   "now": "q:64:9",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-28",
+   "page": 196,
+   "m": "اَعَدَّ اللّٰهُ لَهُمْ عَذَابًا شَدِيْدًا۔۔۔",
+   "was": "q:58:15",
+   "now": "q:65:10",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-28",
+   "page": 206,
+   "m": "وَاللّٰهُ غَفُوْرٌ رَّحِيْمٌ",
+   "was": "q:60:7",
+   "now": "q:66:1",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-29",
+   "page": 161,
+   "m": "اَنْ لَّآ اِلٰہَ اِلَّا",
+   "was": "q:21:87",
+   "now": null,
+   "why": "words of the shahada, not the prayer of Yunus (AS)"
+  },
+  {
+   "book": "tafaseer-parah-29",
+   "page": 222,
+   "m": "اِنَّ هٰذِهٖ تَذْكِرَةٌ ۚ فَمَنْ شَآءَ اتَّخَذَ اِلٰى رَبِّهٖ سَبِيْلًا",
+   "was": "q:73:19",
+   "now": "q:76:29",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-29",
+   "page": 232,
+   "m": "وَيْلٌ يَّوْمَئِذٍ لِّلْمُكَذِّبِيْنَ",
+   "was": "q:77:15",
+   "now": "q:77:19",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-29",
+   "page": 233,
+   "m": "وَیْلٌ یَّوْمَئِذٍ لِّلْمُكَذِّبِیْنَ",
+   "was": "q:77:15",
+   "now": "q:77:24",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-29",
+   "page": 234,
+   "m": "وَيۡلٌ يَّوۡمَئِذٍ لِّلۡمُكَذِّبِيۡنَ",
+   "was": "q:77:15",
+   "now": "q:77:28",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-29",
+   "page": 237,
+   "m": "وَيْلٌ يَّوْمَئِذٍ لِّلْمُكَذِّبِيْنَ﴿۴۰﴾",
+   "was": "q:77:15",
+   "now": "q:77:40",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-29",
+   "page": 239,
+   "m": "وَيْلٌ يَّوْمَئِذٍ لِّلْمُكَذِّبِيْنَ",
+   "was": "q:77:15",
+   "now": "q:77:47",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 28,
+   "m": "اَنْ لَآ اِلٰهَ اِلَّا",
+   "was": "q:21:87",
+   "now": null,
+   "why": "words of the shahada, not the prayer of Yunus (AS)"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 70,
+   "m": "اَلَّذِيْنَ يُنْفِقُوْنَ اَمْوَالَهُمْ فِيْ سَبِيْلِ اللّٰهِ",
+   "was": "q:2:261",
+   "now": "q:2:262",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 78,
+   "m": "اللّٰهِ. اِبْرَاهِيْمُ خَلِيْلُ",
+   "was": "q:4:125",
+   "now": null,
+   "why": "words of the same list, not an ayah"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 78,
+   "m": "اللّٰهِ' لَا اِلٰهَ اِلَّا",
+   "was": "q:2:255",
+   "now": null,
+   "why": "words of the kalima in a list of the prophets' kalimas, not an ayah"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 92,
+   "m": "عِنْدَ رَبِّهِمْ ۚ وَلَا خَوْفٌ عَلَيْهِمْ وَلَا هُمْ يَحْزَنُوْنَ",
+   "was": "q:2:262",
+   "now": "q:2:274",
+   "why": "carries on the quotation of the page before"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 97,
+   "m": "وَلَا خَوْفٌ عَلَيْهِمْ وَلَا هُمْ يَحْزَنُوْنَ",
+   "was": "q:2:262",
+   "now": "q:2:274",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 106,
+   "m": "لَهُمْ اَجْرُهُمْ عِنْدَ رَبِّهِمْ",
+   "was": "q:2:262",
+   "now": "q:2:277",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 106,
+   "m": "اَجْرُهُمْ عِنْدَ رَبِّهِمْ وَلَا خَوْفٌ عَلَيْهِمْ وَلَا هُمْ يَحْزَنُوْنَ۝",
+   "was": "q:2:262",
+   "now": "q:2:277",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 130,
+   "m": "اللّٰهُ لَآ اِلٰهَ اِلَّا هُوَ",
+   "was": "q:2:255",
+   "now": "q:3:2",
+   "why": "follows the opening letters of Surah Aal-e-Imran: 3:2"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 138,
+   "m": "لَآ اِلٰهَ اِلَّا هُوَ۔",
+   "was": "q:2:255",
+   "now": "q:3:6",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 141,
+   "m": "وَمَا یَذَّکَّرُ اِلَّآ اُولُوا الْاَلْبَابِ",
+   "was": "q:2:269",
+   "now": "q:3:7",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 157,
+   "m": "اِنَّ فِيْ ذٰلِكَ لَعِبْرَةً",
+   "was": "q:79:26",
+   "now": "q:3:13",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 169,
+   "m": "لَآ اِلٰهَ اِلَّا هُوَ الْعَزِيْزُ الْحَكِيْمُ",
+   "was": "q:3:6",
+   "now": "q:3:18",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 171,
+   "m": "تَجْرِیْ مِنْ تَحْتِهَا الْاَنْهٰرُ",
+   "was": "q:2:266",
+   "now": "q:3:15",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 175,
+   "m": "لَآ اِلٰهَ اِلَّا هُوَ الْعَزِيْزُ الْحَكِيْمُ",
+   "was": "q:3:6",
+   "now": "q:3:18",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 181,
+   "m": "وَاللّٰهُ بَصِيْرٌۢ بِالْعِبَادِ",
+   "was": "q:3:15",
+   "now": "q:3:20",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 187,
+   "m": "وَلَا تَتَّبِعُوْا خُطُوٰتِ الشَّیْطٰنِ",
+   "was": "q:2:168",
+   "now": "q:2:208",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 205,
+   "m": "وَاللّٰهُ عَلٰى كُلِّ شَيْءٍ قَدِيْرٌ",
+   "was": "q:2:284",
+   "now": "q:3:29",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 209,
+   "m": "وَيُحَذِّرُكُمُ اللّٰهُ نَفْسَهٗ",
+   "was": "q:3:28",
+   "now": "q:3:30",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 219,
+   "m": "وَاللّٰهُ سَمِیْعٌ عَلِیْمٌ○",
+   "was": "q:2:256",
+   "now": "q:3:34",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 238,
+   "m": "ذٰلِكَ مِنْ اَنْۢبَآءِ الْغَيْبِ نُوْحِيْهِ اِلَيْكَ ؕ وَمَا كُنْتَ لَدَيْهِمْ اِذْ",
+   "was": "q:12:102",
+   "now": "q:3:44",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 243,
+   "m": "ذٰلِكَ مِنْ اَنْۢبَآءِ الْغَيْبِ نُوْحِيْهِ اِلَيْكَ",
+   "was": "q:12:102",
+   "now": "q:3:44",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 246,
+   "m": "ذٰلِكَ لَاٰيَةً لَّكُمْ اِنْ كُنْتُمْ مُّؤْمِنِيْنَ",
+   "was": "q:2:248",
+   "now": "q:3:49",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 258,
+   "m": "اِنَّ فِیْ ذٰلِکَ لَاٰیَۃً لَّکُمْ اِنْ کُنْتُمْ مُّؤْمِنِیْنَ",
+   "was": "q:2:248",
+   "now": "q:3:49",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 308,
+   "m": "اَكْثَرُهُمْ لَا یَعْقِلُوْنَ۝",
+   "was": "q:29:63",
+   "now": "q:49:4",
+   "why": "the words of 49:5 are quoted beside it: 49:4"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 320,
+   "m": "وَيَقُوْلُوْنَ عَلَى اللّٰهِ الْكَذِبَ وَهُمْ يَعْلَمُوْنَ",
+   "was": "q:3:75",
+   "now": "q:3:78",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 336,
+   "m": "ذٰلِكَ وَاَصْلَحُوْا ۟ فَاِنَّ اللّٰهَ غَفُوْرٌ رَّحِيْمٌ",
+   "was": "q:24:5",
+   "now": "q:3:89",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 343,
+   "m": "وَاللّٰهُ لَا يَهْدِي الْقَوْمَ الظّٰلِمِيْنَ۝",
+   "was": "q:2:258",
+   "now": "q:3:86",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 345,
+   "m": "اِلَّا الَّذِيْنَ تَابُوْا مِنْۢ بَعْدِ ذٰلِكَ وَاَصْلَحُوْا",
+   "was": "q:24:5",
+   "now": "q:3:89",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-3",
+   "page": 349,
+   "m": "وَاللّٰهُ لَا يَهْدِي الْقَوْمَ الظّٰلِمِيْنَ۝",
+   "was": "q:2:258",
+   "now": "q:3:86",
+   "why": "the volume's last page, on 3:86"
+  },
+  {
+   "book": "tafaseer-parah-30",
+   "page": 65,
+   "m": "مَّتَاعًا لَّكُمْ وَلِاَنْعَامِكُمْ",
+   "was": "q:79:33",
+   "now": "q:80:32",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-30",
+   "page": 100,
+   "m": "اِنَّ الْاَبْرَارَ لَفِیْ نَعِیْمٍ",
+   "was": "q:82:13",
+   "now": "q:83:22",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-30",
+   "page": 133,
+   "m": "قَالَ اَنَا خَیْرٌ مِّنْهُ ۚ خَلَقْتَنِیْ مِنْ نَّارٍ وَّخَلَقْتَهٗ مِنْ طِیْنٍ",
+   "was": "q:7:12",
+   "now": "q:38:76",
+   "why": "the page names the place: Sad 76"
+  },
+  {
+   "book": "tafaseer-parah-30-part-2",
+   "page": 96,
+   "m": "وَمَا مِنْ دَآبَّةٍ فِي الْاَرْضِ",
+   "was": "q:6:38",
+   "now": "q:11:6",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-30-part-2",
+   "page": 207,
+   "m": "وَلَآ اَنۡتُمۡ عٰبِدُوۡنَ مَآ اَعۡبُدُ",
+   "was": "q:109:3",
+   "now": null,
+   "why": "the same words stand for more than one ayah on this page; each takes the number printed after it",
+   "parts": [
+    {
+     "m": "وَلَآ اَنۡتُمۡ عٰبِدُوۡنَ مَآ اَعۡبُدُ ۝۳",
+     "t": "q:109:3"
+    },
+    {
+     "m": "وَلَآ اَنۡتُمۡ عٰبِدُوۡنَ مَآ اَعۡبُدُ ۝۵",
+     "t": "q:109:5"
+    }
+   ]
+  },
+  {
+   "book": "tafaseer-parah-30-part-2",
+   "page": 209,
+   "m": "وَلَآ اَنْتُمْ عٰبِدُوْنَ مَآ اَعْبُدُ",
+   "was": "q:109:3",
+   "now": "q:109:5",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-4",
+   "page": 66,
+   "m": "ذٰلِكَ بِاَنَّهُمْ كَانُوْا يَكْفُرُوْنَ بِاٰيٰتِ اللّٰهِ وَيَقْتُلُوْنَ",
+   "was": "q:2:61",
+   "now": "q:3:112",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-4",
+   "page": 66,
+   "m": "ذٰلِكَ بِمَا عَصَوْا وَّكَانُوْا يَعْتَدُوْنَ",
+   "was": "q:2:61",
+   "now": "q:3:112",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-4",
+   "page": 73,
+   "m": "ذٰلِكَ بِاَنَّهُمْ كَانُوْا يَكْفُرُوْنَ بِاٰيٰتِ اللّٰهِ",
+   "was": "q:2:61",
+   "now": "q:3:112",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-4",
+   "page": 73,
+   "m": "ذٰلِكَ بِمَا عَصَوْا وَّكَانُوْا يَعْتَدُوْنَ",
+   "was": "q:2:61",
+   "now": "q:3:112",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-4",
+   "page": 79,
+   "m": "وَيَاۡمُرُوۡنَ بِالۡمَعۡرُوۡفِ وَيَنۡهَوۡنَ عَنِ الۡمُنۡكَرِ",
+   "was": "q:3:104",
+   "now": "q:3:114",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-4",
+   "page": 122,
+   "m": "وَلِلّٰهِ مَا فِي السَّمٰوٰتِ وَمَا فِي الْاَرْضِ",
+   "was": "q:3:109",
+   "now": "q:3:129",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-4",
+   "page": 288,
+   "m": "ذٰلِکَ بِمَا قَدَّمَتْ اَیْدِیْکُمْ وَاَنَّ اللّٰہَ لَیْسَ بِظَلَّامٍ لِّلْعَبِیْدِ",
+   "was": "q:8:51",
+   "now": "q:3:182",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-4",
+   "page": 289,
+   "m": "عَلٰی كُلِّ شَیْءٍ قَدِیْرٌ",
+   "was": "q:3:165",
+   "now": "q:3:189",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-4",
+   "page": 291,
+   "m": "ذٰلِكَ بِمَا قَدَّمَتْ اَيْدِيْكُمْ",
+   "was": "q:8:51",
+   "now": "q:3:182",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-4",
+   "page": 292,
+   "m": "ذٰلِكَ بِمَا قَدَّمَتْ اَيْدِيْكُمْ",
+   "was": "q:8:51",
+   "now": "q:3:182",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-4",
+   "page": 300,
+   "m": "وَاِنْ تَصْبِرُوْا وَتَتَّقُوْا",
+   "was": "q:3:120",
+   "now": "q:3:186",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-4",
+   "page": 315,
+   "m": "فِیْ خَلْقِ السَّمٰوٰتِ وَالْاَرْضِ",
+   "was": "q:3:190",
+   "now": "q:3:191",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-4",
+   "page": 317,
+   "m": "اَنْ لَّآ اِلٰهَ اِلَّا",
+   "was": "q:21:87",
+   "now": null,
+   "why": "words of the shahada, not the prayer of Yunus (AS)"
+  },
+  {
+   "book": "tafaseer-parah-5",
+   "page": 29,
+   "m": "ذٰلِكَ عَلَى اللّٰهِ يَسِيْرًا",
+   "was": "q:35:11",
+   "now": "q:4:30",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-5",
+   "page": 41,
+   "m": "ذٰلِكَ عَلَى اللّٰهِ يَسِيْرًا",
+   "was": "q:35:11",
+   "now": "q:4:30",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-5",
+   "page": 42,
+   "m": "ذٰلِكَ عَلَى اللّٰهِ يَسِيْرًا",
+   "was": "q:35:11",
+   "now": "q:4:30",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-5",
+   "page": 202,
+   "m": "وَ کَانَ اللّٰہُ عَلِیْمًا حَکِیْمًا",
+   "was": "q:4:92",
+   "now": "q:4:104",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-5",
+   "page": 203,
+   "m": "وَ كَانَ اللّٰهُ عَلِيْمًا حَكِيْمًا",
+   "was": "q:4:92",
+   "now": "q:4:104",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-5",
+   "page": 216,
+   "m": "وَكَانَ اللّٰهُ عَلِيْمًا حَكِيْمًا",
+   "was": "q:4:92",
+   "now": "q:4:111",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-5",
+   "page": 232,
+   "m": "فَسَوْفَ نُؤْتِیْهِ اَجْرًا عَظِیْمًا",
+   "was": "q:4:74",
+   "now": "q:4:114",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-5",
+   "page": 236,
+   "m": "اِنَّ اللّٰهَ لَا يَغْفِرُ اَنْ يُّشْرَكَ بِهٖ وَيَغْفِرُ مَا دُوْنَ",
+   "was": "q:4:48",
+   "now": "q:4:116",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-5",
+   "page": 238,
+   "m": "اِنَّ اللّٰهَ لَا يَغْفِرُ اَنْ يُّشْرَكَ بِهٖ وَيَغْفِرُ مَا دُوْنَ",
+   "was": "q:4:48",
+   "now": "q:4:116",
+   "why": "the ayah is printed in full with its number 116"
+  },
+  {
+   "book": "tafaseer-parah-5",
+   "page": 239,
+   "m": "لَا يَغْفِرُ اَنْ يُّشْرَكَ بِهٖ",
+   "was": "q:4:48",
+   "now": "q:4:116",
+   "why": "the commentary on 4:116, printed on the page before"
+  },
+  {
+   "book": "tafaseer-parah-5",
+   "page": 242,
+   "m": "اِنَّ اللّٰهَ لَا يَغْفِرُ اَنْ يُّشْرَكَ بِهٖ",
+   "was": "q:4:48",
+   "now": "q:4:116",
+   "why": "the commentary on 4:116 of this section"
+  },
+  {
+   "book": "tafaseer-parah-5",
+   "page": 247,
+   "m": "اٰمنوا وعملوا الصّٰلحٰت",
+   "was": "q:4:57",
+   "now": "q:4:122",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-5",
+   "page": 265,
+   "m": "وَلِلّٰهِ مَا فِي السَّمٰوٰتِ وَمَا فِي الْاَرْضِ",
+   "was": "q:4:126",
+   "now": "q:4:131",
+   "why": "follows the words of 4:130 on the page"
+  },
+  {
+   "book": "tafaseer-parah-5",
+   "page": 275,
+   "m": "فَقَدْ ضَلَّ ضَلٰلًاۢ بَعِیْدًا",
+   "was": "q:4:116",
+   "now": "q:4:136",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-6",
+   "page": 48,
+   "m": "ذٰلِكَ عَلَى اللّٰهِ يَسِيْرًا",
+   "was": "q:35:11",
+   "now": "q:4:169",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-6",
+   "page": 57,
+   "m": "وَکَانَ اللّٰہُ عَزِیْزًا حَکِیْمًا",
+   "was": "q:4:158",
+   "now": "q:4:165",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-6",
+   "page": 70,
+   "m": "ذٰلِكَ عَلَى اللّٰهِ یَسِیْرًا",
+   "was": "q:35:11",
+   "now": "q:4:169",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-6",
+   "page": 72,
+   "m": "ذٰلِكَ عَلَى اللّٰهِ یَسِیْرًا",
+   "was": "q:35:11",
+   "now": "q:4:169",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-6",
+   "page": 135,
+   "m": "یٰٓاَیُّھَا الَّذِیْنَ اٰمَنُوْا کُوْنُوْا قَوّٰمِیْنَ",
+   "was": "q:4:135",
+   "now": "q:5:8",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-6",
+   "page": 157,
+   "m": "فَبِمَا نَقْضِهِمْ مِّيْثَاقَهُمْ",
+   "was": "q:4:155",
+   "now": "q:5:13",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-6",
+   "page": 172,
+   "m": "یُخْرِجُهُمْ مِّنَ الظُّلُمٰتِ اِلَی النُّوْرِ",
+   "was": "q:2:257",
+   "now": "q:5:16",
+   "why": "the words go on as 5:16, with its number 16"
+  },
+  {
+   "book": "tafaseer-parah-6",
+   "page": 207,
+   "m": "ذٰلِكَ ؕ وَمَآ اُولٰٓئِكَ بِالْمُؤْمِنِيْنَ",
+   "was": "q:24:47",
+   "now": "q:5:43",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-6",
+   "page": 225,
+   "m": "اِنَّ اللّٰهَ غَفُوْرٌ رَّحِيْمٌ",
+   "was": "q:5:34",
+   "now": "q:5:39",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-6",
+   "page": 225,
+   "m": "وَاللّٰهُ عَلٰى كُلِّ شَيْءٍ قَدِيْرٌ",
+   "was": "q:5:17",
+   "now": "q:5:40",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-6",
+   "page": 234,
+   "m": "وَمَنْ لَّمْ یَحْکُمْ بِمَآ اَنْزَلَ اللّٰہُ",
+   "was": "q:5:44",
+   "now": "q:5:45",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-6",
+   "page": 236,
+   "m": "وَمَنْ لَّمْ يَحْكُمْ بِمَآ اَنْزَلَ اللّٰهُ",
+   "was": "q:5:44",
+   "now": "q:5:45",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-6",
+   "page": 238,
+   "m": "وَمَنْ لَّمْ يَحْكُمْ بِمَآ اَنْزَلَ اللّٰهُ",
+   "was": "q:5:44",
+   "now": "q:5:45",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-6",
+   "page": 244,
+   "m": "مُصَدِّقًا لِّمَا بَیْنَ یَدَیْهِ",
+   "was": "q:5:46",
+   "now": "q:5:48",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-6",
+   "page": 255,
+   "m": "ذٰلِكَ فَضْلُ اللّٰهِ یُؤْتِیْهِ مَنْ یَّشَآءُ ؕ وَاللّٰهُ",
+   "was": "q:57:21",
+   "now": "q:5:54",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-6",
+   "page": 268,
+   "m": "ذٰلِكَ بِاَنَّهُمْ قَوْمٌ لَّا يَعْقِلُوْنَ",
+   "was": "q:59:14",
+   "now": "q:5:58",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-6",
+   "page": 274,
+   "m": "ذٰلِكَ بِاَنَّهُمْ قَوْمٌ لَّا يَعْقِلُوْنَ",
+   "was": "q:59:14",
+   "now": "q:5:58",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-6",
+   "page": 289,
+   "m": "وَلَیَزِیْدَنَّ کَثِیْرًا مِّنْهُمْ مَّآ اُنْزِلَ اِلَیْکَ مِنْ رَّبِّکَ طُغْیَانًا وَّکُفْرًا",
+   "was": "q:5:64",
+   "now": "q:5:68",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-6",
+   "page": 305,
+   "m": "ذٰلِكَ بِمَا عَصَوْا وَّكَانُوْا يَعْتَدُوْنَ",
+   "was": "q:2:61",
+   "now": "q:5:78",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-7",
+   "page": 46,
+   "m": "وَاَطِيْعُوا اللّٰهَ وَاَطِيْعُوا الرَّسُوْلَ۔",
+   "was": "q:4:59",
+   "now": "q:5:92",
+   "why": "the only place in the volume's own surah or part"
+  },
+  {
+   "book": "tafaseer-parah-7",
+   "page": 52,
+   "m": "اَطِیْعُوا اللّٰہَ وَاَطِیْعُوا الرَّسُوْلَ",
+   "was": "q:4:59",
+   "now": "q:5:92",
+   "why": "the page goes on with the rest of 5:92"
+  },
+  {
+   "book": "tafaseer-parah-7",
+   "page": 59,
+   "m": "ذٰلِكَ فَلَهٗ عَذَابٌ اَلِيْمٌ",
+   "was": "q:2:178",
+   "now": "q:5:94",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-7",
+   "page": 63,
+   "m": "فَمَنِ اعْتَدٰى بَعْدَ ذٰلِكَ فَلَهٗ عَذَابٌ اَلِيْمٌ",
+   "was": "q:2:178",
+   "now": "q:5:94",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-7",
+   "page": 63,
+   "m": "ذٰلِكَ فَلَهٗ عَذَابٌ اَلِيْمٌ",
+   "was": "q:2:178",
+   "now": "q:5:94",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-7",
+   "page": 80,
+   "m": "وَ کَفٰی بِاللّٰہِ شَهِیْدًا",
+   "was": "q:4:79",
+   "now": "q:48:28",
+   "why": "the page names the place: al-Fath 28"
+  },
+  {
+   "book": "tafaseer-parah-7",
+   "page": 118,
+   "m": "عَنْهُمْ وَرَضُوْا عَنْهُ ؕ ذٰلِكَ",
+   "was": "q:98:8",
+   "now": "q:5:119",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-7",
+   "page": 123,
+   "m": "اِنَّكَ اَنْتَ عَلَّامُ الْغُيُوْبِ",
+   "was": "q:5:109",
+   "now": "q:5:116",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-7",
+   "page": 125,
+   "m": "ذٰلِكَ الْفَوْزُ الْعَظِيْمُ",
+   "was": "q:61:12",
+   "now": "q:5:119",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-7",
+   "page": 163,
+   "m": "اَلَّذِيْنَ خَسِرُوْٓا اَنْفُسَهُمْ فَهُمْ لَا يُؤْمِنُوْنَ",
+   "was": "q:6:12",
+   "now": "q:6:20",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-7",
+   "page": 265,
+   "m": "وَهُوَ الْقَاهِرُ فَوْقَ عِبَادِهٖ",
+   "was": "q:6:18",
+   "now": "q:6:61",
+   "why": "the next page goes on with the following words of 6:61"
+  },
+  {
+   "book": "tafaseer-parah-7",
+   "page": 298,
+   "m": "وَھُوَ الْحَکِیْمُ الْخَبِیْرُ",
+   "was": "q:6:18",
+   "now": "q:6:73",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-7",
+   "page": 314,
+   "m": "وَمَا مِنْ دَآبَّةٍ فِي الْاَرْضِ",
+   "was": "q:6:38",
+   "now": "q:11:6",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-7",
+   "page": 393,
+   "m": "لَآ اِلٰهَ اِلَّا هُوَ",
+   "was": "q:6:102",
+   "now": "q:6:106",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-7",
+   "page": 393,
+   "m": "وَمَا مِنْ دَآبَّةٍ فِي الْاَرْضِ",
+   "was": "q:6:38",
+   "now": "q:11:6",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 80,
+   "m": "اَإِنَّ لَنَا لَاَجْرًا اِنْ كُنَّا نَحْنُ الْغٰلِبِيْنَ",
+   "was": "q:7:113",
+   "now": "q:26:41",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 111,
+   "m": "فَذَرْهُمْ وَمَا يَفْتَرُوْنَ﴿۱۳۷﴾",
+   "was": "q:6:112",
+   "now": "q:6:137",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 131,
+   "m": "لَا يُؤْمِنُوْنَ بِالْاٰخِرَةِ",
+   "was": "q:6:113",
+   "now": "q:6:150",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 161,
+   "m": "یَضْرِبُوْنَ وُجُوْهَهُمْ وَاَدْبَارَهُمْ",
+   "was": "q:8:50",
+   "now": "q:47:27",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 194,
+   "m": "وَاللّٰہُ شَدِیْدُ الْعِقَابِ",
+   "was": "q:3:11",
+   "now": "q:8:48",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 205,
+   "m": "اِلَّا عِبَادَكَ مِنْهُمُ الْمُخْلَصِيْنَ○",
+   "was": "q:15:40",
+   "now": "q:38:83",
+   "why": "the page names the place: Sad 83"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 209,
+   "m": "یٰٓاٰدَمُ اسْكُنْ اَنْتَ وَزَوْجُكَ الْجَنَّةَ",
+   "was": "q:2:35",
+   "now": "q:7:19",
+   "why": "the page goes on with the rest of 7:19"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 231,
+   "m": "اِنَّهٗ لَا يُحِبُّ الْمُسْرِفِيْنَ",
+   "was": "q:6:141",
+   "now": "q:7:31",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 240,
+   "m": "مَا ظَھَرَ مِنْھَا وَمَا بَطَن",
+   "was": "q:6:151",
+   "now": "q:7:33",
+   "why": "the page says 'my Lord has forbidden': the words of 7:33"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 246,
+   "m": "یَقُصُّوْنَ عَلَیْکُمْ اٰیٰتِیْ",
+   "was": "q:6:130",
+   "now": "q:7:35",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 247,
+   "m": "يَقُصُّوْنَ عَلَيْكُمْ اٰيٰتِيْ",
+   "was": "q:6:130",
+   "now": "q:7:35",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 251,
+   "m": "عَلٰٓی اَنْفُسِهِمْ اَنَّهُمْ كَانُوْا كٰفِرِیْنَ﴿۳۷﴾",
+   "was": "q:6:130",
+   "now": "q:7:37",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 269,
+   "m": "لَا نُكَلِّفُ نَفْسًا اِلَّا وُسْعَهَآ",
+   "was": "q:6:152",
+   "now": "q:7:42",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 290,
+   "m": "وَّغَرَّتْهُمُ الْحَيٰوةُ الدُّنْيَا",
+   "was": "q:6:130",
+   "now": "q:7:51",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 320,
+   "m": "مَا لَكُمْ مِّنْ اِلٰهٍ غَيْرُهٗ",
+   "was": "q:7:59",
+   "now": "q:7:65",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 322,
+   "m": "مَا لَکُمْ مِّنْ اِلٰہٍ غَیْرُہٗ",
+   "was": "q:7:59",
+   "now": "q:7:65",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 322,
+   "m": "وَّلٰکِنِّیْ رَسُوْلٌ مِّنْ رَّبِّ الْعٰلَمِیْنَ",
+   "was": "q:7:61",
+   "now": "q:7:67",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 322,
+   "m": "اُبَلِّغُکُمْ رِسٰلٰتِ رَبِّیْ",
+   "was": "q:7:62",
+   "now": "q:7:68",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 323,
+   "m": "اَوَعَجِبْتُمْ اَنْ جَآءَكُمْ ذِكْرٌ مِّنْ رَّبِّكُمْ عَلٰى رَجُلٍ مِّنْكُمْ لِيُنْذِرَكُمْ",
+   "was": "q:7:63",
+   "now": "q:7:69",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 333,
+   "m": "قَالَ يٰقَوْمِ اعْبُدُوا اللّٰهَ مَا لَكُمْ مِّنْ اِلٰهٍ غَيْرُهٗ",
+   "was": "q:7:65",
+   "now": "q:7:73",
+   "why": "said of Salih: 7:73"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 334,
+   "m": "مَا لَكُمْ مِّنْ اِلٰهٍ غَيْرُهٗ",
+   "was": "q:7:59",
+   "now": "q:7:73",
+   "why": "said of Salih, and the next words of 7:73 follow"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 346,
+   "m": "ذٰلِكُمْ خَيْرٌ لَّكُمْ اِنْ كُنْتُمْ",
+   "was": "q:61:11",
+   "now": "q:7:85",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 348,
+   "m": "قَالَ یٰقَوْمِ اعْبُدُوا اللّٰہَ مَا لَکُمْ مِّنْ اِلٰہٍ غَیْرُہٗ",
+   "was": "q:7:65",
+   "now": "q:7:85",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 348,
+   "m": "قَدْ جَآءَتْکُمْ بَیِّنَۃٌ مِّنْ رَّبِّکُمْ",
+   "was": "q:7:73",
+   "now": "q:7:85",
+   "why": "the only place between the ayat quoted before and after it in the volume"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 349,
+   "m": "وَلَا تُفْسِدُوْا فِي الْاَرْضِ بَعْدَ اِصْلَاحِهَا",
+   "was": "q:7:56",
+   "now": "q:7:85",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-8",
+   "page": 349,
+   "m": "ذٰلِكُمْ خَيْرٌ لَّكُمْ اِنْ كُنْتُمْ",
+   "was": "q:61:11",
+   "now": "q:7:85",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-9",
+   "page": 20,
+   "m": "مَا يَكُوْنُ لَنَاۤ اَنْ",
+   "was": "q:24:16",
+   "now": "q:7:89",
+   "why": "the words go on as 7:89"
+  },
+  {
+   "book": "tafaseer-parah-9",
+   "page": 62,
+   "m": "ذٰلِكُمْ بَلَآءٌ مِّنْ رَّبِّكُمْ عَظِيْمٌ",
+   "was": "q:2:49",
+   "now": "q:7:141",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-9",
+   "page": 70,
+   "m": "وَبٰطِلٌ مَّا كَانُوْا يَعْمَلُوْنَ﴿۱۳۹﴾",
+   "was": "q:7:118",
+   "now": "q:7:139",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-9",
+   "page": 70,
+   "m": "وَفِيْ ذٰلِكُمْ بَلَآءٌ مِّنْ رَّبِّكُمْ عَظِيْمٌ﴿۱۴۱﴾",
+   "was": "q:2:49",
+   "now": "q:7:141",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-9",
+   "page": 85,
+   "m": "بِاَنَّهُمْ كَذَّبُوْا بِاٰیٰتِنَا",
+   "was": "q:7:136",
+   "now": "q:7:146",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-9",
+   "page": 85,
+   "m": "وَكَانُوْا عَنْهَا غٰفِلِیْنَ۝",
+   "was": "q:7:136",
+   "now": "q:7:146",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-9",
+   "page": 202,
+   "m": "یَضْرِبُوْنَ وُجُوْهَهُمْ وَاَدْبَارَهُمْ",
+   "was": "q:8:50",
+   "now": "q:47:27",
+   "why": "the page names the place: Muhammad 27"
+  },
+  {
+   "book": "tafaseer-parah-9",
+   "page": 229,
+   "m": "وَيُعَلِّمُهُمُ الْكِتٰبَ وَالْحِكْمَةَ",
+   "was": "q:2:129",
+   "now": "q:3:164",
+   "why": "the page names the place: Aal-e-Imran 164"
+  },
+  {
+   "book": "tafaseer-parah-9",
+   "page": 257,
+   "m": "بِاَنَّهُمْ شَآقُّوا اللّٰہَ وَرَسُوْلَهٗ ۚ وَمَنْ",
+   "was": "q:59:4",
+   "now": "q:8:13",
+   "why": "the ayah number printed with the words"
+  },
+  {
+   "book": "tafaseer-parah-9",
+   "page": 266,
+   "m": "بِاَنَّهُمْ شَآقُّوا اللّٰهَ وَرَسُوْلَهٗ",
+   "was": "q:59:4",
+   "now": "q:8:13",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-9",
+   "page": 315,
+   "m": "وَلٰكِنَّ اَكْثَرَهُمْ لَا يَعْلَمُوْنَ۝",
+   "was": "q:7:131",
+   "now": "q:8:34",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "tafaseer-parah-9",
+   "page": 316,
+   "m": "وَلٰكِنَّ اَكْثَرَهُمْ لَا يَعْلَمُوْنَ۝",
+   "was": "q:7:131",
+   "now": "q:8:34",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "uploads-books-asaas-us-salook",
+   "page": 32,
+   "m": "وَ قَالَ الْحَمْدُ لِلّٰهِ الَّذِيْ",
+   "was": "q:17:111",
+   "now": null,
+   "why": "words of a hadith, not an ayah"
+  },
+  {
+   "book": "uploads-books-asaas-us-salook",
+   "page": 74,
+   "m": "اَلَّذِیْنَ یَصُدُّوْنَ عَنْ سَبِیْلِ اللّٰهِ وَیَبْغُوْنَهَا عِوَجًا",
+   "was": "q:7:45",
+   "now": "q:11:19",
+   "why": "the page's footnote names the place: Hud 19"
+  },
+  {
+   "book": "uploads-books-hayyat-e-tayyabah-2",
+   "page": 14,
+   "m": "لَا خَوْفٌ عَلَيْهِمْ وَلَا هُمْ يَحْزَنُوْنَ",
+   "was": "q:3:170",
+   "now": "q:10:62",
+   "why": "the ayah 10:62 is quoted in full just before it"
+  },
+  {
+   "book": "uploads-books-hayyat-e-tayyabah-2",
+   "page": 36,
+   "m": "فِیْ سَبِیْلِ اللّٰهِ اِلَّا",
+   "was": "q:2:273",
+   "now": null,
+   "why": "words of a sermon of Abu Bakr (RA), not an ayah"
+  },
+  {
+   "book": "uploads-books-kanooz-e-dil-urdu",
+   "page": 29,
+   "m": "ذٰلِكَ فَضْلُ اللّٰهِ يُؤْتِيْهِ مَنْ يَّشَآءُ",
+   "was": "q:57:21",
+   "now": "q:62:4",
+   "why": "the page names this ayah"
+  },
+  {
+   "book": "uploads-books-kanooz-e-dil-urdu",
+   "page": 51,
+   "m": "ذٰلِكَ فَضْلُ اللّٰهِ يُؤْتِيْهِ مَنْ يَّشَآءُ",
+   "was": "q:57:21",
+   "now": "q:62:4",
+   "why": "the page names this ayah"
+  },
+  {
+   "book": "uploads-books-kanooz-e-dil-urdu",
+   "page": 137,
+   "m": "ذٰلِكَ فَضْلُ اللّٰهِ يُؤْتِيهِ مَنْ يَّشَآءُ",
+   "was": "q:57:21",
+   "now": "q:62:4",
+   "why": "the page names this ayah"
+  },
+  {
+   "book": "uploads-books-talemaat-o-barkaat-e-nabuwat-saw",
+   "page": 225,
+   "m": "ولکن اللہ یھدی من یشاء۔",
+   "was": "q:2:272",
+   "now": "q:28:56",
+   "why": "the first half of 28:56 is quoted just before it"
+  },
+  {
+   "book": "uploads-books-tareeq-nisbat-owaisiah",
+   "page": 91,
+   "m": "وَیُعَلِّمُہُمُ الْکِتٰبَ وَالْحِکْمَۃَ",
+   "was": "q:2:129",
+   "now": "q:3:164",
+   "why": "quoted with 'His ayat' and the purifying before the teaching, as in 3:164; the other half on this page is 3:164"
+  },
+  {
+   "book": "uploads-books-tareeq-nisbat-owaisiah",
+   "page": 136,
+   "m": "بِالْاٰخِرَۃِ ھُمْ یُوْقِنُوْنَ",
+   "was": "q:27:3",
+   "now": "q:2:4",
+   "why": "the page says the Qur'an first said 'they believe' and then named the hereafter: 2:3 and 2:4"
+  },
+  {
+   "book": "uploads-books-tareeq-nisbat-owaisiah",
+   "page": 150,
+   "m": "وَيُعَلِّمُهُمُ الْكِتٰبَ وَالْحِكْمَةَ",
+   "was": "q:2:129",
+   "now": "q:3:164",
+   "why": "the first half of the same quotation on this page is 3:164"
+  },
+  {
+   "book": "uploads-books-tareeq-nisbat-owaisiah",
+   "page": 162,
+   "m": "لَھُمْ مَغْفِرَۃً وَّ اَجْرًا عَظِیْمًا۔",
+   "was": "q:5:9",
+   "now": "q:33:35",
+   "why": "the words beside it on the line carry on this ayah"
+  },
+  {
+   "book": "uploads-books-tareeq-nisbat-owaisiah",
+   "page": 186,
+   "m": "وَاِقَامِ الصَّلٰوةِ وَاِيْتَاءِ الزَّكٰوةِ۔",
+   "was": "q:21:73",
+   "now": "q:24:37",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "uploads-books-tareeq-nisbat-owaisiah",
+   "page": 224,
+   "m": "اَلَّذِیْنَ یَدْعُوْنَ رَبَّھُمْ بِالْغَدٰوۃِ وَالْعَشِیِّ۔",
+   "was": "q:6:52",
+   "now": "q:18:28",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "uploads-books-tareeq-nisbat-owaisiah",
+   "page": 253,
+   "m": "وَیُعَلِّمُھُمُ الْکِتَابَ وَالْحِکْمَۃَ",
+   "was": "q:2:129",
+   "now": "q:3:164",
+   "why": "follows the purifying, as in 3:164"
+  },
+  {
+   "book": "uploads-books-tareeq-nisbat-owaisiah",
+   "page": 302,
+   "m": "اِنَّ فِیْ خَلْقِ السَّمٰوٰتِ وَالْاَرْضِ وَاخْتِلَافِ الَّیْلِ وَالنَّھَارِ۔",
+   "was": "q:2:164",
+   "now": "q:3:190",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "uploads-books-tareeq-nisbat-owaisiah",
+   "page": 376,
+   "m": "وَجَعَلْنَا عَلَىٰ قُلُوبِهِمْ أَكِنَّةً أَن يَفْقَهُوهُ وَفِي آذَانِهِمْ وَقْرًا۔",
+   "was": "q:6:25",
+   "now": "q:17:46",
+   "why": "the Arabic quoted just before and after it on the page is this ayah's"
+  },
+  {
+   "book": "uploads-books-tareeq-nisbat-owaisiah",
+   "page": 378,
+   "m": "وَجَعَلْنَا عَلٰی قُلُوْبِهِمْ اَکِنَّةً.....",
+   "was": "q:6:25",
+   "now": "q:17:46",
+   "why": "the page goes on with the next words of 17:46"
+  },
+  {
+   "book": "uploads-books-tasawwuf-aur-tameer-e-seraat",
+   "page": 130,
+   "m": "اَرَاَیْتَ مَنِ اتَّخَذَ اِلٰھَہٗ ھَوَاہُ",
+   "was": "q:25:43",
+   "now": "q:45:23",
+   "why": "the ayah goes on as 45:23"
+  }
+ ]
+}

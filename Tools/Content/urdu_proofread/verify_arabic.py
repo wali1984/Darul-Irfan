@@ -52,6 +52,17 @@ def at(commit: str, name: str) -> bytes:
                           capture_output=True, check=True).stdout
 
 
+def added_pages() -> dict[tuple[str, int], str]:
+    """The pages add_missing_pages.py puts in, with the text each must have ("" for a leaf without printed words)."""
+    record = Path(__file__).with_name("added_pages.json")
+    if not record.exists():
+        return {}
+    data = json.loads(record.read_text(encoding="utf-8"))
+    pages = {(item["book"], item["page"]): "\n\n".join(block["text"] for block in item["blocks"]) for item in data["pages"]}
+    pages.update({(item["book"], item["page"]): "" for item in data["withoutText"]})
+    return pages
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     commit = sys.argv[1] if len(sys.argv) > 1 else "HEAD"
@@ -94,6 +105,20 @@ def main() -> int:
     for name, key in keys.items():
         old = json.loads(at(commit, name))
         new = json.loads((SEED / name).read_text(encoding="utf-8"))
+        if name == "book_pages.json":
+            # Pages added since (add_missing_pages.py): only the ones its data file lists, each with the
+            # very text listed there. They have no earlier text to compare with and are left out below.
+            was = {key(row) for row in old}
+            listed = added_pages()
+            extra = [row for row in new if key(row) not in was]
+            unlisted = [row for row in extra if listed.get(key(row)) != row["text"]]
+            for row in unlisted:
+                problems += 1
+                print(f"{name} {key(row)}: a page that was not there before, and not as added_pages.json has it")
+            if extra:
+                print(f"{name}: {len(extra)} pages added since, {sum(bool(row['text']) for row in extra)} of them with text; "
+                      f"{len(extra) - len(unlisted)} are as added_pages.json has them")
+            new = [row for row in new if key(row) in was]
         if len(old) != len(new):
             print(f"{name}: {len(old)} rows before, {len(new)} now")
             return 1
