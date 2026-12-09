@@ -2430,6 +2430,122 @@ during, started, joined = asyncio.run(start_while_leaving())
 check("nothing starts while the room is being left, though the held time runs out in it",
       during == 0 and started == 0 and joined is None, f"starts during the leave={during} after={started} joined={joined}")
 
+
+# 9 December: the Daily's room closed at 12:11 (New York) after its dua, the
+# session ended, and the admins opened the room again at 12:19 and left it
+# silent. The relay started a new "Daily Zikr" on that opening alone: live on
+# every screen and on YouTube, silent, for 1 h 41 min until ended by hand.
+# A room opened less than an hour after the last end starts on sound only;
+# any live session an hour without sound or a new stage is ended.
+check("the platform's lastEnded is read as epoch seconds (and nothing else as one)",
+      abs(ra.ended_at("2026-12-09T19:01:57.130Z") - 1796842917.13) < 0.001 and ra.ended_at(None) == 0.0
+      and ra.ended_at("") == 0.0 and ra.ended_at("not a time") == 0.0,
+      f"{ra.ended_at('2026-12-09T19:01:57.130Z')}")
+
+said_lines.clear()
+relay, calls, clock = build([CLOSED] * 3 + [OUT] * 2 + [IN] * 60)
+relay.dua_given, relay.dua_at = True, clock.now - 60
+relay.last_end_at = clock.now - 60   # the close's dua, taken a minute before
+run(relay)
+check("the room closed after its dua and opened again minutes later, silent: no Zikr started",
+      calls["start"] == 0 and relay.joined and not relay.dua_given and said("min after the last Zikr ended") == 1,
+      f"starts={calls['start']} joined={relay.joined} dua_given={relay.dua_given} said={said('min after the last Zikr ended')}")
+
+relay, calls, clock = build([IN] * 60)
+relay.platform_last_ended = clock.now - 8 * 60   # a restarted relay knows the end from the platform only
+run(relay)
+check("a room joined 8 min after the platform's last end, silent for two minutes: no Zikr started",
+      calls["start"] == 0 and relay.joined, f"starts={calls['start']}")
+
+relay, calls, clock = build([IN] * 60)
+relay.platform_last_ended = clock.now - 8 * 60
+relay.room_audio = loud(clock)
+joined_for.clear()
+real_start = relay.platform_cues.start
+relay.platform_cues.start = start_since_join
+run(relay)
+check("...the same room with someone on the mic: the Zikr starts once, about 10 s into the sound",
+      calls["start"] == 1 and 10 <= joined_for.get("t", 0) <= 20, f"starts={calls['start']} after {joined_for.get('t')} s in the room")
+
+relay, calls, clock = build([IN] * 60)
+relay.platform_last_ended = clock.now - 5 * 3600   # the Daily ended, the Tahajjud's room opens hours later
+run(relay)
+check("a room opened hours after the last end starts at once, silent as it is (owner, 6 November)",
+      calls["start"] == 1, f"starts={calls['start']}")
+
+relay, calls, clock = build([IN] * 60)
+relay.platform_last_ended = clock.now - ra.REOPEN_GATE - 60
+run(relay)
+check("...and so does one opened just over an hour after it", calls["start"] == 1, f"starts={calls['start']}")
+
+
+async def quiet_session():
+    results = {}
+    # Live, the stage left at the opening, nothing heard since the join.
+    relay, calls, clock = live_relay("waiting")
+    relay.joined_at = clock.now - 120
+    relay.room_audio.last_sound = 0.0
+    await relay._session_end(clock.now)   # the stage as first seen (the session's start): the hour runs from here
+    clock.now += ra.QUIET_END - 10
+    await relay._session_end(clock.now)
+    results["early"] = calls["dua"]
+    clock.now += 20
+    await relay._session_end(clock.now)
+    await relay._session_end(clock.now + 60)
+    results["ended"] = (calls["dua"], calls.get("dua_reasons"), relay.dua_given, relay.quiet_ended)
+    # The room still open: a minute later someone takes the mic. Sound alone
+    # starts the next Zikr (no 20 minutes to wait: there was no dua's tail).
+    relay.platform_is_live = False
+    clock.now += 60
+    relay.voice_since = clock.now - 5
+    await relay._track_on_air()
+    results["five_seconds"] = calls["start"]
+    relay.voice_since = clock.now - 12
+    await relay._track_on_air()
+    results["twelve_seconds"] = (calls["start"], relay.dua_given, relay.quiet_ended)
+    # A host's typed cue moved the stage half an hour in (the relay deaf):
+    # the hour counts from that.
+    relay, calls, clock = live_relay("latifa-1")
+    relay.joined_at = clock.now - 7200
+    relay.room_audio.last_sound = clock.now - 1800
+    await relay._session_end(clock.now)
+    clock.now += 1800
+    relay.platform_stage = "latifa-2"
+    await relay._session_end(clock.now)
+    clock.now += ra.QUIET_END - 10
+    await relay._session_end(clock.now)
+    results["moved"] = calls["dua"]
+    clock.now += 20
+    await relay._session_end(clock.now)
+    results["moved_then"] = calls["dua"]
+    # 18 November: the relay deaf for 38 minutes mid-Zikr, the stage unchanged: not ended.
+    relay, calls, clock = live_relay("latifa-3")
+    relay.room_audio.last_sound = clock.now
+    await relay._session_end(clock.now)
+    clock.now += 38 * 60
+    await relay._session_end(clock.now)
+    results["deaf"] = calls["dua"]
+    # A standby relay (no lease) ends nothing.
+    relay, calls, clock = live_relay("waiting")
+    relay.room_audio.last_sound = 0.0
+    relay.lease = False
+    await relay._session_end(clock.now)
+    clock.now += ra.QUIET_END + 10
+    await relay._session_end(clock.now)
+    results["standby"] = calls["dua"]
+    return results
+
+
+quiet = asyncio.run(quiet_session())
+check("a live session an hour without sound or a new stage is ended as 'ended', once",
+      quiet["early"] == 0 and quiet["ended"] == (1, ["ended"], True, True), f"{quiet}")
+check("...and sound alone (10 s) starts the next in the open room, at once", quiet["five_seconds"] == 0
+      and quiet["twelve_seconds"] == (1, False, False), f"{quiet}")
+check("a stage moved by a typed cue counts as life: the hour runs from it",
+      quiet["moved"] == 0 and quiet["moved_then"] == 1, f"{quiet}")
+check("38 min deaf mid-Zikr (18 November): not ended", quiet["deaf"] == 0, f"{quiet}")
+check("no lease: the hour's end is not sent", quiet["standby"] == 0, f"{quiet}")
+
 ra.log = _real_log
 
 ra.DUA_FILE.unlink(missing_ok=True)

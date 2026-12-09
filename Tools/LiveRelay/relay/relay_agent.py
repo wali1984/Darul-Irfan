@@ -147,6 +147,18 @@ LEADER_ASK_AGAIN = 600.0  # ...after an answer that will not change by itself (n
 START_VOICE = 5.0    # (kept for tests) seconds of sound; the Zikr now starts on joining the open room
 DUA_SILENCE = 300  # seconds of silence after the last Muraqaba that mean the Zikr is over
 SILENT_END = 600   # seconds more of silence after the Dua card before the session is ended (12 Nov: 'Shajra' for 3 h 53 min)
+# 9 December: the Daily's room closed at 12:11 (New York) and the session
+# ended; the admins opened the room again at 12:19 and left it silent, and
+# the relay started a new "Daily Zikr" on the opening alone - live on every
+# screen and on YouTube, silent, for 1 h 41 min until it was ended by hand.
+# A room opened less than REOPEN_GATE s after the last Zikr ended starts a
+# new one on sound only (the Daily and the Tahajjud are hours apart: no
+# opening in time is held). Any live session with no sound and no new stage
+# for QUIET_END s is ended. Both an hour: in 63 sessions (12 Nov - 9 Dec)
+# real silences that were followed by the Zikr went to 52 min (rooms opened
+# early), and the relay was deaf mid-Zikr for 38 min (18 Nov).
+REOPEN_GATE = 3600.0
+QUIET_END = 3600.0
 UNDO_TALK = 60     # seconds of talk after an aameen Dua card that mean the Bayan goes on (13 Nov: the card 5 min early)
 UNDO_WINDOW = 240  # ...looked for only this long after the card: a real dua can go on for minutes and reads as talk too
 UNDO_AMEENS = 6    # ...and never once members have answered this many aameen since the card (they answer a real dua)
@@ -385,6 +397,18 @@ def typed_stage(text: str) -> str | None:
 def tahajjud_hours() -> bool:
     """The Tahajjud Zikr's time: before 07:00 in Pakistan (UTC+5)."""
     return (time.gmtime().tm_hour + 5) % 24 < 7
+
+
+def ended_at(value) -> float:  # noqa: ANN001 - the platform's JSON
+    """The platform's lastEnded ("2026-12-09T19:01:57.130Z") as epoch
+    seconds; 0.0 when absent or unreadable."""
+    if not isinstance(value, str) or not value:
+        return 0.0
+    try:
+        from datetime import datetime
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return 0.0
 
 
 def new_york_minutes(now: float | None = None) -> int:
@@ -731,6 +755,10 @@ class Relay:
         # are its backup (owner, 2026-11-06).
         self.platform_is_live = False
         self.ended_in_room_at = 0.0  # the platform ended its session while the room stayed open
+        self.last_end_at = 0.0          # when this relay last saw a Zikr end (its dua taken, or the platform not live)
+        self.platform_last_ended = 0.0  # ...and when the platform says it last ended one (lastEnded; kept over restarts)
+        self.reopen_said = 0.0          # the join the reopening's hold was logged for
+        self.quiet_ended = False        # the last session was ended for an hour without sound: a new one needs sound only
         self.platform_stage: str | None = None
         self.stage_set_at = 0.0     # when this relay last set the stage itself
         self.heard_at: dict[str, float] = {}  # stage -> when the picker gave it
@@ -1367,8 +1395,8 @@ class Relay:
         and was never pressed is no sign against the room: as before."""
         if not (self.joined and self.has_lease and self.platform_cues) or self.mode == "app":
             return False
-        if self.platform_is_live or self.platform_live or self.ended_in_room_at or self.dua_given:
-            return False
+        if self.platform_is_live or self.platform_live or self.ended_in_room_at or self.dua_given or self._reopened_soon():
+            return False  # nothing would start on the opening alone: no leaving to prove it
         if self.speaker_state is not False and not self.speaker_tries:
             return False
         if not self._open_room(now)[1]:
@@ -2025,6 +2053,19 @@ class Relay:
             self.silent_end_sent = True
             if not await self._dua(f"the room fell silent after the dua: no sound for {quiet / 60:.0f} min", "silent"):
                 self.silent_end_sent = False  # the network or the platform failed: the next look tries again
+        # Whatever the stage: an hour with no sound in the room and no new
+        # stage (a host's typed cue moves it when the relay cannot hear) is
+        # no Zikr (9 December: 1 h 41 min live and silent, no stage after the
+        # opening). Ended as a closed room's session is; sound alone starts
+        # the next one in this open room (_track_on_air).
+        idle = now - max(self.room_audio.last_sound, self.joined_at, self.stage_seen_at)
+        if (idle > QUIET_END and not self.silent_end_sent and not self.close_dua_sent
+                and self.platform_cues and self.has_lease):
+            self.silent_end_sent = True
+            if await self._dua(f"no sound in the room for {idle / 60:.0f} min, the stage unchanged", "ended"):
+                self.quiet_ended = True
+            else:
+                self.silent_end_sent = False
 
     async def _undo_dua(self, now: float) -> None:
         """A Dua card shown from members' aameen while the Bayan after the
@@ -2137,7 +2178,8 @@ class Relay:
         must open when Our Sheikh opens on Paltalk, not at the first sound).
         A host's cue also starts it (see _send_cue). After a dua in a room
         left open, a new Zikr still needs 20 minutes and some sound, so the
-        dua's tail cannot start another."""
+        dua's tail cannot start another. A room opened again less than an
+        hour after the last Zikr ended starts one on sound only."""
         if not self.joined:
             self.ended_in_room_at = 0.0  # out of the room: the next opening is a new Zikr
         if not (self.joined and self.has_lease and self.platform_cues) or self.mode == "app":
@@ -2160,11 +2202,26 @@ class Relay:
             await self._start_now(f"{heard:.0f} s of sound in the room left open after the last Zikr ended")
             return
         if self.dua_given:
-            if time.time() - self.dua_at < 1200 or heard < 10:
+            # After a session ended for an hour without sound (_session_end),
+            # sound alone starts the next: there is no dua's tail to wait out.
+            if (time.time() - self.dua_at < 1200 and not self.quiet_ended) or heard < 10:
                 return
             log("someone took the mic in the open room: a new Zikr")
             self._clear_dua()
             await self._start_now(f"{heard:.0f} s of sound in the open room after the dua")
+            return
+        if self._reopened_soon():
+            # 9 December: a room opened again 8 minutes after the Daily ended
+            # was started on the opening alone, and sat silent and live for
+            # 1 h 41 min. Opened this soon after an end, it starts on sound.
+            minutes = (self.joined_at - self._last_end()) / 60
+            if heard < 10:
+                if self.reopen_said != self.joined_at:
+                    self.reopen_said = self.joined_at
+                    log(f"[room] came in {max(minutes, 0):.0f} min after the last Zikr ended: "
+                        "a new Zikr starts on 10 s of sound, not on the opening alone")
+                return
+            await self._start_now(f"{heard:.0f} s of sound in a room opened {max(minutes, 0):.0f} min after the last Zikr ended")
             return
         now = time.time()
         if self._unproven(now):
@@ -2217,7 +2274,7 @@ class Relay:
         if status in (200, 201, 409):
             self.platform_live = False
             self.dua_given = True
-            self.dua_at = time.time()
+            self.dua_at = self.last_end_at = time.time()
             try:
                 DUA_FILE.write_text(str(self.dua_at))
             except OSError:
@@ -2245,7 +2302,20 @@ class Relay:
     def _clear_dua(self) -> None:
         self.dua_given = False
         self.dua_at = 0.0
+        self.quiet_ended = False
         DUA_FILE.unlink(missing_ok=True)
+
+    def _last_end(self) -> float:
+        """When the last Zikr ended: the later of this relay's own sighting
+        and the platform's lastEnded (which outlives a restart)."""
+        return max(self.last_end_at, self.platform_last_ended)
+
+    def _reopened_soon(self) -> bool:
+        """This relay came into the room less than REOPEN_GATE after the last
+        Zikr ended (a room the admins closed and opened again; or one it sat
+        in as that Zikr ended, which other holds cover first)."""
+        last = self._last_end()
+        return bool(last and self.joined_at) and self.joined_at - last < REOPEN_GATE
 
     def _new_session(self, live: bool) -> None:
         """The platform's Zikr began or ended: forget the last one's cues,
@@ -3285,8 +3355,11 @@ class Relay:
                 # Before the Zikr is taken as live below: a name held from
                 # the last session is never shown with this one.
                 self._follow_leader(live, live_entry)
+                self.platform_last_ended = ended_at(entry.get("lastEnded")) or self.platform_last_ended
                 if live != self.platform_is_live:
                     log(f"[platform] Zikr {'live' if live else 'not live'}")
+                    if not live and self.platform_is_live:
+                        self.last_end_at = time.time()
                     if not live and self.platform_is_live and self.joined and not self.dua_given:
                         self.ended_in_room_at = time.time()
                     # Live first: the picker may give what it heard before
