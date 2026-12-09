@@ -106,10 +106,13 @@ final class YourGoalsTests: XCTestCase {
             "Keep ties with your relatives",
             "Read the Silsila's books",
         ])
+        // Sadaqah and Nafl prayer once a week (owner, 9 December 2026).
         XCTAssertEqual(
             GoalSuggestions.all.map(\.frequency),
-            [.daily, .daily, .fridays, .daily, .daily, .daily, .daily, .weekly, .weekly]
+            [.weekly, .weekly, .fridays, .daily, .daily, .daily, .daily, .weekly, .weekly]
         )
+        XCTAssertEqual(try suggestion("give-sadaqah").frequency.title, "Every week")
+        XCTAssertEqual(try suggestion("nafl-prayer").frequency.title, "Every week")
 
         // What each rests on: passages of the Qur'an, then narrations by
         // the number their collection prints, then a book's page.
@@ -304,7 +307,7 @@ final class YourGoalsTests: XCTestCase {
     func testTheDailyAndWeeklySuggestionsRepeatFromTheDayAdded() throws {
         let calendar = utc
         let wednesday = december(9, hour: 15)
-        for id in ["give-sadaqah", "nafl-prayer", "al-mulk-before-sleeping", "ayat-al-kursi-before-sleeping", "last-two-ayat-of-al-baqarah", "good-to-parents"] {
+        for id in ["al-mulk-before-sleeping", "ayat-al-kursi-before-sleeping", "last-two-ayat-of-al-baqarah", "good-to-parents"] {
             let goal = GoalSuggestions.goal(from: try suggestion(id), now: wednesday, calendar: calendar)
             XCTAssertEqual(goal.repeatRule, .daily, id)
             XCTAssertEqual(goal.startDay, december(9, hour: 0), id)
@@ -314,10 +317,13 @@ final class YourGoalsTests: XCTestCase {
             }
             XCTAssertFalse(goal.occurs(on: december(8), calendar: calendar), id)
         }
-        for id in ["ties-with-relatives", "silsila-books"] {
+        // Sadaqah and Nafl prayer (owner, 9 December 2026), the relatives and
+        // the books: every week from the day added.
+        for id in ["give-sadaqah", "nafl-prayer", "ties-with-relatives", "silsila-books"] {
             let goal = GoalSuggestions.goal(from: try suggestion(id), now: wednesday, calendar: calendar)
             XCTAssertEqual(goal.repeatRule, .weekly, id)
             XCTAssertEqual(goal.startDay, december(9, hour: 0), id)
+            XCTAssertEqual(goal.suggestion, id)
             for day in [9, 16, 23, 30] {
                 XCTAssertTrue(goal.occurs(on: december(day), calendar: calendar), "\(id) \(day)")
             }

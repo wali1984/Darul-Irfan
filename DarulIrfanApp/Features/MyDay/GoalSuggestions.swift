@@ -128,18 +128,20 @@ enum GoalSuggestions {
 
     /// In the order they are offered. Each narration was found in the
     /// collection the app carries and read there before its id was written.
+    /// Sadaqah and Nafl prayer fall once a week (owner, 9 December 2026:
+    /// "Sadqah weekly, nafl prayer weekly, everything else as is").
     static let all: [GoalSuggestion] = [
         GoalSuggestion(
             id: "give-sadaqah",
             title: "Give Sadaqah",
-            frequency: .daily,
+            frequency: .weekly,
             quran: [QuranPassage(surah: 2, first: 261, last: 261)],
             hadith: [HadithReference(canonicalID: "muslim|6592|6593", number: "2588")]
         ),
         GoalSuggestion(
             id: "nafl-prayer",
             title: "Offer Nafl prayer",
-            frequency: .daily,
+            frequency: .weekly,
             hadith: [HadithReference(canonicalID: "bukhari|6502|6526", number: "6502")]
         ),
         GoalSuggestion(
