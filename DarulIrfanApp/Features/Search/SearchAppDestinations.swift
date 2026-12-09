@@ -196,7 +196,7 @@ struct SearchAppDestinationScreen: View {
         case .myDay:
             MyDayView(dependencies: dependencies, appState: appState)
         case .selfAccountability:
-            SelfAccountabilityView()
+            SelfAccountabilityView(dependencies: dependencies, appState: appState)
         case .focus:
             FocusTimerView(dependencies: dependencies, appState: appState)
         case .methodOfZikr:

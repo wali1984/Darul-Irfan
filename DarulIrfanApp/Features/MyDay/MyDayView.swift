@@ -3,16 +3,20 @@ import SwiftUI
 
 /// My Day: the person's own day in one page (owner, 8 December 2026: "too
 /// static and plain needs to be fully redesigned ... The order should be Self
-/// Accountablity ... , Fasting record", with the prayer tracker added).
+/// Accountablity ... , Fasting record", with the prayer tracker added; and
+/// again: "Dont like the My Day layout and how its designed. Please make it
+/// better", "we should have an option to modify all Self accountability and
+/// other trackers for past 90 days manually").
 ///
-/// From the top: the day and three rings for what follows; Self-accountability
-/// (today's practices, marked by a tap or by the app itself); the prayer
-/// tracker (today's five prayers, the last seven days, the year one tap away);
-/// the Fasting record (today's fast, suhoor and iftar); then the day's tasks,
-/// timed by the clock or by the prayers ("after Fajr"), and the ways to
-/// Private notes and to Your Daily Personal Zikr. Each part shows its own
-/// content here and opens its full page. Works with no account and keeps
-/// everything on this device.
+/// At the top, a strip of days: today and the 89 before it (`MyDayReach`).
+/// Everything under it shows the day chosen there, and changes it: the day
+/// with one ring of three bands for what follows; Self-accountability as
+/// cards that open each practice's place, or its last 7 or 30 days counted;
+/// the prayer tracker as five beads with the day's week (Saturday to
+/// Friday) and the streak; the Fasting record; the day's tasks; the way to
+/// Private notes. Each part opens its full page from its card. A new day
+/// slides in from the side time moves to (it fades under Reduce Motion).
+/// Works with no account and keeps everything on this device.
 @MainActor
 struct MyDayView: View {
     let dependencies: AppDependencies
@@ -22,11 +26,19 @@ struct MyDayView: View {
     /// The prayer tracker's marks: the Prayer page's own record.
     @State private var prayers: MyDayPrayerModel
     @State private var today = Calendar.current.startOfDay(for: Date())
+    /// The day the page shows and changes: today until another is chosen.
+    @State private var chosenDay = Calendar.current.startOfDay(for: Date())
+    /// Which way time moved with the last choice: 1 later, -1 earlier.
+    @State private var direction = 1
+    /// The parts rise in turn the first time the page opens, not again for
+    /// each day chosen.
+    @State private var introduced = false
     @State private var saveFailed = false
     @State private var editing: DayTask?
     @State private var isAdding = false
     @Namespace private var zoom
     @Environment(\.locale) private var locale
+    @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -36,37 +48,33 @@ struct MyDayView: View {
         _prayers = State(initialValue: MyDayPrayerModel(dependencies: dependencies, appState: appState))
     }
 
+    /// Gregorian, Saturday first, in the phone's time zone (the day keys').
+    private var calendar: Calendar {
+        MyDayCalendar.calendar(locale: locale)
+    }
+
+    private var isToday: Bool {
+        calendar.isDate(chosenDay, inSameDayAs: today)
+    }
+
+    private var editable: Bool {
+        MyDayReach.isEditable(chosenDay, today: today, calendar: calendar)
+    }
+
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: DISpacing.md) {
-                    hero(proxy)
+                    strip
                         .diAppear()
-                    MyDayPracticeCard(store: store, day: today, zoom: zoom, onSaveFailed: { saveFailed = true })
-                        .id(MyDayPart.practices)
-                        .myDayArrive(delay: 0.07)
-                    MyDayPrayerCard(model: prayers, today: today, zoom: zoom)
-                        .id(MyDayPart.prayers)
-                        .myDayArrive(delay: 0.14)
-                    MyDayFastingCard(
-                        store: store,
-                        today: today,
-                        dependencies: dependencies,
-                        appState: appState,
-                        zoom: zoom,
-                        onSaveFailed: { saveFailed = true }
-                    )
-                    .id(MyDayPart.fasting)
-                    .myDayArrive(delay: 0.21)
-                    tasksCard
-                        .myDayArrive(delay: 0.28)
-                    MyDayLinkTiles(dependencies: dependencies, appState: appState)
-                        .myDayArrive(delay: 0.35)
-                    Text("Your tasks, notes and fasts stay on this phone. They are not part of any account and are never sent anywhere.")
-                        .diInterfaceFont(.caption)
-                        .foregroundStyle(DIColor.textMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, DISpacing.xs)
+                    // A new identity for each day, so the day chosen comes in
+                    // as a whole: its rings draw afresh and no mark springs
+                    // as if it had just been made.
+                    ZStack(alignment: .top) {
+                        dayContent(proxy)
+                            .id(DayKey.make(from: chosenDay))
+                            .transition(dayTransition)
+                    }
                 }
                 .padding(DISpacing.md)
                 .diResponsiveWidth()
@@ -116,7 +124,11 @@ struct MyDayView: View {
             store.loadIfNeeded()
             refreshToday()
         }
-        .task { await load() }
+        .task {
+            await load()
+            // From now on a day chosen comes in with its day, not in turns.
+            introduced = true
+        }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             refreshToday()
@@ -134,21 +146,143 @@ struct MyDayView: View {
         }
     }
 
-    // MARK: The head
+    // MARK: The strip
+
+    private var strip: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            MyDayStripHeader(selected: chosenDay, isToday: isToday) {
+                choose(today)
+            }
+            MyDayDayStrip(
+                days: MyDayReach.days(today: today, calendar: calendar),
+                selected: chosenDay,
+                today: today,
+                calendar: calendar,
+                counts: { day in
+                    (
+                        done: MyDayProgress.done(prayed: prayers.prayedCount(on: day), practicesDone: store.markedCount(on: day)),
+                        total: MyDayProgress.total(practices: store.practices.count)
+                    )
+                },
+                inset: DISpacing.md,
+                onSelect: { choose($0) }
+            )
+            // To the screen's edges, past the page's own margin.
+            .padding(.horizontal, -DISpacing.md)
+        }
+    }
+
+    /// Chooses a day within the reach. The way time moved is set first, on
+    /// its own, so the day leaving goes out on the side the new one does not
+    /// come in from.
+    private func choose(_ day: Date) {
+        let target = MyDayReach.clamped(day, today: today, calendar: calendar)
+        guard !calendar.isDate(target, inSameDayAs: chosenDay) else { return }
+        direction = target > chosenDay ? 1 : -1
+        Task { @MainActor in
+            if reduceMotion {
+                withAnimation(.easeInOut(duration: 0.25)) { chosenDay = target }
+            } else {
+                withAnimation(.spring(response: 0.46, dampingFraction: 0.88)) { chosenDay = target }
+            }
+        }
+    }
+
+    /// A later day comes in from the trailing side and the one before leaves
+    /// by the leading side; an earlier day the other way. Under Reduce Motion
+    /// the days fade.
+    private var dayTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        let trailing: CGFloat = layoutDirection == .rightToLeft ? -1 : 1
+        let shift = 40 * trailing * CGFloat(direction)
+        return .asymmetric(
+            insertion: .offset(x: shift).combined(with: .opacity),
+            removal: .offset(x: -shift).combined(with: .opacity)
+        )
+    }
+
+    // MARK: The day
+
+    private func dayContent(_ proxy: ScrollViewProxy) -> some View {
+        let day = chosenDay
+        let rises = !introduced
+        return VStack(alignment: .leading, spacing: DISpacing.md) {
+            hero(proxy)
+                .myDayArrive(delay: 0.04, rises: rises)
+            MyDayPracticeCard(
+                store: store,
+                day: day,
+                isToday: isToday,
+                editable: editable,
+                rises: rises,
+                zoom: zoom,
+                context: PracticePlaceContext(dependencies: dependencies, appState: appState, prayers: prayers),
+                onSaveFailed: { saveFailed = true }
+            )
+            .id(MyDayPart.practices)
+            .myDayArrive(delay: 0.1, rises: rises)
+            MyDayPrayerCard(
+                model: prayers,
+                day: day,
+                today: today,
+                editable: editable,
+                schedule: prayerSchedule(on: noon(of: day)),
+                zoom: zoom,
+                onSelect: { choose($0) }
+            )
+            .id(MyDayPart.prayers)
+            .myDayArrive(delay: 0.16, rises: rises)
+            MyDayFastingCard(
+                store: store,
+                day: day,
+                isToday: isToday,
+                editable: editable,
+                dependencies: dependencies,
+                appState: appState,
+                zoom: zoom,
+                onSaveFailed: { saveFailed = true }
+            )
+            .id(MyDayPart.fasting)
+            .myDayArrive(delay: 0.22, rises: rises)
+            MyDayTasksCard(
+                store: store,
+                day: day,
+                isToday: isToday,
+                schedule: { prayerSchedule(on: $0) },
+                onAdd: { isAdding = true },
+                onOpen: { editing = $0 },
+                onChanged: { refreshReminders() },
+                onSaveFailed: { saveFailed = true }
+            )
+            .myDayArrive(delay: 0.28, rises: rises)
+            MyDayNotesRow()
+                .myDayArrive(delay: 0.32, rises: rises)
+            Label {
+                Text("Everything here stays on this phone.")
+            } icon: {
+                Image(systemName: "lock.fill")
+            }
+            .diInterfaceFont(.caption)
+            .foregroundStyle(DIColor.textMuted)
+            .frame(maxWidth: .infinity)
+            .padding(.top, DISpacing.xs)
+            .accessibilityElement(children: .combine)
+        }
+    }
 
     private func hero(_ proxy: ScrollViewProxy) -> some View {
         MyDayHero(
-            today: today,
+            day: chosenDay,
             hijriText: dependencies.hijri.hijriDateText(
-                for: Date(),
+                for: isToday ? Date() : noon(of: chosenDay),
                 offsetDays: appState.settings.hijri.dayOffset,
                 locale: locale,
                 timeZone: appState.activePlace?.timeZone ?? .current
             ),
-            practicesDone: store.markedCount(on: today),
+            practicesDone: store.markedCount(on: chosenDay),
             practicesTotal: store.practices.count,
-            prayed: prayers.prayedCount(on: today),
-            fast: store.fast(on: today),
+            prayed: prayers.prayedCount(on: chosenDay),
+            fast: store.fast(on: chosenDay),
             onOpen: { part in
                 if reduceMotion {
                     proxy.scrollTo(part, anchor: .top)
@@ -161,19 +295,13 @@ struct MyDayView: View {
         )
     }
 
-    // MARK: Tasks
-
-    private var tasksCard: some View {
-        MyDayTasksCard(
-            store: store,
-            today: today,
-            schedule: { prayerSchedule(on: $0) },
-            onAdd: { isAdding = true },
-            onOpen: { editing = $0 },
-            onChanged: { refreshReminders() },
-            onSaveFailed: { saveFailed = true }
-        )
+    /// Noon of a day: far from either midnight, so the same date wherever
+    /// the person's place is.
+    private func noon(of day: Date) -> Date {
+        calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day) ?? day
     }
+
+    // MARK: Tasks
 
     private func save(_ task: DayTask) -> Bool {
         guard store.upsert(task) else { return false }
@@ -194,17 +322,31 @@ struct MyDayView: View {
     // MARK: The day and its marks
 
     /// The page follows the day: left open over midnight, it shows the new
-    /// day when the app comes forward again.
+    /// day when the app comes forward again. A day chosen in the strip stays
+    /// chosen while it is still within the reach.
     private func refreshToday() {
         let start = Calendar.current.startOfDay(for: Date())
-        if start != today { today = start }
+        guard start != today else { return }
+        let wasToday = calendar.isDate(chosenDay, inSameDayAs: today)
+        today = start
+        chosenDay = wasToday ? start : MyDayReach.clamped(chosenDay, today: start, calendar: calendar)
     }
 
-    /// The prayer marks of the last seven days and the streak, and what the
-    /// app can see without being told (the day's Personal Zikr, the prayers
-    /// in congregation).
+    /// The prayer marks of every day in the strip (from the start of the
+    /// oldest day's week, for the prayer card's week) and the streak, and
+    /// what the app can see without being told (the day's Personal Zikr, the
+    /// five prayers).
     private func load() async {
-        await prayers.load(days: prayers.recentDays(7))
+        let tracker = prayers.calendar
+        let first = MyDayReach.firstEditableDay(today: today, calendar: tracker)
+        var day = MyDayCalendar.weekStart(containing: first, calendar: tracker)
+        var days: [Date] = []
+        while day <= today {
+            days.append(day)
+            guard let next = tracker.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        await prayers.load(days: days)
         await prayers.readSummary()
         await PracticeAutoMarker.shared.refresh()
     }
@@ -212,9 +354,9 @@ struct MyDayView: View {
 
 // MARK: - Tasks
 
-/// The day's tasks, or the week's, on My Day: each with its done mark, its
-/// timing and its note, opened by a tap and deleted from its menu (a long
-/// press) or its own page.
+/// The chosen day's tasks on My Day, or on today the week's as well: each
+/// with its done mark, its timing and its note, opened by a tap and deleted
+/// from its menu (a long press) or its own page.
 @MainActor
 struct MyDayTasksCard: View {
     enum Span: String, CaseIterable, Identifiable {
@@ -224,7 +366,8 @@ struct MyDayTasksCard: View {
     }
 
     let store: MyDayStore
-    let today: Date
+    let day: Date
+    let isToday: Bool
     let schedule: (Date) -> PrayerDaySchedule?
     let onAdd: () -> Void
     let onOpen: (DayTask) -> Void
@@ -236,55 +379,52 @@ struct MyDayTasksCard: View {
     @Environment(\.locale) private var locale
 
     var body: some View {
+        let tasks = store.tasks(on: day)
+        let done = tasks.filter { $0.isDone(on: day) }.count
         VStack(alignment: .leading, spacing: 12) {
-            MyDayCardTitle(titleKey: "Tasks", systemImage: "checklist") {
-                Button {
-                    DIHaptics.soft()
+            MyDayCardHeader(
+                titleKey: "Tasks",
+                systemImage: "checklist",
+                subtitle: tasks.isEmpty ? nil : Text("\(done) of \(tasks.count)"),
+                value: done,
+                subtitleIdentifier: "my-day-task-count"
+            ) {
+                MyDayRoundButton(systemImage: "plus", label: "Add a task", identifier: "my-day-add-task") {
                     onAdd()
-                } label: {
-                    Image(systemName: "plus")
-                        .diInterfaceFont(.subheadline, weight: .bold)
-                        .foregroundStyle(TodayPalette.emerald)
-                        .frame(width: 44, height: 44)
-                        .background(TodayPalette.chipFill, in: Circle())
-                        .overlay(Circle().stroke(TodayPalette.glassEdge, lineWidth: 1))
-                        .contentShape(Circle())
                 }
-                .buttonStyle(DIPressableStyle())
-                .accessibilityLabel(Text("Add a task"))
-                .accessibilityIdentifier("my-day-add-task")
             }
-            DISegmentedControl(items: Span.allCases, title: { LocalizedStringKey($0.rawValue) }, selection: $span)
-                .accessibilityLabel(Text("Show"))
+            if isToday {
+                DISegmentedControl(items: Span.allCases, title: { LocalizedStringKey($0.rawValue) }, selection: $span)
+                    .accessibilityLabel(Text("Show"))
+            }
             // A new identity for each span, so its list rises in afresh.
             lists
                 .diAppear()
-                .id(span)
+                .id(isToday ? span : .today)
         }
         .myDayCard()
     }
 
     @ViewBuilder
     private var lists: some View {
-        switch span {
-        case .today:
-            dayList(today, header: nil)
-        case .week:
+        if isToday && span == .week {
             VStack(alignment: .leading, spacing: 10) {
-                ForEach(weekDays, id: \.self) { day in
-                    dayList(day, header: day.formatted(.dateTime.weekday(.wide).day().month().locale(locale)))
+                ForEach(weekDays, id: \.self) { weekDay in
+                    dayList(weekDay, header: weekDay.formatted(.dateTime.weekday(.wide).day().month().locale(locale)))
                 }
             }
+        } else {
+            dayList(day, header: nil)
         }
     }
 
     private var weekDays: [Date] {
         let calendar = Calendar.current
-        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: day) }
     }
 
-    private func dayList(_ day: Date, header: String?) -> some View {
-        let entries = MyDayPlanner.ordered(store.tasks(on: day), on: day, schedule: schedule(day))
+    private func dayList(_ listDay: Date, header: String?) -> some View {
+        let entries = MyDayPlanner.ordered(store.tasks(on: listDay), on: listDay, schedule: schedule(listDay))
         return VStack(alignment: .leading, spacing: 0) {
             if let header {
                 Text(verbatim: header)
@@ -294,7 +434,7 @@ struct MyDayTasksCard: View {
             }
             if entries.isEmpty {
                 Group {
-                    if header == nil {
+                    if header == nil && isToday {
                         Text("Nothing planned for today. Tap + to add a task.")
                     } else {
                         Text("Nothing planned.")
@@ -302,7 +442,7 @@ struct MyDayTasksCard: View {
                 }
                 .diInterfaceFont(.subheadline)
                 .foregroundStyle(DIColor.textMuted)
-                .padding(.vertical, 6)
+                .padding(.vertical, 4)
             }
             ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                 if index > 0 {
@@ -311,8 +451,8 @@ struct MyDayTasksCard: View {
                         .frame(height: 1)
                         .accessibilityHidden(true)
                 }
-                DayTaskRow(task: entry.task, time: entry.time, day: day) {
-                    toggle(entry.task, on: day)
+                DayTaskRow(task: entry.task, time: entry.time, day: listDay) {
+                    toggle(entry.task, on: listDay)
                 } onOpen: {
                     onOpen(entry.task)
                 }
@@ -327,8 +467,8 @@ struct MyDayTasksCard: View {
         }
     }
 
-    private func toggle(_ task: DayTask, on day: Date) {
-        guard store.toggleDone(taskID: task.id, on: day) else {
+    private func toggle(_ task: DayTask, on taskDay: Date) {
+        guard store.toggleDone(taskID: task.id, on: taskDay) else {
             onSaveFailed()
             return
         }
@@ -395,59 +535,35 @@ struct DayTaskRow: View {
     }
 }
 
-// MARK: - Notes and Personal Zikr
+// MARK: - Private notes
 
-/// The ways to Private notes and to Your Daily Personal Zikr, side by side.
-@MainActor
-struct MyDayLinkTiles: View {
-    let dependencies: AppDependencies
-    let appState: AppState
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
+/// The way to Private notes: one slim row. (Your Daily Personal Zikr lives in
+/// the Zikr tab; the Personal Zikr practice leads there.)
+struct MyDayNotesRow: View {
     var body: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: DISpacing.sm))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: DISpacing.sm))
-        layout {
-            NavigationLink {
-                NotesView()
-            } label: {
-                tile("Private notes", systemImage: "note.text")
-            }
-            .buttonStyle(DIPressableStyle())
-            .accessibilityIdentifier("my-day-notes")
-            NavigationLink {
-                FocusTimerView(dependencies: dependencies, appState: appState)
-            } label: {
-                tile("Your Daily Personal Zikr", systemImage: "timer")
-            }
-            .buttonStyle(DIPressableStyle())
-            .accessibilityIdentifier("my-day-personal-zikr")
-        }
-    }
-
-    private func tile(_ titleKey: LocalizedStringKey, systemImage: String) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                TodayOrbIcon(systemImage: systemImage, diameter: 38)
-                Spacer(minLength: 0)
+        NavigationLink {
+            NotesView()
+        } label: {
+            HStack(spacing: DISpacing.sm) {
+                TodayOrbIcon(systemImage: "note.text", diameter: 34)
+                Text("Private notes")
+                    .diInterfaceFont(.headline, weight: .bold)
+                    .foregroundStyle(DIColor.textPrimary)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: DISpacing.sm)
                 Image(systemName: "chevron.forward")
-                    .diInterfaceFont(.caption, weight: .bold)
+                    .diInterfaceFont(.footnote, weight: .bold)
                     .foregroundStyle(TodayPalette.emerald)
                     .accessibilityHidden(true)
             }
-            Text(titleKey)
-                .diInterfaceFont(.subheadline, weight: .bold)
-                .foregroundStyle(DIColor.textPrimary)
-                .multilineTextAlignment(.leading)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+            .todayGlass(cornerRadius: 22)
+            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
-        .todayGlass(cornerRadius: 22)
-        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .buttonStyle(DIPressableStyle())
+        .accessibilityIdentifier("my-day-notes")
     }
 }
 

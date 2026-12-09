@@ -165,6 +165,13 @@ final class TasbihCounterViewModel {
             hasRecordedTargetThisSession = true
             targetFeedback.notificationOccurred(.success)
             pendingCompletions[DayKey.make(from: Date()), default: 0] += 1
+            // Self-accountability marks Istighfar or Durood Sharif when this
+            // is the counter that keeps it (`PracticeCounters`).
+            NotificationCenter.default.post(
+                name: .tasbihTargetReached,
+                object: nil,
+                userInfo: [PracticeCounters.counterIDKey: counter.id]
+            )
         }
         scheduleSave()
     }

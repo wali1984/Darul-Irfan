@@ -11,17 +11,21 @@ import Foundation
 //   Online Zikr              ten minutes on Our Sheikh's stage while the
 //                            Zikr is live
 //   Tilawat                  five minutes of reading in the Qur'an reader
-//   Prayers in congregation  all five prayers of the day carry the prayer
-//                            tracker's congregation mark
+//   Five daily prayers       all five prayers of the day marked prayed on
+//                            the prayer tracker, alone or in congregation
+//                            (owner, 8 December 2026: "Prayer read and
+//                            congressional both fill the requirement"); a
+//                            prayer marked qaza is not one of them
+//   Istighfar, Durood Sharif the practice's own Tasbih counter reaches the
+//                            number the person set on it (`PracticeCounters`)
 //
-// Tahajjud, Istighfar, Durood Sharif and a person's own practices are marked
-// by hand: nothing in the app records them. (The Tasbih keeps a count under a
-// name the person may change and never which remembrance it was.)
+// Tahajjud and a person's own practices are marked by hand: nothing in the
+// app records them.
 //
 // The hand has the last word. A mark the person takes off is not put back
 // that day, and a mark the person made is never taken off. One mark follows
-// its source: the app's own congregation mark leaves when the tracker's five
-// are no longer all in congregation (a batch undone, a mark put right).
+// its source: the app's own mark of the five prayers leaves when the
+// tracker's five are no longer all prayed (a batch undone, a mark put right).
 // Nothing is sent anywhere: the marks live in My Day's file, as before.
 // Android PracticeAutoMarks.
 
@@ -36,7 +40,11 @@ enum PracticeAutoMarks {
     enum Source: String, CaseIterable, Sendable {
         case onlineZikr = "online-zikr"
         case tilawat
+        /// The five daily prayers, prayed alone or in congregation (the key
+        /// the practice has always been kept under).
         case congregation
+        case istighfar
+        case durood
         case personalZikr = "personal-zikr"
 
         var practiceID: String { rawValue }
@@ -54,9 +62,9 @@ enum PracticeAutoMarks {
     /// The reader saves each new place; a longer pause than this between two
     /// places is not counted as reading.
     static let readingGap: TimeInterval = 180
-    /// How far back the congregation practice is compared with the prayer
+    /// How far back the five prayers' practice is compared with the prayer
     /// tracker: the tracker's own reach in My Day, a year and today.
-    static let congregationReach = PrayerYearCalendar.reachDays
+    static let fivePrayersReach = PrayerYearCalendar.reachDays
 
     static func source(of practiceID: String) -> Source? {
         Source(rawValue: practiceID)
@@ -140,15 +148,16 @@ enum PracticeAutoMarks {
         return Set(totals.filter { $0.value >= personalZikrMeasure }.keys)
     }
 
-    /// Whether all five prayers of a day carry the congregation mark.
-    static func isCongregationDay(_ marks: [Prayer: PrayerCompletion]) -> Bool {
-        Prayer.obligatory.allSatisfy { marks[$0] == .jamaat }
+    /// Whether all five prayers of a day are marked prayed, alone or in
+    /// congregation (`PrayerCompletion.countsAsPrayed`).
+    static func isFivePrayersDay(_ marks: [Prayer: PrayerCompletion]) -> Bool {
+        Prayer.obligatory.allSatisfy { marks[$0]?.countsAsPrayed == true }
     }
 
-    /// What the prayer tracker's record asks of the congregation practice
-    /// over `dayKeys`: a mark where the five are all in congregation, and
-    /// the app's own mark taken off where they no longer are.
-    static func congregationChanges(
+    /// What the prayer tracker's record asks of the five prayers' practice
+    /// over `dayKeys`: a mark where the five are all prayed, and the app's
+    /// own mark taken off where they no longer are.
+    static func fivePrayersChanges(
         dayKeys: [String],
         tracker: [String: [Prayer: PrayerCompletion]],
         document: MyDayDocument
@@ -157,7 +166,7 @@ enum PracticeAutoMarks {
         var adding: [PracticeDayMark] = []
         var withdrawing: [PracticeDayMark] = []
         for key in dayKeys {
-            if isCongregationDay(tracker[key] ?? [:]) {
+            if isFivePrayersDay(tracker[key] ?? [:]) {
                 if mayMark(practiceID, dayKey: key, in: document) {
                     adding.append(PracticeDayMark(practiceID: practiceID, dayKey: key))
                 }
@@ -206,10 +215,11 @@ struct PresenceMeter: Equatable, Sendable {
 // MARK: - The live marker
 
 /// Where the app's features say what they saw, and where the prayer
-/// tracker's record is compared with the congregation practice. One call
+/// tracker's record is compared with the five prayers' practice. One call
 /// from each place a deed is recorded: Your Daily Personal Zikr
-/// (`PersonalZikrStore`), Our Sheikh's stage (`ZikrStageModel.poll`) and the
-/// Qur'an reader (`SurahReaderViewModel`).
+/// (`PersonalZikrStore`), Our Sheikh's stage (`ZikrStageModel.poll`), the
+/// Qur'an reader (`SurahReaderViewModel`) and a Tasbih counter reaching its
+/// number (`TasbihCounterViewModel`, told by notification).
 @MainActor
 final class PracticeAutoMarker {
     static let shared = PracticeAutoMarker()
@@ -223,6 +233,7 @@ final class PracticeAutoMarker {
     private var reading: PresenceMeter
     private var tracker: (any TrackerRepositoryProtocol)?
     private var observer: NSObjectProtocol?
+    private var counterObserver: NSObjectProtocol?
     private var isComparing = false
     private var compareAgain = false
 
@@ -239,8 +250,9 @@ final class PracticeAutoMarker {
     }
 
     /// Given the prayer tracker once, at launch (`AppDependencies.live`):
-    /// from then on every change of a mark compares the congregation
-    /// practice with the tracker's record.
+    /// from then on every change of a mark compares the five prayers'
+    /// practice with the tracker's record, and a Tasbih counter that
+    /// reaches its number marks the practice it keeps.
     func attach(tracker: any TrackerRepositoryProtocol) {
         self.tracker = tracker
         if observer == nil {
@@ -249,7 +261,17 @@ final class PracticeAutoMarker {
                 object: nil,
                 queue: .main
             ) { [weak self] _ in
-                Task { @MainActor in await self?.compareCongregation() }
+                Task { @MainActor in await self?.compareFivePrayers() }
+            }
+        }
+        if counterObserver == nil {
+            counterObserver = NotificationCenter.default.addObserver(
+                forName: .tasbihTargetReached,
+                object: nil,
+                queue: .main
+            ) { [weak self] note in
+                guard let counterID = note.userInfo?[PracticeCounters.counterIDKey] as? UUID else { return }
+                Task { @MainActor in self?.tasbihTargetReached(counterID: counterID) }
             }
         }
         Task {
@@ -265,7 +287,7 @@ final class PracticeAutoMarker {
     /// launch, and when My Day or Self-accountability opens.
     func refresh() async {
         markPersonalZikr(PersonalZikrStore.shared.history)
-        await compareCongregation()
+        await compareFivePrayers()
     }
 
     // MARK: What the features report
@@ -299,10 +321,19 @@ final class PracticeAutoMarker {
         }
     }
 
-    /// Compares the congregation practice with the prayer tracker's record
+    /// A Tasbih counter reached the number the person set on it: when it is
+    /// the counter kept for Istighfar or Durood Sharif (`PracticeCounters`),
+    /// that practice is marked for the day, unless the person took its mark
+    /// off that day.
+    func tasbihTargetReached(counterID: UUID, at now: Date = Date()) {
+        guard let practiceID = PracticeCounters.practiceID(forCounter: counterID, defaults: defaults) else { return }
+        store.markByApp(practiceID, dayKey: DayKey.make(from: now))
+    }
+
+    /// Compares the five prayers' practice with the prayer tracker's record
     /// over the tracker's reach. Its own write tells the listeners again;
     /// that second look finds nothing left to change.
-    func compareCongregation() async {
+    func compareFivePrayers() async {
         guard let tracker else { return }
         if isComparing {
             compareAgain = true
@@ -314,13 +345,13 @@ final class PracticeAutoMarker {
             compareAgain = false
             store.loadIfNeeded()
             guard store.canRead else { return }
-            let keys = DayKey.trailing(PracticeAutoMarks.congregationReach, endingAt: Date())
+            let keys = DayKey.trailing(PracticeAutoMarks.fivePrayersReach, endingAt: Date())
             guard let entries = try? await tracker.prayerLog(dayKeys: keys) else { return }
             var byDay: [String: [Prayer: PrayerCompletion]] = [:]
             for entry in entries {
                 byDay[entry.dayKey, default: [:]][entry.prayer] = entry.completion
             }
-            let changes = PracticeAutoMarks.congregationChanges(dayKeys: keys, tracker: byDay, document: store.document)
+            let changes = PracticeAutoMarks.fivePrayersChanges(dayKeys: keys, tracker: byDay, document: store.document)
             store.applyAppMarks(adding: changes.adding, withdrawing: changes.withdrawing)
         } while compareAgain
     }

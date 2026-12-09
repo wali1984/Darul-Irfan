@@ -11,6 +11,11 @@ import Foundation
 // nothing leaves the phone: the marks live in My Day's own file with the
 // tasks, notes and fasts. The person may take one of the form's practices off
 // their own list and add practices of their own. Android SelfAccountability.
+//
+// The five daily prayers count prayed alone or in congregation (owner, 8
+// December 2026: "Prayer read and congressional both fill the requirement");
+// the practice keeps its old key, "congregation", so the marks already made
+// stay where they are.
 
 /// One practice of the list.
 struct AccountabilityPractice: Identifiable, Equatable, Sendable {
@@ -32,7 +37,7 @@ enum SelfAccountability {
         AccountabilityPractice(id: "online-zikr", title: "Online Zikr with Hazrat ji (MZA)"),
         AccountabilityPractice(id: "tilawat", title: "Tilawat", detail: "Akram-ut-Tarajum and Akram-ut-Tafaseer"),
         AccountabilityPractice(id: "tahajjud", title: "Tahajjud"),
-        AccountabilityPractice(id: "congregation", title: "Five daily prayers in congregation"),
+        AccountabilityPractice(id: "congregation", title: "Five daily prayers", detail: "Alone or in congregation"),
         AccountabilityPractice(id: "istighfar", title: "Istighfar", detail: "Your prescribed or easy number"),
         AccountabilityPractice(id: "durood", title: "Durood Sharif", detail: "Your prescribed or easy number"),
         AccountabilityPractice(id: "personal-zikr", title: "Personal Zikr", detail: "At least 30 minutes"),
@@ -93,4 +98,59 @@ enum SelfAccountability {
             calendar.date(byAdding: .day, value: day - 1, to: first).map { DayKey.make(from: $0, timeZone: calendar.timeZone) }
         }
     }
+
+    // MARK: The last days
+
+    /// The spans the summary offers: the last week and the last month.
+    static let summarySpans = [7, 30]
+
+    /// How the list stands over the last `days` days, the one `today` falls
+    /// on among them: for every practice on the person's list (their own
+    /// included) the days it was marked. A practice taken off the list is
+    /// left out, as it is from the day's count.
+    static func summary(
+        in document: MyDayDocument,
+        days: Int,
+        endingAt today: Date,
+        timeZone: TimeZone = .current
+    ) -> PracticeSummary {
+        let keys = DayKey.trailing(max(0, days), endingAt: today, timeZone: timeZone)
+        let lines = list(in: document).map { practice in
+            PracticeSummary.Line(
+                practice: practice,
+                days: keys.map { document.practiceMarks[$0]?.contains(practice.id) == true }
+            )
+        }
+        return PracticeSummary(dayKeys: keys, lines: lines)
+    }
+}
+
+/// The last days of the list at a glance (owner, 8 December 2026: "I should
+/// be able to see the last 7 days and 30 days summary of Self Accountability
+/// (including if i add any manual tasks)"). What was done, counted: nothing
+/// is compared, scored or sent.
+struct PracticeSummary: Equatable {
+    /// One practice over the days.
+    struct Line: Equatable, Identifiable {
+        let practice: AccountabilityPractice
+        /// One for each day, the oldest first: whether the practice was
+        /// marked that day.
+        let days: [Bool]
+
+        var id: String { practice.id }
+        /// On how many of the days it was marked.
+        var count: Int { days.filter { $0 }.count }
+    }
+
+    /// The days looked at, the oldest first; the last is today.
+    let dayKeys: [String]
+    let lines: [Line]
+
+    var span: Int { dayKeys.count }
+    /// Every practice's marks over the days, together.
+    var total: Int { lines.reduce(0) { $0 + $1.count } }
+    /// As many marks as the list could hold over the days.
+    var possible: Int { span * lines.count }
+    /// From 0 to 1: the share of `possible` marked.
+    var share: Double { possible > 0 ? Double(total) / Double(possible) : 0 }
 }

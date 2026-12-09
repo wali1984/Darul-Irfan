@@ -1,33 +1,57 @@
 import SwiftUI
 
-/// Self-accountability: the Silsila's form as a list the person taps. One tap
-/// marks a practice done on the day shown, another takes the mark off; what
-/// the app saw done it marks by itself (`PracticeAutoMarks`). There is
-/// nothing to fill in, save or send.
+/// Self-accountability: the Silsila's form as cards the person taps. On the
+/// day shown, a practice's tick marks it done and takes the mark off again;
+/// on today its card opens where it is done (`PracticePlace`). What the app
+/// saw done it marks by itself (`PracticeAutoMarks`). There is nothing to
+/// fill in, save or send.
 ///
-/// The page is two cards (owner, 8 December 2026: "its too complicated"): the
-/// day, with the last seven days in a row above its list so yesterday is one
-/// tap away, and the month as the form draws it (a day is full when every
-/// practice is marked, part full when some are) with each practice's count
-/// of days under it. A tap on any day of the month shows that day's list.
+/// The page is three cards (owner, 8 December 2026: "its too complicated";
+/// "I shouold be able to see the last 7 days and 30 days summary"): the day,
+/// with its week (Saturday to Friday, closing on Jumu'ah) in a row above its
+/// practices; the last 7 or 30 days, each practice counted; and the month as
+/// the form draws it (a day is full when every practice is marked, part full
+/// when some are) with each practice's count of days under it. A tap on any
+/// day of the month shows that day. Marks can be changed for today and the
+/// 89 days before it; an older day is shown as it stands (`MyDayReach`).
 /// Everything stays on this phone (`MyDayStore`).
 @MainActor
 struct SelfAccountabilityView: View {
+    let dependencies: AppDependencies
+    let appState: AppState
+
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var store = MyDayStore.shared
     @State private var saveFailed = false
     /// The day whose marks are shown: today until another is chosen.
-    @State private var day = Calendar.current.startOfDay(for: Date())
-    @State private var month = Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: Date())) ?? Date()
+    @State private var day: Date
+    @State private var month: Date
     @State private var isEditingList = false
+    /// The summary's span: 7 or 30 days.
+    @State private var summaryDays = 7
 
     private static let dayCardID = "self-accountability-day"
 
+    /// Opens on `startDay` (My Day's chosen day), or on today.
+    init(dependencies: AppDependencies, appState: AppState, startDay: Date? = nil) {
+        self.dependencies = dependencies
+        self.appState = appState
+        let calendar = MyDayCalendar.calendar()
+        let today = calendar.startOfDay(for: Date())
+        let shown = startDay.map { min(calendar.startOfDay(for: $0), today) } ?? today
+        _day = State(initialValue: shown)
+        _month = State(initialValue: MyDayCalendar.monthStart(of: shown, calendar: calendar))
+    }
+
+    /// Gregorian, Saturday first, in the phone's time zone, as every
+    /// calendar of My Day.
     private var calendar: Calendar {
-        var value = Calendar.current
-        value.locale = locale
-        return value
+        MyDayCalendar.calendar(locale: locale)
+    }
+
+    private var editable: Bool {
+        MyDayReach.isEditable(day, today: Date(), calendar: calendar)
     }
 
     var body: some View {
@@ -37,8 +61,12 @@ struct SelfAccountabilityView: View {
                     dayCard
                         .id(Self.dayCardID)
                         .diAppear()
+                    if !store.practices.isEmpty {
+                        summaryCard
+                            .myDayArrive(delay: 0.06)
+                    }
                     monthCard(proxy)
-                        .myDayArrive(delay: 0.08)
+                        .myDayArrive(delay: 0.1)
                     Text("Your marks stay on this phone. They are not part of any account and are never sent anywhere.")
                         .diInterfaceFont(.caption)
                         .foregroundStyle(DIColor.textMuted)
@@ -78,7 +106,7 @@ struct SelfAccountabilityView: View {
         }
         .onAppear { store.loadIfNeeded() }
         // What the app can see without being told: the day's Personal Zikr
-        // and the prayers in congregation.
+        // and the five prayers.
         .task { await PracticeAutoMarker.shared.refresh() }
     }
 
@@ -99,19 +127,31 @@ struct SelfAccountabilityView: View {
                     .foregroundStyle(DIColor.textMuted)
             } else {
                 MyDayProgressBar(progress: Double(done) / Double(practices.count))
-                // A new identity for each day, so its list rises in afresh
+                // A new identity for each day, so its cards rise in afresh
                 // and no mark springs as if it had just been made.
-                PracticeChecklist(store: store, day: day, offersLinks: isToday, onSaveFailed: { saveFailed = true })
-                    .diAppear()
-                    .id(DayKey.make(from: day))
+                PracticeCardList(
+                    store: store,
+                    day: day,
+                    isToday: isToday,
+                    editable: editable,
+                    rises: false,
+                    context: PracticePlaceContext(dependencies: dependencies, appState: appState),
+                    onSaveFailed: { saveFailed = true }
+                )
+                .diAppear()
+                .id(DayKey.make(from: day))
                 if complete && isToday {
                     MyDayDoneLine(text: Text("MashaAllah — every practice on your list today."))
                 }
-                Text("Tap a practice when you have done it. Tap again to take the mark off.")
-                    .diInterfaceFont(.caption)
-                    .foregroundStyle(DIColor.textMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-                PracticeAutoMarksNote()
+                if editable {
+                    Text("Tap the circle on a practice when you have done it. Tap it again to take the mark off.")
+                        .diInterfaceFont(.caption)
+                        .foregroundStyle(DIColor.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    PracticeAutoMarksNote()
+                } else {
+                    MyDayLockedNote()
+                }
             }
             if !isToday {
                 Button {
@@ -121,13 +161,6 @@ struct SelfAccountabilityView: View {
                 }
                 .buttonStyle(DIPressableStyle())
             }
-            Button {
-                isEditingList = true
-            } label: {
-                MyDayLinkLabel(titleKey: "Edit list", systemImage: "slider.horizontal.3")
-            }
-            .buttonStyle(DIPressableStyle())
-            .accessibilityIdentifier("self-accountability-edit-list")
         }
         .animation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.85), value: complete)
         .myDayCard(finished: complete)
@@ -154,15 +187,17 @@ struct SelfAccountabilityView: View {
         }
     }
 
-    /// The last seven days, today last: a tap shows that day's list.
+    /// The shown day's week, Saturday to Friday: a tap shows that day's list.
+    /// A day after today is shown and not chosen.
     private var weekStrip: some View {
         let today = calendar.startOfDay(for: Date())
-        let days = (0..<7).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
+        let days = MyDayCalendar.week(containing: day, calendar: calendar)
         return HStack(spacing: 4) {
-            ForEach(Array(days.enumerated()), id: \.element) { index, stripDay in
+            ForEach(days, id: \.self) { stripDay in
+                let back = calendar.dateComponents([.day], from: calendar.startOfDay(for: stripDay), to: today).day ?? 0
                 stripButton(stripDay)
                     // Named by how many days back it lies: 0 is today.
-                    .accessibilityIdentifier("self-accountability-day-\(days.count - 1 - index)")
+                    .accessibilityIdentifier("self-accountability-day-\(back)")
             }
         }
     }
@@ -170,6 +205,8 @@ struct SelfAccountabilityView: View {
     private func stripButton(_ stripDay: Date) -> some View {
         let selected = calendar.isDate(stripDay, inSameDayAs: day)
         let stripIsToday = calendar.isDateInToday(stripDay)
+        let isAhead = calendar.startOfDay(for: stripDay) > calendar.startOfDay(for: Date())
+        let jumuah = MyDayCalendar.isJumuah(stripDay, calendar: calendar)
         let total = store.practices.count
         let done = store.markedCount(on: stripDay)
         let share = total > 0 ? Double(done) / Double(total) : 0
@@ -187,6 +224,7 @@ struct SelfAccountabilityView: View {
                     }
                 }
                 .diInterfaceFont(.caption2, weight: .bold)
+                .foregroundStyle(jumuah && !selected ? TodayPalette.goldText : (selected ? Color.white : DIColor.textPrimary))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 Text(stripDay, format: .dateTime.day())
@@ -206,19 +244,57 @@ struct SelfAccountabilityView: View {
             .contentShape(shape)
         }
         .buttonStyle(DIPressableStyle())
+        .disabled(isAhead)
+        .opacity(isAhead ? 0.35 : 1)
         .accessibilityLabel(Text(stripDay, format: .dateTime.weekday(.wide).day().month(.wide)))
         .accessibilityValue(Text("\(done) of \(total)"))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
+    /// Shows a day, never one after today; the month follows it.
     private func show(_ newDay: Date) {
-        day = calendar.startOfDay(for: newDay)
+        let start = calendar.startOfDay(for: newDay)
+        guard start <= calendar.startOfDay(for: Date()) else { return }
+        day = start
+        let shownMonth = MyDayCalendar.monthStart(of: start, calendar: calendar)
+        if shownMonth != month { month = shownMonth }
     }
 
     private func showToday() {
         let today = calendar.startOfDay(for: Date())
         day = today
         month = calendar.date(from: calendar.dateComponents([.year, .month], from: today)) ?? today
+    }
+
+    // MARK: The last days
+
+    /// The last 7 or 30 days, today among them: each practice (the person's
+    /// own too) with on how many days it was marked.
+    private var summaryCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: DISpacing.sm) {
+                TodayOrbIcon(systemImage: "chart.bar", diameter: 34)
+                Text("Summary")
+                    .diInterfaceFont(.title3, weight: .heavy)
+                    .foregroundStyle(DIColor.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+            }
+            DISegmentedControl(
+                items: SelfAccountability.summarySpans,
+                title: { $0 <= 7 ? "7 days" : "30 days" },
+                selection: $summaryDays,
+                identifier: { "self-accountability-span-\($0)" }
+            )
+            .accessibilityLabel(Text("Show"))
+            PracticeSummaryView(
+                summary: SelfAccountability.summary(in: store.document, days: summaryDays, endingAt: Date()),
+                endingAt: Date()
+            )
+            .diAppear()
+            .id(summaryDays)
+        }
+        .myDayCard()
     }
 
     // MARK: The month
@@ -232,9 +308,11 @@ struct SelfAccountabilityView: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: DISpacing.sm)
                 MyDayPageButton(systemImage: "chevron.backward", label: "Previous month") { shiftMonth(-1) }
+                    .accessibilityIdentifier("self-accountability-previous")
                 MyDayPageButton(systemImage: "chevron.forward", label: "Next month", enabled: !isThisMonth) { shiftMonth(1) }
+                    .accessibilityIdentifier("self-accountability-next")
             }
-            MyDayWeekdayRow(symbols: weekdaySymbols)
+            MyDayWeekdayRow(symbols: MyDayCalendar.weekdaySymbols(calendar: calendar))
             monthGrid(proxy)
             Text("Tap a day to see or change its marks.")
                 .diInterfaceFont(.caption)
@@ -242,12 +320,6 @@ struct SelfAccountabilityView: View {
             monthCounts
         }
         .myDayCard()
-    }
-
-    private var weekdaySymbols: [String] {
-        let symbols = calendar.shortWeekdaySymbols
-        guard symbols.count == 7 else { return symbols }
-        return (0..<7).map { symbols[($0 + calendar.firstWeekday - 1) % 7] }
     }
 
     private func monthGrid(_ proxy: ScrollViewProxy) -> some View {
@@ -268,10 +340,11 @@ struct SelfAccountabilityView: View {
     }
 
     private func dayCell(_ cell: Date, proxy: ScrollViewProxy) -> some View {
-        let state = SelfAccountability.state(in: store.document, dayKey: DayKey.make(from: cell))
+        let key = DayKey.make(from: cell)
+        let state = SelfAccountability.state(in: store.document, dayKey: key)
         let isShown = calendar.isDate(cell, inSameDayAs: day)
         let cellIsToday = calendar.isDateInToday(cell)
-        let isAhead = cell > Date()
+        let isAhead = calendar.startOfDay(for: cell) > calendar.startOfDay(for: Date())
         let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
         return Button {
             DIHaptics.light()
@@ -298,6 +371,7 @@ struct SelfAccountabilityView: View {
         .accessibilityLabel(Text(cell, format: .dateTime.day().month(.wide)))
         .accessibilityValue(stateSpoken(state))
         .accessibilityAddTraits(isShown ? .isSelected : [])
+        .accessibilityIdentifier("self-accountability-cell-" + key)
     }
 
     private func stateSpoken(_ state: SelfAccountability.DayState) -> Text {
@@ -325,13 +399,10 @@ struct SelfAccountabilityView: View {
     }
 
     private var cells: [Date?] {
-        guard let range = calendar.range(of: .day, in: .month, for: month) else { return [] }
-        let firstWeekday = calendar.component(.weekday, from: month)
-        let leading = (firstWeekday - calendar.firstWeekday + 7) % 7
-        let days = range.compactMap { calendar.date(byAdding: .day, value: $0 - 1, to: month) }
-        return Array(repeating: nil, count: leading) + days.map { Optional($0) }
+        MyDayCalendar.cells(inMonth: month, calendar: calendar)
     }
 
+    /// Another month, never one after this.
     private func shiftMonth(_ delta: Int) {
         guard let next = calendar.date(byAdding: .month, value: delta, to: month), next <= Date() else { return }
         month = next

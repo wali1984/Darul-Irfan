@@ -1,7 +1,8 @@
 import SwiftUI
 
-// The prayer tracker on My Day: today's five prayers, the last seven days
-// and the streak on the page itself, and the whole year one tap away
+// The prayer tracker on My Day: the chosen day's five prayers as beads on a
+// thread, that day's week (Saturday to Friday, closing on Jumu'ah) and the
+// streak on the page itself, and the whole year one tap away
 // (`PrayerYearTrackerView`). The marks, their four colours and their order
 // are the Prayer page's own (`PrayerTrackerStyle`, `PrayerTrackerCalendar`).
 
@@ -110,65 +111,6 @@ struct PrayerMarksLegend: View {
     }
 }
 
-/// A day as a column: its name over five dots, Fajr at the top. A tap shows
-/// that day's five prayers above, to be marked.
-private struct PrayerDayColumn: View {
-    let model: MyDayPrayerModel
-    let day: Date
-    let isToday: Bool
-    let selected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        Button {
-            DIHaptics.soft()
-            action()
-        } label: {
-            VStack(spacing: 5) {
-                Group {
-                    if isToday {
-                        Text("Today")
-                    } else {
-                        Text(day, format: .dateTime.weekday(.abbreviated))
-                    }
-                }
-                .diInterfaceFont(.caption2, weight: .bold)
-                .foregroundStyle(nameInk)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                ForEach(Prayer.obligatory) { prayer in
-                    Circle()
-                        .fill(dot(model.completion(for: prayer, on: day)))
-                        .frame(width: 8, height: 8)
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .padding(.vertical, 9)
-            .background(selected ? AnyShapeStyle(TodayGradients.emerald) : AnyShapeStyle(TodayPalette.chipFill), in: shape)
-            .overlay(shape.stroke(isToday && !selected ? TodayPalette.accent : Color.clear, lineWidth: 1.5))
-            .contentShape(shape)
-        }
-        .buttonStyle(DIPressableStyle())
-        .accessibilityLabel(Text(day, format: .dateTime.weekday(.wide).day().month(.wide)))
-        .accessibilityValue(Text("\(model.prayedCount(on: day)) of 5 prayed"))
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    private var nameInk: Color {
-        if selected { return Color.white }
-        return isToday ? TodayPalette.goldText : DIColor.textMuted
-    }
-
-    /// On the chosen day's emerald an empty dot is a pale one.
-    private func dot(_ mark: PrayerCompletion) -> Color {
-        if selected && mark == .unmarked {
-            return Color.white.opacity(0.35)
-        }
-        return PrayerMarkStyle.dot(mark)
-    }
-}
-
 /// A streak as a number of days over its name.
 private struct PrayerStreakTile: View {
     let days: Int
@@ -217,84 +159,379 @@ struct PrayerStreakRow: View {
 
 // MARK: - On My Day
 
-/// The prayer tracker on My Day: the five prayers of today, or of one of the
-/// last seven days chosen from the row under them.
+/// The prayer tracker on My Day: the chosen day's five prayers as beads, that
+/// day's week under them and the streak. A tap on a bead moves its mark on,
+/// as on the Prayer page; a tap on a day of the week chooses that day for the
+/// whole page. The year, and several days marked at once, one tap away; what
+/// the marks mean, behind the card's info button.
 @MainActor
 struct MyDayPrayerCard: View {
     let model: MyDayPrayerModel
+    let day: Date
     let today: Date
+    let editable: Bool
+    /// The chosen day's prayer times at the person's place; nil with no place.
+    let schedule: PrayerDaySchedule?
     let zoom: Namespace.ID
+    let onSelect: (Date) -> Void
 
-    /// A day chosen from the last seven; nil is today.
-    @State private var chosenDay: Date?
+    @State private var showsInfo = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private var day: Date { chosenDay ?? today }
 
     var body: some View {
         let prayed = model.prayedCount(on: day)
-        // The gold light is for today's five, whichever day is shown.
-        let complete = model.prayedCount(on: today) == Prayer.obligatory.count
-        VStack(alignment: .leading, spacing: 14) {
-            MyDayCardTitle(titleKey: "Prayer Tracker", systemImage: "sun.max") {
-                MyDayCount(text: Text("\(prayed) of 5 prayed"), value: prayed)
-                    .accessibilityIdentifier("my-day-prayer-count")
+        let complete = prayed == Prayer.obligatory.count
+        let isToday = model.calendar.isDate(day, inSameDayAs: today)
+        VStack(alignment: .leading, spacing: 16) {
+            MyDayCardHeader(
+                titleKey: "Prayer Tracker",
+                systemImage: "sun.max",
+                gold: complete,
+                subtitle: Text("\(prayed) of 5 prayed"),
+                value: prayed,
+                subtitleIdentifier: "my-day-prayer-count",
+                info: MyDayCardInfo(identifier: "my-day-prayer-info", open: { showsInfo = true })
+            ) {
+                NavigationLink {
+                    PrayerYearTrackerView(model: model)
+                        .myDayZoomDestination("prayer-year", in: zoom)
+                } label: {
+                    MyDayRoundFace(systemImage: "calendar")
+                }
+                .buttonStyle(DIPressableStyle())
+                .accessibilityLabel(Text("The whole year"))
+                .accessibilityIdentifier("my-day-prayer-year")
             }
-            if chosenDay != nil {
-                Text(day, format: .dateTime.weekday(.wide).day().month(.wide))
-                    .diInterfaceFont(.subheadline, weight: .bold)
-                    .foregroundStyle(TodayPalette.goldText)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            // A new identity for each day, so its prayers rise in afresh and
-            // no mark springs as if it had just been made.
-            PrayerDayTiles(model: model, day: day)
-                .diAppear()
-                .id(model.dayKey(day))
-            if complete && chosenDay == nil {
+            PrayerBeads(model: model, day: day, isToday: isToday, schedule: schedule, editable: editable)
+            if complete && isToday {
                 MyDayDoneLine(text: Text("MashaAllah — a full day of prayer. Keep going gently."))
             }
-            recentDays
-            if let summary = model.summary {
-                PrayerStreakRow(summary: summary)
+            MyDayPrayerWeek(model: model, day: day, today: today, onSelect: onSelect)
+            if let summary = model.summary, summary.currentStreakDays > 0 {
+                MyDayStreakChip(days: summary.currentStreakDays)
+                    .transition(.opacity)
             }
-            PrayerMarksLegend()
-            NavigationLink {
-                PrayerYearTrackerView(model: model)
-                    .myDayZoomDestination("prayer-year", in: zoom)
-            } label: {
-                MyDayLinkLabel(titleKey: "The whole year")
-            }
-            .buttonStyle(DIPressableStyle())
-            .accessibilityIdentifier("my-day-prayer-year")
         }
         .animation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.85), value: complete)
-        .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.86), value: chosenDay)
         .myDayCard(finished: complete)
         .myDayZoomSource("prayer-year", in: zoom)
+        .sheet(isPresented: $showsInfo) {
+            NavigationStack {
+                PrayerInfoSheet()
+            }
+            .presentationDetents([.medium, .large])
+        }
+    }
+}
+
+/// The chosen day's five prayers as beads on a thread: each its mark, large,
+/// over its name and its time at the person's place. The thread between two
+/// prayers both prayed turns gold. A tap moves a prayer's mark on (not marked,
+/// prayed, in congregation, qaza, as on the Prayer page) and the bead springs;
+/// a prayer of today whose time has not begun waits, dimmed, and the latest
+/// one begun and not yet marked wears a gold ring. At the largest text sizes
+/// the beads stand one under another.
+@MainActor
+struct PrayerBeads: View {
+    let model: MyDayPrayerModel
+    let day: Date
+    let isToday: Bool
+    let schedule: PrayerDaySchedule?
+    let editable: Bool
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.locale) private var locale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let beadSize: CGFloat = 46
+    private static let beadTop: CGFloat = 6
+    private static let spacing: CGFloat = 4
+
+    var body: some View {
+        let marks = Prayer.obligatory.map { model.completion(for: $0, on: day) }
+        let current = currentPrayer
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(spacing: 6) {
+                ForEach(Prayer.obligatory) { prayer in
+                    bead(prayer, emphasised: prayer == current, wide: true)
+                }
+            }
+        } else {
+            HStack(alignment: .top, spacing: Self.spacing) {
+                ForEach(Prayer.obligatory) { prayer in
+                    bead(prayer, emphasised: prayer == current, wide: false)
+                }
+            }
+            .background(alignment: .top) {
+                thread(marks)
+            }
+        }
     }
 
-    /// The last seven days, today last, each arriving a moment after the
-    /// one before it. A tap shows that day's prayers above.
-    private var recentDays: some View {
-        let days = model.recentDays(7)
-        return VStack(alignment: .leading, spacing: 8) {
-            Text("Last 7 Days")
-                .diInterfaceFont(.caption, weight: .bold)
-                .foregroundStyle(DIColor.textMuted)
-            HStack(spacing: 4) {
-                ForEach(Array(days.enumerated()), id: \.element) { index, recent in
-                    let isToday = index == days.count - 1
-                    PrayerDayColumn(
-                        model: model,
-                        day: recent,
-                        isToday: isToday,
-                        selected: model.dayKey(recent) == model.dayKey(day),
-                        action: { chosenDay = isToday ? nil : recent }
-                    )
-                    .accessibilityIdentifier("my-day-prayer-day-\(days.count - 1 - index)")
-                    .diAppear(delay: 0.05 * Double(index))
+    /// On today, with the times known: the latest prayer whose time has
+    /// begun, while it is not marked.
+    private var currentPrayer: Prayer? {
+        guard isToday, let schedule else { return nil }
+        let now = model.now
+        guard let begun = Prayer.obligatory.last(where: { (schedule.time(for: $0) ?? .distantFuture) <= now }) else {
+            return nil
+        }
+        return model.completion(for: begun, on: day) == .unmarked ? begun : nil
+    }
+
+    private func timeText(_ prayer: Prayer) -> String? {
+        guard let schedule, let time = schedule.time(for: prayer) else { return nil }
+        let style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale, timeZone: schedule.location.timeZone)
+        return time.formatted(style)
+    }
+
+    private func bead(_ prayer: Prayer, emphasised: Bool, wide: Bool) -> some View {
+        let mark = model.completion(for: prayer, on: day)
+        let open = editable && model.isLoaded(day) && model.canMark(prayer, on: day)
+        let phases: [CGFloat] = reduceMotion ? [1] : [1, 1.2, 1]
+        let time = timeText(prayer)
+        let badge = PrayerMarkBadge(mark: mark, surface: .glass, size: wide ? 40 : Self.beadSize)
+            .background {
+                // The bead's own glass, so the thread passes behind it.
+                Circle()
+                    .fill(TodayPalette.glassFill)
+                    .overlay(Circle().fill(mark == .unmarked ? TodayPalette.chipFill : Color.clear))
+            }
+            .overlay {
+                // The prayer whose time it is, while it waits for its mark.
+                if emphasised {
+                    Circle()
+                        .strokeBorder(TodayGradients.gold, lineWidth: 2.5)
+                        .diBreathingGlow(color: DIColor.goldGlow, maxRadius: 8)
+                        .transition(.opacity)
                 }
+            }
+            .phaseAnimator(phases, trigger: mark) { content, scale in
+                content.scaleEffect(scale)
+            } animation: { _ in
+                .spring(response: 0.26, dampingFraction: 0.55)
+            }
+        let name = Text(LocalizedStringKey(prayer.englishName))
+            .diInterfaceFont(wide ? .body : .caption, weight: .bold)
+            .foregroundStyle(DIColor.textPrimary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+        return Button {
+            DIHaptics.soft()
+            Task { await model.cycle(prayer, on: day) }
+        } label: {
+            Group {
+                if wide {
+                    HStack(spacing: DISpacing.sm) {
+                        badge
+                        name
+                        Spacer(minLength: DISpacing.sm)
+                        if let time {
+                            Text(verbatim: time)
+                                .diInterfaceFont(.body)
+                                .monospacedDigit()
+                                .foregroundStyle(DIColor.textMuted)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                    .background(TodayPalette.chipFill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                } else {
+                    VStack(spacing: 5) {
+                        badge
+                        name
+                        if let time {
+                            Text(verbatim: time)
+                                .diInterfaceFont(.caption2, weight: .semibold)
+                                .monospacedDigit()
+                                .foregroundStyle(DIColor.textMuted)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                        }
+                    }
+                    .padding(.top, Self.beadTop)
+                    .padding(.bottom, 4)
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(DIPressableStyle())
+        .disabled(!open)
+        .opacity(open ? 1 : 0.45)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(PrayerMarkText.accessibilityLabel(prayer: prayer, completion: mark))
+        .accessibilityValue(time.map { Text(verbatim: $0) } ?? Text(verbatim: ""))
+        .accessibilityHint(open ? Text("Double tap to change how this prayer is marked.") : Text("Its time has not begun."))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("my-day-prayer-" + prayer.rawValue)
+    }
+
+    /// The thread the beads hang on: a segment between each two neighbours,
+    /// gold when both are prayed. Laid out as the beads are, so it follows
+    /// them in Urdu too.
+    private func thread(_ marks: [PrayerCompletion]) -> some View {
+        GeometryReader { geometry in
+            let count = CGFloat(marks.count)
+            let column = max(0, (geometry.size.width - Self.spacing * (count - 1)) / count)
+            HStack(spacing: 0) {
+                Color.clear.frame(width: column / 2)
+                ForEach(0..<max(0, marks.count - 1), id: \.self) { index in
+                    let lit = marks[index].countsAsPrayed && marks[index + 1].countsAsPrayed
+                    Capsule()
+                        .fill(lit ? AnyShapeStyle(TodayGradients.gold) : AnyShapeStyle(TodayPalette.track))
+                        .frame(width: column + Self.spacing, height: lit ? 3 : 2)
+                        .shadow(color: lit ? DIColor.goldGlow.opacity(0.5) : Color.clear, radius: 3)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: lit)
+                }
+                Color.clear.frame(width: column / 2)
+            }
+            .frame(height: 3)
+            .padding(.top, Self.beadTop + Self.beadSize / 2 - 1.5)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// The chosen day's week, Saturday to Friday, closing on Jumu'ah: each day
+/// with its date and its five prayers as dots, Fajr at the top. A tap chooses
+/// that day for the whole page; a day after today, or older than the days
+/// that can be changed (`MyDayReach`), is shown and not chosen.
+@MainActor
+struct MyDayPrayerWeek: View {
+    let model: MyDayPrayerModel
+    let day: Date
+    let today: Date
+    let onSelect: (Date) -> Void
+
+    var body: some View {
+        let calendar = model.calendar
+        HStack(spacing: 4) {
+            ForEach(MyDayCalendar.week(containing: day, calendar: calendar), id: \.self) { weekDay in
+                column(weekDay, calendar: calendar)
+            }
+        }
+    }
+
+    private func column(_ weekDay: Date, calendar: Calendar) -> some View {
+        let selected = calendar.isDate(weekDay, inSameDayAs: day)
+        let isToday = calendar.isDate(weekDay, inSameDayAs: today)
+        let open = MyDayReach.isEditable(weekDay, today: today, calendar: calendar)
+        let jumuah = MyDayCalendar.isJumuah(weekDay, calendar: calendar)
+        let back = calendar.dateComponents(
+            [.day], from: calendar.startOfDay(for: weekDay), to: calendar.startOfDay(for: today)
+        ).day ?? 0
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return Button {
+            DIHaptics.soft()
+            onSelect(weekDay)
+        } label: {
+            VStack(spacing: 4) {
+                Text(weekDay, format: .dateTime.weekday(.abbreviated))
+                    .diInterfaceFont(.caption2, weight: .bold)
+                    .foregroundStyle(selected ? Color.white.opacity(0.92) : (jumuah ? TodayPalette.goldText : DIColor.textMuted))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.55)
+                Text(weekDay, format: .dateTime.day())
+                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(selected ? Color.white : DIColor.textPrimary)
+                VStack(spacing: 3) {
+                    ForEach(Prayer.obligatory) { prayer in
+                        Circle()
+                            .fill(dot(model.completion(for: prayer, on: weekDay), selected: selected))
+                            .frame(width: 6, height: 6)
+                    }
+                }
+                .padding(.top, 1)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .background(selected ? AnyShapeStyle(TodayGradients.emerald) : AnyShapeStyle(TodayPalette.chipFill), in: shape)
+            .overlay(shape.strokeBorder(isToday && !selected ? TodayPalette.accent : Color.clear, lineWidth: 1.5))
+            .contentShape(shape)
+        }
+        .buttonStyle(DIPressableStyle())
+        .disabled(!open)
+        .opacity(open ? 1 : 0.4)
+        .accessibilityLabel(Text(weekDay, format: .dateTime.weekday(.wide).day().month(.wide)))
+        .accessibilityValue(Text("\(model.prayedCount(on: weekDay)) of 5 prayed"))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("my-day-prayer-day-\(back)")
+    }
+
+    /// On the chosen day's emerald an empty dot is a pale one.
+    private func dot(_ mark: PrayerCompletion, selected: Bool) -> Color {
+        if selected && mark == .unmarked {
+            return Color.white.opacity(0.35)
+        }
+        return PrayerMarkStyle.dot(mark)
+    }
+}
+
+/// The current streak, as a small gold chip: shown while there is one,
+/// never a count of what was missed.
+struct MyDayStreakChip: View {
+    let days: Int
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "flame.fill")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(TodayPalette.accent)
+                .accessibilityHidden(true)
+            Text("\(days)-day streak")
+                .diInterfaceFont(.footnote, weight: .bold)
+                .monospacedDigit()
+                .foregroundStyle(TodayPalette.goldText)
+                .contentTransition(.numericText())
+                .animation(reduceMotion ? nil : .snappy(duration: 0.35), value: days)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(TodayPalette.cardGlow.opacity(0.5), in: Capsule())
+        .overlay(Capsule().stroke(TodayPalette.accent.opacity(0.45), lineWidth: 1))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("my-day-prayer-streak")
+    }
+}
+
+/// What the prayer card's marks mean, kept off the page: the four marks, how
+/// a tap changes them, and that the record is the Prayer page's own.
+struct PrayerInfoSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DISpacing.md) {
+                Text("Tap a prayer to change its mark.")
+                    .diInterfaceFont(.body)
+                    .foregroundStyle(DIColor.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                PrayerMarksLegend()
+                    .padding(16)
+                    .todayGlass(cornerRadius: 22)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("A prayer marked here is marked everywhere in the app.")
+                    Text("Every prayer you mark is a fresh beginning.")
+                }
+                .diInterfaceFont(.subheadline)
+                .foregroundStyle(DIColor.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(DISpacing.md)
+        }
+        .diScreenBackground()
+        .navigationTitle("Prayer Tracker")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done") { dismiss() }
+                    .buttonStyle(DICompactButtonStyle())
+                    .accessibilityIdentifier("prayer-info-done")
             }
         }
     }
@@ -448,14 +685,15 @@ struct PrayerYearTrackerView: View {
         .myDayCard()
     }
 
+    /// Saturday first, as every calendar of My Day (`MyDayCalendar`).
     private var weekdaySymbols: [String] {
         var localized = calendar
         localized.locale = locale
-        return PrayerYearCalendar.weekdaySymbols(calendar: localized)
+        return MyDayCalendar.weekdaySymbols(calendar: localized)
     }
 
     private var monthGrid: some View {
-        let cells = PrayerYearCalendar.cells(inMonth: shownMonth, calendar: calendar)
+        let cells = MyDayCalendar.cells(inMonth: shownMonth, calendar: calendar)
         let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
         return LazyVGrid(columns: columns, spacing: 6) {
             ForEach(Array(cells.enumerated()), id: \.offset) { _, cell in

@@ -2449,19 +2449,32 @@ final class RedesignScreenshotTests: XCTestCase {
 
     // MARK: - My Day
 
-    /// DI_SCREENSHOTS=myday: My Day as redesigned, from its head and three
-    /// rings down through Self-accountability, the prayer tracker, the
-    /// Fasting record and the tasks; each part brought up by its ring;
-    /// Self-accountability's own page and its list; the tracker's year, with
-    /// several days chosen, marked together and that batch undone; and the
-    /// Fasting record. The app starts with a sample of a person's days
+    /// DI_SCREENSHOTS=myday: My Day as redesigned. The strip of days at the
+    /// top and the day's head with its ring; Self-accountability's cards, one
+    /// marked by hand beside those the app marked, and what they mean behind
+    /// the info button; the last 7 and 30 days counted; Istighfar's card
+    /// opening its Tasbih counter, its number set and reached, and the
+    /// practice marked by it; the five daily prayers' card opening the
+    /// tracker; today's fast chosen on the card; the prayer beads,
+    /// the week and the streak; a past day chosen in the strip and changed by
+    /// hand (a practice, a prayer, a fast), then the way back to today; the
+    /// strip scrolled back; Self-accountability's own page (yesterday, its
+    /// last 7 and 30 days, its list, a day older than the 90 days shown and
+    /// not changed); the
+    /// tracker's year, with several days marked together and that batch
+    /// undone; and the Fasting record, with a month holding days older than
+    /// the 90. The app starts with a sample of a person's days
     /// (`--uitesting-my-day-sample`). The tour leaves the record as it found
-    /// it, apart from two practices' marks (one made by hand, one taken off)
-    /// and today's fast. It never swipes down on a full page opened from a
+    /// it, apart from three practices' marks (one made by hand, one taken
+    /// off, Istighfar marked by its counter), Istighfar's counter (its number
+    /// three) and today's fast. It never swipes down on a full page opened from a
     /// card: at its top such a page follows the finger back to its card.
     private func myDayTour() {
         guard openMyDay() else { return }
         pause(2.5)
+        shot("my-day")
+        XCTAssertTrue(onScreen(app.buttons["my-day-strip-day-0"]), "The strip opens on today, at its end")
+        XCTAssertFalse(app.buttons["my-day-strip-today"].exists, "On today there is no way back to it")
 
         // The sample day's Personal Zikr and Tilawat were marked by the app;
         // beside them, one mark by hand.
@@ -2471,7 +2484,11 @@ final class RedesignScreenshotTests: XCTestCase {
             pause(1)
         }
         XCTAssertTrue(tahajjud.isSelected, "A tap marks a practice")
-        XCTAssertTrue(app.buttons["practice-personal-zikr"].isSelected, "What the app saw done is marked like any other")
+        let personal = app.buttons["practice-personal-zikr"]
+        XCTAssertTrue(
+            personal.waitForExistence(timeout: 3) && personal.isSelected,
+            "What the app saw done is marked like any other"
+        )
 
         // A practice not yet done offers the way to where it is done.
         let online = app.buttons["practice-online-zikr"]
@@ -2483,16 +2500,122 @@ final class RedesignScreenshotTests: XCTestCase {
             app.buttons["practice-open-online-zikr"].waitForExistence(timeout: 3),
             "A practice done in the app offers the way there"
         )
+        shot("my-day-practices")
 
-        // Today's fast, recorded on the page itself.
+        // What the practices mean, behind the card's info button (in the
+        // card's head, which the tiles above may have scrolled away).
+        scrollToTop()
+        let practiceInfo = app.buttons["my-day-practice-info"]
+        if bring(practiceInfo, swipes: 3), tap(practiceInfo) {
+            pause(1.5)
+            shot("my-day-practice-info")
+            if !tap(app.buttons["practice-info-done"]) { app.swipeDown() }
+            pause(1.2)
+        } else {
+            XCTFail("Self-accountability must say what it means behind its info button")
+        }
+
+        // The last 7 and 30 days of the list, counted (the person's own
+        // practice among them), and back to the day's cards.
+        scrollToTop()
+        let lastWeek = app.buttons["practice-span-7"]
+        if bring(lastWeek, swipes: 3) {
+            lastWeek.tap()
+            pause(1.8)
+            shot("my-day-summary-7")
+            if tap(app.buttons["practice-span-30"]) {
+                pause(1.8)
+                shot("my-day-summary-30")
+                scrollShots("my-day-summary-30", count: 1)
+            } else {
+                XCTFail("Self-accountability must count the last 30 days")
+            }
+            scrollToTop()
+            let dayCards = app.buttons["practice-span-day"]
+            if bring(dayCards, swipes: 3) {
+                dayCards.tap()
+                pause(1.2)
+            }
+            XCTAssertTrue(app.buttons["practice-tahajjud"].waitForExistence(timeout: 3), "The day's cards come back")
+        } else {
+            XCTFail("Self-accountability must count the last 7 days")
+        }
+
+        // Istighfar opens its own Tasbih counter. The first time its number
+        // is asked for at once (later from the counter's Edit); it is set to
+        // three here, and reaching it marks the practice for the day.
+        scrollToTop()
+        let istighfar = app.buttons["practice-open-istighfar"]
+        if bring(istighfar) {
+            istighfar.tap()
+            pause(2)
+            let number = app.textFields["tasbih-editor-target"]
+            if !number.waitForExistence(timeout: 3) {
+                _ = tap(app.buttons["tasbih-counter-edit"])
+            }
+            if number.waitForExistence(timeout: 4) {
+                pause(1)
+                shot("my-day-counter-number")
+                number.tap()
+                number.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "3")
+                pause(0.6)
+                if tap(app.buttons["tasbih-editor-save"]) { pause(1.8) }
+            } else {
+                XCTFail("Istighfar's counter must let its number be set")
+            }
+            let count = app.buttons["tasbih-count"]
+            if count.waitForExistence(timeout: 4) {
+                shot("my-day-counter")
+                var taps = 0
+                while (Int(count.value as? String ?? "") ?? 3) < 3 && taps < 5 {
+                    count.tap()
+                    taps += 1
+                    pause(0.5)
+                }
+                pause(1.5)
+                shot("my-day-counter-reached")
+            } else {
+                XCTFail("Istighfar must open the Tasbih counter")
+            }
+            goBack()
+            pause(1.5)
+            let marked = app.buttons["practice-istighfar"]
+            XCTAssertTrue(
+                marked.waitForExistence(timeout: 3) && marked.isSelected,
+                "Reaching the counter's number marks Istighfar"
+            )
+            if bring(marked) { shot("my-day-counter-marked") }
+        } else {
+            XCTFail("Istighfar's card must lead to its Tasbih counter")
+        }
+
+        // The five daily prayers open the prayer tracker.
+        scrollToTop()
+        let fivePrayers = app.buttons["practice-open-congregation"]
+        if bring(fivePrayers) {
+            fivePrayers.tap()
+            pause(2)
+            XCTAssertTrue(
+                app.buttons["prayer-year-previous"].waitForExistence(timeout: 4),
+                "The five daily prayers open the prayer tracker"
+            )
+            shot("my-day-five-prayers-tracker")
+            goBack()
+        } else {
+            XCTFail("The five daily prayers' card must lead to the prayer tracker")
+        }
+
+        // Today's fast, chosen on the card itself.
         scrollToTop()
         if tap(app.buttons["my-day-ring-fast"]) {
             pause(1.5)
             let fast = app.buttons["my-day-fast-voluntary"]
             if fast.waitForExistence(timeout: 3), fast.isHittable, !fast.isSelected {
                 fast.tap()
-                pause(1)
+                pause(1.2)
             }
+            XCTAssertTrue(app.buttons["my-day-fast-voluntary"].isSelected, "A tap records the day's fast")
+            shot("my-day-fasting-card")
         } else {
             XCTFail("My Day's head must lead to the Fasting record")
         }
@@ -2500,32 +2623,130 @@ final class RedesignScreenshotTests: XCTestCase {
         // The page from top to bottom.
         scrollToTop()
         pause(1.5)
-        shot("my-day")
-        scrollShots("my-day", count: 5)
+        shot("my-day-top")
+        scrollShots("my-day", count: 4)
 
-        // Each part brought up by its ring in the head.
-        for part in ["practices", "prayers", "fast"] {
-            scrollToTop()
-            if tap(app.buttons["my-day-ring-" + part]) {
-                pause(1.5)
-                shot("my-day-part-" + part)
-            } else {
-                XCTFail("My Day's head must lead to: \(part)")
-            }
-        }
-
-        // Another of the last seven days, on the prayer card itself.
+        // The prayer beads, the week and the streak; what the marks mean.
         scrollToTop()
         if tap(app.buttons["my-day-ring-prayers"]) {
             pause(1.5)
-            if tap(app.buttons["my-day-prayer-day-1"]) {
-                pause(1)
-                shot("my-day-prayers-yesterday")
-                _ = tap(app.buttons["my-day-prayer-day-0"])
-                pause(0.5)
+            shot("my-day-prayers")
+            if tap(app.buttons["my-day-prayer-info"]) {
+                pause(1.5)
+                shot("my-day-prayer-info")
+                if !tap(app.buttons["prayer-info-done"]) { app.swipeDown() }
+                pause(1.2)
             } else {
-                XCTFail("The prayer card must show the last seven days")
+                XCTFail("The prayer card must say what its marks mean behind its info button")
             }
+        } else {
+            XCTFail("My Day's head must lead to the prayer tracker")
+        }
+
+        // A past day, chosen in the strip: everything under it follows.
+        scrollToTop()
+        let pastDay = app.buttons["my-day-strip-day-3"]
+        if onScreen(pastDay), tap(pastDay) {
+            pause(1.8)
+            shot("my-day-past-day")
+            XCTAssertTrue(app.buttons["my-day-strip-today"].waitForExistence(timeout: 3), "A past day offers the way back to today")
+
+            // One of its practices not yet marked, marked by hand, and the
+            // mark taken off again.
+            let practice = ["practice-istighfar", "practice-durood", "practice-congregation"]
+                .map { app.buttons[$0] }
+                .first { $0.exists && !$0.isSelected } ?? app.buttons["practice-durood"]
+            if bring(practice) {
+                let was = practice.isSelected
+                practice.tap()
+                pause(1.2)
+                XCTAssertNotEqual(practice.isSelected, was, "A past day's practice is changed by hand")
+                shot("my-day-past-day-marked")
+                practice.tap()
+                pause(1)
+            } else {
+                XCTFail("A past day shows its practices")
+            }
+
+            // One of its prayers moved on through the four marks and round
+            // to where it was.
+            scrollToTop()
+            if tap(app.buttons["my-day-ring-prayers"]) {
+                pause(1.5)
+                let isha = app.buttons["my-day-prayer-isha"]
+                if isha.exists, isha.isHittable {
+                    isha.tap()
+                    pause(1.5)
+                    shot("my-day-past-day-prayers")
+                    for _ in 0..<3 {
+                        isha.tap()
+                        pause(0.8)
+                    }
+                } else {
+                    XCTFail("A past day's prayers can be marked")
+                }
+            }
+
+            // Its fast, recorded and cleared.
+            scrollToTop()
+            if tap(app.buttons["my-day-ring-fast"]) {
+                pause(1.5)
+                let qada = app.buttons["my-day-fast-qada"]
+                let before = ["none", "ramadan", "qada", "voluntary"].first { app.buttons["my-day-fast-" + $0].isSelected }
+                if qada.exists, qada.isHittable {
+                    qada.tap()
+                    pause(1.2)
+                    XCTAssertTrue(qada.isSelected, "A past day's fast is recorded by hand")
+                    shot("my-day-past-day-fast")
+                    if let before { _ = tap(app.buttons["my-day-fast-" + before]) }
+                    pause(1)
+                } else {
+                    XCTFail("A past day's fast can be recorded")
+                }
+            }
+
+            scrollToTop()
+            if tap(app.buttons["my-day-strip-today"]) {
+                pause(1.8)
+                XCTAssertFalse(app.buttons["my-day-strip-today"].exists, "Back on today")
+                shot("my-day-back-to-today")
+            } else {
+                XCTFail("The way back to today must be offered")
+            }
+        } else {
+            XCTFail("My Day's strip must offer the days before today")
+        }
+
+        // The strip scrolled back towards its oldest day.
+        scrollToTop()
+        let strip = app.descendants(matching: .any)["my-day-strip"].firstMatch
+        if strip.exists {
+            let far = app.buttons["my-day-strip-day-40"]
+            var swipes = 0
+            while !(onScreen(far) && far.isHittable) && swipes < 12 {
+                // Older days lie before today: to the left in English,
+                // to the right in Urdu.
+                if language == "ur" {
+                    strip.swipeLeft(velocity: .slow)
+                } else {
+                    strip.swipeRight(velocity: .slow)
+                }
+                swipes += 1
+                pause(0.6)
+            }
+            pause(0.8)
+            shot("my-day-strip-back")
+            if onScreen(far), far.isHittable {
+                far.tap()
+                pause(1.8)
+                shot("my-day-strip-far-day")
+                XCTAssertTrue(app.buttons["my-day-strip-today"].exists, "Forty days back offers the way to today")
+                if tap(app.buttons["my-day-strip-today"]) { pause(1.5) }
+            } else {
+                XCTFail("The strip must reach forty days back")
+            }
+        } else {
+            XCTFail("My Day must show its strip of days")
         }
 
         // Self-accountability's own page: the day, the month, the list.
@@ -2533,20 +2754,41 @@ final class RedesignScreenshotTests: XCTestCase {
         if reach("my-day-self-accountability") {
             shot("self-accountability")
             // Yesterday's five prayers were all marked in congregation on the
-            // tracker, so the app marked that practice by itself.
-            if tap(app.buttons["self-accountability-day-1"]) {
+            // tracker, so the app marked that practice by itself. Yesterday
+            // is in this week's row, or else in the month.
+            var yesterday = tap(app.buttons["self-accountability-day-1"])
+            if !yesterday {
+                let cell = app.buttons["self-accountability-cell-" + dayKey(back: 1)]
+                if !cell.exists { _ = tap(app.buttons["self-accountability-previous"]) }
+                if bring(cell) {
+                    cell.tap()
+                    yesterday = true
+                }
+            }
+            if yesterday {
                 pause(1.2)
                 XCTAssertTrue(
                     app.buttons["practice-congregation"].isSelected,
-                    "Five prayers in congregation on the tracker mark the practice"
+                    "All five prayers marked on the tracker mark the practice"
                 )
                 shot("self-accountability-yesterday")
-                _ = tap(app.buttons["self-accountability-day-0"])
-                pause(0.8)
             } else {
-                XCTFail("Self-accountability must show the last seven days")
+                XCTFail("Self-accountability must show yesterday")
             }
-            scrollShots("self-accountability", count: 2)
+            // The last 7 and 30 days, on the page as well.
+            let pageWeek = app.buttons["self-accountability-span-7"]
+            if bring(pageWeek) {
+                pause(1)
+                shot("self-accountability-summary-7")
+                if tap(app.buttons["self-accountability-span-30"]) {
+                    pause(1.8)
+                    shot("self-accountability-summary-30")
+                } else {
+                    XCTFail("Self-accountability's page must count the last 30 days")
+                }
+            } else {
+                XCTFail("Self-accountability's page must count the last days")
+            }
             if tap(app.buttons["self-accountability-edit"]) {
                 pause(2)
                 shot("self-accountability-list")
@@ -2555,6 +2797,27 @@ final class RedesignScreenshotTests: XCTestCase {
             } else {
                 XCTFail("Self-accountability must offer its list")
             }
+            // A day older than the 90: shown as it stands, not changed.
+            let previous = app.buttons["self-accountability-previous"]
+            if bring(previous) {
+                for _ in 0..<monthsBack(95) {
+                    previous.tap()
+                    pause(0.8)
+                }
+                let old = app.buttons["self-accountability-cell-" + dayKey(back: 95)]
+                if bring(old) {
+                    old.tap()
+                    pause(1.5)
+                    XCTAssertTrue(
+                        app.descendants(matching: .any)["my-day-locked-note"].waitForExistence(timeout: 3),
+                        "A day older than the 90 says it cannot be changed"
+                    )
+                    XCTAssertFalse(app.buttons["practice-tahajjud"].isEnabled, "An older day's practices are not changed")
+                    shot("self-accountability-locked-day")
+                } else {
+                    XCTFail("The month must show a day older than the 90")
+                }
+            }
             goBack()
         } else {
             XCTFail("My Day must open Self-accountability's own page")
@@ -2562,8 +2825,8 @@ final class RedesignScreenshotTests: XCTestCase {
 
         // The prayer tracker a year back, and several days marked together.
         scrollToTop()
-        if reach("my-day-prayer-year") {
-            pause(1)
+        if tap(app.buttons["my-day-ring-prayers"]), tap(app.buttons["my-day-prayer-year"]) {
+            pause(2)
             shot("prayer-year")
             if tap(app.buttons["prayer-year-previous"]) {
                 pause(1.5)
@@ -2614,11 +2877,33 @@ final class RedesignScreenshotTests: XCTestCase {
             XCTFail("My Day must open the prayer tracker's year")
         }
 
-        // The Fasting record's own page.
+        // The Fasting record's own page, and a month holding days older than
+        // the 90: shown, and not changed.
         scrollToTop()
-        if reach("my-day-fasting") {
+        if tap(app.buttons["my-day-ring-fast"]), tap(app.buttons["my-day-fasting"]) {
+            pause(2)
             shot("fasting")
-            scrollShots("fasting", count: 1)
+            let previous = app.buttons["fasting-previous"]
+            if bring(previous) {
+                for _ in 0..<monthsBack(95) {
+                    previous.tap()
+                    pause(0.8)
+                }
+                pause(1)
+                XCTAssertTrue(
+                    app.descendants(matching: .any)["my-day-locked-note"].waitForExistence(timeout: 3),
+                    "A month with days older than the 90 says so"
+                )
+                shot("fasting-older-month")
+                let old = app.buttons["fasting-day-" + dayKey(back: 95)]
+                if bring(old) {
+                    old.tap()
+                    pause(1.2)
+                    shot("fasting-locked-day")
+                    _ = tap(app.alerts.buttons.firstMatch)
+                    pause(1)
+                }
+            }
             goBack()
         } else {
             XCTFail("My Day must open the Fasting record")
@@ -2661,6 +2946,15 @@ final class RedesignScreenshotTests: XCTestCase {
         return element.exists && element.isHittable
     }
 
+    /// Whether the element's middle is on the screen. Asked of a day far
+    /// along My Day's strip, `isHittable` fails instead of saying no.
+    private func onScreen(_ element: XCUIElement) -> Bool {
+        guard element.exists else { return false }
+        let frame = element.frame
+        guard !frame.isEmpty else { return false }
+        return app.windows.firstMatch.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
+    }
+
     /// The key a day is kept under ("yyyy-MM-dd"), so many days before today.
     private func dayKey(back: Int) -> String {
         var calendar = Calendar(identifier: .gregorian)
@@ -2668,6 +2962,18 @@ final class RedesignScreenshotTests: XCTestCase {
         let day = calendar.date(byAdding: .day, value: -back, to: Date()) ?? Date()
         let parts = calendar.dateComponents([.year, .month, .day], from: day)
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    /// How many months back from this one lies the day so many days before
+    /// today: the pages a month's calendar turns back to show it.
+    private func monthsBack(_ back: Int) -> Int {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let now = Date()
+        let day = calendar.date(byAdding: .day, value: -back, to: now) ?? now
+        let here = calendar.dateComponents([.year, .month], from: now)
+        let there = calendar.dateComponents([.year, .month], from: day)
+        return ((here.year ?? 0) - (there.year ?? 0)) * 12 + (here.month ?? 0) - (there.month ?? 0)
     }
 
     @discardableResult

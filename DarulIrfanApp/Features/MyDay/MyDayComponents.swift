@@ -239,34 +239,6 @@ extension View {
     }
 }
 
-/// The foot of a card: the way to the part's full page (a chevron), or
-/// something the card opens over itself (its own glyph).
-struct MyDayLinkLabel: View {
-    let titleKey: LocalizedStringKey
-    var systemImage = "chevron.forward"
-
-    var body: some View {
-        HStack(spacing: DISpacing.sm) {
-            Text(titleKey)
-                .diInterfaceFont(.subheadline, weight: .bold)
-                .multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
-            Image(systemName: systemImage)
-                .diInterfaceFont(.caption, weight: .bold)
-                .accessibilityHidden(true)
-        }
-        .foregroundStyle(TodayPalette.emerald)
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-        .padding(.top, DISpacing.xs)
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(TodayPalette.rowEdge)
-                .frame(height: 1)
-        }
-    }
-}
-
 /// The line under a finished part: MashaAllah, in gold, with one slow band
 /// of light passing over it (none under Reduce Motion).
 struct MyDayDoneLine: View {
@@ -364,15 +336,34 @@ struct MyDayWeekdayRow: View {
 
 /// A part of a page rises into place when the page opens (one part after
 /// another), and again, softly, each time it is scrolled onto the screen.
+/// Whether it rises is settled once, when the part is made: a part made
+/// again for another day (My Day's day strip) comes in with its day instead.
 private struct MyDayArrival: ViewModifier {
     let delay: Double
+    @State private var rises: Bool
+    @State private var shown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(delay: Double, rises: Bool) {
+        self.delay = delay
+        _rises = State(initialValue: rises)
+    }
 
     func body(content: Content) -> some View {
         // Read here: the transition's own closure cannot read the environment.
         let still = reduceMotion
+        let standing = shown || !rises || still
         content
-            .diAppear(delay: delay)
+            .opacity(standing ? 1 : 0)
+            .offset(y: standing ? 0 : 16)
+            .onAppear {
+                guard rises, !shown, !still else { return }
+                // Long pages must not leave later parts unseen for long.
+                let wait = delay.isFinite ? min(max(delay, 0), 0.4) : 0
+                withAnimation(.spring(response: 0.55, dampingFraction: 0.85).delay(wait)) {
+                    shown = true
+                }
+            }
             .scrollTransition(
                 .animated(.spring(response: 0.5, dampingFraction: 0.86)).threshold(.visible(0.05))
             ) { part, phase in
@@ -386,10 +377,183 @@ private struct MyDayArrival: ViewModifier {
 extension View {
     /// A part of My Day's pages arriving: with the page, in its turn, and
     /// whenever it comes onto the screen (from below when scrolling down,
-    /// from above when scrolling back). Under Reduce Motion it simply stands
-    /// where it is.
-    func myDayArrive(delay: Double = 0) -> some View {
-        modifier(MyDayArrival(delay: delay))
+    /// from above when scrolling back). `rises: false` leaves out the first
+    /// of these. Under Reduce Motion it simply stands where it is.
+    func myDayArrive(delay: Double = 0, rises: Bool = true) -> some View {
+        modifier(MyDayArrival(delay: delay, rises: rises))
+    }
+}
+
+// MARK: - A card's head and its round buttons
+
+/// The head of a card on My Day: a glossy orb with the card's glyph, its name
+/// and under the name what it counts (gold, its digits rolling) with, when
+/// the card has one, a small info button saying what the card means; the
+/// card's own round buttons (two at most) at the trailing edge. The name
+/// keeps to one line: it comes first for the row's width and shrinks a
+/// little rather than wrap. At the largest text sizes the name has the whole
+/// row and the count and the buttons go on the line under it.
+struct MyDayCardHeader<Trailing: View>: View {
+    let titleKey: LocalizedStringKey
+    let systemImage: String
+    /// The orb turns gold: the part has something recorded on the day.
+    var gold = false
+    let subtitle: Text?
+    /// What the subtitle's digits follow.
+    var value = 0
+    var subtitleIdentifier: String? = nil
+    /// What the card means, behind the small info button beside the count.
+    var info: MyDayCardInfo? = nil
+    @ViewBuilder var trailing: () -> Trailing
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: DISpacing.xs) {
+                HStack(alignment: .center, spacing: DISpacing.sm) {
+                    orb
+                    title
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(alignment: .center, spacing: 6) {
+                    countLine
+                    Spacer(minLength: DISpacing.xs)
+                    HStack(spacing: 6) {
+                        trailing()
+                    }
+                }
+            }
+        } else {
+            HStack(alignment: .center, spacing: DISpacing.sm) {
+                orb
+                VStack(alignment: .leading, spacing: 1) {
+                    title
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    countLine
+                }
+                .layoutPriority(1)
+                Spacer(minLength: DISpacing.xs)
+                HStack(spacing: 6) {
+                    trailing()
+                }
+            }
+        }
+    }
+
+    private var orb: some View {
+        TodayOrbIcon(systemImage: systemImage, gold: gold, diameter: 38)
+            .animation(.easeInOut(duration: 0.4), value: gold)
+    }
+
+    private var title: some View {
+        Text(titleKey)
+            .diInterfaceFont(.title3, weight: .heavy)
+            .foregroundStyle(DIColor.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder
+    private var countLine: some View {
+        if subtitle != nil || info != nil {
+            HStack(spacing: 6) {
+                if let subtitle {
+                    MyDayCount(text: subtitle, value: value)
+                        .accessibilityIdentifier(subtitleIdentifier ?? "")
+                }
+                if let info {
+                    MyDayInfoButton(identifier: info.identifier, action: info.open)
+                }
+            }
+        }
+    }
+}
+
+/// A card's info button: what it opens (the card's own sheet) and the
+/// identifier the tests know it by.
+struct MyDayCardInfo {
+    let identifier: String
+    let open: () -> Void
+}
+
+/// The small info button beside a card's count: what the card means, in a
+/// sheet. Its glyph is small; the place a finger can touch is 44 points.
+struct MyDayInfoButton: View {
+    let identifier: String
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            DIHaptics.soft()
+            action()
+        } label: {
+            Image(systemName: "info.circle")
+                .diInterfaceFont(.subheadline, weight: .semibold)
+                .foregroundStyle(TodayPalette.emerald)
+                .frame(width: 24, height: 24)
+                .contentShape(Rectangle().inset(by: -10))
+        }
+        .buttonStyle(DIPressableStyle())
+        .accessibilityLabel(Text("How it works"))
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+/// The face of a card's round button: its glyph on the redesign's chip, 40
+/// points across within a 44 point target.
+struct MyDayRoundFace: View {
+    let systemImage: String
+    var gold = false
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .diInterfaceFont(.subheadline, weight: .bold)
+            .foregroundStyle(gold ? TodayGradients.onGold : TodayPalette.emerald)
+            .frame(width: 40, height: 40)
+            .background(gold ? AnyShapeStyle(TodayGradients.gold) : AnyShapeStyle(TodayPalette.chipFill), in: Circle())
+            .overlay(Circle().stroke(TodayPalette.glassEdge, lineWidth: 1))
+            .frame(width: 44, height: 44)
+            .contentShape(Circle())
+    }
+}
+
+/// A card's round button that does something on the page itself.
+struct MyDayRoundButton: View {
+    let systemImage: String
+    let label: LocalizedStringKey
+    let identifier: String
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            DIHaptics.soft()
+            action()
+        } label: {
+            MyDayRoundFace(systemImage: systemImage)
+        }
+        .buttonStyle(DIPressableStyle())
+        .accessibilityLabel(Text(label))
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+/// Under a day older than the 90 that can be changed (`MyDayReach`): why it
+/// is shown and not changed.
+struct MyDayLockedNote: View {
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: "lock.fill")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(TodayPalette.goldText)
+                .accessibilityHidden(true)
+            Text("Only the last 90 days can be changed.")
+                .diInterfaceFont(.caption)
+                .foregroundStyle(DIColor.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("my-day-locked-note")
     }
 }
 

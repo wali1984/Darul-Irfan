@@ -7,11 +7,16 @@ import SwiftUI
 @MainActor
 struct TasbihCounterView: View {
     private let showFullText: Bool
+    /// A counter with no number set opens its editor once it is on the
+    /// screen: Self-accountability's Istighfar and Durood Sharif, the first
+    /// time (`PracticeCounters`).
+    private let asksForTarget: Bool
     @State private var viewModel: TasbihCounterViewModel
     @State private var showResetDialog = false
     @State private var isEditing = false
     @State private var shortcutHelp = false
     @State private var isVisible = false
+    @State private var askedForTarget = false
     @State private var countBump: CGFloat = 1.0
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -21,9 +26,11 @@ struct TasbihCounterView: View {
         counter: TasbihCounter,
         trackerRepository: any TrackerRepositoryProtocol,
         devotionalMetrics: DevotionalMetricsSyncService,
-        showFullText: Bool = false
+        showFullText: Bool = false,
+        asksForTarget: Bool = false
     ) {
         self.showFullText = showFullText
+        self.asksForTarget = asksForTarget
         _viewModel = State(initialValue: TasbihCounterViewModel(
             counter: counter,
             trackerRepository: trackerRepository,
@@ -134,6 +141,7 @@ struct TasbihCounterView: View {
                 }
                 .buttonStyle(DICompactButtonStyle())
                 .disabled(viewModel.loadFailed || viewModel.missing)
+                .accessibilityIdentifier("tasbih-counter-edit")
             }
         }
         .sheet(isPresented: $isEditing) {
@@ -165,6 +173,7 @@ struct TasbihCounterView: View {
             if !isEditing && !showResetDialog && !shortcutHelp {
                 TasbihShortcutTarget.install(viewModel)
             }
+            askForTargetIfNeeded()
         }
         .onChange(of: isEditing || showResetDialog || shortcutHelp) { _, covered in
             if covered { TasbihShortcutTarget.remove(viewModel) }
@@ -178,6 +187,18 @@ struct TasbihCounterView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { viewModel.persistOnExit() }
             if phase == .active { Task { await viewModel.refresh() } }
+        }
+    }
+
+    /// Once, a moment after the page is on the screen (so the sheet does not
+    /// rise during the push): the editor, for a counter that has no number.
+    private func askForTargetIfNeeded() {
+        guard asksForTarget, !askedForTarget, viewModel.counter.target == nil else { return }
+        askedForTarget = true
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 450_000_000)
+            guard isVisible, !showResetDialog, !shortcutHelp, viewModel.counter.target == nil else { return }
+            isEditing = true
         }
     }
 

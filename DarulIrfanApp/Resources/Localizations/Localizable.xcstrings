@@ -40067,23 +40067,6 @@
         }
       }
     },
-    "Five daily prayers in congregation": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Five daily prayers in congregation"
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "پانچوں نمازیں باجماعت"
-          }
-        }
-      }
-    },
     "Istighfar": {
       "extractionState": "manual",
       "localizations": {
@@ -40182,23 +40165,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%2$lld میں سے %1$lld"
-          }
-        }
-      }
-    },
-    "Tap a practice when you have done it. Tap again to take the mark off.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap a practice when you have done it. Tap again to take the mark off."
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "جو معمول پورا کر لیں اسے دبا کر نشان لگائیں۔ نشان ہٹانے کے لیے دوبارہ دبائیں۔"
           }
         }
       }
@@ -41597,23 +41563,6 @@
         }
       }
     },
-    "What you do in the app is marked by itself: 30 minutes of Your Daily Personal Zikr, 10 minutes in the live Zikr with Hazrat ji, 5 minutes of reading the Qur'an, and all five prayers marked in congregation.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What you do in the app is marked by itself: 30 minutes of Your Daily Personal Zikr, 10 minutes in the live Zikr with Hazrat ji, 5 minutes of reading the Qur'an, and all five prayers marked in congregation."
-          }
-        },
-        "ur": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "جو معمول آپ ایپ میں ادا کریں اس پر نشان خود لگ جاتا ہے: «آپ کا روزانہ ذاتی ذکر» کے 30 منٹ، حضرت جی کے ساتھ براہِ راست ذکر کے 10 منٹ، قرآن کی تلاوت کے 5 منٹ، اور پانچوں نمازوں پر باجماعت کا نشان۔"
-          }
-        }
-      }
-    },
     "What you do in the app is marked by itself.": {
       "extractionState": "manual",
       "localizations": {
@@ -42018,6 +41967,346 @@
           "stringUnit": {
             "state": "translated",
             "value": "پورا ریکارڈ"
+          }
+        }
+      }
+    },
+    "out of %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "out of %lld"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کل %lld میں سے"
+          }
+        }
+      }
+    },
+    "Marked by the app": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marked by the app"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ایپ نے نشان لگایا"
+          }
+        }
+      }
+    },
+    "How it works": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How it works"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یہ کیسے کام کرتا ہے"
+          }
+        }
+      }
+    },
+    "Qaza": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qaza"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قضا"
+          }
+        }
+      }
+    },
+    "Everything here stays on this phone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything here stays on this phone."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یہاں کی ہر چیز اسی فون پر رہتی ہے۔"
+          }
+        }
+      }
+    },
+    "Only the last 90 days can be changed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the last 90 days can be changed."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صرف پچھلے 90 دنوں میں تبدیلی ہو سکتی ہے۔"
+          }
+        }
+      }
+    },
+    "%lld-day streak": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld-day streak"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسلسل %lld دن"
+          }
+        }
+      }
+    },
+    "Tap a prayer to change its mark.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a prayer to change its mark."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشان بدلنے کے لیے نماز پر دبائیں۔"
+          }
+        }
+      }
+    },
+    "Five daily prayers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Five daily prayers"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پانچوں نمازیں"
+          }
+        }
+      }
+    },
+    "Alone or in congregation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alone or in congregation"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اکیلے یا باجماعت"
+          }
+        }
+      }
+    },
+    "From your Tasbih counter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From your Tasbih counter"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ کے تسبیح کاؤنٹر سے"
+          }
+        }
+      }
+    },
+    "What you do in the app is marked by itself: 30 minutes of Your Daily Personal Zikr, 10 minutes in the live Zikr with Hazrat ji, 5 minutes of reading the Qur'an, all five prayers marked, alone or in congregation, and your number reached on the Tasbih counter for Istighfar and for Durood Sharif.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you do in the app is marked by itself: 30 minutes of Your Daily Personal Zikr, 10 minutes in the live Zikr with Hazrat ji, 5 minutes of reading the Qur'an, all five prayers marked, alone or in congregation, and your number reached on the Tasbih counter for Istighfar and for Durood Sharif."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جو معمول آپ ایپ میں ادا کریں اس پر نشان خود لگ جاتا ہے: «آپ کا روزانہ ذاتی ذکر» کے 30 منٹ، حضرت جی کے ساتھ براہِ راست ذکر کے 10 منٹ، قرآن کی تلاوت کے 5 منٹ، پانچوں نمازوں پر نشان، اکیلے یا باجماعت، اور استغفار اور درود شریف کے تسبیح کاؤنٹر پر اپنی تعداد پوری کرنا۔"
+          }
+        }
+      }
+    },
+    "%lld of %lld today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld today"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آج %2$lld میں سے %1$lld"
+          }
+        }
+      }
+    },
+    "Your number: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your number: %lld"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ کی تعداد: %lld"
+          }
+        }
+      }
+    },
+    "Marks this practice, or takes its mark off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marks this practice, or takes its mark off."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اس معمول پر نشان لگ جائے گا، یا ہٹ جائے گا۔"
+          }
+        }
+      }
+    },
+    "Tap the circle on a practice when you have done it. Tap it again to take the mark off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the circle on a practice when you have done it. Tap it again to take the mark off."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جو معمول پورا کر لیں اس کے دائرے کو دبا کر نشان لگائیں۔ نشان ہٹانے کے لیے دائرہ دوبارہ دبائیں۔"
+          }
+        }
+      }
+    },
+    "Tap the practice itself to go where it is done: the Tasbih counter, the Qur'an, the Zikr page or the prayer tracker.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the practice itself to go where it is done: the Tasbih counter, the Qur'an, the Zikr page or the prayer tracker."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "معمول کو دبائیں تو وہ جگہ کھلے گی جہاں یہ ادا ہوتا ہے: تسبیح کاؤنٹر، قرآن، ذکر کا صفحہ یا نماز ٹریکر۔"
+          }
+        }
+      }
+    },
+    "Last 7 days": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 7 days"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گزشتہ 7 دن"
+          }
+        }
+      }
+    },
+    "All practices": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All practices"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمام معمولات"
+          }
+        }
+      }
+    },
+    "Summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summary"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خلاصہ"
           }
         }
       }
