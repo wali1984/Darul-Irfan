@@ -40764,6 +40764,244 @@
         }
       }
     },
+    "Yesterday's prayers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yesterday's prayers"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کل کی نمازیں"
+          }
+        }
+      }
+    },
+    "Yesterday's %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yesterday's %@"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کل کی %@"
+          }
+        }
+      }
+    },
+    "Yesterday's Zikr": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yesterday's Zikr"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کل کا ذکر"
+          }
+        }
+      }
+    },
+    "%@ and %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ and %@"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ اور %@"
+          }
+        }
+      }
+    },
+    "%@, %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@، %@"
+          }
+        }
+      }
+    },
+    "We can make it up today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We can make it up today."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آج اس کی قضا پڑھ سکتے ہیں۔"
+          }
+        }
+      }
+    },
+    "We can make them up today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We can make them up today."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آج ان کی قضا پڑھ سکتے ہیں۔"
+          }
+        }
+      }
+    },
+    "If it was missed, we can make it up today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If it was missed, we can make it up today."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اگر رہ گئی تھی تو آج اس کی قضا پڑھ سکتے ہیں۔"
+          }
+        }
+      }
+    },
+    "If they were missed, we can make them up today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If they were missed, we can make them up today."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اگر رہ گئی تھیں تو آج ان کی قضا پڑھ سکتے ہیں۔"
+          }
+        }
+      }
+    },
+    "If it was missed, we can do it today.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If it was missed, we can do it today."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اگر رہ گیا تھا تو آج کر سکتے ہیں۔"
+          }
+        }
+      }
+    },
+    "Mark as prayed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark as prayed"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ادا کا نشان لگائیں"
+          }
+        }
+      }
+    },
+    "Mark as Qaza": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark as Qaza"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قضا کا نشان لگائیں"
+          }
+        }
+      }
+    },
+    "Next-day reminders": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next-day reminders"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اگلے دن کی یاد دہانی"
+          }
+        }
+      }
+    },
+    "The next morning, about a prayer or the Zikr that may have been missed the day before.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The next morning, about a prayer or the Zikr that may have been missed the day before."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اگلی صبح، اس نماز یا ذکر کے بارے میں جو پچھلے دن شاید رہ گیا ہو۔"
+          }
+        }
+      }
+    },
     "MashaAllah": {
       "extractionState": "manual",
       "localizations": {

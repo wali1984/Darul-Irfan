@@ -29,11 +29,15 @@ struct EncouragementPreferences: Codable, Sendable, Equatable {
     var prayerCheckIns = true
     var zikrCheckIn = true
     var appreciation = true
+    /// The next morning, about a prayer or the Zikr that may have been
+    /// missed the day before (owner, 2026-12-08). Each part comes only while
+    /// its check-in is on.
+    var makeUp = true
 
     init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case prayerCheckIns, zikrCheckIn, appreciation
+        case prayerCheckIns, zikrCheckIn, appreciation, makeUp
     }
 
     /// Read field by field, so a later build's extra choice never resets
@@ -43,6 +47,7 @@ struct EncouragementPreferences: Codable, Sendable, Equatable {
         prayerCheckIns = try values.decodeIfPresent(Bool.self, forKey: .prayerCheckIns) ?? true
         zikrCheckIn = try values.decodeIfPresent(Bool.self, forKey: .zikrCheckIn) ?? true
         appreciation = try values.decodeIfPresent(Bool.self, forKey: .appreciation) ?? true
+        makeUp = try values.decodeIfPresent(Bool.self, forKey: .makeUp) ?? true
     }
 }
 
@@ -70,6 +75,13 @@ enum EncouragementNoticeKind: Equatable, Sendable {
     case done(EncouragementPractice, dayKey: String)
     /// A run of days reached a mark.
     case run(EncouragementPractice, days: Int, dayKey: String)
+    /// The next morning: the prayers of `dayKey` that were not prayed, those
+    /// marked Qaza and those with no mark (`unmarked`, some of `prayers`),
+    /// in the order of the day.
+    case prayersToMakeUp(dayKey: String, prayers: [Prayer], unmarked: [Prayer])
+    /// The next morning: `dayKey` had a Zikr practice on the list and none
+    /// marked. Its buttons are the Zikr check-in's, for that day.
+    case zikrToMakeUp(dayKey: String, online: Bool, personal: Bool)
 
     /// The notification's identifier: one notice of a kind for a day.
     var identifier: String {
@@ -78,6 +90,10 @@ enum EncouragementNoticeKind: Equatable, Sendable {
             return "\(EncouragementRules.checkInPrefix)prayer|\(dayKey)|\(prayer.rawValue)"
         case .zikrCheckIn(let dayKey, _, _):
             return "\(EncouragementRules.checkInPrefix)zikr|\(dayKey)"
+        case .prayersToMakeUp(let dayKey, _, _):
+            return "\(EncouragementRules.checkInPrefix)\(EncouragementRules.prayersToMakeUp)|\(dayKey)"
+        case .zikrToMakeUp(let dayKey, _, _):
+            return "\(EncouragementRules.checkInPrefix)\(EncouragementRules.zikrToMakeUp)|\(dayKey)"
         case .done(let practice, let dayKey):
             return "\(EncouragementRules.appreciationPrefix)\(practice.rawValue)|\(dayKey)"
         case .run(let practice, let days, let dayKey):
@@ -88,18 +104,21 @@ enum EncouragementNoticeKind: Equatable, Sendable {
     /// The pool its ayah or narration is from.
     var pool: String {
         switch self {
-        case .prayerCheckIn: return EncouragementRules.Pool.salah
-        case .zikrCheckIn, .done(.zikr, _): return EncouragementRules.Pool.zikr
+        case .prayerCheckIn, .prayersToMakeUp: return EncouragementRules.Pool.salah
+        case .zikrCheckIn, .zikrToMakeUp, .done(.zikr, _): return EncouragementRules.Pool.zikr
         case .done: return EncouragementRules.Pool.appreciation
         case .run: return EncouragementRules.Pool.steadfast
         }
     }
 
     /// How far on from the day's own item its turn in the pool starts, so
-    /// two notices of one day do not carry the same words.
+    /// two notices of one day do not carry the same words. A morning's
+    /// reminder takes the turn of a notice that comes late in the evening.
     var turnOffset: Int {
         switch self {
         case .prayerCheckIn(let prayer, _): return Prayer.obligatory.firstIndex(of: prayer) ?? 0
+        case .prayersToMakeUp: return 3
+        case .zikrToMakeUp: return 2
         case .zikrCheckIn: return 0
         case .done(let practice, _), .run(let practice, _, _):
             switch practice {
@@ -124,7 +143,7 @@ enum EncouragementNoticeKind: Equatable, Sendable {
         switch self {
         case .run(let practice, _, _): return place(practice)
         case .done(let practice, _): return 3 + place(practice)
-        case .prayerCheckIn, .zikrCheckIn: return 9
+        case .prayerCheckIn, .zikrCheckIn, .prayersToMakeUp, .zikrToMakeUp: return 9
         }
     }
 }
@@ -136,7 +155,8 @@ struct EncouragementNotice: Equatable, Sendable {
     /// Which item of its pool it starts at (`ContentPoolDay.order`).
     var turn: Int
     /// A prayer check-in: when the prayer's time ends, which the notice
-    /// names. Nil for Isha, asked about in the evening.
+    /// names. Nil for Isha, asked about in the evening. A next-day reminder:
+    /// the end of the day it comes on.
     var until: Date? = nil
     /// Comes without a sound: early in the morning or late at night.
     var quiet = false
@@ -151,6 +171,9 @@ enum EncouragementRules {
     static let checkInPrefix = "nudge|"
     /// Identifier prefix of every word of appreciation.
     static let appreciationPrefix = "praise|"
+    /// What follows `checkInPrefix` in a next-day reminder's identifier.
+    static let prayersToMakeUp = "makeup-prayers"
+    static let zikrToMakeUp = "makeup-zikr"
 
     enum Pool {
         static let salah = "notice-salah"
@@ -192,6 +215,11 @@ enum EncouragementRules {
     static let prayerKeptDays = 3
     /// The Zikr check-in rests after a week without a Zikr mark.
     static let zikrKeptDays = 7
+
+    /// A next-day reminder comes at this hour of the morning after, on the
+    /// phone's clock: after the quiet hours, with the day ahead to make up
+    /// what may have been missed in.
+    static let makeUpHour = 9
 
     /// A word of appreciation is said this long after the mark that earned
     /// it, so a mark made by mistake and taken off again earns none.
@@ -239,6 +267,12 @@ enum EncouragementRules {
     static func isCheckIn(_ identifier: String) -> Bool { identifier.hasPrefix(checkInPrefix) }
     static func isPrayerCheckIn(_ identifier: String) -> Bool { identifier.hasPrefix(checkInPrefix + "prayer|") }
     static func isZikrCheckIn(_ identifier: String) -> Bool { identifier.hasPrefix(checkInPrefix + "zikr|") }
+    /// A next-day reminder about prayers, or about the Zikr. Both are
+    /// check-ins too: they are planned, kept and taken away as those are.
+    static func isPrayersToMakeUp(_ identifier: String) -> Bool {
+        identifier.hasPrefix(checkInPrefix + prayersToMakeUp + "|")
+    }
+    static func isZikrToMakeUp(_ identifier: String) -> Bool { identifier.hasPrefix(checkInPrefix + zikrToMakeUp + "|") }
     static func isAppreciation(_ identifier: String) -> Bool { identifier.hasPrefix(appreciationPrefix) }
 
     /// Whether a word of appreciation's identifier is about `practice`: its
@@ -421,6 +455,85 @@ enum EncouragementPlan {
     static func recordKept(window: [String], since: String?, hasMark: (String) -> Bool) -> Bool {
         if let since, window.contains(since) { return true }
         return window.contains(where: hasMark)
+    }
+
+    // MARK: The next day
+
+    /// When the reminder about `dayKey` comes: at `makeUpHour` the morning
+    /// after, in `timeZone` (the phone's, which the tracker keys its days by).
+    static func makeUpTime(after dayKey: String, timeZone: TimeZone) -> Date? {
+        let parts = dayKey.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        guard let day = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])),
+              let next = calendar.date(byAdding: .day, value: 1, to: day) else { return nil }
+        return calendar.date(bySettingHour: EncouragementRules.makeUpHour, minute: 0, second: 0, of: next)
+    }
+
+    /// The end of the day a next-day reminder comes on: after it,
+    /// "yesterday" would name the wrong day, so Android does not show one
+    /// whose alarm comes that late.
+    static func makeUpEnd(of time: Date, timeZone: TimeZone) -> Date? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: time))
+    }
+
+    /// The reminder about the prayers of `dayKey` that were not prayed:
+    /// those marked Qaza, and those with no mark. Only about a day on which,
+    /// or on the day before which, a prayer was marked: the record is being
+    /// kept, so a prayer with no mark says something. Nil when all five
+    /// were prayed, or when the morning after has passed.
+    static func prayersToMakeUp(
+        dayKey: String,
+        marks: [Prayer: PrayerCompletion]?,
+        dayBefore: [Prayer: PrayerCompletion]?,
+        timeZone: TimeZone,
+        now: Date
+    ) -> EncouragementNotice? {
+        let recorded = [marks, dayBefore].contains { day in
+            Prayer.obligatory.contains { EncouragementRules.isAnswered(day?[$0]) }
+        }
+        let prayers = Prayer.obligatory.filter { marks?[$0]?.countsAsPrayed != true }
+        guard recorded, !prayers.isEmpty,
+              let time = makeUpTime(after: dayKey, timeZone: timeZone), time > now else { return nil }
+        let unmarked = prayers.filter { !EncouragementRules.isAnswered(marks?[$0]) }
+        let kind = EncouragementNoticeKind.prayersToMakeUp(dayKey: dayKey, prayers: prayers, unmarked: unmarked)
+        return EncouragementNotice(
+            kind: kind,
+            fireDate: time,
+            turn: ContentPoolDay.number(for: time, timeZone: timeZone) + kind.turnOffset,
+            until: makeUpEnd(of: time, timeZone: timeZone),
+            quiet: EncouragementRules.isQuiet(time, timeZone: timeZone)
+        )
+    }
+
+    /// The reminder about the Zikr of `dayKey`: a Zikr practice is on the
+    /// list, none was marked that day, and one was marked on a day of
+    /// `week` (the days up to and including `dayKey`), so the Zikr is a
+    /// practice being kept. Nil when the morning after has passed.
+    static func zikrToMakeUp(
+        dayKey: String,
+        week: [String],
+        listed: Set<String>,
+        practiceMarks: [String: Set<String>],
+        timeZone: TimeZone,
+        now: Date
+    ) -> EncouragementNotice? {
+        let online = listed.contains(EncouragementRules.onlineZikr)
+        let personal = listed.contains(EncouragementRules.personalZikr)
+        guard online || personal, !zikrDone(marks: practiceMarks[dayKey]),
+              week.contains(where: { zikrDone(marks: practiceMarks[$0]) }),
+              let time = makeUpTime(after: dayKey, timeZone: timeZone), time > now else { return nil }
+        let kind = EncouragementNoticeKind.zikrToMakeUp(dayKey: dayKey, online: online, personal: personal)
+        return EncouragementNotice(
+            kind: kind,
+            fireDate: time,
+            turn: ContentPoolDay.number(for: time, timeZone: timeZone) + kind.turnOffset,
+            until: makeUpEnd(of: time, timeZone: timeZone),
+            quiet: EncouragementRules.isQuiet(time, timeZone: timeZone)
+        )
     }
 
     // MARK: Appreciation

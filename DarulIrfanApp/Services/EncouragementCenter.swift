@@ -47,6 +47,8 @@ enum EncouragementPost {
         static let zikrOnline = "encouragement.zikr.online"
         static let zikrPersonal = "encouragement.zikr.personal"
         static let ayah = "encouragement.ayah"
+        /// The next morning's reminder about prayers, while one has no mark.
+        static let makeUp = "encouragement.makeup"
     }
 
     enum Action {
@@ -58,13 +60,23 @@ enum EncouragementPost {
         static let zikrPersonal = "encouragement.zikr.personal"
         static let zikrStart = "encouragement.zikr.start"
         static let openAyah = "encouragement.open-ayah"
-        static let all: Set<String> = [prayed, jamaat, qaza, pause, zikrOnline, zikrPersonal, zikrStart, openAyah]
+        /// The next morning's reminder: marks each of its prayers that still
+        /// has no mark.
+        static let makeUpPrayed = "encouragement.makeup.prayed"
+        static let makeUpQaza = "encouragement.makeup.qaza"
+        static let all: Set<String> = [
+            prayed, jamaat, qaza, pause, zikrOnline, zikrPersonal, zikrStart, openAyah, makeUpPrayed, makeUpQaza,
+        ]
     }
 
     enum Info {
-        /// Marks a notice as one of these: "prayer", "zikr" or "word".
+        /// Marks a notice as one of these: "prayer", "zikr", "makeup" or
+        /// "word".
         static let kind = "encouragement"
         static let prayer = "prayer"
+        /// The next morning's reminder: its prayers with no mark, as
+        /// "maghrib,isha".
+        static let prayers = "prayers"
         static let day = "day"
         /// Where the app shows the notice's ayah in full ("quran/2/238").
         static let ayah = "ayah"
@@ -169,6 +181,8 @@ enum EncouragementPost {
 struct EncouragementAnswer: Sendable, Equatable {
     var action: String
     var prayer: Prayer?
+    /// The next morning's reminder: its prayers with no mark.
+    var prayers: [Prayer] = []
     var dayKey: String?
     var ayahPath: String?
 
@@ -178,17 +192,24 @@ struct EncouragementAnswer: Sendable, Equatable {
         }
         self.action = action
         prayer = (userInfo[EncouragementPost.Info.prayer] as? String).flatMap(Prayer.init(rawValue:))
+        prayers = ((userInfo[EncouragementPost.Info.prayers] as? String) ?? "")
+            .split(separator: ",")
+            .compactMap { Prayer(rawValue: String($0)) }
+            .filter(\.isObligatory)
         dayKey = userInfo[EncouragementPost.Info.day] as? String
         ayahPath = userInfo[EncouragementPost.Info.ayah] as? String
     }
 
     /// The mark a prayer button gives. "I prayed" never takes a
-    /// congregation mark down.
+    /// congregation mark down. The next morning's buttons mark only a
+    /// prayer that still has no mark: one given since is the person's own.
     static func completion(for action: String, existing: PrayerCompletion?) -> PrayerCompletion? {
         switch action {
         case EncouragementPost.Action.prayed: return existing == .jamaat ? .jamaat : .prayed
         case EncouragementPost.Action.jamaat: return .jamaat
         case EncouragementPost.Action.qaza: return .qaza
+        case EncouragementPost.Action.makeUpPrayed: return EncouragementRules.isAnswered(existing) ? nil : .prayed
+        case EncouragementPost.Action.makeUpQaza: return EncouragementRules.isAnswered(existing) ? nil : .qaza
         default: return nil
         }
     }
@@ -221,15 +242,57 @@ enum EncouragementWording {
     }
 
     /// A notice's first line. The system shows it on one line and cuts what
-    /// does not fit, so it is kept short: a question, or "MashaAllah".
+    /// does not fit, so it is kept short: a question, what the next morning's
+    /// reminder is about, or "MashaAllah".
     static func title(for kind: EncouragementNoticeKind) -> String {
         switch kind {
         case .prayerCheckIn(let prayer, _):
             return question(for: prayer)
         case .zikrCheckIn:
             return String(localized: "Have you done your Zikr today?")
+        case .prayersToMakeUp(_, let prayers, _):
+            if prayers.count >= Prayer.obligatory.count { return String(localized: "Yesterday's prayers") }
+            return String(localized: "Yesterday's \(list(prayers.map(name(of:))))")
+        case .zikrToMakeUp:
+            return String(localized: "Yesterday's Zikr")
         case .done, .run:
             return String(localized: "MashaAllah")
+        }
+    }
+
+    /// A prayer's name in the reader's language.
+    static func name(of prayer: Prayer) -> String {
+        String(localized: String.LocalizationValue(prayer.englishName))
+    }
+
+    /// "Asr", "Asr and Isha", "Dhuhr, Asr and Isha": the same on every
+    /// platform, so not the system's own way of listing.
+    static func list(_ names: [String]) -> String {
+        guard var text = names.first else { return "" }
+        for (index, name) in names.enumerated().dropFirst() {
+            text = index == names.count - 1
+                ? String(localized: "\(text) and \(name)")
+                : String(localized: "\(text), \(name)")
+        }
+        return text
+    }
+
+    /// Under the next morning's reminder: that the day ahead is the time to
+    /// make up. A prayer with no mark may have been prayed, so then it says
+    /// "if"; one marked Qaza the person has said is to be made up.
+    static func makeUpLine(for kind: EncouragementNoticeKind) -> String? {
+        switch kind {
+        case .prayersToMakeUp(_, let prayers, let unmarked):
+            switch (prayers.count > 1, unmarked.isEmpty) {
+            case (false, true): return String(localized: "We can make it up today.")
+            case (true, true): return String(localized: "We can make them up today.")
+            case (false, false): return String(localized: "If it was missed, we can make it up today.")
+            case (true, false): return String(localized: "If they were missed, we can make them up today.")
+            }
+        case .zikrToMakeUp:
+            return String(localized: "If it was missed, we can do it today.")
+        default:
+            return nil
         }
     }
 
@@ -238,7 +301,7 @@ enum EncouragementWording {
     static func occasion(for kind: EncouragementNoticeKind) -> String? {
         let digits = LanguageManager.locale(for: LanguageManager.current)
         switch kind {
-        case .prayerCheckIn, .zikrCheckIn:
+        case .prayerCheckIn, .zikrCheckIn, .prayersToMakeUp, .zikrToMakeUp:
             return nil
         case .done(let practice, _):
             switch practice {
@@ -280,6 +343,10 @@ enum EncouragementWording {
                 EncouragementButton(
                     identifier: EncouragementPost.Action.openAyah, title: String(localized: "Open in the Quran"), opensApp: true
                 )
+            ]),
+            EncouragementButtons(category: EncouragementPost.Category.makeUp, buttons: [
+                EncouragementButton(identifier: EncouragementPost.Action.makeUpPrayed, title: String(localized: "Mark as prayed")),
+                EncouragementButton(identifier: EncouragementPost.Action.makeUpQaza, title: String(localized: "Mark as Qaza"))
             ])
         ]
     }
@@ -294,22 +361,31 @@ enum EncouragementWriter {
         switch kind {
         case .prayerCheckIn:
             return EncouragementPost.Category.prayer
-        case .zikrCheckIn(_, let online, let personal):
+        case .zikrCheckIn(_, let online, let personal), .zikrToMakeUp(_, let online, let personal):
             if online && personal { return EncouragementPost.Category.zikrBoth }
             return online ? EncouragementPost.Category.zikrOnline : EncouragementPost.Category.zikrPersonal
+        case .prayersToMakeUp(_, _, let unmarked):
+            // Prayers all marked Qaza have nothing left to mark.
+            return unmarked.isEmpty ? nil : EncouragementPost.Category.makeUp
         case .done, .run:
             return quote?.path == nil ? nil : EncouragementPost.Category.ayah
         }
     }
 
     /// What a pending check-in was written from. It changes with the
-    /// notice's minute, the language, the pools and the buttons, and a
-    /// pending notice whose stamp has changed is written again.
+    /// notice's minute, the language, the pools and the buttons, and with
+    /// the prayers a next-day reminder names; a pending notice whose stamp
+    /// has changed is written again.
     static func stamp(_ notice: EncouragementNotice, language: String, revision: Int) -> String {
         let minute = Int(notice.fireDate.timeIntervalSince1970 / 60)
         var buttons = ""
-        if case .zikrCheckIn(_, let online, let personal) = notice.kind {
+        switch notice.kind {
+        case .zikrCheckIn(_, let online, let personal), .zikrToMakeUp(_, let online, let personal):
             buttons = (online ? "o" : "") + (personal ? "p" : "")
+        case .prayersToMakeUp(_, let prayers, let unmarked):
+            buttons = prayers.map(\.rawValue).joined(separator: ",") + "/" + unmarked.map(\.rawValue).joined(separator: ",")
+        default:
+            break
         }
         return "\(minute)|\(language)|\(revision)|\(buttons)"
     }
@@ -317,9 +393,10 @@ enum EncouragementWriter {
     /// Where a plain tap on the notice leads.
     static func path(for kind: EncouragementNoticeKind) -> String {
         switch kind {
-        case .prayerCheckIn, .done(.prayers, _), .run(.prayers, _, _), .done(.practices, _), .run(.practices, _, _):
+        case .prayerCheckIn, .prayersToMakeUp, .done(.prayers, _), .run(.prayers, _, _),
+             .done(.practices, _), .run(.practices, _, _):
             return "today"
-        case .zikrCheckIn, .done(.zikr, _), .run(.zikr, _, _):
+        case .zikrCheckIn, .zikrToMakeUp, .done(.zikr, _), .run(.zikr, _, _):
             return "zikr"
         }
     }
@@ -351,6 +428,18 @@ enum EncouragementWriter {
         case .zikrCheckIn(let dayKey, _, _):
             info[EncouragementPost.Info.kind] = "zikr"
             info[EncouragementPost.Info.day] = dayKey
+        case .prayersToMakeUp(let dayKey, _, let unmarked):
+            info[EncouragementPost.Info.kind] = "makeup"
+            info[EncouragementPost.Info.day] = dayKey
+            if !unmarked.isEmpty {
+                info[EncouragementPost.Info.prayers] = unmarked.map(\.rawValue).joined(separator: ",")
+            }
+            subtitle = EncouragementWording.makeUpLine(for: notice.kind) ?? ""
+        case .zikrToMakeUp(let dayKey, _, _):
+            // Its buttons are the Zikr check-in's, and mark that day.
+            info[EncouragementPost.Info.kind] = "zikr"
+            info[EncouragementPost.Info.day] = dayKey
+            subtitle = EncouragementWording.makeUpLine(for: notice.kind) ?? ""
         case .done(_, let dayKey), .run(_, _, let dayKey):
             info[EncouragementPost.Info.kind] = "word"
             info[EncouragementPost.Info.day] = dayKey
@@ -369,7 +458,9 @@ enum EncouragementWriter {
     }
 
     /// The delivered check-ins to take out of Notification Centre: those
-    /// already answered, and those of a day before yesterday.
+    /// already answered, and those of a day before yesterday. A next-day
+    /// reminder about prayers is answered once all five are prayed: one
+    /// marked Qaza is still to be made up.
     static func answered(
         delivered: [String],
         yesterdayKey: String,
@@ -385,7 +476,10 @@ enum EncouragementWriter {
             if parts[1] == "prayer", parts.count == 4, let prayer = Prayer(rawValue: parts[3]) {
                 return EncouragementRules.isAnswered(prayerMarks[day]?[prayer])
             }
-            if parts[1] == "zikr" { return EncouragementPlan.zikrDone(marks: practiceMarks[day]) }
+            if parts[1] == "zikr" || parts[1] == EncouragementRules.zikrToMakeUp {
+                return EncouragementPlan.zikrDone(marks: practiceMarks[day])
+            }
+            if parts[1] == EncouragementRules.prayersToMakeUp { return EncouragementRules.isComplete(prayerMarks[day]) }
             return false
         }
     }
@@ -534,10 +628,12 @@ final class EncouragementCenter {
         }
 
         var planned: [EncouragementNotice] = []
+        // "Pause check-ins" stops the next morning's reminders about prayers
+        // as well (the days a woman does not pray).
+        var paused = false
 
         if preferences.prayerCheckIns {
             if defaults.string(forKey: Stored.prayerSince) == nil { defaults.set(todayKey, forKey: Stored.prayerSince) }
-            var paused = false
             if let pausedAt = defaults.object(forKey: Stored.prayerPausedAt) as? Date {
                 if let lastMarkedAt, lastMarkedAt > pausedAt {
                     defaults.removeObject(forKey: Stored.prayerPausedAt)
@@ -585,6 +681,37 @@ final class EncouragementCenter {
             defaults.removeObject(forKey: Stored.zikrSince)
         }
 
+        // The next morning's reminders: about yesterday (this morning, if
+        // still ahead) and about today (tomorrow morning). Each part comes
+        // only while its check-in is on.
+        if preferences.makeUp {
+            let yesterday = calendar.date(byAdding: .day, value: -1, to: now) ?? now.addingTimeInterval(-86_400)
+            if preferences.prayerCheckIns, !paused {
+                let dayBeforeKey = recent.count > 2 ? recent[recent.count - 3] : yesterdayKey
+                for (dayKey, before) in [(yesterdayKey, dayBeforeKey), (todayKey, yesterdayKey)] {
+                    if let notice = EncouragementPlan.prayersToMakeUp(
+                        dayKey: dayKey, marks: prayerMarks[dayKey], dayBefore: prayerMarks[before], timeZone: zone, now: now
+                    ) {
+                        planned.append(notice)
+                    }
+                }
+            }
+            if preferences.zikrCheckIn, practicesReadable {
+                for day in [yesterday, now] {
+                    if let notice = EncouragementPlan.zikrToMakeUp(
+                        dayKey: DayKey.make(from: day, timeZone: zone),
+                        week: DayKey.trailing(EncouragementRules.zikrKeptDays, endingAt: day, timeZone: zone),
+                        listed: listed,
+                        practiceMarks: practiceMarks,
+                        timeZone: zone,
+                        now: now
+                    ) {
+                        planned.append(notice)
+                    }
+                }
+            }
+        }
+
         // The pending check-ins: one still as planned stays, the rest go,
         // and what is missing is written.
         let language = settings.language.contentLanguageCode
@@ -604,7 +731,11 @@ final class EncouragementCenter {
         let zikrUnknown = preferences.zikrCheckIn && !practicesReadable
         EncouragementPost.remove(pending: pending.keys.filter { identifier in
             guard EncouragementRules.isCheckIn(identifier), wanted[identifier] == nil else { return false }
-            return !(zikrUnknown && EncouragementRules.isZikrCheckIn(identifier))
+            // While My Day's file cannot be read, what waits about the Zikr
+            // is left as it is.
+            if zikrUnknown, EncouragementRules.isZikrCheckIn(identifier) { return false }
+            if zikrUnknown, preferences.makeUp, EncouragementRules.isZikrToMakeUp(identifier) { return false }
+            return true
         })
         for item in missing.sorted(by: { $0.notice.fireDate < $1.notice.fireDate }) {
             let quote = await words(for: item.notice.kind, turn: item.notice.turn, urdu: urdu, resolver: resolver)
@@ -800,6 +931,26 @@ final class EncouragementCenter {
             // The store announces the mark, naming the centre: the notices
             // are planned again below, once.
             guard store.toggleMark(practice, on: day, by: self) else { return }
+        case EncouragementPost.Action.makeUpPrayed, EncouragementPost.Action.makeUpQaza:
+            // Each prayer the reminder named that still has no mark.
+            guard let dayKey = answer.dayKey, !answer.prayers.isEmpty,
+                  let log = try? await dependencies.trackerRepository.prayerLog(dayKeys: [dayKey]) else { return }
+            var wrote = false
+            for prayer in answer.prayers {
+                let existing = log.first { $0.prayer == prayer }?.completion
+                guard let completion = EncouragementAnswer.completion(for: answer.action, existing: existing) else { continue }
+                do {
+                    try await dependencies.trackerRepository.savePrayerLog(
+                        PrayerLogEntry(dayKey: dayKey, prayer: prayer, completion: completion, updatedAt: now)
+                    )
+                    wrote = true
+                } catch {
+                    break
+                }
+            }
+            guard wrote else { return }
+            await dependencies.devotionalMetrics.refresh(reference: now)
+            DevotionalMarks.changed(by: self)
         default:
             guard let prayer = answer.prayer, let dayKey = answer.dayKey else { return }
             let existing = (try? await dependencies.trackerRepository.prayerLog(dayKeys: [dayKey]))?

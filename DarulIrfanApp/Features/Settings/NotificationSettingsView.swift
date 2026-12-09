@@ -408,6 +408,18 @@ struct NotificationSettingsView: View {
             )
             .accessibilityIdentifier("encouragement-zikr")
             encouragementSwitch(
+                "Next-day reminders",
+                detail: "The next morning, about a prayer or the Zikr that may have been missed the day before.",
+                isOn: SettingsBinding.value(
+                    in: appState,
+                    get: { $0.encouragement.makeUp },
+                    set: { settings, on in settings.encouragement.makeUp = on }
+                )
+            )
+            // Each part comes only while its check-in is on.
+            .disabled(!appState.settings.encouragement.prayerCheckIns && !appState.settings.encouragement.zikrCheckIn)
+            .accessibilityIdentifier("encouragement-makeup")
+            encouragementSwitch(
                 "Words of appreciation",
                 detail: "When a day's prayers, Zikr or practices are all marked, and when such days come in a row.",
                 isOn: SettingsBinding.value(

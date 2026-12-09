@@ -461,6 +461,239 @@ final class EncouragementNoticesTests: XCTestCase {
         XCTAssertEqual(EncouragementRules.fresh([day], said: said, noted: [:], marked: true, now: now), [])
     }
 
+    // MARK: - The next morning
+
+    /// The reminder about a day comes at nine the morning after, on the
+    /// phone's clock, with a sound.
+    func testTheNextDaysReminderComesAtNineTheMorningAfter() {
+        let zone = TestDates.karachi
+        XCTAssertEqual(EncouragementPlan.makeUpTime(after: "2026-01-15", timeZone: zone), karachi(16, 9))
+        XCTAssertEqual(
+            EncouragementPlan.makeUpTime(after: "2026-01-31", timeZone: zone),
+            TestDates.make(year: 2026, month: 2, day: 1, hour: 9, minute: 0, timeZone: zone)
+        )
+        XCTAssertNil(EncouragementPlan.makeUpTime(after: "yesterday", timeZone: zone))
+        XCTAssertFalse(EncouragementRules.isQuiet(karachi(16, 9), timeZone: zone))
+    }
+
+    /// It names the day's prayers that were not prayed, in the order of the
+    /// day: those marked Qaza, and those with no mark.
+    func testTheNextDaysReminderNamesThePrayersNotPrayed() throws {
+        let marks: [Prayer: PrayerCompletion] = [.fajr: .prayed, .dhuhr: .jamaat, .asr: .qaza, .maghrib: .unmarked]
+        let notice = try XCTUnwrap(EncouragementPlan.prayersToMakeUp(
+            dayKey: Self.day, marks: marks, dayBefore: nil, timeZone: TestDates.karachi, now: karachi(15, 23)
+        ))
+        XCTAssertEqual(
+            notice.kind,
+            .prayersToMakeUp(dayKey: Self.day, prayers: [.asr, .maghrib, .isha], unmarked: [.maghrib, .isha])
+        )
+        XCTAssertEqual(notice.identifier, "nudge|makeup-prayers|2026-01-15")
+        XCTAssertEqual(notice.fireDate, karachi(16, 9))
+        XCTAssertEqual(notice.until, karachi(17, 0), "After its own day, \"yesterday\" would name the wrong day")
+        XCTAssertFalse(notice.quiet)
+        XCTAssertEqual(notice.turn, ContentPoolDay.number(for: karachi(16, 9), timeZone: TestDates.karachi) + 3)
+    }
+
+    /// None when all five were prayed, when no prayer was marked that day
+    /// or the day before, or once its morning has passed. A mark the day
+    /// before is enough, and then a whole day with no mark is named.
+    func testTheNextDaysReminderComesOnlyWhileARecordIsKept() throws {
+        let zone = TestDates.karachi
+        let allPrayed = Dictionary(uniqueKeysWithValues: Prayer.obligatory.map { ($0, PrayerCompletion.prayed) })
+        XCTAssertNil(EncouragementPlan.prayersToMakeUp(
+            dayKey: Self.day, marks: allPrayed, dayBefore: nil, timeZone: zone, now: karachi(15, 23)
+        ))
+        XCTAssertNil(EncouragementPlan.prayersToMakeUp(
+            dayKey: Self.day, marks: nil, dayBefore: nil, timeZone: zone, now: karachi(15, 23)
+        ))
+        XCTAssertNil(
+            EncouragementPlan.prayersToMakeUp(
+                dayKey: Self.day, marks: [.fajr: .unmarked], dayBefore: [.isha: .unmarked], timeZone: zone, now: karachi(15, 23)
+            ),
+            "A mark taken off is no mark"
+        )
+        let qaza: [Prayer: PrayerCompletion] = [.asr: .qaza]
+        XCTAssertNil(EncouragementPlan.prayersToMakeUp(
+            dayKey: Self.day, marks: qaza, dayBefore: nil, timeZone: zone, now: karachi(16, 9)
+        ))
+        XCTAssertNotNil(EncouragementPlan.prayersToMakeUp(
+            dayKey: Self.day, marks: qaza, dayBefore: nil, timeZone: zone, now: karachi(16, 8, 59)
+        ))
+
+        let wholeDay = try XCTUnwrap(EncouragementPlan.prayersToMakeUp(
+            dayKey: Self.day, marks: nil, dayBefore: [.isha: .qaza], timeZone: zone, now: karachi(15, 10)
+        ))
+        XCTAssertEqual(
+            wholeDay.kind,
+            .prayersToMakeUp(dayKey: Self.day, prayers: Prayer.obligatory, unmarked: Prayer.obligatory)
+        )
+    }
+
+    /// The Zikr: a Zikr practice on the list, none marked that day, and one
+    /// marked within the week up to it.
+    func testTheNextDaysReminderAboutTheZikr() throws {
+        let zone = TestDates.karachi
+        let week = DayKey.trailing(EncouragementRules.zikrKeptDays, endingAt: karachi(15, 12), timeZone: zone)
+        let listed: Set<String> = ["online-zikr", "tilawat"]
+        let kept: [String: Set<String>] = ["2026-01-10": ["online-zikr"], "2026-01-15": ["tilawat"]]
+        let notice = try XCTUnwrap(EncouragementPlan.zikrToMakeUp(
+            dayKey: Self.day, week: week, listed: listed, practiceMarks: kept, timeZone: zone, now: karachi(15, 22)
+        ))
+        XCTAssertEqual(notice.kind, .zikrToMakeUp(dayKey: Self.day, online: true, personal: false))
+        XCTAssertEqual(notice.identifier, "nudge|makeup-zikr|2026-01-15")
+        XCTAssertEqual(notice.fireDate, karachi(16, 9))
+        XCTAssertEqual(notice.turn, ContentPoolDay.number(for: karachi(16, 9), timeZone: zone) + 2)
+
+        var done = kept
+        done["2026-01-15"] = ["personal-zikr"]
+        XCTAssertNil(
+            EncouragementPlan.zikrToMakeUp(
+                dayKey: Self.day, week: week, listed: listed, practiceMarks: done, timeZone: zone, now: karachi(15, 22)
+            ),
+            "The day's Zikr is marked"
+        )
+        XCTAssertNil(
+            EncouragementPlan.zikrToMakeUp(
+                dayKey: Self.day, week: week, listed: listed, practiceMarks: ["2026-01-08": ["online-zikr"]],
+                timeZone: zone, now: karachi(15, 22)
+            ),
+            "No Zikr was marked within the week"
+        )
+        XCTAssertNil(
+            EncouragementPlan.zikrToMakeUp(
+                dayKey: Self.day, week: week, listed: ["tilawat"], practiceMarks: kept, timeZone: zone, now: karachi(15, 22)
+            ),
+            "No Zikr practice is on the list"
+        )
+        XCTAssertNil(
+            EncouragementPlan.zikrToMakeUp(
+                dayKey: Self.day, week: week, listed: listed, practiceMarks: kept, timeZone: zone, now: karachi(16, 9)
+            ),
+            "Its morning has passed"
+        )
+    }
+
+    /// What the reminder is about, and that the day ahead is the time to
+    /// make it up: "if" while a prayer has no mark, since it may have been
+    /// prayed.
+    func testTheNextDaysReminderAsItReads() {
+        XCTAssertEqual(EncouragementWording.list([]), "")
+        XCTAssertEqual(EncouragementWording.list(["Asr"]), "Asr")
+        let three = EncouragementWording.list(["Dhuhr", "Asr", "Isha"])
+        let dhuhr = three.range(of: "Dhuhr")
+        let asr = three.range(of: "Asr")
+        let isha = three.range(of: "Isha")
+        XCTAssertNotNil(dhuhr)
+        XCTAssertNotNil(asr)
+        XCTAssertNotNil(isha)
+        if let dhuhr, let asr, let isha {
+            XCTAssertTrue(dhuhr.upperBound <= asr.lowerBound && asr.upperBound <= isha.lowerBound, three)
+        }
+
+        let two = EncouragementWording.title(for: .prayersToMakeUp(dayKey: Self.day, prayers: [.asr, .isha], unmarked: []))
+        XCTAssertTrue(two.contains(EncouragementWording.name(of: .asr)), two)
+        XCTAssertTrue(two.contains(EncouragementWording.name(of: .isha)), two)
+        let five = EncouragementWording.title(
+            for: .prayersToMakeUp(dayKey: Self.day, prayers: Prayer.obligatory, unmarked: Prayer.obligatory)
+        )
+        XCTAssertFalse(five.contains(EncouragementWording.name(of: .dhuhr)), "All five are \"prayers\": \(five)")
+        let zikr = EncouragementWording.title(for: .zikrToMakeUp(dayKey: Self.day, online: true, personal: true))
+        for title in [two, five, zikr] {
+            XCTAssertFalse(title.isEmpty)
+            XCTAssertLessThanOrEqual(title.count, 40, title)
+        }
+
+        let lines = [
+            EncouragementWording.makeUpLine(for: .prayersToMakeUp(dayKey: Self.day, prayers: [.asr], unmarked: [])),
+            EncouragementWording.makeUpLine(for: .prayersToMakeUp(dayKey: Self.day, prayers: [.asr, .isha], unmarked: [])),
+            EncouragementWording.makeUpLine(for: .prayersToMakeUp(dayKey: Self.day, prayers: [.asr], unmarked: [.asr])),
+            EncouragementWording.makeUpLine(
+                for: .prayersToMakeUp(dayKey: Self.day, prayers: [.asr, .isha], unmarked: [.isha])
+            ),
+            EncouragementWording.makeUpLine(for: .zikrToMakeUp(dayKey: Self.day, online: true, personal: false)),
+        ].compactMap { $0 }
+        XCTAssertEqual(lines.count, 5)
+        XCTAssertEqual(Set(lines).count, 5, "Each has its own words")
+        XCTAssertNil(EncouragementWording.makeUpLine(for: .prayerCheckIn(prayer: .asr, dayKey: Self.day)))
+        XCTAssertNil(EncouragementWording.occasion(for: .zikrToMakeUp(dayKey: Self.day, online: true, personal: true)))
+    }
+
+    /// As the system takes it: its buttons mark the prayers with no mark,
+    /// which the notice carries; prayers all marked Qaza have none.
+    func testTheNextDaysReminderAsTheSystemTakesIt() {
+        let kind = EncouragementNoticeKind.prayersToMakeUp(
+            dayKey: Self.day, prayers: [.asr, .maghrib, .isha], unmarked: [.maghrib, .isha]
+        )
+        let notice = EncouragementNotice(kind: kind, fireDate: karachi(16, 9), turn: 20)
+        let posting = EncouragementWriter.posting(for: notice, quote: quote, stamp: "stamp", untilText: nil)
+        XCTAssertEqual(posting.identifier, "nudge|makeup-prayers|2026-01-15")
+        XCTAssertEqual(posting.title, EncouragementWording.title(for: kind))
+        XCTAssertEqual(posting.subtitle, EncouragementWording.makeUpLine(for: kind))
+        XCTAssertEqual(posting.body, EncouragementQuotes.body(quote))
+        XCTAssertEqual(posting.category, EncouragementPost.Category.makeUp)
+        XCTAssertEqual(posting.info, [
+            "encouragement": "makeup",
+            "day": "2026-01-15",
+            "prayers": "maghrib,isha",
+            "ayah": "quran/2/238",
+            "stamp": "stamp",
+            "path": "today",
+        ])
+        XCTAssertTrue(posting.sound)
+
+        let qazaOnly = EncouragementNotice(
+            kind: .prayersToMakeUp(dayKey: Self.day, prayers: [.asr], unmarked: []), fireDate: karachi(16, 9), turn: 20
+        )
+        let quiet = EncouragementWriter.posting(for: qazaOnly, quote: quote, stamp: "stamp", untilText: nil)
+        XCTAssertNil(quiet.category)
+        XCTAssertNil(quiet.info["prayers"])
+
+        // The Zikr's reminder has the Zikr check-in's buttons, for its day.
+        let zikr = EncouragementNotice(
+            kind: .zikrToMakeUp(dayKey: Self.day, online: false, personal: true), fireDate: karachi(16, 9), turn: 20
+        )
+        let zikrPosting = EncouragementWriter.posting(for: zikr, quote: nil, stamp: "stamp", untilText: nil)
+        XCTAssertEqual(zikrPosting.identifier, "nudge|makeup-zikr|2026-01-15")
+        XCTAssertEqual(zikrPosting.category, EncouragementPost.Category.zikrPersonal)
+        XCTAssertEqual(zikrPosting.info, ["encouragement": "zikr", "day": "2026-01-15", "stamp": "stamp", "path": "zikr"])
+        let answer = EncouragementAnswer(action: EncouragementPost.Action.zikrPersonal, userInfo: zikrPosting.info)
+        XCTAssertEqual(answer?.dayKey, "2026-01-15")
+    }
+
+    /// Written again when the prayers it names change.
+    func testTheNextDaysReminderIsWrittenAgainWhenItsPrayersChange() {
+        let before = EncouragementNotice(
+            kind: .prayersToMakeUp(dayKey: Self.day, prayers: [.asr, .isha], unmarked: [.isha]),
+            fireDate: karachi(16, 9), turn: 20
+        )
+        var after = before
+        after.kind = .prayersToMakeUp(dayKey: Self.day, prayers: [.asr, .isha], unmarked: [])
+        var fewer = before
+        fewer.kind = .prayersToMakeUp(dayKey: Self.day, prayers: [.asr], unmarked: [])
+        let stamps = [before, after, fewer].map { EncouragementWriter.stamp($0, language: "en", revision: 1) }
+        XCTAssertEqual(Set(stamps).count, 3)
+    }
+
+    /// Its buttons mark only a prayer still with no mark: one given since
+    /// is the person's own.
+    func testTheNextDaysReminderMarksOnlyPrayersWithNoMark() {
+        typealias Action = EncouragementPost.Action
+        XCTAssertEqual(EncouragementAnswer.completion(for: Action.makeUpPrayed, existing: nil), .prayed)
+        XCTAssertEqual(EncouragementAnswer.completion(for: Action.makeUpPrayed, existing: .unmarked), .prayed)
+        XCTAssertNil(EncouragementAnswer.completion(for: Action.makeUpPrayed, existing: .qaza))
+        XCTAssertNil(EncouragementAnswer.completion(for: Action.makeUpPrayed, existing: .jamaat))
+        XCTAssertEqual(EncouragementAnswer.completion(for: Action.makeUpQaza, existing: nil), .qaza)
+        XCTAssertNil(EncouragementAnswer.completion(for: Action.makeUpQaza, existing: .prayed))
+
+        let answer = EncouragementAnswer(
+            action: Action.makeUpQaza,
+            userInfo: ["encouragement": "makeup", "day": "2026-01-15", "prayers": "maghrib,sunrise,isha,odd"]
+        )
+        XCTAssertEqual(answer?.prayers, [.maghrib, .isha])
+        XCTAssertEqual(answer?.dayKey, "2026-01-15")
+        XCTAssertNil(answer?.prayer)
+    }
+
     // MARK: - A notice's name, pool and turn
 
     func testEachNoticeHasOneNameForItsDay() {
@@ -505,10 +738,18 @@ final class EncouragementNoticesTests: XCTestCase {
     /// The check-ins and the prayer alerts never take each other's notices
     /// away: each knows only its own names.
     func testTheNoticesAndThePrayerAlertsKeepToTheirOwnNames() {
-        for ours in ["nudge|prayer|2026-01-15|fajr", "nudge|zikr|2026-01-15", "praise|prayers|2026-01-15"] {
+        let planned = [
+            "nudge|prayer|2026-01-15|fajr", "nudge|zikr|2026-01-15", "praise|prayers|2026-01-15",
+            "nudge|makeup-prayers|2026-01-15", "nudge|makeup-zikr|2026-01-15",
+        ]
+        for ours in planned {
             XCTAssertTrue(EncouragementPost.isPlanned(ours))
             XCTAssertFalse(PrayerNotificationPlan.isPrayerIdentifier(ours), ours)
         }
+        XCTAssertTrue(EncouragementRules.isPrayersToMakeUp("nudge|makeup-prayers|2026-01-15"))
+        XCTAssertTrue(EncouragementRules.isZikrToMakeUp("nudge|makeup-zikr|2026-01-15"))
+        XCTAssertFalse(EncouragementRules.isZikrCheckIn("nudge|makeup-zikr|2026-01-15"))
+        XCTAssertFalse(EncouragementRules.isPrayerCheckIn("nudge|makeup-prayers|2026-01-15"))
         let others = [
             "prayer|2026-01-15|fajr", "prayer-pre|2026-01-15|fajr", "prayer-iqamah|2026-01-15|fajr",
             "prayer-refresh", "reminder|focus-session", "personal-zikr.daily.0",
@@ -612,14 +853,16 @@ final class EncouragementNoticesTests: XCTestCase {
         }
         let names: Set<String> = [
             ButtonSet.prayer, ButtonSet.zikrBoth, ButtonSet.zikrOnline, ButtonSet.zikrPersonal, ButtonSet.ayah,
+            ButtonSet.makeUp,
         ]
         XCTAssertEqual(Set(sets.map(\.category)), names)
-        XCTAssertEqual(sets.count, 5)
+        XCTAssertEqual(sets.count, 6)
         XCTAssertEqual(identifiers(ButtonSet.prayer), [Action.prayed, Action.jamaat, Action.qaza, Action.pause])
         XCTAssertEqual(identifiers(ButtonSet.zikrBoth), [Action.zikrOnline, Action.zikrPersonal, Action.zikrStart])
         XCTAssertEqual(identifiers(ButtonSet.zikrOnline), [Action.zikrOnline, Action.zikrStart])
         XCTAssertEqual(identifiers(ButtonSet.zikrPersonal), [Action.zikrPersonal, Action.zikrStart])
         XCTAssertEqual(identifiers(ButtonSet.ayah), [Action.openAyah])
+        XCTAssertEqual(identifiers(ButtonSet.makeUp), [Action.makeUpPrayed, Action.makeUpQaza])
 
         let leadSomewhere: Set<String> = [Action.zikrStart, Action.openAyah]
         for set in sets {
@@ -814,6 +1057,32 @@ final class EncouragementNoticesTests: XCTestCase {
         ])
     }
 
+    /// The next morning's reminder leaves Notification Centre once all five
+    /// prayers of its day are prayed, or its Zikr is marked: a prayer marked
+    /// Qaza is still to be made up.
+    func testAnAnsweredNextDaysReminderLeavesNotificationCentre() {
+        let delivered = [
+            "nudge|makeup-prayers|2026-01-14",
+            "nudge|makeup-prayers|2026-01-13",
+            "nudge|makeup-zikr|2026-01-14",
+        ]
+        var marks = Dictionary(uniqueKeysWithValues: Prayer.obligatory.map { ($0, PrayerCompletion.prayed) })
+        marks[.asr] = .qaza
+        let withQaza = EncouragementWriter.answered(
+            delivered: delivered,
+            yesterdayKey: "2026-01-14",
+            prayerMarks: ["2026-01-14": marks],
+            practiceMarks: ["2026-01-14": ["online-zikr"]]
+        )
+        XCTAssertEqual(withQaza, ["nudge|makeup-prayers|2026-01-13", "nudge|makeup-zikr|2026-01-14"])
+
+        marks[.asr] = .jamaat
+        let prayed = EncouragementWriter.answered(
+            delivered: delivered, yesterdayKey: "2026-01-14", prayerMarks: ["2026-01-14": marks], practiceMarks: [:]
+        )
+        XCTAssertEqual(prayed, ["nudge|makeup-prayers|2026-01-14", "nudge|makeup-prayers|2026-01-13"])
+    }
+
     // MARK: - A button's answer
 
     /// "I prayed" never takes a congregation mark down.
@@ -901,6 +1170,7 @@ final class EncouragementNoticesTests: XCTestCase {
         XCTAssertTrue(none.prayerCheckIns)
         XCTAssertTrue(none.zikrCheckIn)
         XCTAssertTrue(none.appreciation)
+        XCTAssertTrue(none.makeUp)
 
         let one = try JSONDecoder().decode(
             EncouragementPreferences.self, from: Data(#"{"appreciation": false, "later": 3}"#.utf8)
@@ -908,6 +1178,7 @@ final class EncouragementNoticesTests: XCTestCase {
         XCTAssertFalse(one.appreciation)
         XCTAssertTrue(one.prayerCheckIns)
         XCTAssertTrue(one.zikrCheckIn)
+        XCTAssertTrue(one.makeUp, "Settings saved before the next-day reminders existed read with them on")
     }
 
     /// Settings saved before the choices existed read with every choice on,
