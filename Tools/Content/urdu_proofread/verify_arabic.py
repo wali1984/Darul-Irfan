@@ -14,7 +14,9 @@ whose text changed:
   * nothing but the text, the layout and the count of parts changed.
 
 It also insists that `quran_ayahs.json` and `quran_translations.json` are
-byte for byte what they were.
+byte for byte what they were, but for the Asrar English ayat that
+`asrar_english_fixes.json` lists (content 69), each changed from its "old"
+text to its "new" one and nothing else.
 
     python Tools/Content/urdu_proofread/verify_arabic.py [commit]
 """
@@ -70,6 +72,45 @@ def added_pages() -> dict[tuple[str, int], str]:
     pages = {(item["book"], item["page"]): "\n\n".join(block["text"] for block in item["blocks"]) for item in data["pages"]}
     pages.update({(item["book"], item["page"]): "" for item in data["withoutText"]})
     return pages
+
+
+def english_fixes_only(before: bytes, now: bytes) -> list[str] | None:
+    """quran_translations.json may change in one way only: the Asrar English ayat that asrar_english_fixes.json
+    lists (fix_asrar_english.py), each from its "old" text to its "new" one. Every other row, every other field
+    and the way the file is written stay; no Arabic letter is in either text. None where no such list stands
+    beside this tool (then any change is a problem); else the problems found, [] for none."""
+    record = Path(__file__).with_name("asrar_english_fixes.json")
+    if not record.exists():
+        return None
+    listed = {(fix["surah"], fix["ayah"]): fix for fix in json.loads(record.read_text(encoding="utf-8"))["ayat"]}
+    old_rows, new_rows = json.loads(before), json.loads(now)
+    wrong: list[str] = []
+    if len(old_rows) != len(new_rows):
+        return [f"{len(old_rows)} rows before, {len(new_rows)} now"]
+    changed = 0
+    for a, b in zip(old_rows, new_rows):
+        if a == b:
+            continue
+        ref = f"{a.get('editionID')} {a.get('surahNumber')}:{a.get('ayahNumber')}"
+        fix = listed.get((a.get("surahNumber"), a.get("ayahNumber")))
+        if (a.get("editionID") != "asrar-at-tanzil-en" or set(a) != set(b)
+                or any(a[field] != b[field] for field in a if field != "text")):
+            wrong.append(f"{ref}: more than the Asrar English text changed")
+        elif fix is None or a["text"] != fix["old"] or b["text"] != fix["new"]:
+            wrong.append(f"{ref}: changed otherwise than asrar_english_fixes.json says")
+        elif any("؀" <= ch <= "ۿ" or "ﭐ" <= ch <= "﻿" for ch in a["text"] + b["text"]):
+            wrong.append(f"{ref}: Arabic letters in the English text")
+        changed += 1
+    shown = {(row.get("surahNumber"), row.get("ayahNumber")): row.get("text") for row in new_rows
+             if row.get("editionID") == "asrar-at-tanzil-en"}
+    for (surah, ayah), fix in listed.items():
+        if shown.get((surah, ayah)) != fix["new"]:
+            wrong.append(f"asrar-at-tanzil-en {surah}:{ayah}: listed, but not as asrar_english_fixes.json says")
+    if json.dumps(new_rows, ensure_ascii=False, indent=1).encode("utf-8") != now:
+        wrong.append("not written the way the seed is written")
+    if not wrong:
+        print(f"quran_translations.json: {changed} Asrar English ayat changed, each as asrar_english_fixes.json says; nothing else")
+    return wrong
 
 
 def main() -> int:
@@ -185,6 +226,13 @@ def main() -> int:
         print(f"{name}: {changed} rows changed; {compared} vowelled words compared; {listed} rows listed above")
     for name in ("quran_ayahs.json", "quran_translations.json"):
         same = hashlib.sha256(at(commit, name)).digest() == hashlib.sha256((SEED / name).read_bytes()).digest()
+        if not same and name == "quran_translations.json":
+            wrong = english_fixes_only(at(commit, name), (SEED / name).read_bytes())
+            if wrong is not None:
+                for line in wrong:
+                    print(f"{name}: {line}")
+                problems += len(wrong) or 0
+                continue
         print(f"{name}: {'unchanged' if same else 'CHANGED'}")
         problems += not same
     print(f"problems: {problems}")

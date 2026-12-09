@@ -36,7 +36,7 @@ Run from the iOS checkout (`pw/i-proof`, branch `claude/urdu-proofread`).
 
 ## After the build
 
-Seven steps follow `apply_proofread.py --write` (step 5), in this order. Each reports by default and
+Eight steps follow `apply_proofread.py --write` (step 5), in this order. Each reports by default and
 writes with `--write`, and each leaves the seed alone where it is not as the step expects.
 
 1. `apply_layout_fixes.py` - layout letters and printed words the text had left out
@@ -76,8 +76,20 @@ writes with `--write`, and each leaves the seed alone where it is not as the ste
    matcher then puts it there while every other link keeps its places. Built on content 67 by
    `outputs/darul-urdu-recheck-2026-12-09/work/f15_build_added_links.py`. Writes `book_links.json`
    only.
+8. `fix_asrar_english.py` - the Asrar-at-Tanzil English translation of the ayat (edition
+   `asrar-at-tanzil-en` in `quran_translations.json`) as printed, in 348 ayat
+   (`asrar_english_fixes.json`; the list of ayat in `asrar_english_ayat.txt`). Set word by word
+   beside the book's own pages and then beside a second reading of the scans, it had words left out
+   or added, words the print does not have ("believe" for "belie"), ayat standing twice, words cut at
+   the old line ends, and in 21 ayat it stopped where a printed page ends, without the words the
+   print carries on to the next page ("they are the dwell-"). The print's own slips keep the word
+   meant ("upon" for its "u on"); the print's older wording ("Say you:", "He it is Who") is not in
+   it. An ayah is written only where its text is still the one read. Built by
+   `outputs/darul-urdu-recheck-2026-12-09/work/f22_scan_check.py` with `f22_decide.py` and
+   `f26_carry_walk.py`. Writes `quran_translations.json` only, and `verify_arabic.py` lets that
+   file change in exactly those ayat, from their old text to their new one.
 
-Steps 3, 4, 5, 6 and 7 can be run again on their own result: they say all is in and write nothing.
+Steps 3, 4, 5, 6, 7 and 8 can be run again on their own result: they say all is in and write nothing.
 Run again after a later step, an earlier one finds some of its links changed (step 7 makes whole
 links of pieces that steps 4 and 6 put) and writes nothing: to build again, run them all in this
 order from the register. Then

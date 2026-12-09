@@ -1,0 +1,2789 @@
+{
+ "about": "Asrar-at-Tanzil English translation (edition asrar-at-tanzil-en) as printed, content 69, 9 December 2026: for each ayah the text the app had (old), the text as printed (new), the printed page and what differs. Built by outputs/darul-urdu-recheck-2026-12-09/work/f22_scan_check.py from f20's comparison with the book pages, a second reading of the scans (f21, f21b), the decisions of f22_decide.py and the words the print carries over a page end (f26_carry_walk.py). Written by fix_asrar_english.py.",
+ "ayat": [
+  {
+   "surah": 2,
+   "ayah": 14,
+   "page": "asrar-2-en p12",
+   "old": "And when they meet those who believe, they assert: \"We believe\". But when alone with their devils, they say: \"We are actually making fun\"",
+   "new": "And when they meet those who believe, they assert: \"We believe\". But when alone with their devils, they say: \"We are actually with you, we were only making fun\"",
+   "why": "+ with you, we were only"
+  },
+  {
+   "surah": 2,
+   "ayah": 25,
+   "page": "asrar-2-en p17-18",
+   "old": "And give good news to those who embrace faith and act righteously, that, for them are Paradise, be- neath which streams flow. Every time they are given its fruit to eat, they exclaim, \"We have received this before!\" For, they will be given things resembling. For them will be spouses pure. And therein they will live forever.",
+   "new": "And give good news to those who embrace faith and act righteously, that, for them are Paradise, beneath which streams flow. Every time they are given its fruit to eat, they exclaim, \"We have received this before!\" For, they will be given things resembling. For them will be spouses pure. And therein they will live forever.",
+   "why": "be- neath -> beneath"
+  },
+  {
+   "surah": 2,
+   "ayah": 26,
+   "page": "asrar-2-en p18",
+   "old": "Allah does not mind to quote the example of even a gnat or any- thing lesser. Believers know that it is the truth from their Rabb. But those who do not believe say, \"What does Allah mean by such an example?\" By this He causes many to go astray and guides many. Yet He causes none to stray except the evildoers.",
+   "new": "Allah does not mind to quote the example of even a gnat or anything lesser. Believers know that it is the truth from their Rabb. But those who do not believe say, \"What does Allah mean by such an example?\" By this He causes many to go astray and guides many. Yet He causes none to stray except the evildoers.",
+   "why": "any- thing -> anything"
+  },
+  {
+   "surah": 2,
+   "ayah": 27,
+   "page": "asrar-2-en p18",
+   "old": "Those who break their solemn promise with Allah after its con- firmation. And break what Allah has ordered to be joined and make mischief on earth. It is they who are the losers.",
+   "new": "Those who break their solemn promise with Allah after its confirmation. And break what Allah has ordered to be joined and make mischief on earth. It is they who are the losers.",
+   "why": "con- firmation. -> confirmation."
+  },
+  {
+   "surah": 2,
+   "ayah": 29,
+   "page": "asrar-2-en p18",
+   "old": "It is He Who has created for you all that is in the earth, then He ap- plied His design to the heavens and balanced them into seven heavens. And He has the perfect knowledge of all things.",
+   "new": "It is He Who has created for you all that is in the earth, then He applied His design to the heavens and balanced them into seven heavens. And He has the perfect knowledge of all things.",
+   "why": "ap- plied -> applied"
+  },
+  {
+   "surah": 2,
+   "ayah": 39,
+   "page": "asrar-2-en p29-30",
+   "old": "But those who disbelieve and belie our Signs, they are the dwell-",
+   "new": "But those who disbelieve and belie our Signs, they are the dwellers of the Fire and therein they shall abide forever.\"",
+   "why": "dwell- -> dwellers of the Fire and therein they shall abide forever.\" | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 2,
+   "ayah": 62,
+   "page": "asrar-2-en p57",
+   "old": "Those who believe (in the Quran) and those who are Jews and the Christians and the Sabā'īn; those who believe in Allah and the Last Day and do good works, their reward is with their Rabb. On them shall be no fear nor shall they grieve. The quran says that the prophet of Jesus and the Christians and the Sabā'īn are Jews and the Christians and the Sabā'īn; those who believe in Allah and the Last Day and do good works, their reward is with their Rabb. On them shall be no fear nor shall they grieve.",
+   "new": "Those who believe (in the Quran) and those who are Jews and the Christians and the Sabā'īn; those who believe in Allah and the Last Day and do good works, their reward is with their Rabb. On them shall be no fear nor shall they grieve.",
+   "why": "- The quran says that the prophet of Jesus and the Christians and the Sabā'īn are Jews and the Christians and the Sabā'īn; those who believe in Allah and the Last Day and do good works, their reward is with their Rabb. On them shall be no fear nor shall they grieve."
+  },
+  {
+   "surah": 2,
+   "ayah": 63,
+   "page": "asrar-2-en p57",
+   "old": "And when We took a pledge from you and raised Tūr over you, (saying) \"Hold fast that which We have given you and remember what is therein so that you may observe Taqwa\" And when We took a pledge from you and raised Tūr over you, (saying) \"Hold fast that which We have given you and remember what is therein so that you may observe Taqwa\"",
+   "new": "And when We took a pledge from you and raised Tūr over you, (saying) \"Hold fast that which We have given you and remember what is therein so that you may observe Taqwa\"",
+   "why": "- And when We took a pledge from you and raised Tūr over you, (saying) \"Hold fast that which We have given you and remember what is therein so that you may observe Taqwa\""
+  },
+  {
+   "surah": 2,
+   "ayah": 64,
+   "page": "asrar-2-en p57",
+   "old": "And even after that you turned away. Had it not been for the Grace and Mercy of Allah, you would have been amongst the losers for sure. And even after that you turned away. Had it not been for the Grace and Mercy of Allah, you would have been amongst the losers for sure.",
+   "new": "And even after that you turned away. Had it not been for the Grace and Mercy of Allah, you would have been amongst the losers for sure.",
+   "why": "- And even after that you turned away. Had it not been for the Grace and Mercy of Allah, you would have been amongst the losers for sure."
+  },
+  {
+   "surah": 2,
+   "ayah": 69,
+   "page": "asrar-2-en p58",
+   "old": "They said, \"Pray to your Rabb on our behalf, to make clear to us, of what colour should it be?\" He said, \"He says: it is a yellow cow, bright in colour, pleasing the on-lookers\".",
+   "new": "They said, \"Pray to your Rabb on our behalf, to make clear to us, of what colour should it be?\" He said, \"He says: it is a yellow cow, bright in colour, pleasing the onlookers\".",
+   "why": "on-lookers\". -> onlookers\"."
+  },
+  {
+   "surah": 2,
+   "ayah": 71,
+   "page": "asrar-2-en p58",
+   "old": "He said, \"He says: a cow un-yoked, neither tills the soil nor waters the fields, perfect, without any flaw\". They said, \"Now you have told us exactly\". Then they sacrificed her, although they had no intention to do so.",
+   "new": "He said, \"He says: a cow unyoked, neither tills the soil nor waters the fields, perfect, without any flaw\". They said, \"Now you have told us exactly\". Then they sacrificed her, although they had no intention to do so.",
+   "why": "un-yoked, -> unyoked,"
+  },
+  {
+   "surah": 2,
+   "ayah": 85,
+   "page": "asrar-2-en p70-71",
+   "old": "Yet you are the ones who kill each other and drive some of your own people out of their home, you help (the enemy) with sin and transgression against your own people; and if they come to you as cap- tives you ransom them, whereas their expulsion, in itself, was unlawful for you. Is it that you believe some part of the Book and disbelieve the other? And what should be the reward of those of you who do so, except disgrace in this life? And on the Day of Qiyamah they will be consigned to the severest punishment. And Al-lah is not unmindful of what you do.",
+   "new": "Yet you are the ones who kill each other and drive some of your own people out of their home, you help (the enemy) with sin and transgression against your own people; and if they come to you as cap- tives you ransom them, whereas their expulsion, in itself, was unlawful for you. Is it that you believe some part of the Book and disbelieve the other? And what should be the reward of those of you who do so, except disgrace in this life? And on the Day of Qiyamah they will be consigned to the severest punishment. And Allah is not unmindful of what you do.",
+   "why": "Al-lah -> Allah"
+  },
+  {
+   "surah": 2,
+   "ayah": 91,
+   "page": "asrar-2-en p74-75",
+   "old": "And when it is said to them, \"Believe in what Allah has revealed\"",
+   "new": "And when it is said to them, \"Believe in what Allah has revealed\", they say, \"We believe what has been revealed to us\". And they deny everything else, even though it be the truth, confirming what they already have. Say, \"Then why did you kill the Prophets of Allah, in times gone by, if you indeed were the believers?\"",
+   "why": "revealed\" -> revealed\", they say, \"We believe what has been revealed to us\". And they deny everything else, even though it be the truth, confirming what they already have. Say, \"Then why did you kill the Prophets of Allah, in times gone by, if you indeed were the believers?\" | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 2,
+   "ayah": 104,
+   "page": "asrar-2-en p87",
+   "old": "O you who believe! Do not say, (to the Prophet) Rā'ina (Listen to us) but say, Unzuma (Look upon us), and listen carefully; and for the non-believers is a painful punishment.",
+   "new": "O you who believe! Do not say, (to the Prophet) Rā'ina (Listen to us) but say, Unzurna (Look upon us), and listen carefully; and for the non-believers is a painful punishment.",
+   "why": "Unzuma -> Unzurna"
+  },
+  {
+   "surah": 2,
+   "ayah": 105,
+   "page": "asrar-2-en p87",
+   "old": "Neither the non-believers among the People of the Book, nor the polytheists want that anything good may come to you from your Rabb. But Allah favours with His Mercy whom He pleases and Al-lah's Grace is Infinite.",
+   "new": "Neither the non-believers among the People of the Book, nor the polytheists want that anything good may come to you from your Rabb. But Allah favours with His Mercy whom He pleases and Allah's Grace is Infinite.",
+   "why": "Al-lah's -> Allah's"
+  },
+  {
+   "surah": 2,
+   "ayah": 111,
+   "page": "asrar-2-en p88",
+   "old": "And they say, \"None except the Jews and the Christians shall enter Paradise\", this is their thinking, Say, \"Produce your proof if you are truthful\".",
+   "new": "And they say, \"None except the Jews and the Christians shall enter Paradise\", this is their wishful thinking, Say, \"Produce your proof if you are truthful\".",
+   "why": "+ wishful"
+  },
+  {
+   "surah": 2,
+   "ayah": 114,
+   "page": "asrar-2-en p94",
+   "old": "And who is more wicked than the one, who forbids celebration of Allah's Name, in the places of His worship and strives for their ru-ination? Although such have no right to enter there except in fear. For them is disgrace in this world and a grave punishment in the Hereafter.",
+   "new": "And who is more wicked than the one, who forbids celebration of Allah's Name, in the places of His worship and strives for their ruination? Although such have no right to enter there except in fear. For them is disgrace in this world and a grave punishment in the Hereafter.",
+   "why": "ru-ination? -> ruination?"
+  },
+  {
+   "surah": 2,
+   "ayah": 121,
+   "page": "asrar-2-en p95",
+   "old": "Those to whom We have given the Book, read it in earnest. They are the ones who believe in it, and those who reject it, they are the losers.",
+   "new": "Those to whom We have given the Book, read it in right earnest. They are the ones who believe in it, and those who reject it, they are the losers.",
+   "why": "+ right"
+  },
+  {
+   "surah": 2,
+   "ayah": 128,
+   "page": "asrar-2-en p102",
+   "old": "\"O Rabb! Make us Muslims, and make a community out of our offspring who are Muslims. And show us our ways of worship and accept our repentance. Indeed You are the Ever-Forgiving, the Most Merciful.\"",
+   "new": "\"O our Rabb! Make us Muslims, and make a community out of our offspring who are Muslims. And show us our ways of worship and accept our repentance. Indeed You are the Ever-Forgiving, the Most Merciful.\"",
+   "why": "+ our"
+  },
+  {
+   "surah": 2,
+   "ayah": 143,
+   "page": "asrar-2-en p119",
+   "old": "Thus We have made you a balanced Ummah, so that you be witnesses over mankind, and the Messenger be a witness over you. And We did not appoint the Qiblah, which you had, but only to differentiate the one who follows the Messenger, from the one who turns back on his heels. Indeed it was hard except for those whom Allah guided. And Allah would never lay waste your faith. For Al-lah is Kind, Most Merciful to mankind.",
+   "new": "Thus We have made you a balanced Ummah, so that you be witnesses over mankind, and the Messenger be a witness over you. And We did not appoint the Qiblah, which you had, but only to differentiate the one who follows the Messenger, from the one who turns back on his heels. Indeed it was hard except for those whom Allah guided. And Allah would never lay waste your faith. For Allah is Kind, Most Merciful to mankind.",
+   "why": "Al-lah -> Allah"
+  },
+  {
+   "surah": 2,
+   "ayah": 160,
+   "page": "asrar-2-en p140",
+   "old": "Except those who repent and make amends and make known (the Truth). To them I relent, for I am Merciful.",
+   "new": "Except those who repent and make amends and make known (the Truth). To them I relent, for I am Relenting, Merciful.",
+   "why": "+ Relenting,"
+  },
+  {
+   "surah": 2,
+   "ayah": 168,
+   "page": "asrar-2-en p153",
+   "old": "O Mankind! Eat of that which is permissible and pure on the earth, and do not follow the footsteps of the Satan. Indeed he is your enemy.",
+   "new": "O Mankind! Eat of that which is permissible and pure on the earth, and do not follow the footsteps of the Satan. Indeed he is your open enemy.",
+   "why": "+ open"
+  },
+  {
+   "surah": 2,
+   "ayah": 185,
+   "page": "asrar-2-en p169",
+   "old": "Ramadhān is the month in which the Qurān was revealed: guidance for mankind, an open proof of guidance and a Criterion. So whoever is present in that month shall fast. But whosever is sick or on a journey, (is to fast for) the like number from other days. Allah desires ease and does not desire hardship for you, so you shall complete the number and shall extol Allah for having guided you, and that you may be thankful.",
+   "new": "Ramadhān is the month in which the Qurān was revealed: guidance for mankind, an open proof of guidance and a Criterion. So whoever is present in that month shall fast. But whosoever is sick or on a journey, (is to fast for) the like number from other days. Allah desires ease and does not desire hardship for you, so you shall complete the number and shall extol Allah for having guided you, and that you may be thankful.",
+   "why": "whosever -> whosoever"
+  },
+  {
+   "surah": 2,
+   "ayah": 187,
+   "page": "asrar-2-en p169-170",
+   "old": "Love making with your women on the night of the fast, is allowed to you. They are your garments and you are a garment for them. Allah knows that you were deceiving yourselves. So He relented to you and forgave you. So new (you may) associate with nem and seek what Allah has ordained for you. And eat and drink until the white streak of dawn becomes distinct to you from the darkness of night. Then complete the fast till nightfall. And do not approach them while you are retreating in the mosques. These are the limits set by Allah, so do not approach them. Thus Allah explains His revelations to mankind so that they may acquire Taqwa.",
+   "new": "Love making with your women on the night of the fast, is allowed to you. They are your garments and you are a garment for them. Allah knows that you were deceiving yourselves. So He relented to you and forgave you. So now (you may) associate with them and seek what Allah has ordained for you. And eat and drink until the white streak of dawn becomes distinct to you from the darkness of night. Then complete the fast till nightfall. And do not approach them while you are retreating in the mosques. These are the limits set by Allah, so do not approach them. Thus Allah explains His revelations to mankind so that they may acquire Taqwa.",
+   "why": "new -> now | nem -> them"
+  },
+  {
+   "surah": 2,
+   "ayah": 188,
+   "page": "asrar-2-en p170",
+   "old": "And do not unjustly eat up one another's property, nor use it as bait for the judges, to devour a part of other people's riches.",
+   "new": "And do not unjustly eat up one another's property, nor use it as bait for the judges, to devour sinfully a part of other people's riches.",
+   "why": "+ sinfully"
+  },
+  {
+   "surah": 2,
+   "ayah": 191,
+   "page": "asrar-2-en p179",
+   "old": "And kill them wherever you find them and expel them from wherefrom they expelled you, for militancy is worse than killing. But do not fight them near the Sacred Mosque, unless they fight you therein. But if they fight you, then kill them. Such is the reward of the non-believers.",
+   "new": "And kill them wherever you find them and expel them wherefrom they expelled you, for militancy is worse than killing. But do not fight them near the Sacred Mosque, unless they fight you therein. But if they fight you, then kill them. Such is the reward of the non-believers.",
+   "why": "- from"
+  },
+  {
+   "surah": 2,
+   "ayah": 208,
+   "page": "asrar-2-en p188",
+   "old": "O you who believe! Enter Islam completely, and do not follow the footsteps of the Satan, for he is your enemy.",
+   "new": "O you who believe! Enter Islam completely, and do not follow the footsteps of the Satan, for he is your open enemy.",
+   "why": "+ open"
+  },
+  {
+   "surah": 2,
+   "ayah": 223,
+   "page": "asrar-2-en p208",
+   "old": "Your women are tillage for you, so go to your tillage, as you like. And give good news (good deeds) before you for your souls. And remain conscious of Allah and know that you are to meet Him. And give good news to the believers.",
+   "new": "Your women are tillage for you, so go to your tillage, as you like. And send (good deeds) before you for your souls. And remain conscious of Allah and know that you are to meet Him. And give good news to the believers.",
+   "why": "give good news -> send"
+  },
+  {
+   "surah": 2,
+   "ayah": 229,
+   "page": "asrar-2-en p212",
+   "old": "Divorce is twice. Thereafter, she is either retained honourably or released kindly. And it is not legitimate for you to take away whatever you have given them, except when both fear that they may not be able to observe the limits set by Allah. And if you fear that both may not be able to observe the limits set by Allah, then there is no blame on any of them for that with which she redeems herself. These are the bounds defined by Allah, so do not trespass them. And whosever crosses the limits set by Allah, then it is they who are wrongdoers.",
+   "new": "Divorce is twice. Thereafter, she is either retained honourably or released kindly. And it is not legitimate for you to take away whatever you have given them, except when both fear that they may not be able to observe the limits set by Allah. And if you fear that both may not be able to observe the limits set by Allah, then there is no blame on any of them for that with which she redeems herself. These are the bounds defined by Allah, so do not trespass them. And whosoever crosses the limits set by Allah, then it is they who are wrongdoers.",
+   "why": "whosever -> whosoever"
+  },
+  {
+   "surah": 2,
+   "ayah": 240,
+   "page": "asrar-2-en p223",
+   "old": "And those of you, who die and leave behind widows, shall bequeath for them a year's maintenance without expulsion. If, however, they leave (of their own accord), then there is no blame on you in what they may do with themselves honourably. And Al-lah is Almighty, Wise.",
+   "new": "And those of you, who die and leave behind widows, shall bequeath for them a year's maintenance without expulsion. If, however, they leave (of their own accord), then there is no blame on you in what they may do with themselves honourably. And Allah is Almighty, Wise.",
+   "why": "Al-lah -> Allah"
+  },
+  {
+   "surah": 2,
+   "ayah": 246,
+   "page": "asrar-2-en p227-228",
+   "old": "Have you not seen the chieftains of the Children of Israel, after the time of Mūsā as, when they said to their Prophet, \"Appoint a king for us, so that we may fight in the way of Allah \" He said, \"if you are commanded to fight, may you refrain from fighting\". They said, \"Why would we not fight in the way of Allah, when we have been driven away from our dwellings and children?\" But when fighting was ordained for them they turned away, except a few of them, and Allah knows the wrongdoers.",
+   "new": "Have you not seen the chieftains of Children of Isrāīl, after the time of Mūsā as, when they said to their Prophet, \"Appoint a king for us, so that we may fight in the way of Allah \" He said, \"if you are commanded to fight, may be you would refrain from fighting\". They said, \"Why would we not fight in the way of Allah, when we have been driven away from our dwellings and children?\" But when fighting was ordained for them they turned away, except a few of them, and Allah knows the wrongdoers.",
+   "why": "- the | Israel, -> Isrāīl, | + be | + would"
+  },
+  {
+   "surah": 2,
+   "ayah": 249,
+   "page": "asrar-2-en p233",
+   "old": "So when Jalūt set forth with his army, he said, \"Surely Allah will test you at a river, then whoever drinks of it shall not be mine. And whoever does not taste it, except him who takes a sip with his hand, will be mine.\" Yet they drank, except a few of them. When he and those who believed with him crossed the river, the others said, \"Today we have no strength against Jalūt and his forces.\" But those who were convinced that they would meet Allah, replied, \"How often has a small force defeated a large force by Allah's Command. And Allah is with the patient.\"",
+   "new": "So when Talūt set forth with his army, he said, \"Surely Allah will test you at a river, then whoever drinks of it shall not be mine. And whoever does not taste it, except him who takes a sip with his hand, will be mine.\" Yet they drank, except a few of them. When he and those who believed with him crossed the river, the others said, \"Today we have no strength against Jalūt and his forces.\" But those who were convinced that they would meet Allah, replied, \"How often has a small force defeated a large force by Allah's Command. And Allah is with the patient.\"",
+   "why": "Jalūt -> Talūt"
+  },
+  {
+   "surah": 2,
+   "ayah": 254,
+   "page": "asrar-2-en p239",
+   "old": "O you who believe! Spend of what We have provided you, before the Day comes, when there shall neither be trading, nor friendship, nor intercession. And it is the non- believers who are wrongdoers.",
+   "new": "O you who believe! Spend of what We have provided you, before the Day comes, when there shall neither be trading, nor friendship, nor intercession. And it is the non-believers who are wrongdoers.",
+   "why": "non- believers -> non-believers"
+  },
+  {
+   "surah": 3,
+   "ayah": 16,
+   "page": "asrar-3-en p9-10",
+   "old": "Those who say, \"Our Rabb! We have indeed believed, so forgive",
+   "new": "Those who say, \"Our Rabb! We have indeed believed, so forgive our sins and save us from the torment of the Fire.\"",
+   "why": "+ our sins and save us from the torment of the Fire.\" | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 3,
+   "ayah": 35,
+   "page": "asrar-3-en p25-26",
+   "old": "When the wife of Imrān said, \"O my Rabb! I have vowed to You that which is in my womb; (it shall be) devoted to Your service,",
+   "new": "When the wife of Imrān said, \"O my Rabb! I have vowed to You that which is in my womb; (it shall be) devoted to Your service, so accept it from me; surely You Alone are the Hearer, the Knower.",
+   "why": "+ so accept it from me; surely You Alone are the Hearer, the Knower. | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 3,
+   "ayah": 40,
+   "page": "asrar-3-en p26-27",
+   "old": "He said, \"O my Rabb! How can I have a son when old age has taken me and my wife is barren?\" Allah said, \"So it shall be! Allah does what He will.",
+   "new": "He said, \"O my Rabb! How can I have a son when old age has overtaken me and my wife is barren?\" Allah said, \"So it shall be! Allah does what He will.",
+   "why": "taken -> overtaken"
+  },
+  {
+   "surah": 3,
+   "ayah": 41,
+   "page": "asrar-3-en p27",
+   "old": "He said, \"My Rabb! Appoint a sign for me.\" Allah said, \"Your sign is that you shall not speak to people for three days but with sig- nals. And do much Zikr of your Rabb and hymn His Praise by evening and morning.\"",
+   "new": "He said, \"My Rabb! Appoint a sign for me.\" Allah said, \"Your sign is that you shall not speak to people for three days but with signals. And do much Zikr of your Rabb and hymn His Praise by evening and morning.\"",
+   "why": "sig- nals. -> signals."
+  },
+  {
+   "surah": 3,
+   "ayah": 64,
+   "page": "asrar-3-en p47",
+   "old": "Say, \"O People of the Book! Come to a word which we and you hold in common; that we shall worship none but Allah, and we shall associate no partners with Him, and that we shall not take others for Rabb beside Al-lah,\" then if they turn away say, \"Bear witness that we are Muslims.\"",
+   "new": "Say, \"O People of the Book! Come to a word which we and you hold in common; that we shall worship none but Allah, and we shall associate no partners with Him, and that we shall not take others for Rabb beside Allah,\" then if they turn away say, \"Bear witness that we are Muslims.\"",
+   "why": "Al-lah,\" -> Allah,\""
+  },
+  {
+   "surah": 3,
+   "ayah": 67,
+   "page": "asrar-3-en p47",
+   "old": "Ibrāhīm was neither a Jew nor a Christian, but he was an upright Muslim, nor was he of the polytheists. him, as does this Prophet and those who believe. And Allah is the Patron of the believers.",
+   "new": "Ibrāhīm was neither a Jew nor a Christian, but he was an upright Muslim, nor was he of the polytheists.",
+   "why": "- him, as does this Prophet and those who believe. And Allah is the Patron of the believers."
+  },
+  {
+   "surah": 3,
+   "ayah": 97,
+   "page": "asrar-3-en p62",
+   "old": "In it are Signs manifest; the Station of Ibrahīm; and whoever enters it attains security. And incumbent upon mankind is the Hajj to the House, for the sake of Allah - on him who can afford the journey. And as for those who disbelieve, Allah is Independent of everything in the universe. while Allah is a witness to what you do?",
+   "new": "In it are Signs manifest; the Station of Ibrahīm; and whoever enters it attains security. And incumbent upon mankind is the Hajj to the House, for the sake of Allah - on him who can afford the journey. And as for those who disbelieve, Allah is Independent of everything in the universe.",
+   "why": "- while Allah is a witness to what you do?"
+  },
+  {
+   "surah": 3,
+   "ayah": 98,
+   "page": "asrar-3-en p62-63",
+   "old": "Say: O People of the Book! Why do you deny Allah ’s Messages while Allah is a witness to what you do?\"",
+   "new": "Say: \"O People of the Book! Why do you deny Allah's Messages, while Allah is a witness to what you do?\"",
+   "why": "O -> \"O | Allah ’s Messages -> Allah's Messages,"
+  },
+  {
+   "surah": 3,
+   "ayah": 113,
+   "page": "asrar-3-en p84",
+   "old": "Not all of them are alike. Of the People of the Book there is an upright who recites Allah's Āyāt all right long and does Sajdah too.",
+   "new": "Not all of them are alike. Of the People of the Book there is an upright who recites Allah's Āyāt all night long and does Sajdah too.",
+   "why": "right -> night"
+  },
+  {
+   "surah": 3,
+   "ayah": 119,
+   "page": "asrar-3-en p85",
+   "old": "Lo! It is you, who love them, but they love you not; and you believe in all the revelation. And when they meet you, they assert, \"We believe\". But when alone, they bite their fingers in rage against you. Say: \"Perish in your rage. Al-lah is Knower of what is in the breasts\".",
+   "new": "Lo! It is you, who love them, but they love you not; and you believe in all the revelation. And when they meet you, they assert, \"We believe\". But when alone, they bite their fingers in rage against you. Say: \"Perish in your rage. Allah is Knower of what is in the breasts\".",
+   "why": "Al-lah -> Allah"
+  },
+  {
+   "surah": 3,
+   "ayah": 121,
+   "page": "asrar-3-en p92",
+   "old": "And (recall) when you left your home early to post the believers at their positions for battle. And Al-lah is Hearing, Knowing.",
+   "new": "And (recall) when you left your home early to post the believers at their positions for battle. And Allah is Hearing, Knowing.",
+   "why": "Al-lah -> Allah"
+  },
+  {
+   "surah": 3,
+   "ayah": 164,
+   "page": "asrar-3-en p117",
+   "old": "Surely, Allah did confer a great favour on the believers, when He raised among them a Messenger from within themselves, who rehearses His revelations to them, and teaches them the Book and wisdom, while before that they had been in manifest error.",
+   "new": "Surely, Allah did confer a great favour on the believers, when He raised among them a Messenger from within themselves, who rehearses His revelations to them, and purifies them, and teaches them the Book and wisdom, while before that they had been in manifest error.",
+   "why": "+ purifies them, and"
+  },
+  {
+   "surah": 3,
+   "ayah": 168,
+   "page": "asrar-3-en p118",
+   "old": "The ones that say of their breth- ren, while they themselves sit (at ease); \"Had they obeyed us they would not have been slain.\" Say, \"Then avert death from them- selves if you are truthful.\"",
+   "new": "The ones that say of their brethren, while they themselves sit (at ease); \"Had they obeyed us they would not have been slain.\" Say, \"Then avert death from themselves if you are truthful.\"",
+   "why": "breth- ren, -> brethren, | them- selves -> themselves"
+  },
+  {
+   "surah": 3,
+   "ayah": 171,
+   "page": "asrar-3-en p118",
+   "old": "They rejoice in the favour of Allah and His Grace, and Allah does not waste the reward of the be- lievers.",
+   "new": "They rejoice in the favour of Allah and His Grace, and Allah does not waste the reward of the believers.",
+   "why": "be- lievers. -> believers."
+  },
+  {
+   "surah": 3,
+   "ayah": 178,
+   "page": "asrar-3-en p126",
+   "old": "And let not those who disbelieve think that We grant them respite for their good. We grant them respite only that they may increase in sin, and for them is a shameful punishment.",
+   "new": "And let not those who disbelieve think that We grant them respite for their good. We grant them respite only that they may increase in sin, and for them is shameful punishment.",
+   "why": "- a"
+  },
+  {
+   "surah": 3,
+   "ayah": 185,
+   "page": "asrar-3-en p132-133",
+   "old": "Every soul shall taste death and only on the Day of Judgement you will be paid your recompense in full. Then he who is drawn away from the Fire and admitted to Paradise will indeed have suc- ceeded; for the life of this world is but an illusory enjoyment.",
+   "new": "Every soul shall taste death and only on the Day of Judgement you will be paid your recompense in full. Then he who is drawn away from the Fire and admitted to Paradise will indeed have succeeded; for the life of this world is but an illusory enjoyment.",
+   "why": "suc- ceeded; -> succeeded;"
+  },
+  {
+   "surah": 3,
+   "ayah": 186,
+   "page": "asrar-3-en p133",
+   "old": "You shall surely be tried in your possessions and your persons; and you will surely hear much hurtful things from those who were given the Book before you and those who join partners (with Allah); and if you endure and remain con- scious (of Him), then surely that is a matter of great determination.",
+   "new": "You shall surely be tried in your possessions and your persons; and you will surely hear much hurtful things from those who were given the Book before you and those who join partners (with Allah); and if you endure and remain conscious (of Him), then surely that is a matter of great determination.",
+   "why": "con- scious -> conscious"
+  },
+  {
+   "surah": 4,
+   "ayah": 15,
+   "page": "asrar-4-en p21",
+   "old": "As of those of your women who may commit adultery, call against them four witnesses from among you: then if they testify, confine them to their houses, till death completes their term of life, or Allah app oints for them some other way.",
+   "new": "As of those of your women who may commit adultery, call against them four witnesses from among you: then if they testify, confine them to their houses, till death completes their term of life, or Allah appoints for them some other way.",
+   "why": "app oints -> appoints"
+  },
+  {
+   "surah": 4,
+   "ayah": 18,
+   "page": "asrar-4-en p22",
+   "old": "And repentance is not for those who go on working evil death presents itself to one of them and he says: \"Now I repent:\" nor for those who die while they are non-believers. For them We have prepared a painful punishment.",
+   "new": "And repentance is not for those who go on working evil till death presents itself to one of them and he says: \"Now I repent:\" nor for those who die while they are non-believers. For them We have prepared a painful punishment.",
+   "why": "+ till"
+  },
+  {
+   "surah": 4,
+   "ayah": 25,
+   "page": "asrar-4-en p29-30",
+   "old": "And he among you who has not the affluence to wed believing free women, let him wed such of the believing handmaid as the right hands of you people possess. And Allah knows well your belief: the one of you is as the other. You may wed them, then, with the consent of their owners, and give them their Mehr provided they are chaste and not indulging in fornication, nor taking to themselves secret paramours. And when they have been wedded, if they commit an indecency, on them the punishment shall be a half of that for free women. This is for him among you, who fears perdition; and that you should abstain is better for you. And Allah is Forgiving. Merciful.",
+   "new": "And he among you who has not the affluence to wed believing free women, let him wed such of the believing handmaid as the right hands of you people possess. And Allah knows well your belief: the one of you is as the other. You may wed them, then, with the consent of their owners, and give them their Mehr provided they are chaste and not indulging in fornication, nor taking to themselves secret paramours. And when they have been wedded, if they commit an indecency, on them the punishment shall be a half of that for free wedded women. This is for him among you, who fears perdition; and that you should abstain is better for you. And Allah is Forgiving. Merciful.",
+   "why": "+ wedded"
+  },
+  {
+   "surah": 4,
+   "ayah": 27,
+   "page": "asrar-4-en p37",
+   "old": "And Allah desires to relent towards you, and those who follow their lusts desire that you go astray.",
+   "new": "And Allah desires to relent towards you, and those who follow their lusts desire that you go tremendously astray.",
+   "why": "+ tremendously"
+  },
+  {
+   "surah": 4,
+   "ayah": 46,
+   "page": "asrar-4-en p56",
+   "old": "Among those who are Judaised are some who pervert words from their meanings and say: 'we have heard and we disobey' and 'hear you without being made to hear'. and Ra'ina twisting their tongues and scoffing at the faith. And had they said: 'we have heard and obey' and: 'hear you'. and Unzuma, it surely would have been better for them and more upright. But Allah has cursed them for their infidelity. So they shall not believe, save a few.",
+   "new": "Among those who are Judaised are some who pervert words from their meanings and say: 'we have heard and we disobey' and 'hear you without being made to hear'. and Ra'ina twisting their tongues and scoffing at the faith. And had they said: 'we have heard and obey' and: 'hear you'. and Unzurna, it surely would have been better for them and more upright. But Allah has cursed them for their infidelity. So they shall not believe, save a few.",
+   "why": "Unzuma, -> Unzurna,"
+  },
+  {
+   "surah": 4,
+   "ayah": 53,
+   "page": "asrar-4-en p61",
+   "old": "Have they a share in the kingdom? If so, they will not give mankind a speak.",
+   "new": "Have they a share in the kingdom? If so, they will not give mankind a speck.",
+   "why": "speak. -> speck."
+  },
+  {
+   "surah": 4,
+   "ayah": 78,
+   "page": "asrar-4-en p83",
+   "old": "Death shall overtake you wherever you may be, even in fortresses plastered. And if there reaches them some good they say, this is from Allah; and if there reaches them some ill, they say: this is because of you. Say you: from Allah is everything. What ails them this people, that they do not understand any speech?",
+   "new": "Death shall overtake you wherever you may be, even though you are in fortresses plastered. And if there reaches them some good they say, this is from Allah; and if there reaches them some ill, they say: this is because of you. Say you: from Allah is everything. What ails then this people, that they do not understand any speech?",
+   "why": "+ though you are | them -> then"
+  },
+  {
+   "surah": 4,
+   "ayah": 98,
+   "page": "asrar-4-en p103",
+   "old": "Excepting the weak ones among men, women and children, unable to find a way and not guided to the way.",
+   "new": "Excepting the weak ones among men, women and children, unable to find a stratagem and not guided to the way.",
+   "why": "way -> stratagem"
+  },
+  {
+   "surah": 4,
+   "ayah": 126,
+   "page": "asrar-4-en p119",
+   "old": "And Allah ’s is whatsoever is in the heavens and whatsoever is in the earth, and Allah is ever an Encompasser of everything.",
+   "new": "And Allah's is whatsoever is in the heavens and whatsoever is in the earth, and Allah is ever an Encompasser of everything.",
+   "why": "Allah ’s -> Allah's"
+  },
+  {
+   "surah": 5,
+   "ayah": 17,
+   "page": "asrar-5-en p18-19",
+   "old": "Certain they are disbelievers who assert: Massih, son of Maryam, is the very God himself. Say you: who can avail in anything against Allah, if He meant to destroy Maryam, is the Maryam, and his mother and those on the earth altogether? And Allah's is the kingdom of the heavens and the earth and what is in-between. He creates whatever He will, and Allah is Potent over everything.",
+   "new": "Certainly they are disbelievers who assert: Massih, son of Maryam, is the very God himself. Say you: who can avail in anything against Allah, if He meant to destroy Christ, son of Maryam, and his mother and those on the earth altogether? And Allah's is the kingdom of the heavens and the earth and what is in-between. He creates whatever He will, and Allah is Potent over everything.",
+   "why": "Certain -> Certainly | Maryam, is the -> Christ, son of"
+  },
+  {
+   "surah": 5,
+   "ayah": 41,
+   "page": "asrar-5-en p37",
+   "old": "O Messenger! Let not those grieve you who hasten toward infidelity from among those who say with mouths: we believe, yet their hearts do not believe, and from among those who are Judaised: listeners to falsehoods, listeners to another people who do not come to you; they distort the words from their places, saying. If what you are given is this, accept it, and if that is not given you, be on your guard. And you shall not avail against Allah in anything anyone whom Allah wishes to try. These it is whose hearts He would not purify; to them is humiliation in this world, and to them in the Here, after there shall be a torment mighty.",
+   "new": "O Messenger! Let not those grieve you who hasten toward infidelity from among those who say with mouths: we believe, yet their hearts do not believe, and from among those who are Judaised: listeners to falsehoods, listeners to another people who do not come to you; they distort the words from their places, saying. If what you are given is this, accept it, and if that is not given you, be on your guard. And you shall not avail against Allah in anything anyone whom Allah wishes to try. These it is whose hearts He would not purify; to them is humiliation in this world, and to them in the Hereafter there shall be a torment mighty.",
+   "why": "Here, after -> Hereafter"
+  },
+  {
+   "surah": 5,
+   "ayah": 44,
+   "page": "asrar-5-en p43-44",
+   "old": "It is We who have sent down the Torah in which was guidance and a light. By it the Prophets who submitted themselves judged those who were judaised, and so did the priests and the rabbis: they judged by what was committed to their keeping of the Book of Allah, and to which they were witnesses. So fear not mankind, but fear Me, and sell not My revelations for a paltry price and he who does not by what Allah has sent down, it is they who are the infidels.",
+   "new": "It is We who have sent down the Torah in which was guidance and a light. By it the Prophets who submitted themselves judged those who were judaised, and so did the priests and the rabbis: they judged by what was committed to their keeping of the Book of Allah, and to which they were witnesses. So fear not mankind, but fear Me, and sell not My revelations for a paltry price and he who does not judge by what Allah has sent down, it is they who are the infidels.",
+   "why": "+ judge"
+  },
+  {
+   "surah": 5,
+   "ayah": 67,
+   "page": "asrar-5-en p60",
+   "old": "O Messenger! Preach you whatever has been sent down to you from your Rabb; and if you do not, then you have not preached His Message. Allah shall protect you from men. Allah does not guide a disbelieving people.",
+   "new": "O Messenger! Preach you whatever has been sent down to you from your Rabb; and if you do it not, then you have not preached His Message. Allah shall protect you from men. Allah does not guide a disbelieving people.",
+   "why": "+ it"
+  },
+  {
+   "surah": 5,
+   "ayah": 80,
+   "page": "asrar-5-en p67-68",
+   "old": "You will see many of them befriending those who disbelieve. Vile surely is what their souls have sent forth for them, so that Allah became",
+   "new": "You will see many of them befriending those who disbelieve. Vile surely is what their souls have sent forth for them, so that Allah became incensed against them; and in torment they shall abide.",
+   "why": "+ incensed against them; and in torment they shall abide. | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 5,
+   "ayah": 87,
+   "page": "asrar-5-en p71",
+   "old": "O you who believe! Forbid yourselves from not the good things Allah has allowed to you, and trespass not; verily Allah does not love the trespassers.",
+   "new": "O you who believe! Forbid not to yourselves the good things Allah has allowed to you, and trespass not; verily Allah does not love the trespassers.",
+   "why": "+ not to | - from not"
+  },
+  {
+   "surah": 5,
+   "ayah": 89,
+   "page": "asrar-5-en p71-72",
+   "old": "Allah shall not take you to task for your unconscious oaths; but He shall take you to task for (breaking) your oaths that you took in earnest. Its atonement is the feeding of ten poor men with the middle sort of that. which you feed your household, or the clothing of them or the freeing of a slave; but he who cannot afford, for him is a fasting of three days. That is the atonement of your oaths when you have sworn, and bear in mind your oaths. Thus does Allah expound to you His Commandments, that you may return thanks.",
+   "new": "Allah shall not take you to task for your unconscious oaths; but He shall take you to task for (breaking) your oaths that you took in earnest. Its atonement is the feeding of ten poor men with the middle sort of that with which you feed your household, or the clothing of them or the freeing of a slave; but he who cannot afford, for him is a fasting of three days. That is the atonement of your oaths when you have sworn, and bear in mind your oaths. Thus does Allah expound to you His Commandments, that you may return thanks.",
+   "why": "that. -> that with"
+  },
+  {
+   "surah": 5,
+   "ayah": 93,
+   "page": "asrar-5-en p72",
+   "old": "No sin is on those who believe and work righteous works for what they have eaten so long as they abstained and believed and worked righteous works, and shall again abstain and believe, and shall again abstain and do well; and Allah loves the well- doers.",
+   "new": "No sin is on those who believe and work righteous works for what they have eaten so long as they abstained and believed and worked righteous works, and shall again abstain and believe, and shall again abstain and do well; and Allah loves the well-doers.",
+   "why": "well- doers. -> well-doers."
+  },
+  {
+   "surah": 6,
+   "ayah": 22,
+   "page": "asrar-6-en p12-13",
+   "old": "And let them beware of the Day when We shall gather them all together, then We shall say to those who associated: where are your gods whom you have been asserting?",
+   "new": "And let them beware of the Day when We shall gather them all together, then We shall say to those who associated: where are your associate-gods whom you have been asserting?",
+   "why": "gods -> associate-gods"
+  },
+  {
+   "surah": 6,
+   "ayah": 39,
+   "page": "asrar-6-en p18",
+   "old": "And those who believe in our Signs are deaf and dumb, in darkness. Allah sends astray whom He will, and He puts on the right path whom He will.",
+   "new": "And those who belie Our Signs are deaf and dumb, in darkness. Allah sends astray whom He will, and He puts on the right path whom He will.",
+   "why": "believe in our -> belie Our"
+  },
+  {
+   "surah": 6,
+   "ayah": 49,
+   "page": "asrar-6-en p24",
+   "old": "And then who believe Our Signs – torment shall overtake them for they have been transgressors.",
+   "new": "And then who belie Our Signs – torment shall overtake them for they have been transgressors.",
+   "why": "believe -> belie"
+  },
+  {
+   "surah": 6,
+   "ayah": 51,
+   "page": "asrar-6-en p28",
+   "old": "And warn you therewith those who fear that they shall be gathered before their Rabb, when there shall be no patron nor interessor beside Him; haply they may become God-fearing.",
+   "new": "And warn you therewith those who fear that they shall be gathered before their Rabb, when there shall be no patron nor intercessor beside Him; haply they may become God-fearing.",
+   "why": "interessor -> intercessor"
+  },
+  {
+   "surah": 6,
+   "ayah": 58,
+   "page": "asrar-6-en p33",
+   "old": "Say you: if what you fain would hasten on is with me, the affair would have been decreed between you and me, and Allah is the Best Knower of the ungodly.",
+   "new": "Say you: if what you fain would hasten on is with me, the affair would have been decided between you and me, and Allah is the Best Knower of the ungodly.",
+   "why": "decreed -> decided"
+  },
+  {
+   "surah": 6,
+   "ayah": 62,
+   "page": "asrar-6-en p36",
+   "old": "Then they all shall be taken back to Allah, their true Master. Lo! He shall be the decision, and He is the Most Swift of Reckoners.",
+   "new": "Then they all shall be taken back to Allah, their true Master. Lo! His shall be the decision, and He is the Most Swift of Reckoners.",
+   "why": "He -> His"
+  },
+  {
+   "surah": 6,
+   "ayah": 64,
+   "page": "asrar-6-en p36",
+   "old": "Say: Allah delivers you from this and from every pain, yet you join others with Him.",
+   "new": "Say: Allah delivers you from this and from every pain, yet you join thereafter others with Him.",
+   "why": "+ thereafter"
+  },
+  {
+   "surah": 6,
+   "ayah": 66,
+   "page": "asrar-6-en p36",
+   "old": "And your people believe it, while it is certain to befall, say you: I am not a guardian over you.",
+   "new": "And your people belie it, while it is certain to befall, say you: I am not a guardian over you.",
+   "why": "believe -> belie"
+  },
+  {
+   "surah": 6,
+   "ayah": 88,
+   "page": "asrar-6-en p51",
+   "old": "This is the guidance of Allah with which He guides whomsoever of His creatures He wills. And if they had indulged in polytheism, associated with nothing.",
+   "new": "This is the guidance of Allah with which He guides whomsoever of His creatures He wills. And if they had indulged in polytheism, associated to nothing would have come all that they had been doing.",
+   "why": "with nothing. -> to nothing would have come all that they had been doing."
+  },
+  {
+   "surah": 6,
+   "ayah": 93,
+   "page": "asrar-6-en p56",
+   "old": "And who is a greater wrong-doer than one who fabricates a lie against Allah or says: a Revelation has come to me whereas no Revelation has come to him in anything, and one who says I shall send down the like of what Allah has sent down. Would you see when the wrong-doers are in the pangs of death while the angels are stretching forth their hands saying: yield up your souls; today you will be awarded a torment of ignominy for what you have been saying of Allah other than the truth, and against His Signs you were used to be stiff-necked.",
+   "new": "And who is a greater wrong-doer than one who fabricates a lie against Allah or says: a Revelation has come to me whereas no Revelation has come to him in anything, and one who says I shall send down the like of what Allah has sent down. Would that you see when the wrong-doers are in the pangs of death while the angels are stretching forth their hands saying: yield up your souls; today you will be awarded a torment of ignominy for what you have been saying of Allah other than the truth, and against His Signs you were used to be stiff-necked.",
+   "why": "+ that"
+  },
+  {
+   "surah": 6,
+   "ayah": 110,
+   "page": "asrar-6-en p64",
+   "old": "And We shall turn aside their hearts and their eyes, even as they disbelieved therein for the first time, and We shall let them wander in their exorbitance perplexed.",
+   "new": "And We shall turn aside their hearts and their eye-sights, even as they disbelieved therein for the first time, and We shall let them wander in their exorbitance perplexed.",
+   "why": "eyes, -> eye-sights,"
+  },
+  {
+   "surah": 6,
+   "ayah": 120,
+   "page": "asrar-6-en p69",
+   "old": "Leave the outside and its inside. Surely those who earn sin shall be requited for what they have earned.",
+   "new": "Leave the outside sin and its inside. Surely those who earn sin shall be requited for what they have earned.",
+   "why": "+ sin"
+  },
+  {
+   "surah": 6,
+   "ayah": 137,
+   "page": "asrar-6-en p82-83",
+   "old": "And even so their associate gods have made seem fair to many of the idolaters the killing of their offspring, so as to cause them to perish and to confuse them in their faith. And had Allah so willed they would not have done",
+   "new": "And even so their associate gods have made seem fair to many of the idolaters the killing of their offspring, so as to cause them to perish and to confuse them in their faith. And had Allah so willed they would not have done it. Therefore, you leave them alone and what they fabricate.",
+   "why": "+ it. Therefore, you leave them alone and what they fabricate. | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 6,
+   "ayah": 142,
+   "page": "asrar-6-en p88-89",
+   "old": "And of the cattle He has provided beasts of burden and small ones. Eat of what Allah has provided for you and follow not the footsteps of Satan, for he is a manifest foe to you.",
+   "new": "And of the cattle He has created beasts of burden and small ones. Eat of what Allah has provided for you and follow not the footsteps of Satan, for he is a manifest foe to you.",
+   "why": "provided -> created"
+  },
+  {
+   "surah": 6,
+   "ayah": 147,
+   "page": "asrar-6-en p92",
+   "old": "Now if they belie you, say you: your Rabb is Owner of extensive Mercy, and His Wrath shall not be turned aside from the people.",
+   "new": "Now if they belie you, say you: your Rabb is Owner of extensive Mercy, and His Wrath shall not be turned aside from the guilty people.",
+   "why": "+ guilty"
+  },
+  {
+   "surah": 6,
+   "ayah": 150,
+   "page": "asrar-6-en p92",
+   "old": "Say you: here with your witnesses; those who will testify that He has forbidden all this. Then even if they testify, testify you not with them. And follow you not the caprices of those who believe our Signs and those who believe not in the Hereafter while they ascribe equals to their Rabb.",
+   "new": "Say you: here with your witnesses; those who will testify that He has forbidden all this. Then even if they testify, testify you not with them. And follow you not caprices of those who belie Our Signs and those who believe not in the Hereafter while they ascribe equals to their Rabb.",
+   "why": "- the | believe our -> belie Our"
+  },
+  {
+   "surah": 6,
+   "ayah": 158,
+   "page": "asrar-6-en p101-102",
+   "old": "They await indeed that the angels should come to them or that your Rabb should come, or that certain of the Signs of your Rabb should come. On the Day when certain of the Signs of your Rabb will not avail any person who had not believed before or had not earned any good by his belief. Say you: well, wait and we also are waiting.",
+   "new": "They await indeed that the angels should come to them or that your Rabb should come, or that certain of the Signs of your Rabb should come. On the Day when certain of the Signs of your Rabb will come, belief will not avail any person who had not believed before or had not earned any good by his belief. Say you: well, wait and we also are waiting.",
+   "why": "+ come, belief will"
+  },
+  {
+   "surah": 7,
+   "ayah": 17,
+   "page": "asrar-7-en p7",
+   "old": "Then surely I will come upon them and from behind them and from their right and from their left, and You shall not find most of them thankful.",
+   "new": "Then surely I will come upon before them and from behind them and from their right and from their left, and You shall not find most of them thankful.",
+   "why": "+ before"
+  },
+  {
+   "surah": 7,
+   "ayah": 60,
+   "page": "asrar-7-en p35",
+   "old": "The chiefs of his people said: surely we see you in error.",
+   "new": "The chiefs of his people said: surely we see you in error manifest.",
+   "why": "error. -> error manifest."
+  },
+  {
+   "surah": 7,
+   "ayah": 65,
+   "page": "asrar-7-en p38",
+   "old": "And to ‘Ad We sent their brother, Hud He said: O’ my people! Worship Allah, no god you have other than He. Do you not fear?",
+   "new": "And to ‘Ad We sent their brother, Hud He said: O my people! Worship Allah, no god you have other than He. Do you not fear?",
+   "why": "O’ -> O"
+  },
+  {
+   "surah": 7,
+   "ayah": 67,
+   "page": "asrar-7-en p38",
+   "old": "Hud said: O’ my people! Not with me is folly, but I am a Messenger from the Rabb of the worlds.",
+   "new": "Hud said: O my people! Not with me is folly, but I am a Messenger from the Rabb of the worlds.",
+   "why": "O’ -> O"
+  },
+  {
+   "surah": 7,
+   "ayah": 88,
+   "page": "asrar-7-en p49-50",
+   "old": "The chiefs of those who were stiff-necked among the people said, surely we will drive you forth, O Shu’aib and those who have believed with you from our city, or else you shall return to our faith. He said: What! Even though we abhor.",
+   "new": "The chiefs of those who were stiff-necked among his people said, surely we will drive you forth, O Shu’aib and those who have believed with you from our city, or else you shall return to our faith. He said: What! Even though we abhor.",
+   "why": "the -> his"
+  },
+  {
+   "surah": 7,
+   "ayah": 96,
+   "page": "asrar-7-en p54",
+   "old": "And had the people of those towns believed and feared Allah, We would have opened up to them blessings from the heavens and the earth; but they belied, so We seized them for what they had been earning.",
+   "new": "And had the people of those towns believed and feared Allah, We would of a surety have opened up to them blessings from the heavens and the earth; but they belied, so We seized them for what they had been earning.",
+   "why": "+ of a surety"
+  },
+  {
+   "surah": 7,
+   "ayah": 129,
+   "page": "asrar-7-en p65",
+   "old": "They said: oppressed we have been before you came to us and since you have come to us. He said: May your Rabb will destroy your foe and establish you in their stead in the land, that He may see how you act.",
+   "new": "They said: oppressed we have been before you came to us and since you have come to us. He said: May be your Rabb will destroy your foe and establish you in their stead in the land, that He may see how you act.",
+   "why": "+ be"
+  },
+  {
+   "surah": 7,
+   "ayah": 145,
+   "page": "asrar-7-en p72",
+   "old": "And in the tablets We wrote for him of everything an exhortation, and a detail of everything. So hold you fast with firmness, and bid your people follow the best of it: soon I shall show you the abode of the ungod’y people.",
+   "new": "And in the tablets We wrote for him of everything an exhortation, and a detail of everything. So hold you fast with firmness, and bid your people follow the best of it: soon I shall show you the abode of the ungodly people.",
+   "why": "ungod’y -> ungodly"
+  },
+  {
+   "surah": 7,
+   "ayah": 147,
+   "page": "asrar-7-en p73",
+   "old": "Those who believe in Our Signs and the meeting of the Hereafter – vain shall be their works. They shall be requited only for what they wrought.",
+   "new": "Those who belie Our Signs and the meeting of the Hereafter – vain shall be their works. They shall be requited only for what they wrought.",
+   "why": "believe in -> belie"
+  },
+  {
+   "surah": 7,
+   "ayah": 155,
+   "page": "asrar-7-en p79-80",
+   "old": "And Mūsa singled out of his people seventy men for our appointment; then when the earthquake seized them, he said: Rabb: had You willed, You would have killed them afore and me also. Will You kill us for what the fools among us have done? It is only our trial by which You send astray whom You will, and keep guided whom You will. You are our Patron. So forgive us You and have Mercy on us; and You are the Best of the forgivers.",
+   "new": "And Mūsa singled out of his people seventy men for our appointment; then when the earthquake seized them, he said: Rabb: had You willed, You would have killed them afore and me also. Will You kill us for what the fools among us have done? It is only Your trial by which You send astray whom You will, and keep guided whom You will. You are our Patron. So forgive us You and have Mercy on us; and You are the Best of the forgivers.",
+   "why": "our -> Your"
+  },
+  {
+   "surah": 7,
+   "ayah": 161,
+   "page": "asrar-7-en p88",
+   "old": "Recall the time when it was said to them: reside in the town and eat from it wherever you wish, and say: forgiveness and enter the gate bowing; and We shall forgive you your trespasses. We give abundance to the well doers.",
+   "new": "Recall the time when it was said to them: reside in the over there town and eat from it wherever you wish, and say: forgiveness and enter the gate bowing; and We shall forgive you your trespasses. We give abundance to the well doers.",
+   "why": "+ over there"
+  },
+  {
+   "surah": 7,
+   "ayah": 167,
+   "page": "asrar-7-en p92-93",
+   "old": "And recall when your Rabb proclaimed that He would surely raise upon them, till the Day of Resurrection.",
+   "new": "And recall when your Rabb proclaimed that He would surely raise upon them, till the Day of Resurrection, someone perpetrating upon them worst oppression. Verily your Rabb is Swift in retribution; and verily He is Forgiving, Merciful.",
+   "why": "Resurrection. -> Resurrection, someone perpetrating upon them worst oppression. Verily your Rabb is Swift in retribution; and verily He is Forgiving, Merciful. | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 7,
+   "ayah": 175,
+   "page": "asrar-7-en p97",
+   "old": "And recite to them the story of one to whom We gave Our Signs but he rejected them; so Satan followed him. And he became of the perverted.",
+   "new": "And recite to them the story of one to whom We gave Our Signs but he sloughed them off; so Satan followed him. And he became of the perverted.",
+   "why": "rejected them; -> sloughed them off;"
+  },
+  {
+   "surah": 7,
+   "ayah": 202,
+   "page": "asrar-7-en p113",
+   "old": "And their brothers drag them on towards error, so they stop not.",
+   "new": "And their brothers drag them on towards error, so they stop not short.",
+   "why": "not. -> not short."
+  },
+  {
+   "surah": 8,
+   "ayah": 16,
+   "page": "asrar-8-en p9",
+   "old": "And whosoever turns his back to them on such a day, unless it be drawn upon himself wrath from Allah, and his resort is Hell – an evil destination.",
+   "new": "And whosoever turns his back to them on such a day, unless it be swerving to a fight or wriggling round to another company, he has surely drawn upon himself wrath from Allah, and his resort is Hell – an evil destination.",
+   "why": "+ swerving to a fight or wriggling round to another company, he has surely"
+  },
+  {
+   "surah": 8,
+   "ayah": 20,
+   "page": "asrar-8-en p13",
+   "old": "O’ you who believe! Obey Allah and His Messenger, and do not turn away while you are hearing.",
+   "new": "O you who believe! Obey Allah and His Messenger, and do not turn away while you are hearing.",
+   "why": "O’ -> O"
+  },
+  {
+   "surah": 8,
+   "ayah": 24,
+   "page": "asrar-8-en p13",
+   "old": "O’ you who believe! Answer Allah and the Messenger when he calls on you to what gives you life; and know that Allah interposes between man and his heart, and know that verily to Him you all shall be gathered.",
+   "new": "O you who believe! Answer Allah and the Messenger when he calls on you to what gives you life; and know that Allah interposes between man and his heart, and know that verily to Him you all shall be gathered.",
+   "why": "O’ -> O"
+  },
+  {
+   "surah": 8,
+   "ayah": 35,
+   "page": "asrar-8-en p19",
+   "old": "And nothing was their Şalāt at the House but whistling and clapping. Taste then the torment for you were used to disbelieve.",
+   "new": "And nothing was their Şalāt at the House but whistling and hand clapping. Taste then the torment for you were used to disbelieve.",
+   "why": "+ hand"
+  },
+  {
+   "surah": 8,
+   "ayah": 46,
+   "page": "asrar-8-en p31",
+   "old": "And obey Allah and His Messenger, and do not dispute, with you and your predominance depart, and be steadfast. Verily Allah is with the steadfast.",
+   "new": "And obey Allah and His Messenger, and do not dispute, with an emotion, lest you flag and your predominance depart, and be steadfast. Verily Allah is with the steadfast.",
+   "why": "+ an emotion, lest | + flag"
+  },
+  {
+   "surah": 8,
+   "ayah": 49,
+   "page": "asrar-8-en p34-35",
+   "old": "And recall when the hypocrites and those in whose hearts was a disease said: their religion has deluded them. relies on Allah, then verily Allah is Mighty, Wise.",
+   "new": "And recall when the hypocrites and those in whose hearts was a disease said: their religion has deluded them. And whoever relies on Allah, then verily Allah is Mighty, Wise.",
+   "why": "+ And whoever"
+  },
+  {
+   "surah": 8,
+   "ayah": 67,
+   "page": "asrar-8-en p43-44",
+   "old": "It does not behoove a Prophet that he should have captives until he has greatly slaughtered in the land. You seek the gains of this world, while Allah seeks the Hereafter; and Allah is Mighty, Wise.",
+   "new": "It does not behove a Prophet that he should have captives until he has greatly slaughtered in the land. You seek the gains of this world, while Allah seeks the Hereafter; and Allah is Mighty, Wise.",
+   "why": "behoove -> behove"
+  },
+  {
+   "surah": 9,
+   "ayah": 13,
+   "page": "asrar-9-en p7-8",
+   "old": "Will you not fight a people who have violated their oaths and conspired against the banishment of the Messenger and who have therefore began Are you afraid of them? Allah is worthier that you should fear Him, if you are believers at all.",
+   "new": "Will you not fight a people who have violated their oaths and conspired the banishment of the Messenger and who have therefore began against you first? Are you afraid of them? Allah is worthier that you should fear Him, if you are believers at all.",
+   "why": "- against | + against you first?"
+  },
+  {
+   "surah": 9,
+   "ayah": 23,
+   "page": "asrar-9-en p13",
+   "old": "O you who believe! Do not take your fathers and brothers for friends if they love infidelity above faith. Whoever of you then befriends them; then they are the wrongdoers.",
+   "new": "O you who believe! Do not take your fathers and brothers for friends if they love infidelity above faith. Whoever of you then befriends them; then those! They are the wrongdoers.",
+   "why": "they -> those! They"
+  },
+  {
+   "surah": 9,
+   "ayah": 47,
+   "page": "asrar-9-en p39-40",
+   "old": "Had they marched forward with you, they would have added to you nothing save unsoundness, and they would have hurried about in your midst seeking sedition unto you; and there are among you listeners to them; and Allah is the Knower of the wrong- doers.",
+   "new": "Had they marched forward with you, they would have added to you nothing save unsoundness, and they would have hurried about in your midst seeking sedition unto you; and there are among you listeners to them; and Allah is the Knower of the wrong-doers.",
+   "why": "wrong- doers. -> wrong-doers."
+  },
+  {
+   "surah": 9,
+   "ayah": 62,
+   "page": "asrar-9-en p48-49",
+   "old": "They swear to you by Allah in order that you may be pleased, while worthier are Allah and His Messenger that they should Him, if they be believers indeed.",
+   "new": "They swear to you by Allah in order that you may be pleased, while worthier are Allah and His Messenger that they should please Him, if they be believers indeed.",
+   "why": "+ please"
+  },
+  {
+   "surah": 9,
+   "ayah": 74,
+   "page": "asrar-9-en p56-57",
+   "old": "They swear by Allah that they said it not, but assuredly they uttered the word of infidelity and disbelieved after their profession of Islam and they resolved that to which they could not attain. resolved that to which they could not attain. And they avenged not except this that Allah and His Messenger had enriched them out of His Grace. If then they repent, it will be better for them, and if they turn away, Allah shall chastise them with an afflictive torment in the world and the Ākhirah, and on the earth theirs shall be no friend or helper.",
+   "new": "They swear by Allah that they said it not, but assuredly they uttered the word of infidelity and disbelieved after their profession of Islam and they resolved that to which they could not attain. And they resolved that to which they could not attain. And they avenged not except this that Allah and His Messenger had enriched them out of His Grace. If then they repent, it will be better for them, and if they turn away, Allah shall chastise them with an afflictive torment in the world and the Ākhirah, and on the earth theirs shall be no friend or helper.",
+   "why": "+ And they"
+  },
+  {
+   "surah": 9,
+   "ayah": 88,
+   "page": "asrar-9-en p63",
+   "old": "But the Messenger and those who believed in his company strive hard with their riches and their lives. These are they for whom are the goods, and these are the blissful.",
+   "new": "But the Messenger and those who believed in his company strive hard with their riches and their lives. These are they for whom are goods, and these are the blissful.",
+   "why": "- the"
+  },
+  {
+   "surah": 9,
+   "ayah": 102,
+   "page": "asrar-9-en p72",
+   "old": "And others have confessed their sins they have mixed up a righteous deed with another. May be Allah is to relent towards them; verily Allah is Forgiving, Merciful.",
+   "new": "And others have confessed their sins they have mixed up a righteous deed with another vicious. May be Allah is to relent towards them; verily Allah is Forgiving, Merciful.",
+   "why": "another. -> another vicious."
+  },
+  {
+   "surah": 10,
+   "ayah": 22,
+   "page": "asrar-10-en p12-13",
+   "old": "He it is Who enables you to travel by land and sea until when you are in ships and they run away with them with a goodly wind and they rejoice thereat, there comes upon them a tempestuous wind and there comes upon them a billow from every side, and they imagine that they are encircled therein, they cry to Allah making their faith pure for Hem: if You deliver us from this, we would surely be of those who are grateful.",
+   "new": "He it is Who enables you to travel by land and sea until when you are in ships and they run away with them with a goodly wind and they rejoice thereat, there comes upon them a tempestuous wind and there comes upon them a billow from every side, and they imagine that they are encircled therein, they cry to Allah making their faith pure for Him: if You deliver us from this, we would surely be of those who are grateful.",
+   "why": "Hem: -> Him:"
+  },
+  {
+   "surah": 10,
+   "ayah": 29,
+   "page": "asrar-10-en p14",
+   "old": "Allah suffices as witness between you and us; of your worship even we have been.",
+   "new": "Allah suffices as witness between you and us; of your worship even we have been unaware.",
+   "why": "been. -> been unaware."
+  },
+  {
+   "surah": 10,
+   "ayah": 37,
+   "page": "asrar-10-en p18-19",
+   "old": "And this Qurān is not such as could be fabricated. Allah; it is but a confirmation of what is before it, and an expounding of the Decree of which there is no doubt, from the Rabb of the worlds.",
+   "new": "And this Qurān is not such as could be fabricated against Allah; it is but a confirmation of what is before it, and an expounding of the Decree of which there is no doubt, from the Rabb of the worlds.",
+   "why": "fabricated. -> fabricated against"
+  },
+  {
+   "surah": 10,
+   "ayah": 50,
+   "page": "asrar-10-en p23",
+   "old": "Say you: bethink you; if His chastisement comes on you by night or by day, which portion thereof would the culprits hasten?",
+   "new": "Say you: bethink you; if His chastisement comes on you by night or by day, which portion thereof would the culprits hasten on?",
+   "why": "hasten? -> hasten on?"
+  },
+  {
+   "surah": 10,
+   "ayah": 66,
+   "page": "asrar-10-en p30",
+   "old": "Lo! Indeed Allah's is whosever is in the heavens and whosever is on the earth. What is it that they follow who call associate-gods besides Allah? They follow but a guess and they are but conjecturing.",
+   "new": "Lo! Indeed Allah's is whosoever is in the heavens and whosoever is on the earth. What is it that they follow who call associate-gods besides Allah? They follow but a guess and they are but conjecturing.",
+   "why": "whosever -> whosoever | whosever -> whosoever"
+  },
+  {
+   "surah": 10,
+   "ayah": 75,
+   "page": "asrar-10-en p35",
+   "old": "After them We sent Mūsa and Harūn to Pharaoh and his chiefs with Our Signs, but they grew stiff-necked and they were a people.",
+   "new": "After them We sent Mūsa and Harūn to Pharaoh and his chiefs with Our Signs, but they grew stiff-necked and they were a culprit people.",
+   "why": "+ culprit"
+  },
+  {
+   "surah": 10,
+   "ayah": 95,
+   "page": "asrar-10-en p42",
+   "old": "And be not of those who believe Allah's Signs, lest you be of the losers.",
+   "new": "And be not of those who belie Allah's Signs, lest you be of the losers.",
+   "why": "believe -> belie"
+  },
+  {
+   "surah": 11,
+   "ayah": 26,
+   "page": "asrar-11-en p12",
+   "old": "That you shall worship none except Allah; verily I fear for you the torment of a Day affective.",
+   "new": "That you shall worship none except Allah; verily I fear for you the torment of a Day afflictive.",
+   "why": "affective. -> afflictive."
+  },
+  {
+   "surah": 11,
+   "ayah": 39,
+   "page": "asrar-11-en p18",
+   "old": "So presently you shall know on whom comes a torment that humiliates him, and on whom is let loose the torment.",
+   "new": "So presently you shall know on whom comes a torment that humiliates him, and on whom is let loose the torment lasting.",
+   "why": "torment. -> torment lasting."
+  },
+  {
+   "surah": 11,
+   "ayah": 48,
+   "page": "asrar-11-en p20",
+   "old": "It was said: O Nūḥ! Get you down with peace from Us and blessings upon you and the communities with you. And there shall be communities whom We shall let enjoy themselves, and afterwards there shall be fall them from Us a torment afflictive.",
+   "new": "It was said: O Nūḥ! Get you down with peace from Us and blessings upon you and the communities with you. And there shall be communities whom We shall let enjoy themselves, and afterwards there shall befall them from Us a torment afflictive.",
+   "why": "be fall -> befall"
+  },
+  {
+   "surah": 11,
+   "ayah": 58,
+   "page": "asrar-11-en p26",
+   "old": "And then when Our Decree came to pass, We delivered Hūd and those who believed with him by a Mercy from Us, and We delivered them from a torment.",
+   "new": "And then when Our Decree came to pass, We delivered Hūd and those who believed with him by a Mercy from Us, and We delivered them from a torment rough.",
+   "why": "torment. -> torment rough."
+  },
+  {
+   "surah": 11,
+   "ayah": 59,
+   "page": "asrar-11-en p26-27",
+   "old": "Such were 'Ad. They opposed the Signs of their Rabb and denied His Messengers followed the bidding of any tyrant froward.",
+   "new": "Such were 'Ad. They opposed the Signs of their Rabb and denied His Messengers and followed the bidding of any tyrant froward.",
+   "why": "+ and"
+  },
+  {
+   "surah": 11,
+   "ayah": 84,
+   "page": "asrar-11-en p38",
+   "old": "And to Madyan We sent their brother Shu’aib. He said: O my people! Worship Allah; there is no god for you but He. Do not give short measure and weight. I fear for you the torment of a Day encompassing.",
+   "new": "And to Madyan We sent their brother Shu’aib. He said: O my people! Worship Allah; there is no god for you but He. Do not give short measure and weight. I find you in prosperity, and verily I fear for you the torment of a Day encompassing.",
+   "why": "+ find you in prosperity, and verily I"
+  },
+  {
+   "surah": 11,
+   "ayah": 87,
+   "page": "asrar-11-en p38-39",
+   "old": "They said: O Shu’aib! Does your Salat bid you that we should abandon what our fathers worshipped; or that we should not do with our riches whatsoever we will? You, indeed! You are mild, right- minded!",
+   "new": "They said: O Shu’aib! Does your Salat bid you that we should abandon what our fathers worshipped; or that we should not do with our riches whatsoever we will? You, indeed! You are mild, right-minded!",
+   "why": "right- minded! -> right-minded!"
+  },
+  {
+   "surah": 11,
+   "ayah": 92,
+   "page": "asrar-11-en p39-40",
+   "old": "He said: O my people! Is my tribe then stronger with you than Allah? Him you have cast",
+   "new": "He said: O my people! Is my tribe then stronger with you than Allah? Him you have cast behind your backs neglected; verily my Rabb is Encompasser of what you do.",
+   "why": "+ behind your backs neglected; verily my Rabb is Encompasser of what you do. | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 11,
+   "ayah": 98,
+   "page": "asrar-11-en p44",
+   "old": "He shall lead his people on the Day of Resurrection, and cause them to descend into the Fire. Ill is the descent descended!",
+   "new": "He shall head his people on the Day of Resurrection, and cause them to descend into the Fire. Ill is the descent descended!",
+   "why": "lead -> head"
+  },
+  {
+   "surah": 11,
+   "ayah": 99,
+   "page": "asrar-11-en p44",
+   "old": "And they were followed in this world by a curse, and so they will be on the Day of Resurrection.",
+   "new": "And they were followed in this world by a curse, and so they will be on the Day of Resurrection, ill is the present presented!",
+   "why": "Resurrection. -> Resurrection, ill is the present presented!"
+  },
+  {
+   "surah": 11,
+   "ayah": 102,
+   "page": "asrar-11-en p44",
+   "old": "Such is the overtaking of your Rabb when He overtakes the cities while they are wrongdoers; verily His afflictive, severe.",
+   "new": "Such is the overtaking of your Rabb when He overtakes the cities while they are wrongdoers; verily His overtaking is afflictive, severe.",
+   "why": "+ overtaking is"
+  },
+  {
+   "surah": 12,
+   "ayah": 19,
+   "page": "",
+   "old": "And there came a caravan, and they sent their water drawer and he let down his bucket. He said: O‘glad tidings! Here is a youth. They hid him as merchandise. And Allah was the Knower of what they did.",
+   "new": "And there came a caravan, and they sent their water drawer and he let down his bucket. He said: O glad tidings! Here is a youth. They hid him as merchandise. And Allah was the Knower of what they did.",
+   "why": "O‘glad -> O glad"
+  },
+  {
+   "surah": 12,
+   "ayah": 39,
+   "page": "asrar-12-en p23",
+   "old": "O my two fellow-prisoners! Are the lords better or Allah the One, the Subduer?",
+   "new": "O my two fellow-prisoners! Are sundry lords better or Allah the One, the Subduer?",
+   "why": "the -> sundry"
+  },
+  {
+   "surah": 12,
+   "ayah": 56,
+   "page": "asrar-12-en p31",
+   "old": "In this way We established Yūsuf in the land so that he might settle therein wherever he wished. We bestow of Our Mercy on whom We will, and We are not to waste the wage of the doers.",
+   "new": "In this way We established Yūsuf in the land so that he might settle therein wherever he wished. We bestow of Our Mercy on whom We will, and We are not to waste the wage of the well doers.",
+   "why": "+ well"
+  },
+  {
+   "surah": 12,
+   "ayah": 63,
+   "page": "asrar-12-en p35-36",
+   "old": "Then when they returned to their father, they said: father, the measuring has been denied us, so send us with us our brother,",
+   "new": "Then when they returned to their father, they said: father, the measuring has been denied us, so send you with us our brother, and we shall get our measure; and certainly we shall be his guards.",
+   "why": "us -> you | + and we shall get our measure; and certainly we shall be his guards. | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 12,
+   "ayah": 94,
+   "page": "asrar-12-en p51",
+   "old": "And when the caravan had departed their father said: surely I feel the breath of Yousuf, if you do not think I am doting.",
+   "new": "And when the caravan had departed their father said: surely I feel the breath of Yūsuf, if you do not think I am doting.",
+   "why": "Yousuf, -> Yūsuf,"
+  },
+  {
+   "surah": 12,
+   "ayah": 98,
+   "page": "asrar-12-en p52",
+   "old": "He said: presently I shall pray of my Rabb forgiveness for you, verily He! Only He is the Forgiving, the Merciful.",
+   "new": "He said: presently I shall pray of my Rabb for forgiveness for you, verily He! Only He is the Forgiving, the Merciful.",
+   "why": "+ for"
+  },
+  {
+   "surah": 13,
+   "ayah": 3,
+   "page": "asrar-13-en p1-2",
+   "old": "And He it is Who has stretched the earth, and placed therein firm mountains and rivers, and of every fruit He has placed therein two in pairs. He covers the night with the day; verily in that are Signs for people who ponder.",
+   "new": "And He it is Who has stretched the earth, and placed therein firm mountains and rivers, and of every fruit He has placed therein two in pairs. He covers the night with the day; verily in that are Signs for a people who ponder.",
+   "why": "+ a"
+  },
+  {
+   "surah": 13,
+   "ayah": 11,
+   "page": "asrar-13-en p6",
+   "old": "For each one are attendant angels, before him and behind him. They guard him with Allah's Command. Verily Allah does not alter what is with a people, until they alter what is within them. And when Allah intends evil to a people, there is no turning it back, nor is there any patron, beside Him.",
+   "new": "For each one are attendant angels, before him and behind him. They guard him with Allah's Command. Verily Allah does not alter what is with a people, until they alter what is within them. And when Allah intends evil to a people, there is no turning it back, nor is for them any patron, beside Him.",
+   "why": "there -> for them"
+  },
+  {
+   "surah": 13,
+   "ayah": 15,
+   "page": "asrar-13-en p7",
+   "old": "And to Allah bows whosever is in the heavens and the earth, willingly or unwillingly, and also their shadows in mornings and evenings.",
+   "new": "And to Allah bows whosoever is in the heavens and the earth, willingly or unwillingly, and also their shadows in mornings and evenings.",
+   "why": "whosever -> whosoever"
+  },
+  {
+   "surah": 13,
+   "ayah": 36,
+   "page": "asrar-13-en p21",
+   "old": "They to whom the Book has been given rejoice at what has been sent down to you, and of their bands are some who reject part of it. Say you: I have only been bidden that I should worship Allah and should not associate anything with Hem. To Him I call, and to Him is my return.",
+   "new": "They to whom the Book has been given rejoice at what has been sent down to you, and of their bands are some who reject part of it. Say you: I have only been bidden that I should worship Allah and should not associate anything with Him. To Him I call, and to Him is my return.",
+   "why": "Hem. -> Him."
+  },
+  {
+   "surah": 14,
+   "ayah": 9,
+   "page": "asrar-14-en p7-8",
+   "old": "Has not the tidings come to you of those before you: the people of Nūḥ and the 'Ād and the Thamūd and those after them? None knows them save Allah.",
+   "new": "Has not the tidings come to you of those before you: the people of Nūḥ and the 'Ād and the Thamūd and those after them? None knows them save Allah. There came to them their Messengers with evidences, but they put their hands to their mouths, and said: verily we disbelieve in that with which you have been sent, and regarding that to which you call us we are in doubt disquieting.",
+   "why": "+ There came to them their Messengers with evidences, but they put their hands to their mouths, and said: verily we disbelieve in that with which you have been sent, and regarding that to which you call us we are in doubt disquieting. | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 14,
+   "ayah": 26,
+   "page": "asrar-14-en p15",
+   "old": "And the similitude of a foul tree is a foul tree, uprooted from upon the earth; there is for it no stability.",
+   "new": "And the similitude of a foul word is a foul tree, uprooted from upon the earth; there is for it no stability.",
+   "why": "tree -> word"
+  },
+  {
+   "surah": 14,
+   "ayah": 28,
+   "page": "asrar-14-en p17",
+   "old": "Do you not see those who returned the favour of Allah with infidelity and caused their people to dwell in the dwelling of perdition?",
+   "new": "Do you not see those who returned the favour of Allah with infidelity and caused their people to alight in the dwelling of perdition?",
+   "why": "dwell -> alight"
+  },
+  {
+   "surah": 15,
+   "ayah": 1,
+   "page": "asrar-15-en p1",
+   "old": "Alif. Lām. Rā. These are the verses of a Book and a Qurān.",
+   "new": "Alif. Lām. Rā. These are the Āyāt of a Book and a Qurān luminous.",
+   "why": "verses -> Āyāt | Qurān. -> Qurān luminous."
+  },
+  {
+   "surah": 15,
+   "ayah": 17,
+   "page": "asrar-15-en p6",
+   "old": "And We have guarded it from every Satan.",
+   "new": "And We have guarded it from every Satan damned.",
+   "why": "Satan. -> Satan damned."
+  },
+  {
+   "surah": 15,
+   "ayah": 26,
+   "page": "asrar-15-en p9",
+   "old": "And assuredly We have created human being from clay of loam moulded.",
+   "new": "And assuredly We have created human being from ringing clay of loam moulded.",
+   "why": "+ ringing"
+  },
+  {
+   "surah": 15,
+   "ayah": 28,
+   "page": "asrar-15-en p9",
+   "old": "And recall when your Rabb said to the angels: I am about to create a man from clay of loam moulded.",
+   "new": "And recall when your Rabb said to the angels: I am about to create a man from ringing clay of loam moulded.",
+   "why": "+ ringing"
+  },
+  {
+   "surah": 15,
+   "ayah": 33,
+   "page": "asrar-15-en p9",
+   "old": "He said: it was not for me that I should prostrate myself before a human being whom You have created from clay of loam moulded.",
+   "new": "He said: it was not for me that I should prostrate myself before a human being whom You have created from ringing clay of loam moulded.",
+   "why": "+ ringing"
+  },
+  {
+   "surah": 15,
+   "ayah": 34,
+   "page": "asrar-15-en p9",
+   "old": "Allah said: then get you forth herefrom, verily you are one.",
+   "new": "Allah said: then get you forth herefrom, verily you are one damned.",
+   "why": "one. -> one damned."
+  },
+  {
+   "surah": 15,
+   "ayah": 49,
+   "page": "asrar-15-en p14",
+   "old": "Declare you to me bondsmen: verily!! I am the Forgiving, the Merciful.",
+   "new": "Declare you to me bondsmen: verily I! I am the Forgiving, the Merciful.",
+   "why": "verily!! -> verily I!"
+  },
+  {
+   "surah": 15,
+   "ayah": 53,
+   "page": "asrar-15-en p14",
+   "old": "They said: do not be afraid; we bear you the glad tidings of a boy.",
+   "new": "They said: do not be afraid; we bear you the glad tidings of a boy knowing.",
+   "why": "boy. -> boy knowing."
+  },
+  {
+   "surah": 15,
+   "ayah": 76,
+   "page": "asrar-15-en p17",
+   "old": "And verily they are on a path lasting.",
+   "new": "And verily they are on a path way lasting.",
+   "why": "+ way"
+  },
+  {
+   "surah": 15,
+   "ayah": 79,
+   "page": "asrar-15-en p17",
+   "old": "So We took vengeance on them. And verily both are on a high road.",
+   "new": "So We took vengeance on them. And verily both are on a high road open.",
+   "why": "road. -> road open."
+  },
+  {
+   "surah": 15,
+   "ayah": 91,
+   "page": "asrar-15-en p21",
+   "old": "Those who made the bits.",
+   "new": "Those who made the Scripture bits.",
+   "why": "+ Scripture"
+  },
+  {
+   "surah": 16,
+   "ayah": 2,
+   "page": "asrar-16-en p1",
+   "old": "He sends down the angels with the Spirit by His Command upon whosever of His bondsmen He wills: warn that there is no god but I, so fear Me.",
+   "new": "He sends down the angels with the Spirit by His Command upon whosoever of His bondsmen He wills: warn that there is no god but I, so fear Me.",
+   "why": "whosever -> whosoever"
+  },
+  {
+   "surah": 16,
+   "ayah": 14,
+   "page": "asrar-16-en p4-5",
+   "old": "And He it is Who has subjected to you the sea that you may eat of it fresh flesh, and bring forth ornaments you wear. And you see ship ploughing therein, and it is in order that you may seek of His Grace and that perhaps you may be grateful.",
+   "new": "And He it is Who has subjected to you the sea that you may eat of it fresh flesh, and bring forth out of it ornaments you wear. And you see ship ploughing therein, and it is in order that you may seek of His Grace and that perhaps you may be grateful.",
+   "why": "+ out of it"
+  },
+  {
+   "surah": 16,
+   "ayah": 22,
+   "page": "asrar-16-en p7",
+   "old": "Allah of you all is One Allah; so those who do not believe in Ākhirah – their hearts are perverse and they are stiff- necked.",
+   "new": "Allah of you all is One Allah; so those who do not believe in Ākhirah – their hearts are perverse and they are stiff-necked.",
+   "why": "stiff- necked. -> stiff-necked."
+  },
+  {
+   "surah": 16,
+   "ayah": 92,
+   "page": "asrar-16-en p36",
+   "old": "And do not be like her who unravels her yam into strands after its strength, holding your oaths a means of discord amongst you that a community may be more numerous than another community. Allah only tests you thereby, and He will surely show to you on the Day of Judgment that wherein you have been differing.",
+   "new": "And do not be like her who unravels her yarn into strands after its strength, holding your oaths a means of discord amongst you that a community may be more numerous than another community. Allah only tests you thereby, and He will surely show to you on the Day of Judgment that wherein you have been differing.",
+   "why": "yam -> yarn"
+  },
+  {
+   "surah": 17,
+   "ayah": 12,
+   "page": "asrar-17-en p8",
+   "old": "And We have appointed the night and the day as two Signs; then We detailed the Signs of the night and made the Signs of the day illuminating that you may seek grace from your Rabb, and that you may know the number of years and the reckoning; and everything We have detailed in full.",
+   "new": "And We have appointed the night and the day as two Signs; then We blurred the Sign of the night and made the Sign of the day illuminating that you may seek grace from your Rabb, and that you may know the number of years and the reckoning; and everything We have detailed in full details.",
+   "why": "detailed -> blurred | Signs -> Sign | Signs -> Sign | full. -> full details."
+  },
+  {
+   "surah": 17,
+   "ayah": 23,
+   "page": "asrar-17-en p13",
+   "old": "And your Rabb has decreed that you should worship none but Him, and show kindness to parents; and if either of them or both of them attain old age with you, say not unto them: pooh! And browbeat them not, and speak to them a respectful speech. And your Rabb has decreed that you should worship none but Him, and show kindness to parents; and if either of them or both of them attain old age with you, say not unto them: pooh! And browbeat them not, and speak to them a respectful speech.",
+   "new": "And your Rabb has decreed that you should worship none but Him, and show kindness to parents; and if either of them or both of them attain old age with you, say not unto them: pooh! And browbeat them not, and speak to them a respectful speech.",
+   "why": "- And your Rabb has decreed that you should worship none but Him, and show kindness to parents; and if either of them or both of them attain old age with you, say not unto them: pooh! And browbeat them not, and speak to them a respectful speech."
+  },
+  {
+   "surah": 17,
+   "ayah": 24,
+   "page": "asrar-17-en p13",
+   "old": "And lower unto them the wing of meekness out of Mercy, and say: Rabb! Have Mercy on both as they brought me up when young. And lower unto them the wing of meekness out of Mercy, and say: Rabb! Have Mercy on both as they brought me up when young.",
+   "new": "And lower unto them the wing of meekness out of Mercy, and say: Rabb! Have Mercy on both as they brought me up when young.",
+   "why": "- And lower unto them the wing of meekness out of Mercy, and say: Rabb! Have Mercy on both as they brought me up when young."
+  },
+  {
+   "surah": 17,
+   "ayah": 25,
+   "page": "asrar-17-en p13",
+   "old": "Your Rabb is the Best Knower of what is in your souls; if you have been righteous, then He is unto you Penitent, Forgiving. Your Rabb is the Best Knower of what is in your souls; if you have been righteous, then He is unto you Penitent, Forgiving.",
+   "new": "Your Rabb is the Best Knower of what is in your souls; if you have been righteous, then He is unto you Penitent, Forgiving.",
+   "why": "- Your Rabb is the Best Knower of what is in your souls; if you have been righteous, then He is unto you Penitent, Forgiving."
+  },
+  {
+   "surah": 17,
+   "ayah": 26,
+   "page": "asrar-17-en p13",
+   "old": "And give you to the kinsman his due, and also to the needy and wayfarer; and squander not in squandering. And give to the kinsman his due, and also to the needy and wayfarer, and squander not in squandering.",
+   "new": "And give you to the kinsman his due, and also to the needy and wayfarer; and squander not in squandering.",
+   "why": "- And give to the kinsman his due, and also to the needy and wayfarer, and squander not in squandering."
+  },
+  {
+   "surah": 17,
+   "ayah": 27,
+   "page": "asrar-17-en p13",
+   "old": "Truly the squanderers are the brothers of the devils, and the Devil is ever ungrateful to his Rabb. Truly the squanderers are the brothers of the devils, and the Devil is ever ungrateful to his Rabb.",
+   "new": "Truly the squanderers are the brothers of the devils, and the Devil is ever ungrateful to his Rabb.",
+   "why": "- Truly the squanderers are the brothers of the devils, and the Devil is ever ungrateful to his Rabb."
+  },
+  {
+   "surah": 17,
+   "ayah": 28,
+   "page": "asrar-17-en p13",
+   "old": "And if you turn away from them awaiting a Mercy from your Rabb which you hope, then speak to them a gentle word. And if you turn away from them awaiting a Mercy from your Rabb which you hope, then speak to them a gentle word.",
+   "new": "And if you turn away from them awaiting a Mercy from your Rabb which you hope, then speak to them a gentle word.",
+   "why": "- And if you turn away from them awaiting a Mercy from your Rabb which you hope, then speak to them a gentle word."
+  },
+  {
+   "surah": 17,
+   "ayah": 29,
+   "page": "asrar-17-en p13",
+   "old": "Let not your hand be chained to your neck, nor stretch it forth to its extremity, lest you sit down reproached, impoverished. Let not your hand be chained to your neck, nor stretch it forth to its extremity, lest you sit down reproached, impoverished.",
+   "new": "Let not your hand be chained to your neck, nor stretch it forth to its extremity, lest you sit down reproached, impoverished.",
+   "why": "- Let not your hand be chained to your neck, nor stretch it forth to its extremity, lest you sit down reproached, impoverished."
+  },
+  {
+   "surah": 17,
+   "ayah": 30,
+   "page": "asrar-17-en p14",
+   "old": "Verily your Rabb extends the provisions for whom He Will, and measures it out: He is in respect of His creatures Aware, Beholder. Verily your Rabb extends the provisions for whom He Will, and measures it out; He is in respect of His creatures Aware, Beholder.",
+   "new": "Verily your Rabb extends the provisions for whom He Will, and measures it out: He is in respect of His creatures Aware, Beholder.",
+   "why": "- Verily your Rabb extends the provisions for whom He Will, and measures it out; He is in respect of His creatures Aware, Beholder."
+  },
+  {
+   "surah": 17,
+   "ayah": 40,
+   "page": "asrar-17-en p19",
+   "old": "Has then your Rabb distinguished yourselves with sons and taken for Himself the females from amongst the angels? Verily you say a saying.",
+   "new": "Has then your Rabb distinguished yourselves with sons and taken for Himself the females from amongst the angels? Verily you say a saying mighty.",
+   "why": "saying. -> saying mighty."
+  },
+  {
+   "surah": 17,
+   "ayah": 44,
+   "page": "asrar-17-en p23",
+   "old": "There hallows Him the seven heavens and the earth and whoever is therein. And nothing there is but hallows His Praise, but you do not understand their hallowing. Verily He is ever Forbearing, Forgiving.",
+   "new": "There hallow Him the seven heavens and the earth and whoever is therein. And nothing there is but hallows His Praise, but you do not understand their hallowing. Verily He is ever Forbearing, Forgiving.",
+   "why": "hallows -> hallow"
+  },
+  {
+   "surah": 17,
+   "ayah": 56,
+   "page": "asrar-17-en p28",
+   "old": "Say you: call upon those whom you fancy beside Him; they are able neither to remove the distress from you nor to change it.",
+   "new": "Say you: call upon those whom you fancy beside Him; they are able neither to remove the distress from you nor to change it off.",
+   "why": "it. -> it off."
+  },
+  {
+   "surah": 18,
+   "ayah": 50,
+   "page": "asrar-18-en p25",
+   "old": "And recall when We said to the angels: do Sajdah to Ādam, and they did Sajdah, but Ibīs did not. He was of the Jinn, so he trespassed the command of his Rabb. Would you then take him and his progeny as patrons instead of Me, whereas they are unto you an enemy? Ill is for the wrong doers this exchange.",
+   "new": "And recall when We said to the angels: do Sajdah to Ādam, and they did Sajdah, but Iblīs did not. He was of the Jinn, so he trespassed the command of his Rabb. Would you then take him and his progeny as patrons instead of Me, whereas they are unto you an enemy? Ill is for the wrong doers this exchange.",
+   "why": "Ibīs -> Iblīs"
+  },
+  {
+   "surah": 18,
+   "ayah": 79,
+   "page": "asrar-18-en p34-35",
+   "old": "As for the boat, it belonged to poor men working in the sea. I wanted to damage it, as was before them a prince confiscating every boat.",
+   "new": "As for the boat, it belonged to poor men working in the sea. I wanted to damage it, as there was before them a prince confiscating every boat.",
+   "why": "+ there"
+  },
+  {
+   "surah": 18,
+   "ayah": 83,
+   "page": "asrar-18-en p37",
+   "old": "And they question you of Zul Qamain. Say you: I shall recite to you some mention of him.",
+   "new": "And they question you of Zul Qarnain. Say you: I shall recite to you some mention of him.",
+   "why": "Qamain. -> Qarnain."
+  },
+  {
+   "surah": 18,
+   "ayah": 86,
+   "page": "asrar-18-en p37",
+   "old": "Until when he reached the setting place of the sun, he perceived it setting in miry spring, and he found a nation nearby it. We said: O Zul-Qamain! Either chastise them or take the way of kindness in respect of them.",
+   "new": "Until when he reached the setting place of the sun, he perceived it setting in miry spring, and he found a nation nearby it. We said: O Zul-Qarnain! Either chastise them or take the way of kindness in respect of them.",
+   "why": "Zul-Qamain! -> Zul-Qarnain!"
+  },
+  {
+   "surah": 18,
+   "ayah": 94,
+   "page": "asrar-18-en p38",
+   "old": "They said: O Zul-Qarmain! Yajūj and Majūj are doing mischief in the land; should we then pay you tribute so that you place between us and them a barrier?",
+   "new": "They said: O Zul-Qarnain! Yajūj and Majūj are doing mischief in the land; should we then pay you tribute so that you place between us and them a barrier?",
+   "why": "Zul-Qarmain! -> Zul-Qarnain!"
+  },
+  {
+   "surah": 18,
+   "ayah": 104,
+   "page": "asrar-18-en p42",
+   "old": "They are those whose effort is wasted in the life of the world, and they imagine that they are doing well.",
+   "new": "They are those whose effort is wasted in the life of the world, and they imagine that they are doing well in action?",
+   "why": "well. -> well in action?"
+  },
+  {
+   "surah": 19,
+   "ayah": 8,
+   "page": "asrar-19-en p1-2",
+   "old": "He said: Rabb! In what way shall there be a boy for me? My wife",
+   "new": "He said: Rabb! In what way shall there be a boy for me? My wife has been barren, and I have reached the extreme age.",
+   "why": "+ has been barren, and I have reached the extreme age. | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 19,
+   "ayah": 22,
+   "page": "asrar-19-en p5",
+   "old": "Then she concaved him, and she retired with him to a place far-off",
+   "new": "Then she conceived him, and she retired with him to a place far-off",
+   "why": "concaved -> conceived"
+  },
+  {
+   "surah": 19,
+   "ayah": 39,
+   "page": "asrar-19-en p7",
+   "old": "And warn them of the Day of Anguish when the affair shall have been decreed, while they are heedless and are not believing.",
+   "new": "And warn them of the Day of Anguish when the affair shall have been decreed, while yet they are heedless and are not believing.",
+   "why": "+ yet"
+  },
+  {
+   "surah": 19,
+   "ayah": 65,
+   "page": "asrar-19-en p17",
+   "old": "Rabb of the heavens and the earth and what is in-between; so Him worship you, and endure patiently in His worship; do you know any one as His competer?",
+   "new": "Rabb of the heavens and the earth and what is in-between; so Him worship you, and endure patiently in His worship; do you know any one as His compeer?",
+   "why": "competer? -> compeer?"
+  },
+  {
+   "surah": 19,
+   "ayah": 90,
+   "page": "asrar-19-en p25",
+   "old": "The heavens are well-nigh ren: and the earth cleft and the mountains fall in ruins.",
+   "new": "The heavens are well-nigh rent and the earth cleft and the mountains fall in ruins.",
+   "why": "ren: -> rent"
+  },
+  {
+   "surah": 20,
+   "ayah": 44,
+   "page": "asrar-20-en p10",
+   "old": "Then say to him a gentle saying: may he be admonished, or he may fear.",
+   "new": "Then say to him a gentle saying: may be he is admonished, or he may fear.",
+   "why": "+ be | be -> is"
+  },
+  {
+   "surah": 20,
+   "ayah": 68,
+   "page": "asrar-20-en p21",
+   "old": "We said: have no fear, verily you shall be the superior.",
+   "new": "We said: have no fear, verily you, you shall be the superior.",
+   "why": "+ you,"
+  },
+  {
+   "surah": 20,
+   "ayah": 101,
+   "page": "asrar-20-en p31",
+   "old": "And they shall abide therein. It will be for them on the Day of Judgement as a load.",
+   "new": "And they shall abide therein. Vile will it be for them on the Day of Judgement as a load.",
+   "why": "It -> Vile | + it"
+  },
+  {
+   "surah": 20,
+   "ayah": 102,
+   "page": "asrar-20-en p31-32",
+   "old": "The Day when the Trumpet will be blown and We shall, on that Day, gather the guilty blear- cyed.",
+   "new": "The Day when the Trumpet will be blown and We shall, on that Day, gather the guilty blear-eyed.",
+   "why": "blear- cyed. -> blear-eyed."
+  },
+  {
+   "surah": 20,
+   "ayah": 112,
+   "page": "asrar-20-en p35",
+   "old": "Whosoever works of the righteous works and is a believer he will not fear wrong or be grudging.",
+   "new": "Whosoever works of the righteous works and is a believer he will not fear wrong or begrudging.",
+   "why": "be grudging. -> begrudging."
+  },
+  {
+   "surah": 21,
+   "ayah": 22,
+   "page": "asrar-21-en p5",
+   "old": "Had there been gods, besides Allah, in the twain, surely the twain could have gone to ruin. Hallowed be Allah, the Rabb of the Throne, from what they utter!",
+   "new": "Had there been gods, besides Allah, in-between the twain, surely the twain could have gone to ruin. Hallowed be Allah, the Rabb of the Throne, from what they utter!",
+   "why": "in -> in-between"
+  },
+  {
+   "surah": 21,
+   "ayah": 26,
+   "page": "asrar-21-en p5",
+   "old": "And they say: The Compassionate has taken a son. Hallowed be He! Aye! They are bondmen.",
+   "new": "And they say: The Compassionate has taken a son. Hallowed be He! Aye! They are bondmen honoured!",
+   "why": "bondmen. -> bondmen honoured!"
+  },
+  {
+   "surah": 21,
+   "ayah": 49,
+   "page": "asrar-21-en p13",
+   "old": "Those who fear their Rabb, and who are fearful of the Hour.",
+   "new": "Those who fear their Rabb, Unseen, and who are fearful of the Hour.",
+   "why": "+ Unseen,"
+  },
+  {
+   "surah": 21,
+   "ayah": 54,
+   "page": "asrar-21-en p15",
+   "old": "He said: Assuredly you, you and your fathers have been in error.",
+   "new": "He said: Assuredly you, you and your fathers have been in error manifest.",
+   "why": "error. -> error manifest."
+  },
+  {
+   "surah": 21,
+   "ayah": 80,
+   "page": "asrar-21-en p23",
+   "old": "And We taught him the art of making the coats of mail for you that it may protect you in battle; are you then thankful?",
+   "new": "And We taught him the art of making the coats of mail for you that it may protect you in your violence; are you then thankful?",
+   "why": "battle; -> your violence;"
+  },
+  {
+   "surah": 21,
+   "ayah": 103,
+   "page": "asrar-21-en p31",
+   "old": "They, the Great Terror shall not grieve, and angels shall meet them: this is your Day which you were ever promised.",
+   "new": "Them, the Great Terror shall not grieve, and angels shall meet them: this is your Day which you were ever promised.",
+   "why": "They, -> Them,"
+  },
+  {
+   "surah": 22,
+   "ayah": 13,
+   "page": "asrar-22-en p5",
+   "old": "He calls upon him from whom harm is much nearer than benefit; surely ill the comrade! ill the comrade!",
+   "new": "He calls upon him from whom harm is much nearer than benefit; surely ill the patron! ill the comrade!",
+   "why": "comrade! -> patron!"
+  },
+  {
+   "surah": 22,
+   "ayah": 15,
+   "page": "asrar-22-en p5-6",
+   "old": "Whosoever has been imagining that Allah will not make him (the Holy Prophet SAW) triumphant in this world and the Hereafter let him stretch a cord up to the heaven and let him look if his guile can do away that at what he enrages.",
+   "new": "Whosoever has been imagining that Allah will not make him (the Holy Prophet SAW) triumphant in this world and the Hereafter let him stretch a cord up to the heaven and let him hang himself, and then let him look if his guile can do away that at what he enrages.",
+   "why": "+ hang himself, and then let him"
+  },
+  {
+   "surah": 22,
+   "ayah": 36,
+   "page": "asrar-22-en p14-15",
+   "old": "And camels! We have appointed them for you among the landmarks of Allah; for you is good in them. So mention them the name of Allah, standing in rows. Then when they fall down on their sides, eat of them, and feed the contented and the suppliant. Thus We have subjected them to you that perchance you may return thanks.",
+   "new": "And camels! We have appointed them for you among the landmarks of Allah; for you is good in them. So mention over them the name of Allah, standing in rows. Then when they fall down on their sides, eat of them, and feed the contented and the suppliant. Thus We have subjected them to you that perchance you may return thanks.",
+   "why": "+ over"
+  },
+  {
+   "surah": 22,
+   "ayah": 72,
+   "page": "asrar-22-en p28",
+   "old": "And when Our manifest verses are rehearsed unto them, you find repugnance on the faces of those who disbelieve; they seem to spring upon those who rehearse Our verses to them. Say you: Shall I declare to you something more grievous than the Fire? Allah has indeed promised to those who disbelieve, an evil destination!",
+   "new": "And when Our manifest verses are rehearsed unto them, you find repugnance on the faces of those who disbelieve; they seem to spring upon those who rehearse Our verses to them. Say you: Shall I declare to you something more grievous than that, the Fire? Allah has indeed promised to those who disbelieve, an evil destination!",
+   "why": "+ that,"
+  },
+  {
+   "surah": 23,
+   "ayah": 27,
+   "page": "asrar-23-en p7",
+   "old": "Then We revealed unto him saying: Build an ark under Our eyes and under Our Revelation; then when Our Command comes and boils over, make way therein of every pair and your household save him thereof against whom the word has already gone forth, and do not petition Me regarding those who have done wrong; they are certain to be drowned.",
+   "new": "Then We revealed unto him saying: Build an ark under Our eyes and under Our Revelation; then when Our Command comes and oven boils over, make way therein of every pair and your household save him thereof against whom the word has already gone forth, and do not petition Me regarding those who have done wrong; they are certain to be drowned.",
+   "why": "+ oven"
+  },
+  {
+   "surah": 23,
+   "ayah": 63,
+   "page": "asrar-23-en p12",
+   "old": "Aye! Their hearts are in bewildement in respect of this, and they have, besides that, works of which they are the workers.",
+   "new": "Aye! Their hearts are in bewilderment in respect of this, and they have, besides that, works of which they are the workers.",
+   "why": "bewildement -> bewilderment"
+  },
+  {
+   "surah": 23,
+   "ayah": 77,
+   "page": "asrar-23-en p14",
+   "old": "Until when We shall open upon them a portal of severe torment, and lo! They are despairing.",
+   "new": "Until when We shall open upon them a portal of severe torment, and lo! They at that are despairing.",
+   "why": "+ at that"
+  },
+  {
+   "surah": 23,
+   "ayah": 84,
+   "page": "asrar-23-en p17",
+   "old": "Say you: Whose is the earth and whose ever is therein, if you know?",
+   "new": "Say you: Whose is the earth and whosoever is therein, if you know?",
+   "why": "whose ever -> whosoever"
+  },
+  {
+   "surah": 23,
+   "ayah": 112,
+   "page": "asrar-23-en p21",
+   "old": "Allah will say: How long did you stay on the earth in years?",
+   "new": "Allah will say: How long did you stay on the earth in number of years?",
+   "why": "+ number of"
+  },
+  {
+   "surah": 24,
+   "ayah": 4,
+   "page": "asrar-24-en p2",
+   "old": "And those who accuse clean women and then bring not four witnesses. Scourge them with eighty stripes and accept not their testimony for ever. And these! They are the transgressors.",
+   "new": "And those who accuse clean women and then bring not four eye-witnesses scourge them with eighty stripes and accept not their testimony for ever. And these! They are the transgressors.",
+   "why": "witnesses. Scourge -> eye-witnesses scourge"
+  },
+  {
+   "surah": 24,
+   "ayah": 6,
+   "page": "asrar-24-en p3",
+   "old": "And as for those who accuse their wives and there are not witnesses for them except themselves, the testimony of one of them shall be to swear four times by Allah that he is truthful.",
+   "new": "And as for those who accuse their wives and there are not witnesses for them except themselves, the testimony of one of them shall be to swear four times by Allah that he is of the truthful.",
+   "why": "+ of the"
+  },
+  {
+   "surah": 24,
+   "ayah": 17,
+   "page": "asrar-24-en p7",
+   "old": "Allah exhorts you not to repeat the like of it, if you are believers.",
+   "new": "Allah exhorts you not to repeat the like of it, if you are believers indeed.",
+   "why": "believers. -> believers indeed."
+  },
+  {
+   "surah": 24,
+   "ayah": 63,
+   "page": "asrar-24-en p37",
+   "old": "Do not place the Messenger ’s calling of you on the same footing as your calling of each other. Of a surety Allah knows them who slip away privately. Let, therefore, those who oppose His Commandment beware lest there befall them a trial or there befall them an afflictive torment.",
+   "new": "Do not place the Messenger's calling of you on the same footing as your calling of each other. Of a surety Allah knows them who slip away privately. Let, therefore, those who oppose His Commandment beware lest there befall them a trial or there befall them an afflictive torment.",
+   "why": "Messenger ’s -> Messenger's"
+  },
+  {
+   "surah": 25,
+   "ayah": 19,
+   "page": "asrar-25-en p5",
+   "old": "So now they believe you in regard to what you said; so now you are not able to obtain diversion nor help. And whoever of you does wrong, him We shall cause to taste a great torment.",
+   "new": "So now they belie you in regard to what you said; so now you are not able to obtain diversion nor help. And whoever of you does wrong, him We shall cause to taste a great torment.",
+   "why": "believe -> belie"
+  },
+  {
+   "surah": 25,
+   "ayah": 30,
+   "page": "asrar-25-en p8",
+   "old": "And the Messenger will say: Rabb! Verily my people took this Qurān as a thing to be.",
+   "new": "And the Messenger will say: Rabb! Verily my people took this Qurān as a thing to be shunned.",
+   "why": "be. -> be shunned."
+  },
+  {
+   "surah": 25,
+   "ayah": 38,
+   "page": "asrar-25-en p11",
+   "old": "And the ‘Aād and the Thamūd and the dwellers in Ar-Rass and many a generation.",
+   "new": "And the ‘Aād and the Thamūd and the dwellers in Ar-Rass and many a generation in-between.",
+   "why": "generation. -> generation in-between."
+  },
+  {
+   "surah": 25,
+   "ayah": 55,
+   "page": "asrar-25-en p14-15",
+   "old": "And yet they worship besides Allah, what can neither benefit them nor hurt them; and the infidel is ever a helper of the devil against the Rabb.",
+   "new": "And yet they worship besides Allah, what can neither benefit them nor hurt them; and the infidel is ever a helper of the devil against his Rabb.",
+   "why": "the -> his"
+  },
+  {
+   "surah": 25,
+   "ayah": 60,
+   "page": "asrar-25-en p15",
+   "old": "And when it is said to them: Prostrate yourselves before the Compassionate, they say: What is this Compassionate? Shall we prostrate ourselves unto what you command us? And it increases in them only aversion. And when it is said to them: Prostrate yourselves before the Compassionate, they say: What is this? Shall we prostrate ourselves unto what you command us? And it increases in them only aversion.",
+   "new": "And when it is said to them: Prostrate yourselves before the Compassionate, they say: What is this Compassionate? Shall we prostrate ourselves unto what you command us? And it increases in them only aversion.",
+   "why": "- And when it is said to them: Prostrate yourselves before the Compassionate, they say: What is this? Shall we prostrate ourselves unto what you command us? And it increases in them only aversion."
+  },
+  {
+   "surah": 25,
+   "ayah": 63,
+   "page": "asrar-25-en p19",
+   "old": "And the servants of the Compassionate are these who walk upon the earth meekly, and when the ignorant address them, they say: peace.",
+   "new": "And the servants of the Compassionate are those who walk upon the earth meekly, and when the ignorant address them, they say: peace.",
+   "why": "these -> those"
+  },
+  {
+   "surah": 26,
+   "ayah": 34,
+   "page": "asrar-26-en p7",
+   "old": "The Pharaoh said to the chiefs around him: verily he is a magician.",
+   "new": "The Pharaoh said to the chiefs around him: verily he is a magician knowing.",
+   "why": "magician. -> magician knowing."
+  },
+  {
+   "surah": 26,
+   "ayah": 56,
+   "page": "asrar-26-en p11",
+   "old": "And we are the host well- provided.",
+   "new": "And we are the host well-provided.",
+   "why": "well- provided. -> well-provided."
+  },
+  {
+   "surah": 27,
+   "ayah": 20,
+   "page": "asrar-27-en p5",
+   "old": "And he sought after the birds and said: What is the matter that I do not see the hoop? Is he among the absentees?",
+   "new": "And he sought after the birds and said: What is the matter that I do not see the hoopoe, is he among the absentees?",
+   "why": "hoop? Is -> hoopoe, is"
+  },
+  {
+   "surah": 27,
+   "ayah": 67,
+   "page": "asrar-27-en p22",
+   "old": "Those who disbelieve say: When we have become dust, we and our forefathers; shall we be brought forth?",
+   "new": "Those who disbelieve say: When we have become dust, we and our forefathers; shall we, verily be brought forth?",
+   "why": "we -> we, verily"
+  },
+  {
+   "surah": 27,
+   "ayah": 84,
+   "page": "asrar-27-en p26",
+   "old": "Until when they will have come, He will say: Did you believe My Signs when you could not comprehend them in your knowledge; nay, what else was it that you have been working?",
+   "new": "Until when they will have come, He will say: Did you belie My Signs when you could not comprehend them in your knowledge; nay, what else was it that you have been working?",
+   "why": "believe -> belie"
+  },
+  {
+   "surah": 28,
+   "ayah": 39,
+   "page": "asrar-28-en p12",
+   "old": "And he and his hosts were stiff-necked in the land unjustly and imagined that they would not be brought back to Us.",
+   "new": "And he and his hosts were stiff-necked in the land unjustifiably and imagined that they would not be brought back to Us.",
+   "why": "unjustly -> unjustifiably"
+  },
+  {
+   "surah": 29,
+   "ayah": 12,
+   "page": "asrar-29-en p2",
+   "old": "And those who disbelieve say to those who believe: \"Follow our way, and we shall surely bear your sins; whereas they shall not bear anything of their sins; verily they are liars.\"",
+   "new": "And those who disbelieve say to those who believe: \"Follow our way, and we shall surely bear your sins; whereas they shall not bear anything of their sins; verily they are the liars.\"",
+   "why": "+ the"
+  },
+  {
+   "surah": 29,
+   "ayah": 18,
+   "page": "asrar-29-en p5",
+   "old": "And if you believe me, then communities before you have belied; and nothing is upon the Messenger but a manifest preaching.",
+   "new": "And if you belie me, then communities before you have belied; and nothing is upon the Messenger but a manifest preaching.",
+   "why": "believe -> belie"
+  },
+  {
+   "surah": 29,
+   "ayah": 45,
+   "page": "asrar-29-en p13",
+   "old": "Recite what has been revealed to you of the Book and establish what you Şalāt; verily Şalāt forbids indecency and dishonour. And the remembrance of Allah is the highest. And Allah Knows what you perform.",
+   "new": "Recite what has been revealed to you of the Book and establish you Şalāt; verily Şalāt forbids indecency and dishonour. And the remembrance of Allah is the highest. And Allah Knows what you perform.",
+   "why": "- what"
+  },
+  {
+   "surah": 30,
+   "ayah": 13,
+   "page": "asrar-30-en p3-4",
+   "old": "And not from their associate-gods there will be intercessors",
+   "new": "And not from their associate-gods there will be intercessors for them, and they will deny their associate-gods.",
+   "why": "+ for them, and they will deny their associate-gods. | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 30,
+   "ayah": 23,
+   "page": "asrar-30-en p5-6",
+   "old": "And of His Signs are your sleeping by night and day, and your seeking of His Grace.",
+   "new": "And of His Signs are your sleeping by night and day, and your seeking of His Grace. Verily in this are Signs for a people who listen.",
+   "why": "+ Verily in this are Signs for a people who listen. | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 30,
+   "ayah": 24,
+   "page": "asrar-30-en p6",
+   "old": "And of His Signs is that He shows you lightning for a fear and for a hope, and sends down from the sky water. And therewith revives the earth after its death; verily in this arc Signs for a people who reflect.",
+   "new": "And of His Signs is that He shows you lightning for a fear and for a hope, and sends down from the sky water. And therewith revives the earth after its death; verily in this are Signs for a people who reflect.",
+   "why": "arc -> are"
+  },
+  {
+   "surah": 30,
+   "ayah": 26,
+   "page": "asrar-30-en p6",
+   "old": "His is whosever is in the heavens and the earth; all are obedient to Him.",
+   "new": "His is whosoever is in the heavens and the earth; all are obedient to Him.",
+   "why": "whosever -> whosoever"
+  },
+  {
+   "surah": 30,
+   "ayah": 58,
+   "page": "asrar-30-en p15-16",
+   "old": "And assuredly We have in this Qurān propounded all means of similitude for mankind, and if you bring them a Sign. who disbelieve are sure to say: You are but deluded.",
+   "new": "And assuredly We have in this Qurān propounded all means of similitude for mankind, and if you bring them a Sign, those who disbelieve are sure to say: You are but deluded.",
+   "why": "Sign. -> Sign, those"
+  },
+  {
+   "surah": 31,
+   "ayah": 27,
+   "page": "asrar-31-en p7",
+   "old": "And if whatever trees are on the earth were pens, and seas were ink, with seven more seas to help, the words of Allah could not be exhausted; verily Allah is Mighty, Wise.",
+   "new": "And if whatever trees are on the earth were pens, and sea were ink, with seven more seas to help, the words of Allah could not be exhausted; verily Allah is Mighty, Wise.",
+   "why": "seas -> sea"
+  },
+  {
+   "surah": 33,
+   "ayah": 5,
+   "page": "asrar-33-en p1-2",
+   "old": "Call them after their fathers; that will be more equitable in the sight of Allah. And if you do not know their fathers then they are your brethren in faith and your friends and there is no fault",
+   "new": "Call them after their fathers; that will be more equitable in the sight of Allah. And if you do not know their fathers then they are your brethren in faith and your friends and there is no fault in you in regard to the mistake you have made therein, except in regard to what your hearts deliberately intend. And Allah is ever Forgiving, Merciful.",
+   "why": "+ in you in regard to the mistake you have made therein, except in regard to what your hearts deliberately intend. And Allah is ever Forgiving, Merciful. | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 33,
+   "ayah": 13,
+   "page": "asrar-33-en p5-6",
+   "old": "And when a party of them said: O people of Yarthrib! There is no place for you, so retire. And a party of them asked leave of the Messenger saying: Verily our houses stand exposed.",
+   "new": "And when a party of them said: O people of Yarthrib! There is no place for you, so retire. And a party of them asked leave of the Messenger saying: Verily our houses stand exposed whereas they stood not exposed; they only wished to flee.",
+   "why": "exposed. -> exposed whereas they stood not exposed; they only wished to flee. | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 33,
+   "ayah": 22,
+   "page": "asrar-33-en p12",
+   "old": "And when the faithful saw the confederates, they said: This is what Allah and His Messenger had promised us, and Allah and His Messenger had spoken the truth. It only increased their belief and self-surrender.",
+   "new": "And when the faithful saw the confederates, they said: This is what Allah and His Messenger had promised us, and Allah and His Messenger had spoken the truth. It only increased in the faithful belief and self-surrender.",
+   "why": "their -> in the faithful"
+  },
+  {
+   "surah": 33,
+   "ayah": 49,
+   "page": "asrar-33-en p24",
+   "old": "O you who believe! When you marry believing women and divorce them before you have touched them, then there is no waiting-period incumbent upon them from you, that you should count. So make a provision for them and release them with a scemily release.",
+   "new": "O you who believe! When you marry believing women and divorce them before you have touched them, then there is no waiting-period incumbent upon them from you, that you should count. So make a provision for them and release them with a seemly release.",
+   "why": "scemily -> seemly"
+  },
+  {
+   "surah": 33,
+   "ayah": 50,
+   "page": "asrar-33-en p24-25",
+   "old": "O Prophet! He has allowed you your wives to whom you have paid their wages, also those whom your right hand owns of those whom Allah has given you as spoils of war and the daughters of your paternal uncle and the daughters of your paternal aunts and the daughters of your maternal uncle and the daughters of your maternal aunts, who migrated with you, and the believing woman, when she offers herself to the Prophet, if the Prophet desire to wed her – this provision is exclusively for you, above the rest of the believers, surely We know what We have ordained to them concerning their wives and those whom their right hands possess, in order that there may be no blame upon you. And Allah is ever Forgiving, Merciful.",
+   "new": "O Prophet! He has allowed to you your wives to whom you have paid their wages, also those whom your right hand owns of those whom Allah has given you as spoils of war and the daughters of your paternal uncle and the daughters of your paternal aunts and the daughters of your maternal uncle and the daughters of your maternal aunts, who migrated with you, and the believing woman, when she offers herself to the Prophet, if the Prophet desire to wed her – this provision is exclusively for you, above the rest of the believers, surely We know what We have ordained to them concerning their wives and those whom their right hands possess, in order that there may be no blame upon you. And Allah is ever Forgiving, Merciful.",
+   "why": "+ to"
+  },
+  {
+   "surah": 34,
+   "ayah": 5,
+   "page": "asrar-34-en p1-2",
+   "old": "And those who attempted to frustrate Our Signs - those!",
+   "new": "And those who attempted to frustrate Our Signs - those! Theirs shall be a chastisement of afflictive calamity.",
+   "why": "+ Theirs shall be a chastisement of afflictive calamity. | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 34,
+   "ayah": 26,
+   "page": "asrar-34-en p12",
+   "old": "Say you: Our Rabb shall assemble us together, then He shall judge between us with truth; and He is the All-Knowing.",
+   "new": "Say you: Our Rabb shall assemble us together, then He shall judge between us with truth; and He is the All-Knowing Judge.",
+   "why": "All-Knowing. -> All-Knowing Judge."
+  },
+  {
+   "surah": 34,
+   "ayah": 33,
+   "page": "asrar-34-en p14-15",
+   "old": "And those who were deemed weak will say to those who were proud: Aye! It was your plotting night and day, when you were commanding us that we should disbelieve in Allah and set up peers unto Him. And they will keep secret their shame when they behold the torment. And We shall place shackles on the necks of those who disbelieved. They shall be requited not according to what they had been working.",
+   "new": "And those who were deemed weak will say to those who were proud: Aye! It was your plotting night and day, when you were commanding us that we should disbelieve in Allah and set up peers unto Him. And they will keep secret their shame when they behold the torment. And We shall place shackles on the necks of those who disbelieved. They shall be requited not save according to what they had been working.",
+   "why": "+ save"
+  },
+  {
+   "surah": 34,
+   "ayah": 37,
+   "page": "asrar-34-en p16",
+   "old": "It is not your riches nor your children that will draw you closer to Us with a near approach, but whoever believes and works righteously – then theirs! Theirs will be a twofold reward for what they will have worked, and they will be in upper apartments secure.",
+   "new": "It is not your riches nor your children that will draw you closer to Us with a near approach, but whoever believes and works righteously – then those! Theirs will be a twofold reward for what they will have worked, and they will be in upper apartments secure.",
+   "why": "theirs! -> those!"
+  },
+  {
+   "surah": 34,
+   "ayah": 44,
+   "page": "asrar-34-en p17",
+   "old": "And We had not vouchsafed to them books they should have been studying, nor had We sent to them any warmer before you.",
+   "new": "And We had not vouchsafed to them books they should have been studying, nor had We sent to them any warner before you.",
+   "why": "warmer -> warner"
+  },
+  {
+   "surah": 35,
+   "ayah": 13,
+   "page": "asrar-35-en p4",
+   "old": "He plunges the night into the day and plunges the day into the night; and He has subjected the sun and the moon, each running till an appointed term. Such is Allah, your Rabb; His is the dominion: And those whom you call upon beside Him do not own even the husk of a date- stone.",
+   "new": "He plunges the night into the day and plunges the day into the night; and He has subjected the sun and the moon, each running till an appointed term. Such is Allah, your Rabb; His is the dominion: And those whom you call upon beside Him do not own even the husk of a date-stone.",
+   "why": "date- stone. -> date-stone."
+  },
+  {
+   "surah": 35,
+   "ayah": 40,
+   "page": "asrar-35-en p14-15",
+   "old": "Say you: What do you consider of your associate gods u on which you call besides Allah? Show me whatsoever they have created of the earth. Or, have they any partnership in the heavens? Or, have We vouchsafed to them a Book so that they stand upon an evidence from it? Nay! The ungodly promise to each other only delusions.",
+   "new": "Say you: What do you consider of your associate gods upon which you call besides Allah? Show me whatsoever they have created of the earth. Or, have they any partnership in the heavens? Or, have We vouchsafed to them a Book so that they stand upon an evidence from it? Nay! The ungodly promise to each other only delusions.",
+   "why": "u on -> upon"
+  },
+  {
+   "surah": 36,
+   "ayah": 75,
+   "page": "asrar-36-en p16",
+   "old": "They are not able to give them succour, whereas they shall be against them.",
+   "new": "They are not able to give them succour, whereas they shall be against them host brought forward.",
+   "why": "them. -> them host brought forward."
+  },
+  {
+   "surah": 37,
+   "ayah": 31,
+   "page": "asrar-37-en p4",
+   "old": "So on us h been justified the sentence of our Rabb: surely we are to t-ASte.",
+   "new": "So on us has been justified the sentence of our Rabb: surely we are to taste.",
+   "why": "h -> has | t-ASte. -> taste."
+  },
+  {
+   "surah": 38,
+   "ayah": 4,
+   "page": "asrar-38-en p1",
+   "old": "And they marvel that there should come to them a warmer from amongst them. And the infidels say: This is magic and a lie.",
+   "new": "And they marvel that there should come to them a warner from amongst them. And the infidels say: This is magic and a lie.",
+   "why": "warmer -> warner"
+  },
+  {
+   "surah": 38,
+   "ayah": 14,
+   "page": "asrar-38-en p2",
+   "old": "There was not one but did not believe the Messengers; so My wrath was just.",
+   "new": "There was not one but did not belie the Messengers; so My wrath was just.",
+   "why": "believe -> belie"
+  },
+  {
+   "surah": 38,
+   "ayah": 17,
+   "page": "asrar-38-en p3",
+   "old": "Bear you with what they say, and remember Our bondman Daūd, endued with strength; verily he was off-returning to Us.",
+   "new": "Bear you with what they say, and remember Our bondman Daūd, endued with strength; verily he was oft-returning to Us.",
+   "why": "off-returning -> oft-returning"
+  },
+  {
+   "surah": 38,
+   "ayah": 68,
+   "page": "asrar-38-en p13",
+   "old": "You are averting there from.",
+   "new": "You are averting therefrom.",
+   "why": "there from. -> therefrom."
+  },
+  {
+   "surah": 40,
+   "ayah": 23,
+   "page": "asrar-40-en p6",
+   "old": "This assuredly We sent Mūsa with Our Signs; and a clear authority.",
+   "new": "And assuredly We sent Mūsa with Our Signs; and a clear authority.",
+   "why": "This -> And"
+  },
+  {
+   "surah": 41,
+   "ayah": 15,
+   "page": "asrar-41-en p5",
+   "old": "As for the 'Ad, they grew stiff- necked on the earth without justification, and said: Who is mightier in strength than we? Did they not see that Allah Who created them - He was mightier in strength than they? And they used to deny Our Signs.",
+   "new": "As for the 'Ad, they grew stiff-necked on the earth without justification, and said: Who is mightier in strength than we? Did they not see that Allah Who created them - He was mightier in strength than they? And they used to deny Our Signs.",
+   "why": "stiff- necked -> stiff-necked"
+  },
+  {
+   "surah": 41,
+   "ayah": 24,
+   "page": "asrar-41-en p9",
+   "old": "Then if they are patient, the Fire is their very home, and if they seek to please Allah, then they will not be of those who are allowed to please Allah.",
+   "new": "Then if they are patient, the Fire is their very home, and if they seek term to please Allah, then they will not be of those who are allowed to please Allah.",
+   "why": "+ term"
+  },
+  {
+   "surah": 41,
+   "ayah": 34,
+   "page": "asrar-41-en p13",
+   "old": "Good and evil cannot be equal. Repel you evil with what is goodly, then behold! He, between whom and you was enmity, will be as though he was a friend.",
+   "new": "Good and evil cannot be equal. Repel you evil with what is goodly, then behold! He, between whom and you was enmity, will be as though he was a warm friend.",
+   "why": "+ warm"
+  },
+  {
+   "surah": 41,
+   "ayah": 35,
+   "page": "asrar-41-en p13",
+   "old": "And none attains that except those who are patient, and none attains that except the owner of mighty fortune.",
+   "new": "And none attains that except those who are patient, and none attains that except the owner of mighty good fortune.",
+   "why": "+ good"
+  },
+  {
+   "surah": 42,
+   "ayah": 21,
+   "page": "asrar-42-en p8",
+   "old": "Have they associated with gods who have instituted for them a religion which Allah has not approved? And had there not been a decisive word, the affair would have been judged between them. And verily the ungodly! Theirs shall be afflictive torment.",
+   "new": "Have they associate-gods who have instituted for them a religion which Allah has not approved? And had there not been a decisive word, the affair would have been judged between them. And verily the ungodly! Theirs shall be afflictive torment.",
+   "why": "associated with gods -> associate-gods"
+  },
+  {
+   "surah": 43,
+   "ayah": 19,
+   "page": "asrar-43-en p4",
+   "old": "And they make the angels who are the bondmen of the Compassionate. Have they witnessed their creation? Their testimony will be written down and they will be questioned.",
+   "new": "And they make the angels who are the bondmen of the Compassionate, females. Have they witnessed their creation? Their testimony will be written down and they will be questioned.",
+   "why": "Compassionate. -> Compassionate, females."
+  },
+  {
+   "surah": 43,
+   "ayah": 34,
+   "page": "asrar-43-en p7",
+   "old": "And silver doors for their houses and silver couches whereon they reclined.",
+   "new": "And silver doors for their houses and silver couches whereon they recline.",
+   "why": "reclined. -> recline."
+  },
+  {
+   "surah": 43,
+   "ayah": 51,
+   "page": "asrar-43-en p13",
+   "old": "And the Pharaoh proclaimed among his people saying: My people! Is not mine the kingdom of Egypt and these rivers flowing undemeath me? Do you not see?",
+   "new": "And the Pharaoh proclaimed among his people saying: My people! Is not mine the kingdom of Egypt and these rivers flowing underneath me? Do you not see?",
+   "why": "undemeath -> underneath"
+  },
+  {
+   "surah": 43,
+   "ayah": 58,
+   "page": "asrar-43-en p14-15",
+   "old": "And they say: Are not our gods better, or is he? They mention him not to you save for disputation. They are a people contentious.",
+   "new": "And they say: Are not our gods better, or is he? They mention him not to you save for disputation. Aye! They are a people contentious.",
+   "why": "+ Aye!"
+  },
+  {
+   "surah": 43,
+   "ayah": 65,
+   "page": "asrar-43-en p15",
+   "old": "Then the sects differed among themselves. Woe to those who do wrong, because of the torment of the Day.",
+   "new": "Then the sects differed among themselves. Woe to those who do wrong, because of the torment of the afflictive Day.",
+   "why": "+ afflictive"
+  },
+  {
+   "surah": 43,
+   "ayah": 67,
+   "page": "asrar-43-en p15-16",
+   "old": "The intimate friends will be on that Day hostile one to another",
+   "new": "The intimate friends will be on that Day hostile one to another save those who keep their duty (to Allah).",
+   "why": "+ save those who keep their duty (to Allah). | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 45,
+   "ayah": 8,
+   "page": "asrar-45-en p2",
+   "old": "Who hears the revelations of Allah rehearsed to him, and yet persisted with stiffness as though he heard them not. Announce you to him, then, an afflictive torment.",
+   "new": "Who hears the revelations of Allah rehearsed to him, and yet persisted with stiff-neckedness as though he heard them not. Announce you to him, then, an afflictive torment.",
+   "why": "stiffness -> stiff-neckedness"
+  },
+  {
+   "surah": 46,
+   "ayah": 17,
+   "page": "asrar-46-en p5-6",
+   "old": "And he who says to his parents: Fie upon you both! Do you threaten me that I shall be taken forth, whereas generations have passed away before me. And the woe to you! Come to believe, verily the promise of Allah is true. Yet he says: This is nothing but the fables of the ancients.",
+   "new": "And he who says to his parents: Fie upon you both! Do you threaten me that I shall be taken forth, whereas generations have passed away before me. And the twain implore Allah's assistance; woe to you! Come to believe, verily the promise of Allah is true. Yet he says: This is nothing but the fables of the ancients.",
+   "why": "+ twain implore Allah's assistance;"
+  },
+  {
+   "surah": 46,
+   "ayah": 21,
+   "page": "asrar-46-en p8-9",
+   "old": "And remember you the brother of the Ād when We warned his people in the sandhills – and surely there have passed away warners before him and after him – saying: Worship none",
+   "new": "And remember you the brother of the Ād when We warned his people in the sandhills – and surely there have passed away warners before him and after him – saying: Worship none save Allah, verily I fear for you the chastisement of an awful Day.",
+   "why": "+ save Allah, verily I fear for you the chastisement of an awful Day. | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 46,
+   "ayah": 22,
+   "page": "asrar-46-en p9",
+   "old": "They said: Have you come to us that you may turn us aside from our gods? Then bring upon you that with which you threaten us, if you are truthful.",
+   "new": "They said: Have you come to us that you may turn us aside from our gods? Then bring upon us that with which you threaten us, if you are truthful.",
+   "why": "you -> us"
+  },
+  {
+   "surah": 47,
+   "ayah": 7,
+   "page": "asrar-47-en p2",
+   "old": "O you who believe! If you want to help Allah, He will help you and make your feet firm.",
+   "new": "O you who believe! If you succour Allah, He will succour you and make your feet firm.",
+   "why": "want to help -> succour | help -> succour"
+  },
+  {
+   "surah": 47,
+   "ayah": 18,
+   "page": "asrar-47-en p5-6",
+   "old": "Do they only await the Hour, that it should come upon them suddenly? Portents thereof are already come, so how will they be? with them when there comes to them their admonition?",
+   "new": "Do they only await the Hour, that it should come upon them suddenly? Portents thereof are already come, so how will it be with them when there comes to them their admonition?",
+   "why": "they be? -> it be"
+  },
+  {
+   "surah": 47,
+   "ayah": 31,
+   "page": "asrar-47-en p10",
+   "old": "And of a surety We shall put you to the proof till We know the valiant among you and the steadfast, and We shall know your states.",
+   "new": "And of a surety We shall put you to the proof till We know the valiant among you and the steadfast, and We shall know your different states.",
+   "why": "+ different"
+  },
+  {
+   "surah": 48,
+   "ayah": 12,
+   "page": "asrar-48-en p8",
+   "old": "Yea! You imagined that the Messenger and the believers would never return to their families, and that became bedeeked in your hearts, and you bethought an evil thought, and you became a people doomed.",
+   "new": "Yea! You imagined that the Messenger and the believers would never return to their families, and that became bedecked in your hearts, and you bethought an evil thought, and you became a people doomed.",
+   "why": "bedeeked -> bedecked"
+  },
+  {
+   "surah": 48,
+   "ayah": 18,
+   "page": "asrar-48-en p11",
+   "old": "Assuredly He was Allah with the faithful when they swore allegiance to you under the tree, and He knew what was in their hearts, so He sent down on them tranquility, and rewarded them with a victory near at hand.",
+   "new": "Assuredly well-pleased was Allah with the faithful when they swore allegiance to you under the tree, and He knew what was in their hearts, so He sent down on them tranquillity, and rewarded them with a victory near at hand.",
+   "why": "He -> well-pleased | tranquility, -> tranquillity,"
+  },
+  {
+   "surah": 48,
+   "ayah": 27,
+   "page": "asrar-48-en p15-16",
+   "old": "Assuredly did Allah show a true vision to His Messenger in very truth; Allah willing, you shall surely enter the Sacred Mosque, secure, with your head shaven and your hair cropped, and you shall have no fear. He knows what you do not know. So He has assigned. besides that a victory nearby.",
+   "new": "Assuredly did Allah show a true vision to His Messenger in very truth; Allah willing, you shall surely enter the Sacred Mosque, secure, with your head shaven and your hair cropped, and you shall have no fear. He knows what you do not know. So He has assigned, besides that a victory nearby.",
+   "why": "assigned. -> assigned,"
+  },
+  {
+   "surah": 48,
+   "ayah": 29,
+   "page": "asrar-48-en p16",
+   "old": "Muhammad is the Messenger of Allah. And those who are with him are stern against the infidels and merciful among themselves. You see them bowing down and doing Sajdah, seeking Grace from Allah and His Goodwill. This mark is on their faces, a trace of Sajud, such is their description in the Torah. And their description in the Like a seed that puts forth its shoot arid strengthens it, and grows and rises straight upon its stalk delighting the sowers. Such are the early Muslims described that He may enrage the infidels with them. To those among them who believe and work righteous deeds. Allah has promised forgiveness and a splendid wage",
+   "new": "Muhammad is the Messenger of Allah. And those who are with him are stern against the infidels and merciful among themselves. You see them bowing down and doing Sajdah, seeking Grace from Allah and His Goodwill. This mark is on their faces, a trace of Sajud, such is their description in the Torah. And their description in the Injil: Like a seed that puts forth its shoot and strengthens it, and grows and rises straight upon its stalk delighting the sowers. Such are the early Muslims described that He may enrage the infidels with them. To those among them who believe and work righteous deeds. Allah has promised forgiveness and a splendid wage",
+   "why": "+ Injil: | arid -> and"
+  },
+  {
+   "surah": 49,
+   "ayah": 6,
+   "page": "asrar-49-en p2",
+   "old": "O’ you who believe! If a mischief-maker came to you with a report, then make a strict inquiry. Lest one may hurt a people unwittingly and thereafter repent of what you have done.",
+   "new": "O you who believe! If a mischief-maker came to you with a report, then make a strict inquiry, lest you may hurt a people unwittingly and thereafter repent of what you have done.",
+   "why": "O’ -> O | inquiry. Lest one -> inquiry, lest you"
+  },
+  {
+   "surah": 49,
+   "ayah": 9,
+   "page": "asrar-49-en p2",
+   "old": "And if two parties of the faithful fall to mutual fighting, then strive reconciliation between them. But if one of them rebels against the other, then fight the party which rebels till it reverts to the Commandment of Allah. Then if it reverts, strive reconciliation between them justly and be equitable, Allah loves the equitable.",
+   "new": "And if two parties of the faithful fall to mutual fighting, then affect reconciliation between them. But if one of them rebels against the other, then fight the party which rebels till it reverts to the Commandment of Allah. Then if it reverts, affect reconciliation between them justly and be equitable, Allah loves the equitable.",
+   "why": "strive -> affect | strive -> affect"
+  },
+  {
+   "surah": 49,
+   "ayah": 12,
+   "page": "asrar-49-en p7",
+   "old": "O’ you who believe! Avoid much suspicion; indeed some suspicion is a sin. And spy not, nor backbite one another. Would any of you relish to eat the flesh of his dead brother? You detest that. And fear Allah; verily Allah is Relenting, Merciful.",
+   "new": "O you who believe! Avoid much suspicion; indeed some suspicion is a sin. And spy not, nor backbite one another. Would any of you relish to eat the flesh of his dead brother? You detest that. And fear Allah; verily Allah is Relenting, Merciful.",
+   "why": "O’ -> O"
+  },
+  {
+   "surah": 50,
+   "ayah": 3,
+   "page": "asrar-50-en p1",
+   "old": "Shall we be brought back when we are dead and have become dust? That is a return.",
+   "new": "Shall we be brought back when we are dead and have become dust? That is a return remote!",
+   "why": "return. -> return remote!"
+  },
+  {
+   "surah": 50,
+   "ayah": 14,
+   "page": "asrar-50-en p2",
+   "old": "And the dwellers of the wood, and the People of Tubb'a. Each one belied the Messengers, and so My- judgement was fulfilled.",
+   "new": "And the dwellers of the wood, and the People of Tubb'a. Each one belied the Messengers, and so My judgement was fulfilled.",
+   "why": "My- -> My"
+  },
+  {
+   "surah": 50,
+   "ayah": 29,
+   "page": "asrar-50-en p5",
+   "old": "The word shall not be changed in My presence, nad am I an oppressor at all to My bondmen.",
+   "new": "The word shall not be changed in My presence, nor am I an oppressor at all to My bondmen.",
+   "why": "nad -> nor"
+  },
+  {
+   "surah": 50,
+   "ayah": 45,
+   "page": "asrar-50-en p8-9",
+   "old": "We are the best Knower of what they say; and you are not a tyrant over them. So admonish you.",
+   "new": "We are the best Knower of what they say; and you are not a tyrant over them. So admonish you by the Qurān him who fears My warning.",
+   "why": "you. -> you by the Qurān him who fears My warning. | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 51,
+   "ayah": 39,
+   "page": "asrar-51-en p5",
+   "old": "He turned away with his court and said: A magician or a mad, man!",
+   "new": "He turned away with his court and said: A magician or a madman!",
+   "why": "mad, man! -> madman!"
+  },
+  {
+   "surah": 51,
+   "ayah": 59,
+   "page": "asrar-51-en p8",
+   "old": "So verily unto them who do wrong, there is a portion of their fellows; so let them not ask Me to hasten.",
+   "new": "So verily unto them who do wrong, there is a portion of their fellows; so let them not ask Me to hasten on.",
+   "why": "hasten. -> hasten on."
+  },
+  {
+   "surah": 52,
+   "ayah": 18,
+   "page": "asrar-52-en p2",
+   "old": "Rejoicing in what their Rabb has vouchsafed to them, and their R.abb will shield them from the torment of the Flame.",
+   "new": "Rejoicing in what their Rabb has vouchsafed to them, and their Rabb will shield them from the torment of the Flame.",
+   "why": "R.abb -> Rabb"
+  },
+  {
+   "surah": 52,
+   "ayah": 29,
+   "page": "asrar-52-en p4",
+   "old": "Therefore admonish you! By the grace of your Rabb, you are neither a soothsayer nor a madnan.",
+   "new": "Therefore admonish you! By the grace of your Rabb, you are neither a soothsayer nor a madman.",
+   "why": "madnan. -> madman."
+  },
+  {
+   "surah": 52,
+   "ayah": 44,
+   "page": "asrar-52-en p5",
+   "old": "And even if they should see a fragment of the sky falling down, they would say: It is only clouds.",
+   "new": "And even if they should see a fragment of the sky falling down, they would say: It is only clouds amassed.",
+   "why": "clouds. -> clouds amassed."
+  },
+  {
+   "surah": 52,
+   "ayah": 47,
+   "page": "asrar-52-en p5",
+   "old": "And for those who are ungrateful there is a chastisement before that but most of them know not.",
+   "new": "And for those who are ungodly there is a chastisement before that but most of them know not.",
+   "why": "ungrateful -> ungodly"
+  },
+  {
+   "surah": 53,
+   "ayah": 53,
+   "page": "asrar-53-en p10",
+   "old": "And He overthrew the cities.",
+   "new": "And He overthrew the subverted cities.",
+   "why": "+ subverted"
+  },
+  {
+   "surah": 54,
+   "ayah": 33,
+   "page": "asrar-54-en p5",
+   "old": "Then belied the warnings of the People of Lūṭ.",
+   "new": "Then belied the warnings the People of Lūṭ.",
+   "why": "- of"
+  },
+  {
+   "surah": 54,
+   "ayah": 34,
+   "page": "asrar-54-en p5",
+   "old": "Verily We! We sent upon them a storm save the family of Lūṭ. We delivered them at dawn.",
+   "new": "Verily We! We sent upon them a gravel storm save the family of Lūṭ. We delivered them at early dawn.",
+   "why": "+ gravel | + early"
+  },
+  {
+   "surah": 54,
+   "ayah": 37,
+   "page": "asrar-54-en p6",
+   "old": "And they solicited him for his guests; then We deprived them of their sight, taste and My chastisement and My warnings.",
+   "new": "And they solicited him for his guests; then We deprived them of their sight, taste then My chastisement and My warnings.",
+   "why": "and -> then"
+  },
+  {
+   "surah": 55,
+   "ayah": 34,
+   "page": "asrar-55-en p5",
+   "old": "Which, then, of the benefits of your Rabb will you deny?",
+   "new": "Which, then, of the benefits of your Rabb will you twain deny?",
+   "why": "+ twain"
+  },
+  {
+   "surah": 55,
+   "ayah": 36,
+   "page": "asrar-55-en p5",
+   "old": "Which, then, of the benefits of your Rabb will you deny?",
+   "new": "Which, then, of the benefits of your Rabb will you twain deny?",
+   "why": "+ twain"
+  },
+  {
+   "surah": 55,
+   "ayah": 38,
+   "page": "asrar-55-en p5",
+   "old": "Which, then, of the benefits of your Rabb will you deny?",
+   "new": "Which, then, of the benefits of your Rabb will you twain deny?",
+   "why": "+ twain"
+  },
+  {
+   "surah": 55,
+   "ayah": 51,
+   "page": "asrar-55-en p7",
+   "old": "Which, then, of the benefits of your Rabb will you deny?",
+   "new": "Which, then, of the benefits of your Rabb will you twain deny?",
+   "why": "+ twain"
+  },
+  {
+   "surah": 55,
+   "ayah": 53,
+   "page": "asrar-55-en p7",
+   "old": "Which, then, of the benefits of your Rabb will you deny?",
+   "new": "Which, then, of the benefits of your Rabb will you twain deny?",
+   "why": "+ twain"
+  },
+  {
+   "surah": 56,
+   "ayah": 61,
+   "page": "asrar-56-en p6",
+   "old": "In ‘hat We may substitute others like you and may produce you into what you know not.",
+   "new": "In that We may substitute others like you and may produce you into what you know not.",
+   "why": "‘hat -> that"
+  },
+  {
+   "surah": 56,
+   "ayah": 62,
+   "page": "asrar-56-en p6",
+   "old": "And assuredly you have finally known the first production. Why do you not heed?",
+   "new": "And assuredly you have fully known the first production. Why do you not heed?",
+   "why": "finally -> fully"
+  },
+  {
+   "surah": 56,
+   "ayah": 83,
+   "page": "asrar-56-en p8",
+   "old": "Wherefore then, when the soil comes up to the wind-pipe.",
+   "new": "Wherefore then, when the soul comes up to the wind-pipe.",
+   "why": "soil -> soul"
+  },
+  {
+   "surah": 57,
+   "ayah": 15,
+   "page": "asrar-57-en p6",
+   "old": "Today, therefore, will no ransom be accepted of you, nor of those who openly disbelieved. abode is the Fire; that is your companion, a hapless destination.",
+   "new": "Today, therefore, will no ransom be accepted of you, nor of those who openly disbelieved; your abode is the Fire; that is your companion, a hapless destination.",
+   "why": "disbelieved. -> disbelieved; your | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 57,
+   "ayah": 18,
+   "page": "asrar-57-en p7",
+   "old": "Verify the alms-giving men and women - and they are lending a goodly loan to Allah - it shall be multiplied for them and theirs shall be an honourable wage.",
+   "new": "Verily the alms-giving men and women - and they are lending a goodly loan to Allah - it shall be multiplied for them and theirs shall be an honourable wage.",
+   "why": "Verify -> Verily"
+  },
+  {
+   "surah": 57,
+   "ayah": 27,
+   "page": "asrar-57-en p11",
+   "old": "And thereafter We caused Our Messengers to follow in their footsteps, and We caused 'Isa, son of Maryam, to follow them, and We vouchsafed to him the Bible, and We placed in the hearts of those who truly followed him, tenderness and compassion. And asceticism, We did not prescribe it for them; they innovated it, only seeking Allah ’s goodwill, but they tended it not with the tendency due to it. So We vouchsafed to such of them as believed their wage; and many of them are ungodly.",
+   "new": "And thereafter We caused Our Messengers to follow in their footsteps, and We caused 'Isa, son of Maryam, to follow them, and We vouchsafed to him the Bible, and We placed in the hearts of those who truly followed him, tenderness and compassion. And asceticism, We did not prescribe it for them; they innovated it, only seeking Allah's goodwill, but they tended it not with the tendence due to it. So We vouchsafed to such of them as believed their wage; and many of them are ungodly.",
+   "why": "Allah ’s -> Allah's | tendency -> tendence"
+  },
+  {
+   "surah": 57,
+   "ayah": 28,
+   "page": "asrar-57-en p11",
+   "old": "O’ believers! Fear Allah and believe in His Messenger, He will vouchsafe to you twofold portions of His Mercy and will assign to you a light with which you will walk, and He will forgive you. And Allah is Forgiving, Merciful.",
+   "new": "O believers! Fear Allah and believe in His Messenger, He will vouchsafe to you twofold portions of His Mercy and will assign to you a light with which you will walk, and He will forgive you. And Allah is Forgiving, Merciful.",
+   "why": "O’ -> O"
+  },
+  {
+   "surah": 57,
+   "ayah": 29,
+   "page": "asrar-57-en p11",
+   "old": "This He will award that the People of the Book may know that they control nothing of the Grace of Allah, and that the grace is in Allah ’s hand. He vouchsafes it to whom He will, and Allah is the Owner of Mighty Grace.",
+   "new": "This He will award that the People of the Book may know that they control nothing of the Grace of Allah, and that the grace is in Allah's hand. He vouchsafes it to whom He will, and Allah is the Owner of Mighty Grace.",
+   "why": "Allah ’s -> Allah's"
+  },
+  {
+   "surah": 58,
+   "ayah": 1,
+   "page": "asrar-58-en p1",
+   "old": "Surely has Allah heard the saying of her who pleaded with you concerning her husband and made her plaint to Allah, and Allah has heard your mutual conversation. Verily Allah is Hearing.",
+   "new": "Surely has Allah heard the saying of her who pleaded with you concerning her husband and made her plaint to Allah, and Allah has heard your mutual conversation. Verily Allah is Hearing, Beholding.",
+   "why": "Hearing. -> Hearing, Beholding."
+  },
+  {
+   "surah": 58,
+   "ayah": 18,
+   "page": "asrar-58-en p8",
+   "old": "This will happen on a Day when Allah will raise all together, then they will swear to Allah, as they swear to you today, imagining that they rest upon anything. I o! verily they are the liars.",
+   "new": "This will happen on a Day when Allah will raise all together, then they will swear to Allah, as they swear to you today, imagining that they rest upon anything. Lo! verily they are the liars.",
+   "why": "I o! -> Lo!"
+  },
+  {
+   "surah": 59,
+   "ayah": 4,
+   "page": "asrar-59-en p1-2",
+   "old": "This, because they opposed Allah and His Messenger, and whoever",
+   "new": "This, because they opposed Allah and His Messenger, and whoever opposes Allah, then, Allah is Stern in chastising.",
+   "why": "+ opposes Allah, then, Allah is Stern in chastising. | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 59,
+   "ayah": 8,
+   "page": "asrar-59-en p2",
+   "old": "And it is due to the poor Muḥājirīn who have been driven forth from their homes and their substance, seeking grace and goodwill from Allah and succouring His Messenger. These! They are the sincere.",
+   "new": "And it is due to the poor Muḥājirīn who have been driven forth from their homes and their substance, seeking grace and goodwill from Allah and succouring Allah and His Messenger. These! They are the sincere.",
+   "why": "+ Allah and"
+  },
+  {
+   "surah": 59,
+   "ayah": 18,
+   "page": "asrar-59-en p9-10",
+   "old": "O’you who believe! Fear Allah, and let every soul look to what it sends forward for the morrow. And fear Allah; Allah is Aware of what you do.",
+   "new": "O you who believe! Fear Allah, and let every soul look to what it sends forward for the morrow. And fear Allah; Allah is Aware of what you do.",
+   "why": "O’you -> O you"
+  },
+  {
+   "surah": 60,
+   "ayah": 13,
+   "page": "asrar-60-en p5",
+   "old": "O you who believe! Do not make friends with people who have despaired of the Hereafter, as despaired are the infidels.",
+   "new": "O you who believe! Do not make friends with people who incurred the Wrath of Allah. Surely they have despaired of the Hereafter, as despaired are the infidels buried dead.",
+   "why": "+ incurred the Wrath of Allah. Surely they | infidels. -> infidels buried dead."
+  },
+  {
+   "surah": 61,
+   "ayah": 4,
+   "page": "asrar-61-en p1",
+   "old": "Verily Allah loves those who fight in His cause drawn up n ranks, as though they were a structure well-compacted.",
+   "new": "Verily Allah loves those who fight in His cause drawn up in ranks, as though they were a structure well-compacted.",
+   "why": "n -> in"
+  },
+  {
+   "surah": 61,
+   "ayah": 9,
+   "page": "asrar-61-en p2",
+   "old": "He is Who has sent His Messenger with guidance and true faith that He may make it triumph over every other faith, though the associates may be averse.",
+   "new": "He is Who has sent His Messenger with guidance and true faith that He may make it triumph over every other faith, though the associaters may be averse.",
+   "why": "associates -> associaters"
+  },
+  {
+   "surah": 63,
+   "ayah": 1,
+   "page": "asrar-63-en p1",
+   "old": "When the hypocrites come to you, they say: We bear witness that you are Allah's Messenger. Allah knows that you are His Messenger, but Allah also bears witness that the hypocrites are liars indeed.",
+   "new": "When the hypocrites come to you, they say: We bear witness that you are Allah's Messenger. Allah well knows that you are His Messenger, but Allah also bears witness that the hypocrites are liars indeed.",
+   "why": "+ well"
+  },
+  {
+   "surah": 64,
+   "ayah": 5,
+   "page": "asrar-64-en p1-2",
+   "old": "Has not the news reached you of those who disbelieved aforetime, and so tasted of the ill",
+   "new": "Has not the news reached you of those who disbelieved aforetime, and so tasted of the ill consequence of their affair, and theirs will be an afflictive torment.",
+   "why": "+ consequence of their affair, and theirs will be an afflictive torment. | the print carries the ayah on to the next page"
+  },
+  {
+   "surah": 64,
+   "ayah": 18,
+   "page": "asrar-64-en p5",
+   "old": "Knower of the Unseen and the seen, the Mighty and the Wise.",
+   "new": "Knower of the Unseen and the seen, the Mighty the Wise.",
+   "why": "- and"
+  },
+  {
+   "surah": 65,
+   "ayah": 5,
+   "page": "asrar-65-en p2",
+   "old": "That is the Commandment of Allah, which He has sent down unto you. And whoso fears Allah, He will magnify his wage for him.",
+   "new": "That is the Commandment of Allah, which He has sent down unto you. And whoso fears Allah, He will expiate his misdeeds from him, and will magnify his wage for him.",
+   "why": "+ expiate his misdeeds from him, and will"
+  },
+  {
+   "surah": 65,
+   "ayah": 11,
+   "page": "asrar-65-en p6-7",
+   "old": "A Messenger reciting the revelations of Allah as evidences, that he may bring forth those who believe and work righteous works from darkness unto light. And whoso believes in Allah and works righteously, him He shall cause to enter the Gardens whereunder rivers flow as abiders therein for ever. Surely Allah has made for them an excellent provision.",
+   "new": "A Messenger reciting you the revelations of Allah as evidences, that he may bring forth those who believe and work righteous works from darkness unto light. And whoso believes in Allah and works righteously, him He shall cause to enter the Gardens whereunder rivers flow as abiders therein for ever. Surely Allah has made for them an excellent provision.",
+   "why": "+ you"
+  },
+  {
+   "surah": 66,
+   "ayah": 5,
+   "page": "asrar-66-en p2",
+   "old": "If he divorces you, perchance his Rabb will give him in exchange better wives than you: Muslims, believers, devout, penitent, worshippers, given to fasting, both virgins and virgins.",
+   "new": "If he divorces you, perchance his Rabb will give him in exchange better wives than you: Muslims, believers, devout, penitent, worshippers, given to fasting, both non virgins and virgins.",
+   "why": "+ non"
+  },
+  {
+   "surah": 67,
+   "ayah": 3,
+   "page": "asrar-67-en p1",
+   "old": "Who has created the seven heavens in storeys. You shall not find any crack in the creation of the Compassionate.",
+   "new": "Who has created the seven heavens in storeys. You shall not find any oversight in the creation of the Compassionate. Then repeat your look, do you find any crack?",
+   "why": "crack -> oversight | + Then repeat your look, do you find any crack?"
+  },
+  {
+   "surah": 69,
+   "ayah": 17,
+   "page": "asrar-69-en p2",
+   "old": "And the angels will be on its borders, and eight of them will on that Day bear the Throne of your Rabb.",
+   "new": "And the angels will be on its borders, and eight of them will on that Day bear the Throne of your Rabb over them.",
+   "why": "Rabb. -> Rabb over them."
+  },
+  {
+   "surah": 69,
+   "ayah": 43,
+   "page": "asrar-69-en p5",
+   "old": "It is a Revelation from the of the worlds.",
+   "new": "It is a Revelation from the Rabb of the worlds.",
+   "why": "+ Rabb"
+  },
+  {
+   "surah": 69,
+   "ayah": 44,
+   "page": "asrar-69-en p6",
+   "old": "And if he had forgotten concerning Us some discourses.",
+   "new": "And if he had forged concerning Us some discourses.",
+   "why": "forgotten -> forged"
+  },
+  {
+   "surah": 69,
+   "ayah": 49,
+   "page": "asrar-69-en p6",
+   "old": "And verily We know that some among you believe.",
+   "new": "And verily We know that some among you belie.",
+   "why": "believe. -> belie."
+  },
+  {
+   "surah": 71,
+   "ayah": 24,
+   "page": "asrar-71-en p4",
+   "old": "And surely they have led many astray. Increase them in naught save error.",
+   "new": "And surely they have led many astray. Increase You these wrong-doers in naught save error.",
+   "why": "them -> You these wrong-doers"
+  },
+  {
+   "surah": 71,
+   "ayah": 25,
+   "page": "asrar-71-en p5",
+   "old": "And because of their misdeeds they were drowned, and then made to enter the Fire. Then they did not find for themselves any helpers.",
+   "new": "And because of their misdeeds they were drowned, and then made to enter the Fire. Then they did not find for themselves any helpers beside Allah.",
+   "why": "helpers. -> helpers beside Allah."
+  },
+  {
+   "surah": 72,
+   "ayah": 9,
+   "page": "asrar-72-en p2",
+   "old": "And we used to sit on seats therein to listen; but whosever listens now finds for him a darting meteor in wait.",
+   "new": "And we used to sit on seats therein to listen; but whosoever listens now finds for him a darting meteor in wait.",
+   "why": "whosever -> whosoever"
+  },
+  {
+   "surah": 72,
+   "ayah": 19,
+   "page": "asrar-72-en p3",
+   "old": "And when the bondman of Allah stood calling upon Him, they almost pressed upon him.",
+   "new": "And when the bondman of Allah stood calling upon Him, they almost pressed upon him stifling.",
+   "why": "him. -> him stifling."
+  },
+  {
+   "surah": 73,
+   "ayah": 11,
+   "page": "asrar-73-en p2",
+   "old": "And let Me alone with the believers, owners of comfort and respite.",
+   "new": "And let Me alone with the beliers, owners of comfort and respite you them a little.",
+   "why": "believers, -> beliers, | respite. -> respite you them a little."
+  },
+  {
+   "surah": 73,
+   "ayah": 14,
+   "page": "asrar-73-en p2",
+   "old": "On a Day when the earth and mountains shall quake and the mountains shall become a sand-heap.",
+   "new": "On a Day when the earth and mountains shall quake and the mountains shall become a sand-heap poured forth.",
+   "why": "sand-heap. -> sand-heap poured forth."
+  },
+  {
+   "surah": 73,
+   "ayah": 15,
+   "page": "asrar-73-en p2",
+   "old": "Verily We have sent to you a Messenger, a witness over you, as We sent to the Pharaoh.",
+   "new": "Verily We have sent to you a Messenger, a witness over you, as We sent to the Pharaoh Messenger.",
+   "why": "Pharaoh. -> Pharaoh Messenger."
+  },
+  {
+   "surah": 75,
+   "ayah": 10,
+   "page": "asrar-75-en p1",
+   "old": "Man, on that Day, shall say whether to flee?",
+   "new": "Man, on that Day, shall say: whither to flee?",
+   "why": "say whether -> say: whither"
+  },
+  {
+   "surah": 75,
+   "ayah": 25,
+   "page": "asrar-75-en p2",
+   "old": "Apprehending that there will befall them a calamity.",
+   "new": "Apprehending that there will befall them a calamity waist-breaking.",
+   "why": "calamity. -> calamity waist-breaking."
+  },
+  {
+   "surah": 75,
+   "ayah": 34,
+   "page": "asrar-75-en p5",
+   "old": "Win to you, woe!",
+   "new": "Woe to you, woe!",
+   "why": "Win -> Woe"
+  },
+  {
+   "surah": 76,
+   "ayah": 8,
+   "page": "asrar-76-en p2",
+   "old": "And they feed for love of Him, with food the destinate, the orphan and the captive.",
+   "new": "And they feed for love of Him, with food the destitute, the orphan and the captive.",
+   "why": "destinate, -> destitute,"
+  },
+  {
+   "surah": 76,
+   "ayah": 12,
+   "page": "asrar-76-en p2",
+   "old": "And their recompense shall be for they bore patiently, a Garden and silken rainment.",
+   "new": "And their recompense shall be for they bore patiently, a Garden and silken raiment.",
+   "why": "rainment. -> raiment."
+  },
+  {
+   "surah": 76,
+   "ayah": 18,
+   "page": "asrar-76-en p2",
+   "old": "And this from a fountain therein, named Salsabā.",
+   "new": "And this from a fountain therein, named Salsabīl.",
+   "why": "Salsabā. -> Salsabīl."
+  },
+  {
+   "surah": 77,
+   "ayah": 15,
+   "page": "asrar-77-en p2",
+   "old": "Woe to that Day to the beliers!",
+   "new": "Woe on that Day to the beliers!",
+   "why": "to -> on"
+  },
+  {
+   "surah": 77,
+   "ayah": 19,
+   "page": "asrar-77-en p2",
+   "old": "Woe to that Day to the beliers!",
+   "new": "Woe on that Day to the beliers!",
+   "why": "to -> on"
+  },
+  {
+   "surah": 77,
+   "ayah": 25,
+   "page": "asrar-77-en p2",
+   "old": "Have We not placed earth a receptacle?",
+   "new": "Have We not made earth a receptacle?",
+   "why": "placed -> made"
+  },
+  {
+   "surah": 77,
+   "ayah": 28,
+   "page": "asrar-77-en p2",
+   "old": "Woe to that Day to the beliers!",
+   "new": "Woe on that Day to the beliers!",
+   "why": "to -> on"
+  },
+  {
+   "surah": 77,
+   "ayah": 29,
+   "page": "asrar-77-en p2",
+   "old": "Depart unto what you were used to believe.",
+   "new": "Depart unto what you were used to belie.",
+   "why": "believe. -> belie."
+  },
+  {
+   "surah": 77,
+   "ayah": 34,
+   "page": "asrar-77-en p3",
+   "old": "Woe to that Day to the beliers!",
+   "new": "Woe on that Day to the beliers!",
+   "why": "to -> on"
+  },
+  {
+   "surah": 77,
+   "ayah": 37,
+   "page": "asrar-77-en p3",
+   "old": "Woe to that Day to the beliers!",
+   "new": "Woe on that Day to the beliers!",
+   "why": "to -> on"
+  },
+  {
+   "surah": 77,
+   "ayah": 40,
+   "page": "asrar-77-en p3",
+   "old": "Woe to that Day to the beliers!",
+   "new": "Woe on that Day to the beliers!",
+   "why": "to -> on"
+  },
+  {
+   "surah": 83,
+   "ayah": 7,
+   "page": "asrar-83-en p1",
+   "old": "By no means! The record of the ungodly is in Sijjān.",
+   "new": "By no means! The record of the ungodly is in Sijjīn.",
+   "why": "Sijjān. -> Sijjīn."
+  },
+  {
+   "surah": 83,
+   "ayah": 8,
+   "page": "asrar-83-en p1",
+   "old": "And what will make you understand what the Sijjān is?",
+   "new": "And what will make you understand what the Sijjīn is?",
+   "why": "Sijjān -> Sijjīn"
+  },
+  {
+   "surah": 83,
+   "ayah": 17,
+   "page": "asrar-83-en p2",
+   "old": "Then it will be said: This is what you were used to believe.",
+   "new": "Then it will be said: This is what you were used to belie.",
+   "why": "believe. -> belie."
+  },
+  {
+   "surah": 83,
+   "ayah": 21,
+   "page": "asrar-83-en p2",
+   "old": "To which will bear witness those placed night.",
+   "new": "To which will bear witness those placed nigh.",
+   "why": "night. -> nigh."
+  },
+  {
+   "surah": 83,
+   "ayah": 27,
+   "page": "asrar-83-en p2",
+   "old": "And mixed therewith will be the water of Tasnūn.",
+   "new": "And mixed therewith will be the water of Tasnīm.",
+   "why": "Tasnūn. -> Tasnīm."
+  },
+  {
+   "surah": 83,
+   "ayah": 28,
+   "page": "asrar-83-en p2",
+   "old": "A spring whereof will drink those brought night.",
+   "new": "A spring whereof will drink those brought nigh.",
+   "why": "night. -> nigh."
+  },
+  {
+   "surah": 84,
+   "ayah": 2,
+   "page": "asrar-84-en p1",
+   "old": "And hearkens to its Rabb, and dutiful.",
+   "new": "And hearkens to its Rabb, and is dutiful.",
+   "why": "+ is"
+  },
+  {
+   "surah": 85,
+   "ayah": 22,
+   "page": "asrar-85-en p2",
+   "old": "Inscribed in a Preserved Table.",
+   "new": "Inscribed in a Preserved Tablet.",
+   "why": "Table. -> Tablet."
+  },
+  {
+   "surah": 89,
+   "ayah": 28,
+   "page": "asrar-89-en p3",
+   "old": "Return unto your Rabb, well- pleased and well-pleasing.",
+   "new": "Return unto your Rabb, well-pleased and well-pleasing.",
+   "why": "well- pleased -> well-pleased"
+  },
+  {
+   "surah": 91,
+   "ayah": 10,
+   "page": "asrar-91-en p1",
+   "old": "And miserable is he who has it.",
+   "new": "And miserable is he who has buried it.",
+   "why": "+ buried"
+  },
+  {
+   "surah": 111,
+   "ayah": 3,
+   "page": "asrar-111-en p1",
+   "old": "Soon he shall roast in a Fire.",
+   "new": "Soon he shall roast in a Fire Flame.",
+   "why": "Fire. -> Fire Flame."
+  }
+ ]
+}
