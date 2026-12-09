@@ -77,14 +77,15 @@ writes with `--write`, and each leaves the seed alone where it is not as the ste
    `outputs/darul-urdu-recheck-2026-12-09/work/f15_build_added_links.py`. Writes `book_links.json`
    only.
 8. `fix_asrar_english.py` - the Asrar-at-Tanzil English translation of the ayat (edition
-   `asrar-at-tanzil-en` in `quran_translations.json`) as printed, in 348 ayat
+   `asrar-at-tanzil-en` in `quran_translations.json`) as printed, in 353 ayat
    (`asrar_english_fixes.json`; the list of ayat in `asrar_english_ayat.txt`). Set word by word
    beside the book's own pages and then beside a second reading of the scans, it had words left out
    or added, words the print does not have ("believe" for "belie"), ayat standing twice, words cut at
    the old line ends, and in 21 ayat it stopped where a printed page ends, without the words the
    print carries on to the next page ("they are the dwell-"). The print's own slips keep the word
    meant ("upon" for its "u on"); the print's older wording ("Say you:", "He it is Who") is not in
-   it. An ayah is written only where its text is still the one read. Built by
+   it. The print's honorific marks (AS, SAW; 8 in 7 ayat) are written out as the app writes them
+   everywhere else: (Alaihi as-Salam), (Alaihim as-Salam), (Sall Allah-o Alaihi wa Sallam). An ayah is written only where its text is still the one read. Built by
    `outputs/darul-urdu-recheck-2026-12-09/work/f22_scan_check.py` with `f22_decide.py` and
    `f26_carry_walk.py`. Writes `quran_translations.json` only, and `verify_arabic.py` lets that
    file change in exactly those ayat, from their old text to their new one.
