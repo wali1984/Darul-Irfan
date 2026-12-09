@@ -38,10 +38,12 @@ extension NarrationManifest {
 /// screen. The Asrar-at-Tanzil tab shows Asrar's own translation, so only
 /// Asrar's narration may play there, never Akram-ut-Tarajum's in its place;
 /// while the manifest lists none, that tab offers the recitation alone. The
-/// other tabs show, and play, the translation edition chosen.
+/// other tabs show, and play, the translation edition chosen; so does the
+/// Arabic-only display, which shows no translation and no tabs.
 enum NarratedTranslation {
-    static func editionID(mode: QuranContentMode, chosen: String?, readingLanguage: String) -> String? {
-        mode == .asrarTanzil ? "asrar-at-tanzil-\(readingLanguage)" : chosen
+    static func editionID(mode: QuranContentMode, showsTranslation: Bool, chosen: String?,
+                          readingLanguage: String) -> String? {
+        showsTranslation && mode == .asrarTanzil ? "asrar-at-tanzil-\(readingLanguage)" : chosen
     }
 
     /// Whether the manifest lists a narration of `edition`'s translation.
@@ -51,9 +53,10 @@ enum NarratedTranslation {
     }
 
     /// `editionID`, when the manifest lists its narration; nil otherwise.
-    static func playable(mode: QuranContentMode, chosen: String?, readingLanguage: String,
-                         in manifest: NarrationManifest?) -> String? {
-        let edition = editionID(mode: mode, chosen: chosen, readingLanguage: readingLanguage)
+    static func playable(mode: QuranContentMode, showsTranslation: Bool, chosen: String?,
+                         readingLanguage: String, in manifest: NarrationManifest?) -> String? {
+        let edition = editionID(mode: mode, showsTranslation: showsTranslation, chosen: chosen,
+                                readingLanguage: readingLanguage)
         return isListed(edition, in: manifest) ? edition : nil
     }
 }

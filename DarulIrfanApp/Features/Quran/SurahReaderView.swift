@@ -504,7 +504,9 @@ struct SurahReaderView: View {
 
     /// The translation on screen, when its narration exists (in the Asrar tab,
     /// Asrar's own: never Akram-ut-Tarajum's).
-    private var narratedTranslationEdition: String? { viewModel.narratedTranslationEditionID }
+    private var narratedTranslationEdition: String? {
+        viewModel.narratedTranslationEditionID(showsTranslation: displayMode.showsTranslation)
+    }
 
     private var canPlayTranslation: Bool { narratedTranslationEdition != nil }
 
@@ -645,8 +647,9 @@ struct SurahReaderView: View {
         .shadow(color: DIColor.primaryDeep.opacity(0.35), radius: 14, x: 0, y: 8)
         .onChange(of: listenContent) { if isHere { player.stop() } }
         .onChange(of: listenScope) { if isHere { player.stop() } }
-        // Another tab shows another translation: a narration of the one before
-        // must not go on under it. The recitation alone plays on.
+        // Another tab, language or display shows another translation: a
+        // narration of the one before must not go on under it. The recitation
+        // alone plays on.
         .onChange(of: narratedTranslationEdition) { before, _ in
             if before != nil && isHere && player.content != .arabic { player.stop() }
         }
@@ -658,8 +661,9 @@ struct SurahReaderView: View {
         switch effectiveContent {
         case .arabic: return String(localized: "Recitation")
         case .translation:
-            // The Asrar tab narrates Asrar's own translation (NarratedTranslation).
-            let title = viewModel.contentMode == .asrarTanzil ? QuranContentMode.asrarTanzil.title : viewModel.translationEdition?.title
+            // What plays is named: in the Asrar tab, Asrar's own translation (NarratedTranslation).
+            let asrar = narratedTranslationEdition?.hasPrefix("asrar-at-tanzil-") == true
+            let title = asrar ? QuranContentMode.asrarTanzil.title : viewModel.translationEdition?.title
             return String(localized: String.LocalizationValue(title ?? "Translation"))
         case .both: return String(localized: "Recitation, then translation, ayah by ayah")
         }
@@ -1259,7 +1263,8 @@ private struct AyahCardView: View {
 
     @ViewBuilder
     private var playButton: some View {
-        if viewModel.recitation != nil || viewModel.narratedTranslationEditionID != nil {
+        if viewModel.recitation != nil
+            || viewModel.narratedTranslationEditionID(showsTranslation: displayMode.showsTranslation) != nil {
             Button {
                 if isSounding {
                     player.pause()

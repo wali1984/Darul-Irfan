@@ -16,36 +16,44 @@ final class NarratedTranslationTests: XCTestCase {
             "asrar-at-tanzil-en": ["tafsir": ["001001"]],
         ])
 
+    /// A display that shows the translation, as the Asrar tab's text is seen.
+    private func playable(_ mode: QuranContentMode, _ chosen: String?, _ language: String,
+                          in manifest: NarrationManifest?) -> String? {
+        NarratedTranslation.playable(mode: mode, showsTranslation: true, chosen: chosen,
+                                     readingLanguage: language, in: manifest)
+    }
+
     func testAsrarTabNeverPlaysAkramUtTarajum() {
-        XCTAssertNil(NarratedTranslation.playable(mode: .asrarTanzil, chosen: "akram-ut-tarajum-en",
-                                                  readingLanguage: "en", in: live))
-        XCTAssertNil(NarratedTranslation.playable(mode: .asrarTanzil, chosen: "akram-ut-tarajum-ur",
-                                                  readingLanguage: "ur", in: live))
+        XCTAssertNil(playable(.asrarTanzil, "akram-ut-tarajum-en", "en", in: live))
+        XCTAssertNil(playable(.asrarTanzil, "akram-ut-tarajum-ur", "ur", in: live))
     }
 
     func testAsrarTabPlaysAsrarsOwnNarrationOncePublished() {
         var manifest = live
         manifest.editions["asrar-at-tanzil-en"]?["translation"] = ["001001"]
-        XCTAssertEqual(NarratedTranslation.playable(mode: .asrarTanzil, chosen: "akram-ut-tarajum-en",
-                                                    readingLanguage: "en", in: manifest), "asrar-at-tanzil-en")
+        XCTAssertEqual(playable(.asrarTanzil, "akram-ut-tarajum-en", "en", in: manifest), "asrar-at-tanzil-en")
         // The Urdu reader's Asrar tab: no Urdu narration of Asrar, so still none.
-        XCTAssertNil(NarratedTranslation.playable(mode: .asrarTanzil, chosen: "akram-ut-tarajum-ur",
-                                                  readingLanguage: "ur", in: manifest))
+        XCTAssertNil(playable(.asrarTanzil, "akram-ut-tarajum-ur", "ur", in: manifest))
     }
 
     func testOtherTabsPlayTheChosenTranslation() {
         for mode in [QuranContentMode.tarajum, .akramTafaseer] {
-            XCTAssertEqual(NarratedTranslation.playable(mode: mode, chosen: "akram-ut-tarajum-en",
-                                                        readingLanguage: "en", in: live), "akram-ut-tarajum-en")
-            XCTAssertEqual(NarratedTranslation.playable(mode: mode, chosen: "akram-ut-tarajum-ur",
-                                                        readingLanguage: "ur", in: live), "akram-ut-tarajum-ur")
+            XCTAssertEqual(playable(mode, "akram-ut-tarajum-en", "en", in: live), "akram-ut-tarajum-en")
+            XCTAssertEqual(playable(mode, "akram-ut-tarajum-ur", "ur", in: live), "akram-ut-tarajum-ur")
         }
     }
 
+    /// The Arabic-only display shows no translation and hides the tabs: the
+    /// translation chosen plays, whichever tab was open before.
+    func testArabicOnlyPlaysTheChosenTranslation() {
+        XCTAssertEqual(NarratedTranslation.playable(mode: .asrarTanzil, showsTranslation: false,
+                                                    chosen: "akram-ut-tarajum-ur", readingLanguage: "ur",
+                                                    in: live), "akram-ut-tarajum-ur")
+    }
+
     func testNothingPlaysWithoutAListedNarration() {
-        XCTAssertNil(NarratedTranslation.playable(mode: .tarajum, chosen: "akram-ut-tarajum-en",
-                                                  readingLanguage: "en", in: nil))
-        XCTAssertNil(NarratedTranslation.playable(mode: .tarajum, chosen: nil, readingLanguage: "en", in: live))
+        XCTAssertNil(playable(.tarajum, "akram-ut-tarajum-en", "en", in: nil))
+        XCTAssertNil(playable(.tarajum, nil, "en", in: live))
         XCTAssertFalse(NarratedTranslation.isListed("asrar-at-tanzil-en", in: live))
         XCTAssertTrue(NarratedTranslation.isListed("akram-ut-tarajum-en", in: live))
     }
