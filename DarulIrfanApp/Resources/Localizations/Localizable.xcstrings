@@ -44112,6 +44112,40 @@
           }
         }
       }
+    },
+    "Self-accountability (Muhasba)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Self-accountability (Muhasba)"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اپنا محاسبہ"
+          }
+        }
+      }
+    },
+    "Your practices · Your goals · Your day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your practices · Your goals · Your day"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ کے معمولات · آپ کے اہداف · آپ کا دن"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

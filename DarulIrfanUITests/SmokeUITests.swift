@@ -139,6 +139,34 @@ final class SmokeUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Your Daily Personal Zikr"].exists)
     }
 
+    /// Self-accountability (Muhasba), in Your Daily Personal Zikr's look,
+    /// follows the Chain of Transmission and opens My Day in the Zikr tab.
+    /// My Day's Online Zikr card, on a day without its mark, brings the tab
+    /// back to its own top; a day already marked is left as it was found.
+    func testMuhasbaOpensMyDayFromZikr() {
+        let app = makeApp()
+        app.launch()
+        openTab("Zikr", in: app)
+        let muhasba = app.buttons["muhasba-entry"]
+        reveal(muhasba, in: app)
+        XCTAssertTrue(muhasba.label.contains("Self-accountability (Muhasba)"), "The card is named Self-accountability (Muhasba), not \(muhasba.label)")
+        let shajra = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Chain of Transmission")).firstMatch
+        XCTAssertTrue(shajra.exists, "The Zikr tab keeps the Chain of Transmission")
+        XCTAssertGreaterThan(muhasba.frame.minY, shajra.frame.minY, "Self-accountability follows the Chain of Transmission")
+        muhasba.tap()
+        XCTAssertTrue(app.navigationBars["My Day"].waitForExistence(timeout: 10), "The card opens My Day")
+
+        let online = app.buttons["practice-open-online-zikr"]
+        if online.waitForExistence(timeout: 5) {
+            reveal(online, in: app)
+            online.tap()
+            XCTAssertTrue(muhasba.waitForExistence(timeout: 10), "Online Zikr brings the Zikr tab back to its top")
+            XCTAssertFalse(app.navigationBars["My Day"].exists, "My Day leaves the Zikr tab's stack")
+        } else {
+            XCTAssertTrue(app.buttons["practice-online-zikr"].exists, "My Day lists Online Zikr")
+        }
+    }
+
     /// Verifies all five tabs exist and are tappable. If the install is fresh
     /// it first walks onboarding defensively; when onboarding cannot be
     /// completed in this environment (no location/network), the test skips.

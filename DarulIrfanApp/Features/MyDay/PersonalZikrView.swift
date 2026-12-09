@@ -315,24 +315,18 @@ struct PersonalZikrView: View {
     }
 }
 
+/// Your Daily Personal Zikr's entry: the Zikr tab's emerald card
+/// (`ZikrEmeraldEntry`, shared with Self-accountability).
 @MainActor
 struct PersonalZikrLink: View {
     var body: some View {
-        NavigationLink { PersonalZikrView() } label: {
-            HStack(spacing: 14) {
-                DILivingSealMark(diameter: 42).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Your Daily Personal Zikr").diInterfaceFont(.headline).foregroundStyle(Color(hex: 0xFFE3A0))
-                    Text("Your sequence · Your time · Your progress").diInterfaceFont(.caption).foregroundStyle(.white.opacity(0.85))
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.forward").foregroundStyle(Color(hex: 0xFFE3A0))
-            }
-            .padding(18).frame(maxWidth: .infinity)
-            .background(LinearGradient(colors: [Color(hex: 0x0B7250), Color(hex: 0x064B34)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 22))
+        ZikrEmeraldEntry(
+            titleKey: "Your Daily Personal Zikr",
+            subtitleKey: "Your sequence · Your time · Your progress",
+            identifier: "personal-zikr-entry"
+        ) {
+            PersonalZikrView()
         }
-        .buttonStyle(DIPressableStyle())
-        .accessibilityIdentifier("personal-zikr-entry")
     }
 }
 
