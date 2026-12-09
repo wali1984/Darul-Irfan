@@ -16,6 +16,10 @@ final class ZikrHomeViewModel {
     private let trackerRepository: (any TrackerRepositoryProtocol)?
     /// Whether this person is shown the full app; nil asks `AppPhase`.
     private let fullAppOverride: Bool?
+    /// The full app's recordings: the member's own list on the platform
+    /// (`GET /v1/members/recorded-zikr`), which answers only the people
+    /// offered the full app. The public feed has none since 8 December.
+    private let readRecordings: @Sendable () async throws -> [OfficialFeedItem]
     private var showsFullApp: Bool { fullAppOverride ?? AppPhase.shared.showsFullApp }
 
     private(set) var sessions: [ZikrSession] = []
@@ -49,7 +53,8 @@ final class ZikrHomeViewModel {
         watchSync: WatchSyncService,
         prayerCalculation: any PrayerCalculationServicing,
         trackerRepository: (any TrackerRepositoryProtocol)? = nil,
-        fullApp: Bool? = nil
+        fullApp: Bool? = nil,
+        recordings: (@Sendable () async throws -> [OfficialFeedItem])? = nil
     ) {
         self.notifications = notifications
         self.platform = platform
@@ -57,6 +62,7 @@ final class ZikrHomeViewModel {
         self.prayerCalculation = prayerCalculation
         self.trackerRepository = trackerRepository
         self.fullAppOverride = fullApp
+        self.readRecordings = recordings ?? { try await MemberGroupService().recordedZikr() }
     }
 
     /// Daily Zikr's session, shown on the Our Sheikh card. It stays in
@@ -79,32 +85,30 @@ final class ZikrHomeViewModel {
         item.title.localizedCaseInsensitiveContains("online zikr")
     }
 
-    /// The recordings for the card, in the full app only. The channel's
-    /// uploads are mostly the daily zikr streams; the feed is read on (three
-    /// pages at most) until the list is full. When no page loads, the list
-    /// keeps what it showed. In Phase 1 nothing is read and nothing is kept.
+    /// The recordings for the card, in the full app only, from the member's
+    /// own list on the platform: the public feed has left them out since 8
+    /// December. When the list cannot be read, the card keeps what it
+    /// showed. In Phase 1 nothing is read and nothing is kept.
     func loadRecordedZikr(forceRefresh: Bool = false) async {
         guard showsFullApp else {
             if !recordedZikr.isEmpty { recordedZikr = [] }
             return
         }
-        var recordings: [OfficialFeedItem]?
-        var cursor: String?
-        for _ in 0..<3 {
-            guard let page = try? await platform.feed(after: cursor, forceRefresh: forceRefresh) else { break }
-            let found = page.items.filter { PhaseOneRoutes.isRecordedZikr($0) }
-            recordings = (recordings ?? []) + found
-            guard (recordings?.count ?? 0) < Self.recordingsListed, let next = page.nextCursor else { break }
-            cursor = next
-        }
-        // The switch may have been turned off while the pages were read.
+        let recordings = try? await readRecordings()
+        // The switch may have been turned off while the list was read.
         guard showsFullApp else {
             if !recordedZikr.isEmpty { recordedZikr = [] }
             return
         }
-        if let recordings {
-            recordedZikr = Array(recordings.sorted { $0.publishedAt > $1.publishedAt }.prefix(Self.recordingsListed))
-        }
+        if let recordings { recordedZikr = Self.listed(recordings) }
+    }
+
+    /// What the card lists of the recordings it is given: the daily Zikr's
+    /// alone, newest first, ten at most.
+    static func listed(_ items: [OfficialFeedItem]) -> [OfficialFeedItem] {
+        Array(items.filter { PhaseOneRoutes.isRecordedZikr($0) }
+            .sorted { $0.publishedAt > $1.publishedAt }
+            .prefix(recordingsListed))
     }
 
     func load(forceRefresh: Bool = false) async {

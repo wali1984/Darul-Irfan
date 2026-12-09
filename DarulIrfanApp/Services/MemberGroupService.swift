@@ -259,6 +259,14 @@ actor MemberGroupService {
         try await authorized(MemberProfile.self, path: "v1/members/me")
     }
 
+    /// The daily online Zikr's recordings, newest first (30 at most), for
+    /// the people offered the full app alone (owner, 2026-12-08: "for Zikr
+    /// recordings this is only accessible to admins"). The public feed has
+    /// left them out since 8 December; the server refuses anyone else.
+    func recordedZikr() async throws -> [OfficialFeedItem] {
+        try await authorized(RecordedZikrList.self, path: "v1/members/recorded-zikr").items
+    }
+
     // MARK: Group admin actions
 
     /// `media` are keys from `uploadPostMedia`, in the order they show.
@@ -755,6 +763,11 @@ actor MemberGroupService {
         }
         return value
     }
+}
+
+/// `GET /v1/members/recorded-zikr`: the items in the feed's own shape.
+private struct RecordedZikrList: Decodable {
+    var items: [OfficialFeedItem]
 }
 
 /// Whether this phone shows its member's Halqah notices: posts, sessions and
