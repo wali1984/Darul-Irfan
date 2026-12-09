@@ -50,7 +50,9 @@ struct PrivacySettingsView: View {
                 PrivacyCard(
                     systemImage: "internaldrive.fill",
                     titleKey: "Your data is yours",
-                    bodyKey: "Bookmarks, prayer records, tasbih counts, and downloads are stored locally. Your phone’s backup or device-transfer settings may retain a copy of some app data after the app is deleted."
+                    bodyKey: "Bookmarks, prayer records, tasbih counts, and downloads are stored locally. Your phone’s backup or device-transfer settings may retain a copy of some app data after the app is deleted.",
+                    // More > Name (`PersonalProfile`); Docs/PRIVACY.md says the same.
+                    noteKey: "A name and gender you enter under More stay on this phone."
                 )
                 .diAppear(delay: 0.24)
 
@@ -137,6 +139,8 @@ private struct PrivacyCard: View {
     let systemImage: String
     let titleKey: LocalizedStringKey
     let bodyKey: LocalizedStringKey
+    /// A sentence of its own under the body, when the card has one.
+    var noteKey: LocalizedStringKey? = nil
 
     var body: some View {
         DIElevatedCard {
@@ -159,6 +163,12 @@ private struct PrivacyCard: View {
                 Text(bodyKey)
                     .diInterfaceFont(.subheadline)
                     .foregroundStyle(DIColor.textPrimary)
+
+                if let noteKey {
+                    Text(noteKey)
+                        .diInterfaceFont(.subheadline)
+                        .foregroundStyle(DIColor.textPrimary)
+                }
             }
         }
     }

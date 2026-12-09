@@ -148,6 +148,8 @@ struct DarulIrfanApp: App {
             } else if launchArguments.contains("--uitesting-theme-light") {
                 await appState.updateSettings { $0.theme = .light }
             }
+            // My Day's picture tour: a name over the day on its main card.
+            await MyDaySample.nameIfAsked(appState: appState)
             if launchArguments.contains(where: { $0.hasPrefix("--uitesting") }) {
                 // The Read tab reopens on the reader last used, which would
                 // make "does Read offer both?" depend on whatever a previous

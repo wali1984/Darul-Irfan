@@ -43364,6 +43364,210 @@
           }
         }
       }
+    },
+    "Gender": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gender"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جنس"
+          }
+        }
+      }
+    },
+    "Gender not set": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not set"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "طے نہیں"
+          }
+        }
+      }
+    },
+    "Male": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Male"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مرد"
+          }
+        }
+      }
+    },
+    "Female": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Female"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خاتون"
+          }
+        }
+      }
+    },
+    "Daily Online Zikr with Sheikh-ul-Mukarram": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily Online Zikr with Sheikh-ul-Mukarram"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شیخ المکرم کے ساتھ روزانہ آن لائن ذکر"
+          }
+        }
+      }
+    },
+    "Recite Qur'an": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recite Qur'an"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تلاوتِ قرآن"
+          }
+        }
+      }
+    },
+    "Nightly Prayer (Tahajjud)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nightly Prayer (Tahajjud)"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تہجد کی نماز"
+          }
+        }
+      }
+    },
+    "Daily Obligatory Prayers (Five Farz Prayers)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily Obligatory Prayers (Five Farz Prayers)"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روزانہ کی فرض نمازیں (پانچوں فرض نمازیں)"
+          }
+        }
+      }
+    },
+    "Tasbih - Astaghfar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasbih - Astaghfar"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسبیح - استغفار"
+          }
+        }
+      }
+    },
+    "Tasbih - Durood Sharif": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasbih - Durood Sharif"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسبیح - درود شریف"
+          }
+        }
+      }
+    },
+    "A name and gender you enter under More stay on this phone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A name and gender you enter under More stay on this phone."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«مزید» میں درج کیا گیا نام اور جنس اسی فون پر رہتے ہیں۔"
+          }
+        }
+      }
+    },
+    "What you do in the app is marked by itself: 30 minutes of Your Daily Personal Zikr, 10 minutes in the Daily Online Zikr with Sheikh-ul-Mukarram, 5 minutes of reciting the Qur'an, all five Farz prayers marked, alone or in congregation, and your number reached on the Tasbih counter for Astaghfar and for Durood Sharif.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you do in the app is marked by itself: 30 minutes of Your Daily Personal Zikr, 10 minutes in the Daily Online Zikr with Sheikh-ul-Mukarram, 5 minutes of reciting the Qur'an, all five Farz prayers marked, alone or in congregation, and your number reached on the Tasbih counter for Astaghfar and for Durood Sharif."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جو معمول آپ ایپ میں ادا کریں اس پر نشان خود لگ جاتا ہے: «آپ کا روزانہ ذاتی ذکر» کے 30 منٹ، «شیخ المکرم کے ساتھ روزانہ آن لائن ذکر» کے 10 منٹ، قرآن کی تلاوت کے 5 منٹ، پانچوں فرض نمازوں پر نشان، اکیلے یا باجماعت، اور استغفار اور درود شریف کے تسبیح کاؤنٹر پر اپنی تعداد پوری کرنا۔"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

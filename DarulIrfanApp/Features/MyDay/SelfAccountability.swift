@@ -32,15 +32,20 @@ struct AccountabilityPractice: Identifiable, Equatable, Sendable {
 }
 
 enum SelfAccountability {
-    /// The form's seven practices, in the form's order.
+    /// The form's seven practices, in the form's order. Their names are the
+    /// owner's of 9 December 2026, each under a catalogue key of its own;
+    /// the ids never change, so every mark, the app's own marks and the
+    /// reminders' buttons stay where they are. The names before them stay in
+    /// the catalogue while a Tasbih counter may still hold one
+    /// (`PracticeCounters.formerTitles`).
     static let builtIn: [AccountabilityPractice] = [
-        AccountabilityPractice(id: "online-zikr", title: "Online Zikr with Hazrat ji (MZA)"),
-        AccountabilityPractice(id: "tilawat", title: "Tilawat", detail: "Akram-ut-Tarajum and Akram-ut-Tafaseer"),
-        AccountabilityPractice(id: "tahajjud", title: "Tahajjud"),
-        AccountabilityPractice(id: "congregation", title: "Five daily prayers", detail: "Alone or in congregation"),
-        AccountabilityPractice(id: "istighfar", title: "Istighfar", detail: "Your prescribed or easy number"),
-        AccountabilityPractice(id: "durood", title: "Durood Sharif", detail: "Your prescribed or easy number"),
-        AccountabilityPractice(id: "personal-zikr", title: "Personal Zikr", detail: "At least 30 minutes"),
+        AccountabilityPractice(id: "online-zikr", title: "Daily Online Zikr with Sheikh-ul-Mukarram"),
+        AccountabilityPractice(id: "tilawat", title: "Recite Qur'an", detail: "Akram-ut-Tarajum and Akram-ut-Tafaseer"),
+        AccountabilityPractice(id: "tahajjud", title: "Nightly Prayer (Tahajjud)"),
+        AccountabilityPractice(id: "congregation", title: "Daily Obligatory Prayers (Five Farz Prayers)", detail: "Alone or in congregation"),
+        AccountabilityPractice(id: "istighfar", title: "Tasbih - Astaghfar", detail: "Your prescribed or easy number"),
+        AccountabilityPractice(id: "durood", title: "Tasbih - Durood Sharif", detail: "Your prescribed or easy number"),
+        AccountabilityPractice(id: "personal-zikr", title: "Your Daily Personal Zikr", detail: "At least 30 minutes"),
     ]
 
     /// The longest name a practice of the person's own may have.

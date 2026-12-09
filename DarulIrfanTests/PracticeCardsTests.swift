@@ -113,8 +113,42 @@ final class PracticeCardsTests: XCTestCase {
         )
         // The practice that leads to the prayer tracker counts a prayer read alone or in congregation.
         let five = SelfAccountability.builtIn.first { $0.id == "congregation" }
-        XCTAssertEqual(five?.title, "Five daily prayers")
+        XCTAssertEqual(five?.title, "Daily Obligatory Prayers (Five Farz Prayers)")
         XCTAssertEqual(five?.detail, "Alone or in congregation")
+    }
+
+    /// The practices' names of 9 December 2026 (owner), each under a key of
+    /// its own; the ids, which every mark is kept under, are as they were,
+    /// and so are the details.
+    func testThePracticesCarryTheirNewNamesUnderTheSameIDs() throws {
+        let practices = SelfAccountability.builtIn
+        XCTAssertEqual(practices.map(\.id), [
+            "online-zikr", "tilawat", "tahajjud", "congregation", "istighfar", "durood", "personal-zikr",
+        ])
+        XCTAssertEqual(practices.map(\.title), [
+            "Daily Online Zikr with Sheikh-ul-Mukarram",
+            "Recite Qur'an",
+            "Nightly Prayer (Tahajjud)",
+            "Daily Obligatory Prayers (Five Farz Prayers)",
+            "Tasbih - Astaghfar",
+            "Tasbih - Durood Sharif",
+            "Your Daily Personal Zikr",
+        ])
+        XCTAssertEqual(practices.map(\.detail), [
+            nil,
+            "Akram-ut-Tarajum and Akram-ut-Tafaseer",
+            nil,
+            "Alone or in congregation",
+            "Your prescribed or easy number",
+            "Your prescribed or easy number",
+            "At least 30 minutes",
+        ])
+        // Every name reads in Urdu; the shared "Tahajjud" key is not one of them.
+        let urdu = try strings("ur")
+        for practice in practices {
+            XCTAssertNotEqual(urdu.localizedString(forKey: practice.title, value: nil, table: nil), practice.title, practice.title)
+        }
+        XCTAssertFalse(practices.map(\.title).contains("Tahajjud"))
     }
 
     // MARK: - The practice's counter
@@ -148,7 +182,7 @@ final class PracticeCardsTests: XCTestCase {
 
             // The first time: a counter named after the practice, with no number yet.
             let made = try await PracticeCounters.counter(for: "istighfar", repository: repository, defaults: defaults, now: first, calendar: utc)
-            XCTAssertEqual(made.title, "Istighfar")
+            XCTAssertEqual(made.title, "Tasbih - Astaghfar")
             XCTAssertNil(made.target)
             XCTAssertEqual(made.count, 0)
             XCTAssertEqual(PracticeCounters.counterID(for: "istighfar", defaults: defaults), made.id)
@@ -278,6 +312,55 @@ final class PracticeCardsTests: XCTestCase {
             XCTAssertEqual(PracticeCounters.shownTitle(of: kept, defaults: defaults), inUrdu)
             LanguageManager.apply(.english)
             XCTAssertEqual(PracticeCounters.shownTitle(of: kept, defaults: defaults), istighfar.title)
+        }
+    }
+
+    /// Istighfar became "Tasbih - Astaghfar" and Durood Sharif "Tasbih -
+    /// Durood Sharif" (owner, 9 December 2026). A counter made under the
+    /// former name, in English or in Urdu, is still the practice's own: it
+    /// goes on following the language, under the new name, wherever
+    /// `shownTitle` names it (the Tasbih list, the widget, the Watch).
+    func testACounterMadeUnderAFormerNameFollowsTheLanguageUnderTheNewOne() async throws {
+        let urdu = try strings("ur")
+        let english = Bundle.main.path(forResource: "en", ofType: "lproj").flatMap { Bundle(path: $0) }
+            ?? Bundle(for: PracticeCardsTests.self)
+        XCTAssertEqual(PracticeCounters.formerTitles["istighfar"], ["Istighfar"])
+        XCTAssertEqual(PracticeCounters.formerTitles["durood"], ["Durood Sharif"])
+        XCTAssertEqual(Set(PracticeCounters.formerTitles.keys), Set(PracticeCounters.practiceIDs))
+        try await withDefaults { defaults in
+            let now = TestDates.make(year: 2026, month: 12, day: 9, hour: 6, timeZone: TestDates.utc)
+            for practiceID in PracticeCounters.practiceIDs {
+                let practice = try XCTUnwrap(PracticeCounters.practice(practiceID))
+                let newInUrdu = urdu.localizedString(forKey: practice.title, value: nil, table: nil)
+                XCTAssertNotEqual(newInUrdu, practice.title, "No Urdu for \(practice.title)")
+                for former in try XCTUnwrap(PracticeCounters.formerTitles[practiceID]) {
+                    // The former key keeps its Urdu in the catalogue.
+                    let formerInUrdu = urdu.localizedString(forKey: former, value: nil, table: nil)
+                    XCTAssertNotEqual(formerInUrdu, former, "No Urdu for the former \(former)")
+                    XCTAssertNotEqual(former, practice.title)
+                    XCTAssertTrue(PracticeCounters.ownNames(of: practice).isSuperset(of: [former, formerInUrdu, practice.title, newInUrdu]))
+
+                    for held in [former, formerInUrdu, "  " + former + " "] {
+                        let counter = TasbihCounter(id: UUID(), title: held, target: 100, count: 12, lifetimeCount: 40, updatedAt: now)
+                        PracticeCounters.link(practiceID, to: counter.id, defaults: defaults)
+                        XCTAssertEqual(PracticeCounters.practiceNaming(counter, defaults: defaults)?.id, practiceID, held)
+                        XCTAssertEqual(PracticeCounters.shownTitle(of: counter, defaults: defaults, inUse: english), practice.title, held)
+                        XCTAssertEqual(PracticeCounters.shownTitle(of: counter, defaults: defaults, inUse: urdu), newInUrdu, held)
+                        // Its editor saved with the name it showed, or the old one: the new key is kept.
+                        XCTAssertEqual(PracticeCounters.titleToKeep(newInUrdu, for: counter, defaults: defaults), practice.title)
+                        XCTAssertEqual(PracticeCounters.titleToKeep(practice.title, for: counter, defaults: defaults), practice.title)
+                        XCTAssertEqual(PracticeCounters.titleToKeep(held, for: counter, defaults: defaults), practice.title)
+
+                        // A counter of the person's own under that name is no practice's.
+                        let own = TasbihCounter(id: UUID(), title: held, target: nil, count: 0, lifetimeCount: 0, updatedAt: now)
+                        XCTAssertNil(PracticeCounters.practiceNaming(own, defaults: defaults))
+                        XCTAssertEqual(PracticeCounters.shownTitle(of: own, defaults: defaults, inUse: urdu), held)
+                    }
+                }
+            }
+            // A former name of the other practice is not this one's.
+            let durood = try XCTUnwrap(PracticeCounters.practice("durood"))
+            XCTAssertFalse(PracticeCounters.ownNames(of: durood).contains("Istighfar"))
         }
     }
 

@@ -273,6 +273,8 @@ struct MyDayView: View {
     private func hero(_ proxy: ScrollViewProxy) -> some View {
         MyDayHero(
             day: chosenDay,
+            // Kept on this phone only (More > Name).
+            name: appState.settings.profile.name,
             hijriText: dependencies.hijri.hijriDateText(
                 for: isToday ? Date() : noon(of: chosenDay),
                 offsetDays: appState.settings.hijri.dayOffset,

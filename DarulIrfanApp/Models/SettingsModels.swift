@@ -87,6 +87,60 @@ enum QuranReaderDisplayMode: String, Codable, Sendable, CaseIterable, Identifiab
     var showsTranslation: Bool { self != .arabicOnly }
 }
 
+// MARK: - Name and gender (on this phone only)
+
+/// The gender a person may give under More > Name. The raw values are what
+/// is saved, so they never change.
+enum PersonalGender: String, Codable, Sendable, CaseIterable, Identifiable {
+    case male
+    case female
+
+    var id: String { rawValue }
+}
+
+/// The name and gender a person may give under More > Name, both optional
+/// and unset at first. Kept in the settings on this phone only: never sent
+/// anywhere (not to the account, the Our Sheikh visitor profile or the
+/// Halqah), and not cleared by signing out.
+struct PersonalProfile: Codable, Sendable, Equatable {
+    /// The longest name kept, in characters.
+    static let nameLimit = 80
+
+    var name: String?
+    var gender: PersonalGender?
+
+    /// The name to show (Settings, My Day): nil when none is kept.
+    var shownName: String? { name.flatMap(Self.cleanName) }
+
+    init(name: String? = nil, gender: PersonalGender? = nil) {
+        self.name = name
+        self.gender = gender
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case name, gender
+    }
+
+    /// Reads leniently: a value this build cannot read is left unset, so it
+    /// never costs the rest of the settings.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        name = try? values.decodeIfPresent(String.self, forKey: .name)
+        gender = (try? values.decodeIfPresent(String.self, forKey: .gender))
+            .flatMap(PersonalGender.init(rawValue:))
+    }
+
+    /// The name as it is kept: line breaks become spaces, spaces at either
+    /// end go, and at most `nameLimit` characters stay. Nil when nothing is
+    /// left.
+    static func cleanName(_ raw: String) -> String? {
+        let oneLine = raw.components(separatedBy: .newlines).joined(separator: " ")
+        let trimmed = oneLine.trimmingCharacters(in: .whitespacesAndNewlines)
+        let kept = String(trimmed.prefix(nameLimit)).trimmingCharacters(in: .whitespacesAndNewlines)
+        return kept.isEmpty ? nil : kept
+    }
+}
+
 /// Root user settings persisted locally. Everything here is on-device only.
 struct AppSettings: Codable, Sendable, Equatable {
     // Identity & appearance
@@ -130,6 +184,10 @@ struct AppSettings: Codable, Sendable, Equatable {
     // Check-ins and words of appreciation (Settings > Notifications).
     var encouragement = EncouragementPreferences()
 
+    // The name and gender given under More > Name. On this phone only: never
+    // sent anywhere, and not cleared by signing out.
+    var profile = PersonalProfile()
+
     static let `default` = AppSettings()
 
     private enum CodingKeys: String, CodingKey {
@@ -138,6 +196,7 @@ struct AppSettings: Codable, Sendable, Equatable {
         case lastKnownPlace, calculation, prayerNotifications, hijri
         case hasCompletedOnboarding, autoDownloadOnWifi, push, diagnosticsConsent, liveActivitiesEnabled
         case encouragement
+        case profile
     }
 
     init() {}
@@ -167,6 +226,9 @@ struct AppSettings: Codable, Sendable, Equatable {
         liveActivitiesEnabled = try values.decodeIfPresent(Bool.self, forKey: .liveActivitiesEnabled) ?? false
         encouragement = try values.decodeIfPresent(EncouragementPreferences.self, forKey: .encouragement)
             ?? EncouragementPreferences()
+        // Leniently: a profile this build cannot read is left unset rather
+        // than costing every other setting.
+        profile = (try? values.decodeIfPresent(PersonalProfile.self, forKey: .profile)) ?? PersonalProfile()
     }
 }
 

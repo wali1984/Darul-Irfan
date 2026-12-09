@@ -6,7 +6,9 @@ import SwiftUI
 // and its fast, with how much of the day is marked at its centre. A legend
 // beside the ring names each band with its count; a tap on one brings its
 // card up. The bands draw from nothing when the page opens and move with
-// every mark; under Reduce Motion they stand at their values.
+// every mark; under Reduce Motion they stand at their values. Over the day,
+// the name the person gave under More > Name, when they gave one (owner,
+// 9 December 2026: "display it in Main card where the date and summary is").
 
 /// The parts of My Day the head's legend leads to, in the page's order.
 enum MyDayPart: String, Hashable {
@@ -40,6 +42,9 @@ enum MyDayBand {
 
 struct MyDayHero: View {
     let day: Date
+    /// The name given under More > Name (`PersonalProfile`), shown as typed
+    /// over the weekday; nil when none was given.
+    var name: String? = nil
     /// The Hijri date in the app's language, with the person's own
     /// adjustment; empty when there is none to show.
     let hijriText: String
@@ -51,6 +56,7 @@ struct MyDayHero: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.locale) private var locale
 
     private static let paleGold = Color(hex: 0xFFE9A8)
 
@@ -85,6 +91,16 @@ struct MyDayHero: View {
 
     private var dateBlock: some View {
         VStack(alignment: .leading, spacing: 3) {
+            // The person's name, as typed, on one line: it runs the way its
+            // own letters read, and is read with the date as one header.
+            if let shownName {
+                Text(verbatim: shownName)
+                    .diInterfaceFont(.headline, weight: .bold)
+                    .foregroundStyle(Self.paleGold)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .environment(\.layoutDirection, nameReadsRightToLeft(shownName) ? .rightToLeft : .leftToRight)
+            }
             Text(day, format: .dateTime.weekday(.wide))
                 .diInterfaceFont(.title, weight: .heavy)
                 .foregroundStyle(Color.white)
@@ -102,6 +118,16 @@ struct MyDayHero: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("my-day-hero-date")
+    }
+
+    /// The name to show: nil when none was given or only spaces were.
+    private var shownName: String? {
+        name.flatMap(PersonalProfile.cleanName)
+    }
+
+    /// With no letters in the name, the app's own language decides.
+    private func nameReadsRightToLeft(_ text: String) -> Bool {
+        ScriptDirection.isRightToLeft(text, fallbackLanguage: locale.language.languageCode?.identifier)
     }
 
     // MARK: The legend
