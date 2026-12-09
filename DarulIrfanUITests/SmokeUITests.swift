@@ -339,12 +339,22 @@ final class SmokeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["silsila-tasawwuf"].waitForExistence(timeout: 10), "Teachings must list its pages")
     }
 
-    /// Today's Light names its zikr card Tasbih, on the switch and in the
-    /// card's heading, and the Topics are Today's last section.
-    func testTodayShowsTasbihInTodaysLightAndTheTopics() {
+    /// Today: the Theme of the day alone under the prayer card, over the
+    /// tools, My Day first; Today's Light names its zikr card Tasbih, on the
+    /// switch and in the card's heading; no Topics section.
+    func testTodayShowsTheThemeOfTheDayAndTasbihInTodaysLight() {
         let app = makeApp()
         app.launch()
         openTab("Today", in: app)
+        let theme = app.buttons["today-theme-of-the-day"]
+        bringIntoView(theme, in: app)
+        XCTAssertTrue(theme.label.localizedCaseInsensitiveContains("Theme of the day"), "Today must show the theme of the day")
+        let myDay = app.buttons["quick-tool-checklist"]
+        let duas = app.buttons["quick-tool-hands.and.sparkles"]
+        XCTAssertTrue(myDay.waitForExistence(timeout: 5) && duas.exists, "Today must offer its tools")
+        XCTAssertGreaterThan(myDay.frame.minY, theme.frame.minY, "The tools follow the theme of the day")
+        XCTAssertLessThan(myDay.frame.minX, duas.frame.minX, "My Day is the first tool")
+
         // The Tasbih orb above carries the same name: the switch's choice is
         // the one that is not an orb.
         let tasbih = app.buttons.matching(
@@ -362,13 +372,14 @@ final class SmokeUITests: XCTestCase {
             "The card is no longer headed Zikr of the Day"
         )
 
-        let topics = app.descendants(matching: .any).matching(identifier: "today-topics").firstMatch
-        bringIntoView(topics, in: app)
-        let theme = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Theme of the day")).firstMatch
-        XCTAssertTrue(theme.waitForExistence(timeout: 10), "Today must show the theme of the day")
-        let allThemes = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "All [0-9]+ themes")).firstMatch
-        bringIntoView(allThemes, in: app)
-        XCTAssertGreaterThan(allThemes.frame.minY, theme.frame.minY, "The themes follow the theme of the day")
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "today-topics").firstMatch.exists,
+            "The Topics section left Today"
+        )
+        XCTAssertFalse(
+            app.buttons.matching(NSPredicate(format: "label MATCHES %@", "All [0-9]+ themes")).firstMatch.exists,
+            "Today lists no themes"
+        )
     }
 
     /// Launches under an RTL locale and ensures the app reaches a usable root.

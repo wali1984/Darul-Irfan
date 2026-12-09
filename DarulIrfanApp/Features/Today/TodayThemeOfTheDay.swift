@@ -1,18 +1,15 @@
 import SwiftUI
 
-// The Topics on Today (owner, 2026-12-08: "Remove Topics from the menu and
-// move it to Today main page"). They left Discover's switch for a section of
-// their own at the foot of Today: the theme of the day, the first themes and
-// the rest one tap away, drawn with the Topics page's own pieces
-// (`TopicsSection`). The Topics page stays where it was besides: in All
-// tools, on the Qur'an's topics card and in search; a link that asks for the
-// topics opens it over Today.
+// The Topics on Today. They left Discover's switch for a section at the foot
+// of Today (owner, 2026-12-08: "Remove Topics from the menu and move it to
+// Today main page"); later that day the owner kept only the Theme of the day
+// there, alone under the prayer card where Personal Zikr's card was, drawn
+// with the Topics page's own card (`ThemeOfTheDayCard`). The Topics page
+// stays where it was besides: in All tools, on the Qur'an's topics card and
+// in search; a link that asks for the topics opens it over Today.
 
 /// The rules of the Topics on Today.
 enum TodayTopics {
-    /// How many themes Today lists before "All themes": three rows of two.
-    static let previewCount = 6
-
     /// Whether a link is Today's to open as the Topics page. It was
     /// Discover's while the Topics were a section there.
     static func opens(_ route: AppRoute?) -> Bool {
@@ -20,26 +17,24 @@ enum TodayTopics {
     }
 }
 
-/// Today's last section: its title, then the theme of the day and the
-/// themes. Each opens its verses, hadith, books and bayans, as on the Topics
-/// page.
+/// The Theme of the day under Today's prayer card, as the Topics page shows
+/// it: it opens the theme's verses, hadith, books and bayans. Today shows it
+/// only when the themes could be read (`ThemeOfTheDay.topic(from:)`), so
+/// there is never an empty box.
 @MainActor
-struct TodayTopicsSection: View {
+struct TodayThemeOfTheDay: View {
+    let topic: Topic
     let dependencies: AppDependencies
     let appState: AppState
-    @State private var viewModel = TopicsBrowseViewModel()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DISpacing.md) {
-            TodaySectionTitle(titleKey: "Topics", systemImage: "lightbulb")
-                .accessibilityIdentifier("today-topics")
-            TopicsSection(
-                viewModel: viewModel,
-                dependencies: dependencies,
-                appState: appState,
-                previewCount: TodayTopics.previewCount
-            )
+        NavigationLink {
+            TopicDetailView(topic: topic, dependencies: dependencies, appState: appState)
+        } label: {
+            ThemeOfTheDayCard(topic: topic, language: appState.settings.language)
         }
+        .buttonStyle(DIPressableStyle())
+        .accessibilityIdentifier("today-theme-of-the-day")
     }
 }
 

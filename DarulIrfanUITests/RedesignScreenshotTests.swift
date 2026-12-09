@@ -18,9 +18,9 @@ import XCTest
 /// Our Sheikh's live stage with nobody named, then with each leader the
 /// platform names. DI_SCREENSHOTS=prayer-focus takes Today's prayer card at
 /// set times: the prayer whose time it is, and the next with the last, Isha
-/// after midnight included; then Today without Personal Zikr, Updates
-/// without Posts, Personal Zikr's sequence, and the next-prayer Live
-/// Activity at the phone's own time.
+/// after midnight included; then Today's top with the Theme of the day alone
+/// and My Day the first tool, Updates without Posts, Personal Zikr's
+/// sequence, and the next-prayer Live Activity at the phone's own time.
 /// Required routes and reading endpoints assert
 /// their presence; screenshots remain available on failure.
 final class RedesignScreenshotTests: XCTestCase {
@@ -794,9 +794,9 @@ final class RedesignScreenshotTests: XCTestCase {
     /// without the practice and Silsila groups, About Darul Irfan App first
     /// in Settings; Discover's switch as Silsila, Bayans, Updates, with
     /// Silsila from top to bottom (the centre, the Silsila's pages, the
-    /// programmes); and Today with Tasbih in Today's Light and the Topics as
-    /// its last section. Then the full app, whose Halqah tab let go of the
-    /// same two groups.
+    /// programmes); and Today with the Theme of the day alone under the
+    /// prayer card and Tasbih in Today's Light, and no Topics section. Then
+    /// the full app, whose Halqah tab let go of the same two groups.
     private func moreDiscoverTour() {
         // The fifth tab.
         selectTab(4)
@@ -887,9 +887,12 @@ final class RedesignScreenshotTests: XCTestCase {
         XCTAssertTrue(tap(button("Silsila")), "Silsila must stay one tap away")
         pause(2)
 
-        // Today: Tasbih in Today's Light, then the Topics at the foot of the page.
+        // Today: the Theme of the day alone under the prayer card, then Tasbih
+        // in Today's Light.
         selectTab(0)
         pause(2)
+        scrollToTop()
+        todayTop()
         scrollToTop()
         if chooseTasbihCard() {
             XCTAssertTrue(tasbihChoice.isSelected, "Tasbih must be the chosen card")
@@ -903,17 +906,10 @@ final class RedesignScreenshotTests: XCTestCase {
             shot("today-light-no-tasbih")
             XCTFail("Today's Light must offer Tasbih")
         }
-        let topics = app.descendants(matching: .any).matching(identifier: "today-topics").firstMatch
-        if bringUp(topics, raised: true) {
-            shot("today-topics")
-            let theme = app.buttons.matching(
-                NSPredicate(format: "label CONTAINS[c] %@", label("Theme of the day"))).firstMatch
-            XCTAssertTrue(theme.exists, "The theme of the day must be on Today")
-            stepShots("today-topics", count: 1)
-        } else {
-            shot("today-no-topics")
-            XCTFail("Today must show the Topics as its last section")
-        }
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "today-topics").firstMatch.exists,
+            "The Topics section left Today"
+        )
 
         // The full app: its Halqah tab let go of the same two groups, and
         // Discover shows the Silsila's pages there too.
@@ -955,8 +951,9 @@ final class RedesignScreenshotTests: XCTestCase {
     /// left in its window and "I prayed"; pressed, the card moves on to Asr
     /// with Dhuhr beside it, prayed. At 16:50, past Asr's half point, Maghrib
     /// is next with Asr beside it, not marked, whose marks a tap offers. At
-    /// 11:15, between sunrise and Dhuhr, Dhuhr is next with Fajr, and Today
-    /// below the card holds no Personal Zikr. At 00:05 Isha is still Now; at
+    /// 11:15, between sunrise and Dhuhr, Dhuhr is next with Fajr; under the
+    /// card Today holds the Theme of the day alone, then the tools, My Day
+    /// first, and no Personal Zikr or Topics section. At 00:05 Isha is still Now; at
     /// 01:30 Fajr is next with Isha beside it. Then the rest of the owner's
     /// list of that day: Updates without Posts, Personal Zikr's sequence, and
     /// the next-prayer Live Activity at the phone's own time. Each mark the
@@ -1019,10 +1016,16 @@ final class RedesignScreenshotTests: XCTestCase {
         pause(1)
         shot("focus-after-sunrise")
 
-        // Below the card: Personal Zikr left Today (it is on the Zikr tab).
+        // Under the card: the Theme of the day where Personal Zikr was (it
+        // is on the Zikr tab), then the tools; no Topics section below.
         XCTAssertFalse(app.buttons["personal-zikr-entry"].exists, "Personal Zikr is no longer on Today")
+        todayTop()
         scrollShots("today-below", count: 3)
         XCTAssertFalse(app.buttons["personal-zikr-entry"].exists, "Personal Zikr is no longer on Today")
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "today-topics").firstMatch.exists,
+            "The Topics section left Today"
+        )
 
         // Isha's window runs on past midnight to Fajr: five minutes past
         // midnight less than half of it has gone; at half past one more has.
@@ -1045,6 +1048,33 @@ final class RedesignScreenshotTests: XCTestCase {
         updatesWithoutPosts()
         personalZikrSequence()
         liveActivityAtThePhonesTime()
+    }
+
+    /// Today's top under the prayer card (owner, 8 December 2026): the Theme
+    /// of the day alone, where Personal Zikr was, then the tools, My Day
+    /// first.
+    private func todayTop() {
+        let theme = app.buttons["today-theme-of-the-day"]
+        guard bringUp(theme, raised: true) else {
+            shot("today-no-theme")
+            XCTFail("Today must show the theme of the day under the prayer card")
+            return
+        }
+        shot("today-top")
+        XCTAssertTrue(
+            theme.label.localizedCaseInsensitiveContains(label("Theme of the day")),
+            "The card under the prayer card is the theme of the day"
+        )
+        let myDay = app.buttons["quick-tool-checklist"]
+        let duas = app.buttons["quick-tool-hands.and.sparkles"]
+        XCTAssertTrue(myDay.exists && duas.exists, "Today must offer its tools")
+        XCTAssertGreaterThan(myDay.frame.minY, theme.frame.minY, "The tools follow the theme of the day")
+        // My Day first: on the left in English, on the right in Urdu.
+        if language == "ur" {
+            XCTAssertGreaterThan(myDay.frame.minX, duas.frame.minX, "My Day is the first tool")
+        } else {
+            XCTAssertLessThan(myDay.frame.minX, duas.frame.minX, "My Day is the first tool")
+        }
     }
 
     /// Updates while posts are off (`UpdatesFilter.showsPosts`): the
