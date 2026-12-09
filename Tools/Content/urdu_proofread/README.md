@@ -36,7 +36,7 @@ Run from the iOS checkout (`pw/i-proof`, branch `claude/urdu-proofread`).
 
 ## After the build
 
-Six steps follow `apply_proofread.py --write` (step 5), in this order. Each reports by default and
+Eight steps follow `apply_proofread.py --write` (step 5), in this order. Each reports by default and
 writes with `--write`, and each leaves the seed alone where it is not as the step expects.
 
 1. `apply_layout_fixes.py` - layout letters and printed words the text had left out
@@ -65,8 +65,34 @@ writes with `--write`, and each leaves the seed alone where it is not as the ste
    range link that was never shown (a longer one with the same words took its place) goes. Runs
    after step 5, whose pins hold each page's links as step 5 found them. Writes `book_links.json`
    only.
+7. `fix_book_links.py --record added_links.json` - one link over each printed ayah of the tafsir
+   volumes, from its first word to its printed number, where those words opened nothing or only in
+   pieces (1,806 links over 1,252 pages; 2,457 pieces give way to them, and one link to a twin ayah
+   inside the words of 3:54 is turned to it). The mushaf writes the seat of a final alif with a
+   dotless letter («وَضُحٰٮهَا») where the books print «ى», and spells some words apart or together,
+   which hid many ayat from the link builder; an ayah of one word was never linked. A link is put
+   only where the words before the printed number are that ayah by their letters (whole, after the
+   book's own words such as «فرمایا:», or its end where it began on the line before), and the apps'
+   matcher then puts it there while every other link keeps its places. Built on content 67 by
+   `outputs/darul-urdu-recheck-2026-12-09/work/f15_build_added_links.py`. Writes `book_links.json`
+   only.
+8. `fix_asrar_english.py` - the Asrar-at-Tanzil English translation of the ayat (edition
+   `asrar-at-tanzil-en` in `quran_translations.json`) as printed, in 348 ayat
+   (`asrar_english_fixes.json`; the list of ayat in `asrar_english_ayat.txt`). Set word by word
+   beside the book's own pages and then beside a second reading of the scans, it had words left out
+   or added, words the print does not have ("believe" for "belie"), ayat standing twice, words cut at
+   the old line ends, and in 21 ayat it stopped where a printed page ends, without the words the
+   print carries on to the next page ("they are the dwell-"). The print's own slips keep the word
+   meant ("upon" for its "u on"); the print's older wording ("Say you:", "He it is Who") is not in
+   it. An ayah is written only where its text is still the one read. Built by
+   `outputs/darul-urdu-recheck-2026-12-09/work/f22_scan_check.py` with `f22_decide.py` and
+   `f26_carry_walk.py`. Writes `quran_translations.json` only, and `verify_arabic.py` lets that
+   file change in exactly those ayat, from their old text to their new one.
 
-Steps 3, 4, 5 and 6 can be run again on their own result: they say all is in and write nothing. Then
+Steps 3, 4, 5, 6, 7 and 8 can be run again on their own result: they say all is in and write nothing.
+Run again after a later step, an earlier one finds some of its links changed (step 7 makes whole
+links of pieces that steps 4 and 6 put) and writes nothing: to build again, run them all in this
+order from the register. Then
 the checks of step 6 (`verify_arabic.py` takes the added pages from `added_pages.json`: a page that
 was not there before must be one of them, with the very text listed; and from `page_text_fixes.json`
 the words of ayat it replaced, which may go on their own page only, while every vowelled word it put
