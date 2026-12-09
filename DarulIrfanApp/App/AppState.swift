@@ -40,6 +40,8 @@ final class AppState {
         // Zikr sessions announced against a prayer time are resolved day by
         // day for the widgets and the Watch.
         dependencies.watchSync.prayerCalculation = dependencies.prayerCalculation
+        // The Watch's stage follows Our Sheikh's Zikr through the iPhone.
+        dependencies.watchSync.followLiveZikr(platform: dependencies.officialPlatform)
         marksObserver = NotificationCenter.default.addObserver(
             forName: .devotionalMarksChanged, object: nil, queue: .main
         ) { [weak self] notification in

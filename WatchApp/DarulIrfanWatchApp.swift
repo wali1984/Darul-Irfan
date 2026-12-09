@@ -1,11 +1,13 @@
 import SwiftUI
 import Observation
 import WatchConnectivity
+import WatchKit
 import WidgetKit
 import UserNotifications
 
 @main
 struct DarulIrfanWatchApp: App {
+    @WKApplicationDelegateAdaptor(WatchAppDelegate.self) private var appDelegate
     @State private var store = WatchPrayerStore()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -24,9 +26,15 @@ struct DarulIrfanWatchApp: App {
 @MainActor
 final class WatchPrayerStore: NSObject, WCSessionDelegate {
     private(set) var snapshot: PrayerWidgetSnapshot?
+    /// When the iPhone's word the faces were last drawn on was heard.
+    @ObservationIgnored private var facesDrawnOn: Date?
 
     override init() {
+        #if DEBUG
+        snapshot = WatchFixture.snapshot ?? PrayerWidgetSnapshot.load()
+        #else
         snapshot = PrayerWidgetSnapshot.load()
+        #endif
         super.init()
         if WCSession.isSupported() {
             WCSession.default.delegate = self
@@ -41,28 +49,45 @@ final class WatchPrayerStore: NSObject, WCSessionDelegate {
     ) {
         // What the iPhone last left for this Watch, whenever it left it: the
         // sending side's own `applicationContext` is always empty here.
-        guard let data = session.receivedApplicationContext["prayerSnapshot"] as? Data else { return }
-        receive(data)
+        receive(session.receivedApplicationContext)
     }
 
     nonisolated func session(
         _ session: WCSession,
         didReceiveApplicationContext applicationContext: [String: Any]
     ) {
-        guard let data = applicationContext["prayerSnapshot"] as? Data else { return }
-        receive(data)
+        receive(applicationContext)
     }
 
-    nonisolated private func receive(_ data: Data) {
+    nonisolated private func receive(_ context: [String: Any]) {
         // WatchConnectivity receives the default JSONEncoder representation;
         // the App Group file uses ISO-8601 independently in snapshot.save().
-        guard let value = try? JSONDecoder().decode(PrayerWidgetSnapshot.self, from: data) else { return }
+        guard let data = context["prayerSnapshot"] as? Data,
+              var value = try? JSONDecoder().decode(PrayerWidgetSnapshot.self, from: data) else { return }
+        // Our Sheikh's Zikr as the iPhone last heard it travels beside the
+        // times; a hand-over without it says the iPhone has no word of it.
+        value.liveZikr = (context["liveZikr"] as? Data).flatMap {
+            try? JSONDecoder().decode(WatchLiveZikr.self, from: $0)
+        }
+        let received = value
         Task { @MainActor in
-            value.save()
-            snapshot = value
-            WidgetCenter.shared.reloadAllTimelines()
+            let before = snapshot
+            received.save()
+            snapshot = received
+            // The complications are drawn again only for something they
+            // show: while the Zikr is on the iPhone repeats its word every
+            // minute, and a redraw for each would spend the day's allowance.
+            // A Zikr still on renews them every few minutes, so a face goes
+            // on saying live only while the iPhone goes on saying so.
+            let renews = received.liveZikr?.renewsFaces(lastDrawnOn: facesDrawnOn) ?? false
+            if before?.complicationContent != received.complicationContent || renews {
+                facesDrawnOn = received.liveZikr?.heardAt
+                WidgetCenter.shared.reloadAllTimelines()
+            }
             // New times (a new day, place or method) re-plan the alerts.
-            await refreshPrayerAlertsIfEnabled()
+            if before?.upcomingTimes != received.upcomingTimes || before?.placeName != received.placeName {
+                await refreshPrayerAlertsIfEnabled()
+            }
         }
     }
 
@@ -127,21 +152,43 @@ final class WatchPrayerStore: NSObject, WCSessionDelegate {
     }
 }
 
-private enum WatchTheme {
+enum WatchTheme {
     static let emerald = Color(red: 0.043, green: 0.447, blue: 0.314)
     static let deepEmerald = Color(red: 0.024, green: 0.294, blue: 0.204)
     static let gold = Color(red: 0.878, green: 0.718, blue: 0.373)
+    /// The light of a Zikr that is on: the emerald, bright enough to read on black.
+    static let live = Color(red: 0.36, green: 0.86, blue: 0.62)
 }
 
 struct WatchRootView: View {
     let store: WatchPrayerStore
+    @State private var router = WatchRouter.shared
 
     var body: some View {
         if let snapshot = store.snapshot {
-            NavigationStack {
+            NavigationStack(path: Binding(get: { router.path }, set: { router.path = $0 })) {
                 WatchHomeView(snapshot: snapshot, store: store)
+                    .navigationDestination(for: WatchDestination.self) { destination in
+                        switch destination {
+                        case .stage:
+                            WatchZikrStageView(store: store)
+                        case .prayers:
+                            WatchPrayerScheduleView(snapshot: snapshot)
+                        }
+                    }
             }
             .tint(WatchTheme.gold)
+            // The app's own language, as the complications speak it, and
+            // the place's clock, on every page.
+            .watchSpeaks(snapshot)
+            .environment(\.timeZone, snapshot.timeZone)
+            // A complication's tap ("darulirfan://zikr").
+            .onOpenURL { router.open($0) }
+            #if DEBUG
+            .onAppear {
+                if let page = WatchFixture.page { router.open(page) }
+            }
+            #endif
         } else {
             ScrollView {
                 VStack(spacing: 10) {
@@ -165,14 +212,22 @@ private struct WatchHomeView: View {
     let store: WatchPrayerStore
 
     var body: some View {
+        GeometryReader { screen in
+            page(dialHeight: max(screen.size.height, 120))
+        }
+        // Prayer times on the place's clock, as the iPhone app shows them.
+        .environment(\.timeZone, snapshot.timeZone)
+        .navigationTitle(snapshot.placeName)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// The first screenful is the dial (`WatchSignatureFace`); the cards
+    /// follow under it, a turn of the crown away.
+    private func page(dialHeight: CGFloat) -> some View {
         ScrollView {
             VStack(spacing: 10) {
-                WatchLivingSeal(diameter: 72)
-                    .padding(.top, 2)
-
-                Text("Darul Irfan")
-                    .font(.headline)
-                    .foregroundStyle(WatchTheme.gold)
+                WatchSignatureFace(snapshot: snapshot)
+                    .frame(height: dialHeight)
 
                 TimelineView(.periodic(from: .now, by: 30)) { context in
                     WatchAzanCard(snapshot: snapshot, date: context.date)
@@ -182,16 +237,12 @@ private struct WatchHomeView: View {
                     WatchDevotionalMetricsView(metrics: metrics, date: Date())
                 }
 
-                NavigationLink {
-                    WatchZikrTimerView(snapshot: snapshot)
-                } label: {
-                    Label("Zikr timer", systemImage: "heart.circle.fill")
+                NavigationLink(value: WatchDestination.stage) {
+                    Label("Zikr", systemImage: "heart.circle.fill")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
-                NavigationLink {
-                    WatchPrayerScheduleView(snapshot: snapshot)
-                } label: {
+                NavigationLink(value: WatchDestination.prayers) {
                     Label("Prayer times", systemImage: "clock.fill")
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -208,10 +259,6 @@ private struct WatchHomeView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        // Prayer times on the place's clock, as the iPhone app shows them.
-        .environment(\.timeZone, snapshot.timeZone)
-        .navigationTitle(snapshot.placeName)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -369,48 +416,6 @@ private struct WatchLastPrayerLine: View {
         .lineLimit(1)
         .minimumScaleFactor(0.7)
         .padding(.top, 2)
-    }
-}
-
-private struct WatchZikrTimerView: View {
-    let snapshot: PrayerWidgetSnapshot
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { context in
-            ScrollView {
-                VStack(spacing: 12) {
-                    WatchLivingSeal(diameter: 52)
-                    if let zikr = snapshot.currentOrNextZikr(at: context.date) {
-                        let active = zikr.isActive(at: context.date)
-                        Image(systemName: active ? "dot.radiowaves.left.and.right" : "timer")
-                            .font(.title2)
-                            .foregroundStyle(active ? WatchTheme.emerald : WatchTheme.gold)
-                        Text(active ? "Zikr in progress" : "Zikr begins in")
-                            .font(.headline)
-                            .multilineTextAlignment(.center)
-                        Text(active ? zikr.endsAt : zikr.startsAt, style: .timer)
-                            .font(.system(.title2, design: .rounded).weight(.semibold).monospacedDigit())
-                            .foregroundStyle(active ? WatchTheme.emerald : WatchTheme.gold)
-                            .contentTransition(.numericText())
-                        Text(zikr.title)
-                            .font(.caption)
-                            .multilineTextAlignment(.center)
-                        Text(zikr.startsAt.formatted(date: .abbreviated, time: .shortened))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        ContentUnavailableView(
-                            "No zikr schedule",
-                            systemImage: "arrow.triangle.2.circlepath",
-                            description: Text("Open Zikr on your iPhone to sync the latest schedule.")
-                        )
-                    }
-                }
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .navigationTitle("Zikr")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

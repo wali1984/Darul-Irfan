@@ -29,6 +29,9 @@ final class WatchHandOver {
     /// every hand-over a new state, which the system delivers, where it would
     /// keep back one that equals the last.
     static let handedOverAtKey = "handedOverAt"
+    /// The key the Watch app reads Our Sheikh's Zikr from (`WatchLiveZikr`),
+    /// beside the times. Left out while the app has heard nothing of it.
+    static let liveZikrKey = "liveZikr"
 
     private let link: any WatchLink
     /// The snapshot the app last saved: what is handed over when a hand-over
@@ -36,6 +39,9 @@ final class WatchHandOver {
     private let stored: () -> PrayerWidgetSnapshot?
     private let now: () -> Date
     private var watchAppWasThere = false
+    /// Our Sheikh's Zikr as the app last heard it; it goes with every
+    /// hand-over, so new times never take it from the Watch.
+    private var liveZikr: WatchLiveZikr?
 
     /// Whether the Watch is still owed the times.
     private(set) var isOwed = false
@@ -52,6 +58,18 @@ final class WatchHandOver {
 
     /// New times: handed over now if the Watch can take them, owed if not.
     func send(_ snapshot: PrayerWidgetSnapshot) {
+        watchAppWasThere = link.watchAppIsThere
+        isOwed = true
+        handOver(snapshot)
+    }
+
+    /// Our Sheikh's Zikr as the app just heard it: handed over beside the
+    /// times the app last saved. Before there are times nothing is handed
+    /// over, as the Watch app shows nothing without them; the word is kept
+    /// for the hand-over that brings them.
+    func sendLive(_ live: WatchLiveZikr?) {
+        liveZikr = live
+        guard let snapshot = stored() else { return }
         watchAppWasThere = link.watchAppIsThere
         isOwed = true
         handOver(snapshot)
@@ -74,10 +92,13 @@ final class WatchHandOver {
         var payload = snapshot
         payload.dailyAyahs = nil
         guard let data = try? JSONEncoder().encode(payload) else { return }
-        let context: [String: Any] = [
+        var context: [String: Any] = [
             Self.snapshotKey: data,
             Self.handedOverAtKey: now().timeIntervalSinceReferenceDate
         ]
+        if let liveZikr, let live = try? JSONEncoder().encode(liveZikr) {
+            context[Self.liveZikrKey] = live
+        }
         do {
             try link.updateApplicationContext(context)
             isOwed = false

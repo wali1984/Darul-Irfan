@@ -41868,6 +41868,941 @@
           }
         }
       }
+    },
+    "The Zikr has ended": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Zikr has ended"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ذکر ختم ہو گیا"
+          }
+        }
+      }
+    },
+    "The Zikr is heard on your iPhone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Zikr is heard on your iPhone."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ذکر کی آواز آپ کے آئی فون پر آتی ہے۔"
+          }
+        }
+      }
+    },
+    "Open Darul Irfan on your iPhone to join.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Darul Irfan on your iPhone to join."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شامل ہونے کے لیے آئی فون پر دارالعرفان کھولیں۔"
+          }
+        }
+      }
+    },
+    "Prayer and Zikr": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prayer and Zikr"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نماز اور ذکر"
+          }
+        }
+      }
+    },
+    "The seal between the prayer and the next Zikr.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The seal between the prayer and the next Zikr."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ایک طرف نماز، دوسری طرف اگلا ذکر، بیچ میں مہر۔"
+          }
+        }
+      }
+    },
+    "Hijri Date": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hijri Date"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ہجری تاریخ"
+          }
+        }
+      }
+    },
+    "The Hijri date, as the app counts it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Hijri date, as the app counts it."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ایپ کے حساب سے ہجری تاریخ۔"
+          }
+        }
+      }
+    },
+    "Today's Prayers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today's Prayers"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آج کی نمازیں"
+          }
+        }
+      }
+    },
+    "The day's five prayers and the ones you have marked.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The day's five prayers and the ones you have marked."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دن کی پانچ نمازیں، اور وہ جن پر آپ نے نشان لگایا۔"
+          }
+        }
+      }
+    },
+    "Zikr Time": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zikr Time"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ذکر کا وقت"
+          }
+        }
+      }
+    },
+    "Comes up in the Smart Stack by itself around each Zikr.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comes up in the Smart Stack by itself around each Zikr."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ہر ذکر کے وقت اسمارٹ اسٹیک میں خود سامنے آ جاتا ہے۔"
+          }
+        }
+      }
+    },
+    "%@ · %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ %@"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ %@"
+          }
+        }
+      }
+    },
+    "Prayers today %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prayers today %@"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آج کی نمازیں %@"
+          }
+        }
+      }
+    },
+    "Apple Watch faces": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch faces"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ایپل واچ کے فیس"
+          }
+        }
+      }
+    },
+    "The Darul Irfan dial, and Apple's faces set up for it": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Darul Irfan dial, and Apple's faces set up for it"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دارالعرفان کا ڈائل، اور اس کے لیے تیار کیے گئے ایپل کے فیس"
+          }
+        }
+      }
+    },
+    "The seal on your wrist": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The seal on your wrist"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سلسلے کی مہر، آپ کی کلائی پر"
+          }
+        }
+      }
+    },
+    "Apple makes every watch face itself, and only you can add one: no app can put a face on your watch or into the Face Gallery. Darul Irfan gives you its own dial in the Watch app, and its complications for Apple's faces.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple makes every watch face itself, and only you can add one: no app can put a face on your watch or into the Face Gallery. Darul Irfan gives you its own dial in the Watch app, and its complications for Apple's faces."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "واچ کے تمام فیس ایپل خود بناتا ہے، اور انہیں صرف آپ خود لگا سکتے ہیں؛ کوئی ایپ نہ آپ کی واچ پر فیس لگا سکتی ہے نہ Face Gallery میں۔ دارالعرفان آپ کو واچ ایپ میں اپنا ڈائل دیتا ہے، اور ایپل کے فیس کے لیے اپنی کمپلیکیشنز۔"
+          }
+        }
+      }
+    },
+    "The Darul Irfan dial": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Darul Irfan dial"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دارالعرفان کا ڈائل"
+          }
+        }
+      }
+    },
+    "The seal fills the dial. The hands travel round it and never cross the Names at its centre.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The seal fills the dial. The hands travel round it and never cross the Names at its centre."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مہر پورے ڈائل پر ہے۔ سوئیاں اس کے گرد چلتی ہیں اور بیچ میں لکھے مبارک ناموں پر سے کبھی نہیں گزرتیں۔"
+          }
+        }
+      }
+    },
+    "Open Darul Irfan on your Apple Watch. The day, today's prayers, the prayer and the Zikr are in the four corners.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Darul Irfan on your Apple Watch. The day, today's prayers, the prayer and the Zikr are in the four corners."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اپنی ایپل واچ پر دارالعرفان کھولیں۔ چاروں کونوں میں دن، آج کی نمازیں، نماز اور ذکر نظر آتے ہیں۔"
+          }
+        }
+      }
+    },
+    "Tap the prayer or the Zikr to open it. While Our Sheikh's Zikr is heard on your iPhone, the Zikr page shows its stages.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the prayer or the Zikr to open it. While Our Sheikh's Zikr is heard on your iPhone, the Zikr page shows its stages."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نماز یا ذکر کھولنے کے لیے اسے دبائیں۔ جب تک آئی فون پر ہمارے شیخ کا ذکر چل رہا ہو، ذکر کے صفحے پر اس کے مراحل نظر آتے ہیں۔"
+          }
+        }
+      }
+    },
+    "To keep the dial up longer, open Settings on the watch, then General and Return to Clock, and choose Darul Irfan.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To keep the dial up longer, open Settings on the watch, then General and Return to Clock, and choose Darul Irfan."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ڈائل کو زیادہ دیر سامنے رکھنے کے لیے واچ پر Settings کھولیں، پھر General اور Return to Clock، اور دارالعرفان منتخب کریں۔"
+          }
+        }
+      }
+    },
+    "Apple's faces, set up for Darul Irfan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple's faces, set up for Darul Irfan"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دارالعرفان کے لیے تیار کیے گئے ایپل کے فیس"
+          }
+        }
+      }
+    },
+    "How to set up a face": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to set up a face"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فیس کیسے لگائیں"
+          }
+        }
+      }
+    },
+    "Open the Watch app on your iPhone and tap Face Gallery.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the Watch app on your iPhone and tap Face Gallery."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آئی فون پر Watch ایپ کھولیں اور Face Gallery دبائیں۔"
+          }
+        }
+      }
+    },
+    "Choose the face named below and scroll to Complications.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the face named below and scroll to Complications."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نیچے لکھا فیس منتخب کریں اور Complications تک نیچے جائیں۔"
+          }
+        }
+      }
+    },
+    "For each place, choose Darul Irfan and the complication named below. Then tap Add.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For each place, choose Darul Irfan and the complication named below. Then tap Add."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ہر جگہ کے لیے دارالعرفان اور نیچے لکھی کمپلیکیشن منتخب کریں۔ پھر Add دبائیں۔"
+          }
+        }
+      }
+    },
+    "Zikr in the Smart Stack": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zikr in the Smart Stack"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسمارٹ اسٹیک میں ذکر"
+          }
+        }
+      }
+    },
+    "Turn the crown upwards on the watch face to open the Smart Stack.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn the crown upwards on the watch face to open the Smart Stack."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسمارٹ اسٹیک کھولنے کے لیے واچ فیس پر کراؤن اوپر کی طرف گھمائیں۔"
+          }
+        }
+      }
+    },
+    "On watchOS 26 and later, the Zikr Time card can come up there by itself around each Zikr.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On watchOS 26 and later, the Zikr Time card can come up there by itself around each Zikr."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "watchOS 26 اور اس کے بعد، ہر ذکر کے وقت «ذکر کا وقت» کا کارڈ وہاں خود سامنے آ سکتا ہے۔"
+          }
+        }
+      }
+    },
+    "Tap it to open the Zikr in Darul Irfan on the watch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap it to open the Zikr in Darul Irfan on the watch."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسے دبائیں تو واچ پر دارالعرفان میں ذکر کھل جائے گا۔"
+          }
+        }
+      }
+    },
+    "A complication cannot move: on Apple's faces the seal is still. It moves in the Darul Irfan dial, and rests when your wrist is down.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A complication cannot move: on Apple's faces the seal is still. It moves in the Darul Irfan dial, and rests when your wrist is down."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کمپلیکیشن حرکت نہیں کر سکتی: ایپل کے فیس پر مہر ساکن رہتی ہے۔ دارالعرفان کے ڈائل میں یہ متحرک ہوتی ہے، اور کلائی نیچے ہونے پر ٹھہر جاتی ہے۔"
+          }
+        }
+      }
+    },
+    "The face was not added": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The face was not added"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فیس شامل نہیں ہو سکا"
+          }
+        }
+      }
+    },
+    "Set it up by hand with the places listed on this page.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set it up by hand with the places listed on this page."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اس صفحے پر لکھی جگہوں کے مطابق اسے خود لگا لیں۔"
+          }
+        }
+      }
+    },
+    "Add Apple Watch Face": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Apple Watch Face"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ایپل واچ فیس شامل کریں"
+          }
+        }
+      }
+    },
+    "The seal in the middle, with the prayer on one side and the Zikr on the other.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The seal in the middle, with the prayer on one side and the Zikr on the other."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بیچ میں مہر، ایک طرف نماز اور دوسری طرف ذکر۔"
+          }
+        }
+      }
+    },
+    "Hands, with the seal at the top and the day's weather and activity kept.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hands, with the seal at the top and the day's weather and activity kept."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سوئیوں والا فیس: اوپر مہر، ساتھ میں دن کا موسم اور Activity۔"
+          }
+        }
+      }
+    },
+    "The seal as the whole face, with the date above the time and one line below it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The seal as the whole face, with the date above the time and one line below it."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پورے فیس پر مہر، وقت کے اوپر تاریخ اور نیچے ایک سطر۔"
+          }
+        }
+      }
+    },
+    "Top left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top left"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اوپر بائیں"
+          }
+        }
+      }
+    },
+    "Top middle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top middle"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اوپر درمیان"
+          }
+        }
+      }
+    },
+    "Top right": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top right"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اوپر دائیں"
+          }
+        }
+      }
+    },
+    "Middle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Middle"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "درمیان"
+          }
+        }
+      }
+    },
+    "Bottom left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom left"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نیچے بائیں"
+          }
+        }
+      }
+    },
+    "Bottom middle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom middle"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نیچے درمیان"
+          }
+        }
+      }
+    },
+    "Bottom right": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom right"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نیچے دائیں"
+          }
+        }
+      }
+    },
+    "Top left corner": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top left corner"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اوپر بایاں کونا"
+          }
+        }
+      }
+    },
+    "Top right corner": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top right corner"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اوپر دایاں کونا"
+          }
+        }
+      }
+    },
+    "Bottom left corner": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom left corner"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نیچے بایاں کونا"
+          }
+        }
+      }
+    },
+    "Bottom right corner": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom right corner"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نیچے دایاں کونا"
+          }
+        }
+      }
+    },
+    "Top circle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top circle"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اوپر والا دائرہ"
+          }
+        }
+      }
+    },
+    "Left circle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left circle"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بایاں دائرہ"
+          }
+        }
+      }
+    },
+    "Right circle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right circle"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دایاں دائرہ"
+          }
+        }
+      }
+    },
+    "Bottom circle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom circle"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نیچے والا دائرہ"
+          }
+        }
+      }
+    },
+    "Above the time": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Above the time"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقت کے اوپر"
+          }
+        }
+      }
+    },
+    "Below the time": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Below the time"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقت کے نیچے"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

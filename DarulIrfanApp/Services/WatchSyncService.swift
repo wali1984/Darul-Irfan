@@ -22,6 +22,9 @@ final class WatchSyncService: NSObject, WCSessionDelegate {
     /// again when it could not take them the first time. Nil where the
     /// device has no Watch connection at all.
     private var handOver: WatchHandOver?
+    /// Asks the server whether Our Sheikh's Zikr is on, for the Watch's
+    /// stage, while a Watch with the app on it is there.
+    private var liveZikrFeed: WatchLiveZikrFeed?
 
     override init() {
         super.init()
@@ -39,6 +42,25 @@ final class WatchSyncService: NSObject, WCSessionDelegate {
 
     func send(_ snapshot: PrayerWidgetSnapshot) {
         handOver?.send(snapshot)
+    }
+
+    /// Our Sheikh's Zikr as the app just heard it, for the Watch's stage.
+    func sendLiveZikr(_ live: WatchLiveZikr?) {
+        handOver?.sendLive(live)
+    }
+
+    /// Whether a Watch with the app on it is there to be told anything.
+    var watchAppIsThere: Bool {
+        handOver != nil && WCSession.default.watchAppIsThere
+    }
+
+    /// Starts telling the Watch whether Our Sheikh's Zikr is on. Set going
+    /// once by `AppState`; a device that can have no Watch asks nothing.
+    func followLiveZikr(platform: OfficialPlatformService) {
+        guard handOver != nil, liveZikrFeed == nil else { return }
+        let feed = WatchLiveZikrFeed(platform: platform, watchSync: self)
+        liveZikrFeed = feed
+        feed.start()
     }
 
     /// An app left in the background hears of nothing: what happened to the

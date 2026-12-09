@@ -14,6 +14,13 @@ struct DarulIrfanWatchWidgets: WidgetBundle {
         PrayerCountdownComplication()
         SealComplication()
         NextZikrComplication()
+        // For the faces set up as Darul Irfan's own (DarulIrfanFaceComplications).
+        PrayerAndZikrComplication()
+        HijriDateComplication()
+        TodaysPrayersComplication()
+        if #available(watchOS 26.0, *) {
+            ZikrTimeWidget()
+        }
     }
 }
 
@@ -28,6 +35,13 @@ struct WatchPrayerEntry: TimelineEntry {
     /// the iPhone sent none for, or a mark made since its last update reached
     /// the Watch, goes by the time alone.
     var focus: PrayerFocus? { snapshot?.focus(at: date) }
+
+    /// When the card matters most (`WatchRelevanceRule`), so the Smart
+    /// Stack can bring it up by itself: around the Zikr and the prayers.
+    var relevance: TimelineEntryRelevance? {
+        guard let snapshot, let rule = WatchRelevanceRule.relevance(for: snapshot, at: date) else { return nil }
+        return TimelineEntryRelevance(score: rule.score, duration: rule.duration)
+    }
 }
 
 struct WatchPrayerProvider: TimelineProvider {
@@ -45,9 +59,10 @@ struct WatchPrayerProvider: TimelineProvider {
             return
         }
         // An entry at each prayer, each half point of a prayer's window, each
-        // zikr boundary and midnight, so the faces turn over on time; a new
-        // timeline when it runs out.
-        let dates = WidgetTimelinePlan.dates(for: snapshot, from: now)
+        // zikr boundary and midnight, so the faces turn over on time, and
+        // one where the iPhone's "the Zikr is on" runs out; a new timeline
+        // when it runs out.
+        let dates = snapshot.faceDates(from: now)
         completion(Timeline(
             entries: dates.map { WatchPrayerEntry(date: $0, snapshot: snapshot) },
             policy: .after(WidgetTimelinePlan.reloadDate(after: dates, from: now))
@@ -59,7 +74,7 @@ struct WatchPrayerProvider: TimelineProvider {
 
 /// The seal: the original emblem where the face shows colour, its
 /// monochrome cut in the face's tone where it does not.
-private struct ComplicationSeal: View {
+struct ComplicationSeal: View {
     @Environment(\.widgetRenderingMode) private var renderingMode
 
     var body: some View {
@@ -100,7 +115,7 @@ private struct ComplicationPlace: ViewModifier {
     }
 }
 
-private extension View {
+extension View {
     func complicationPlace(_ snapshot: PrayerWidgetSnapshot?) -> some View {
         modifier(ComplicationPlace(snapshot: snapshot))
     }
@@ -447,7 +462,7 @@ private struct SealComplicationView: View {
 }
 
 /// Before the iPhone has sent prayer times: the seal, and where to set up.
-private struct EmptyComplicationView: View {
+struct EmptyComplicationView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
@@ -475,6 +490,8 @@ struct NextZikrComplication: Widget {
         StaticConfiguration(kind: "DarulIrfan.NextZikr", provider: WatchPrayerProvider()) { entry in
             ZikrComplicationView(entry: entry)
                 .complicationPlace(entry.snapshot)
+                // A tap opens the Zikr's own page in the Watch app.
+                .widgetURL(WatchDestination.stage.link)
         }
         .configurationDisplayName("Next Zikr")
         .description("The current or next online zikr session.")
@@ -487,8 +504,11 @@ private struct ZikrComplicationView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        let zikr = entry.snapshot?.currentOrNextZikr(at: entry.date)
-        let active = zikr?.isActive(at: entry.date) ?? false
+        // By the Watch's Zikr rule (`WatchZikrState`): a session the iPhone
+        // said has ended is over at once, and the next one is counted to.
+        let state = entry.snapshot?.faceZikrState(at: entry.date) ?? .none(endedAt: nil)
+        let zikr = state.session
+        let active = state.isRunning
         let target = zikr.map { active ? $0.endsAt : $0.startsAt }
         switch family {
         case .accessoryCircular:
