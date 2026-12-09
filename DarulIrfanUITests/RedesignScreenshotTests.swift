@@ -17,7 +17,10 @@ import XCTest
 /// prayer tracker's year and the Fasting record. DI_SCREENSHOTS=leader takes
 /// Our Sheikh's live stage with nobody named, then with each leader the
 /// platform names. DI_SCREENSHOTS=prayer-focus takes Today's prayer card at
-/// set times: the prayer whose time it is, and the next with the last.
+/// set times: the prayer whose time it is, and the next with the last, Isha
+/// after midnight included; then Today without Personal Zikr, Updates
+/// without Posts, Personal Zikr's sequence, and the next-prayer Live
+/// Activity at the phone's own time.
 /// Required routes and reading endpoints assert
 /// their presence; screenshots remain available on failure.
 final class RedesignScreenshotTests: XCTestCase {
@@ -33,6 +36,7 @@ final class RedesignScreenshotTests: XCTestCase {
             "Pages": "Pages", "Text": "Text", "Keep reading": "Keep reading",
             "Chain of Transmission": "Chain of Transmission", "Shajra": "Shajra",
             "Articles": "Articles", "Posts": "Posts", "In congregation": "In congregation",
+            "7th Latifa": "7th Latifa", "1st Latifa": "1st Latifa", "Raabta": "Raabta", "Next-prayer Live Activity": "Next-prayer Live Activity",
         ],
         "ur": [
             "Quran": "قرآن", "Hadith": "حدیث", "Books": "کتابیں",
@@ -43,6 +47,7 @@ final class RedesignScreenshotTests: XCTestCase {
             "Pages": "صفحات", "Text": "متن", "Keep reading": "پڑھنا جاری رکھیں",
             "Chain of Transmission": "شجرہ مبارک", "Shajra": "شجرہ",
             "Articles": "مضامین", "Posts": "پوسٹس", "In congregation": "باجماعت",
+            "7th Latifa": "ساتواں لطیفہ", "1st Latifa": "پہلا لطیفہ", "Raabta": "رابطہ", "Next-prayer Live Activity": "اگلی نماز کی لائیو ایکٹیویٹی",
         ],
     ]
 
@@ -349,8 +354,9 @@ final class RedesignScreenshotTests: XCTestCase {
         }
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "prayer-focus" {
             // Today's prayer card at a set time (AppClock), half an hour into
-            // Dhuhr where the card is.
-            app.launchArguments.append(focusClock("12:40"))
+            // Dhuhr where the card is; and the sample posts in the feed, which
+            // Updates must not list while posts are off.
+            app.launchArguments += [focusClock("12:40"), "--uitesting-posts"]
         }
         app.launch()
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "playback-choices" {
@@ -950,8 +956,12 @@ final class RedesignScreenshotTests: XCTestCase {
     /// left in its window and "I prayed"; pressed, the card moves on to Asr
     /// with Dhuhr beside it, prayed. At 16:50, past Asr's half point, Maghrib
     /// is next with Asr beside it, not marked, whose marks a tap offers. At
-    /// 11:15, between sunrise and Dhuhr, Dhuhr is next with Fajr. Each mark
-    /// the tour makes is taken back on the prayer's chip.
+    /// 11:15, between sunrise and Dhuhr, Dhuhr is next with Fajr, and Today
+    /// below the card holds no Personal Zikr. At 00:05 Isha is still Now; at
+    /// 01:30 Fajr is next with Isha beside it. Then the rest of the owner's
+    /// list of that day: Updates without Posts, Personal Zikr's sequence, and
+    /// the next-prayer Live Activity at the phone's own time. Each mark the
+    /// tour makes is taken back on the prayer's chip.
     private func prayerFocusTour() {
         selectTab(0)
         closePopup()
@@ -1009,6 +1019,139 @@ final class RedesignScreenshotTests: XCTestCase {
         )
         pause(1)
         shot("focus-after-sunrise")
+
+        // Below the card: Personal Zikr left Today (it is on the Zikr tab).
+        XCTAssertFalse(app.buttons["personal-zikr-entry"].exists, "Personal Zikr is no longer on Today")
+        scrollShots("today-below", count: 3)
+        XCTAssertFalse(app.buttons["personal-zikr-entry"].exists, "Personal Zikr is no longer on Today")
+
+        // Isha's window runs on past midnight to Fajr: five minutes past
+        // midnight less than half of it has gone; at half past one more has.
+        relaunchFocus(at: "00:05")
+        XCTAssertTrue(
+            app.descendants(matching: .any)["today.prayer-focus.now"].waitForExistence(timeout: 30),
+            "Five minutes past midnight Isha must still be the prayer whose time it is"
+        )
+        pause(1)
+        shot("focus-isha-after-midnight")
+        relaunchFocus(at: "01:30")
+        XCTAssertTrue(
+            app.descendants(matching: .any)["today.prayer-focus.next"].waitForExistence(timeout: 30),
+            "Past Isha's half point the card must show Fajr"
+        )
+        XCTAssertTrue(app.descendants(matching: .any)["today.prayer-focus.last"].exists, "with Isha beside it")
+        pause(1)
+        shot("focus-fajr-next-after-midnight")
+
+        updatesWithoutPosts()
+        personalZikrSequence()
+        liveActivityAtThePhonesTime()
+    }
+
+    /// Updates while posts are off (`UpdatesFilter.showsPosts`): no Posts
+    /// filter, and the sample posts in the feed listed under none.
+    private func updatesWithoutPosts() {
+        selectTab(3)
+        pause(3)
+        guard tap(button("Updates")) else {
+            shot("no-updates")
+            XCTFail("Discover must offer Updates")
+            return
+        }
+        pause(4)
+        shot("updates-no-posts")
+        XCTAssertFalse(button("Posts").exists, "Posts are off: Updates must not offer them")
+        XCTAssertFalse(app.buttons["updates-item-facebook:sample-1"].exists, "Posts are off: no post is listed")
+    }
+
+    /// Personal Zikr on the Zikr tab: its sequence, with the 1st Latifa again
+    /// after the 7th Latifa and before Raabta.
+    private func personalZikrSequence() {
+        selectTab(2)
+        pause(2)
+        scrollToTop()
+        guard seek("personal-zikr-entry") else { return }
+        let seventh = app.switches[label("7th Latifa")].firstMatch
+        guard bringUp(seventh, raised: true) else {
+            shot("personal-zikr-no-stages")
+            XCTFail("Personal Zikr must list its stages")
+            return
+        }
+        shot("personal-zikr-sequence")
+        // A switch can be offered twice, as its row and as the switch itself:
+        // a name straight after the same name is the same stage.
+        let names = app.switches.allElementsBoundByIndex.map(\.label)
+        let stages = names.indices.filter { $0 == 0 || names[$0 - 1] != names[$0] }.map { names[$0] }
+        if let at = stages.firstIndex(of: label("7th Latifa")), at + 2 < stages.count {
+            XCTAssertEqual(stages[at + 1], label("1st Latifa"), "The 1st Latifa again after the 7th")
+            XCTAssertEqual(stages[at + 2], label("Raabta"), "and Raabta after it")
+        } else {
+            XCTFail("The 7th Latifa must be followed by the 1st Latifa and Raabta: \(stages)")
+        }
+        goBack()
+    }
+
+    /// At the phone's own time (no set clock: a Live Activity's countdown
+    /// counts against the phone's clock): the card, then the next-prayer Live
+    /// Activity, switched on in Settings > Privacy, on the Dynamic Island,
+    /// held open, and in the notification centre, which shows it as the Lock
+    /// Screen does. Switched off again: the simulator is shared.
+    private func liveActivityAtThePhonesTime() {
+        app.terminate()
+        app.launchArguments.removeAll { $0.hasPrefix("--uitesting-clock=") }
+        app.launch()
+        selectTab(0)
+        closePopup()
+        pause(2)
+        shot("focus-phone-time")
+        guard setLiveActivity(on: true) else { return }
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCUIDevice.shared.press(.home)
+        pause(3)
+        screenShot("live-activity-island")
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.03)).press(forDuration: 1.2)
+        pause(2)
+        screenShot("live-activity-island-open")
+        XCUIDevice.shared.press(.home)
+        pause(1.5)
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.003)).press(
+            forDuration: 0.1,
+            thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.75))
+        )
+        pause(2.5)
+        screenShot("live-activity-lock-screen")
+        XCUIDevice.shared.press(.home)
+        pause(1.5)
+        app.activate()
+        pause(2)
+        setLiveActivity(on: false)
+    }
+
+    /// Sets Settings > Privacy's next-prayer Live Activity switch; false when
+    /// it could not be found or set.
+    @discardableResult
+    private func setLiveActivity(on: Bool) -> Bool {
+        selectTab(4)
+        pause(2)
+        let toggle = app.switches[label("Next-prayer Live Activity")].firstMatch
+        if !(toggle.exists && toggle.isHittable) {
+            scrollToTop()
+            guard seek("settings-privacy") else { return false }
+        }
+        guard toggle.waitForExistence(timeout: 8) else {
+            shot("no-live-activity-switch")
+            XCTFail("Privacy must hold the next-prayer Live Activity switch")
+            return false
+        }
+        let value = on ? "1" : "0"
+        if toggle.value as? String != value {
+            // The switch itself is at the row's trailing edge.
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: language == "ur" ? 0.08 : 0.92, dy: 0.5)).tap()
+            pause(2)
+        }
+        XCTAssertEqual(toggle.value as? String, value, "The Live Activity switch must turn \(on ? "on" : "off")")
+        if on { shot("live-activity-switch") }
+        return toggle.value as? String == value
     }
 
     /// Opens the app again with the card's clock at `time`.
