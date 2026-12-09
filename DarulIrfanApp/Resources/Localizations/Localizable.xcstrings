@@ -23065,19 +23065,19 @@
         }
       }
     },
-    "This tafsir has no verse-by-verse commentary on this ayah in this language. The printed volume is below, opened where the surah begins.": {
+    "This tafsir has no verse-by-verse commentary on this ayah in this language. The printed volume is below, opened at this ayah.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This tafsir has no verse-by-verse commentary on this ayah in this language. The printed volume is below, opened where the surah begins."
+            "value": "This tafsir has no verse-by-verse commentary on this ayah in this language. The printed volume is below, opened at this ayah."
           }
         },
         "ur": {
           "stringUnit": {
             "state": "translated",
-            "value": "یہ تفسیر اس زبان میں اس آیت کے لیے الگ سے موجود نہیں۔ مکمل مطبوعہ جلد نیچے ہے، جہاں سے سورت شروع ہوتی ہے وہیں سے کھلے گی۔"
+            "value": "یہ تفسیر اس زبان میں اس آیت کے لیے الگ سے موجود نہیں۔ مکمل مطبوعہ جلد نیچے ہے، اسی آیت پر کھلے گی۔"
           }
         }
       }

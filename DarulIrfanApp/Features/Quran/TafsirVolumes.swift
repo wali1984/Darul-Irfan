@@ -6,6 +6,7 @@ import Foundation
 /// volumes hold the whole work, so the reader can always offer the full
 /// printed text - for ayat the per-ayah rows do not reach, and for
 /// Asrar-at-Tanzil in Urdu, whose scan is not clean enough to key per ayah.
+/// An ayah's own page in its volume is found by `TafsirAyahPage`.
 struct TafsirVolume: Codable, Sendable, Identifiable, Equatable {
     /// The tafsir edition this volume belongs to, e.g. `akram-ut-tafaseer-ur`.
     var edition: String
@@ -67,6 +68,13 @@ final class TafsirVolumeProvider: @unchecked Sendable {
         (bySurah[surah] ?? []).filter {
             $0.edition.hasPrefix(editionPrefix) && $0.language == language && hasPages($0.bookID)
         }
+    }
+
+    /// The page where the surah after `surah` begins in `bookID`, if that
+    /// book holds it: where a surah's pages in the book end (the page itself
+    /// can still hold its last ayat).
+    func nextSurahStart(after surah: Int, bookID: String) -> Int? {
+        (bySurah[surah + 1] ?? []).first { $0.bookID == bookID }?.page
     }
 
     /// Whether the bundle holds text pages for `bookID`. Every volume
