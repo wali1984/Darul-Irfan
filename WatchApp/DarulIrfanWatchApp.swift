@@ -179,8 +179,10 @@ struct WatchRootView: View {
             }
             .tint(WatchTheme.gold)
             // The app's own language, as the complications speak it, and
-            // the place's clock, on every page.
-            .watchSpeaks(snapshot)
+            // the place's clock, on every page. Each page turns its own
+            // content round for Urdu (`watchReads`); the bar stays as the
+            // Watch lays it out.
+            .watchLanguage(snapshot)
             .environment(\.timeZone, snapshot.timeZone)
             // A complication's tap ("darulirfan://zikr").
             .onOpenURL { router.open($0) }
@@ -217,7 +219,8 @@ private struct WatchHomeView: View {
         }
         // Prayer times on the place's clock, as the iPhone app shows them.
         .environment(\.timeZone, snapshot.timeZone)
-        .navigationTitle(snapshot.placeName)
+        // No title: the bar's line is the dial's room. The place is named
+        // at the foot of the page.
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -230,7 +233,7 @@ private struct WatchHomeView: View {
                     .frame(height: dialHeight)
 
                 TimelineView(.periodic(from: .now, by: 30)) { context in
-                    WatchAzanCard(snapshot: snapshot, date: context.date)
+                    WatchAzanCard(snapshot: snapshot, date: WatchClock.now(context.date))
                 }
 
                 if let metrics = snapshot.devotionalMetrics {
@@ -254,11 +257,16 @@ private struct WatchHomeView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
-                Text(snapshot.hijriText(on: Date()))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                VStack(spacing: 1) {
+                    Text(verbatim: snapshot.placeName)
+                    Text(snapshot.hijriText(on: Date()))
+                }
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
             }
         }
+        .watchReads(snapshot)
     }
 }
 
@@ -310,6 +318,7 @@ private struct WatchDevotionalMetricsView: View {
                 Image(systemName: icon).font(.system(size: 8, weight: .semibold))
             }
             .frame(width: 30, height: 30)
+            .watchDrawnAsIs()
             Text(verbatim: value).font(.caption2.weight(.bold).monospacedDigit())
             Text(label).font(.system(size: 8)).foregroundStyle(.secondary).lineLimit(1)
         }
@@ -440,6 +449,7 @@ private struct WatchPrayerScheduleView: View {
             }
         }
         .environment(\.timeZone, snapshot.timeZone)
+        .watchReads(snapshot)
         .navigationTitle("Prayer times")
     }
 }
@@ -458,6 +468,7 @@ private struct WatchSettingsView: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }
+        .watchReads(store.snapshot)
         .navigationTitle("Preferences")
     }
 }
@@ -530,6 +541,8 @@ struct WatchLivingSeal: View {
                 }
             }
             .opacity(phase.opacity)
+            // The ring of light is drawn in clockwise in every language.
+            .watchDrawnAsIs()
         }
         .frame(width: diameter * 1.2, height: diameter * 1.2)
         .onAppear { appeared = Date() }

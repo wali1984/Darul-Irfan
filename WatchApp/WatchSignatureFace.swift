@@ -18,6 +18,10 @@ struct WatchSignatureFace: View {
     @Environment(\.locale) private var locale
     @State private var appeared = Date()
 
+    /// The most of the screen's width the dial takes: the rest is the
+    /// corners' room.
+    static let dialShare: CGFloat = 0.85
+
     private var motion: WatchSealMotion {
         WatchSealMotion.resolve(reduceMotion: reduceMotion, luminanceReduced: isLuminanceReduced)
     }
@@ -28,7 +32,8 @@ struct WatchSignatureFace: View {
             let zikr = snapshot.zikrState(at: now)
             let focus = snapshot.focus(at: now)
             GeometryReader { proxy in
-                let side = min(proxy.size.width, proxy.size.height)
+                let width = proxy.size.width
+                let side = min(width * Self.dialShare, proxy.size.height)
                 ZStack {
                     WatchDialView(
                         now: now,
@@ -39,6 +44,8 @@ struct WatchSignatureFace: View {
                         appeared: appeared
                     )
                     .frame(width: max(side - 2, 10), height: max(side - 2, 10))
+                    // A clock is never mirrored, whatever the language.
+                    .watchDrawnAsIs()
                     .onTapGesture {
                         // The dial opens the stage while there is a Zikr to follow.
                         switch zikr {
@@ -49,16 +56,16 @@ struct WatchSignatureFace: View {
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .overlay(alignment: .topLeading) {
-                    dayCorner(now: now, side: side)
+                    dayCorner(now: now, width: width)
                 }
                 .overlay(alignment: .topTrailing) {
-                    prayersCorner(now: now, side: side)
+                    prayersCorner(now: now, width: width)
                 }
                 .overlay(alignment: .bottomLeading) {
                     Button {
                         WatchRouter.shared.open(.prayers)
                     } label: {
-                        prayerCorner(focus: focus, side: side)
+                        prayerCorner(focus: focus, width: width)
                     }
                     .buttonStyle(.plain)
                 }
@@ -66,7 +73,7 @@ struct WatchSignatureFace: View {
                     Button {
                         WatchRouter.shared.open(.stage)
                     } label: {
-                        zikrCorner(zikr: zikr, side: side)
+                        zikrCorner(zikr: zikr, width: width)
                     }
                     .buttonStyle(.plain)
                 }
@@ -77,13 +84,17 @@ struct WatchSignatureFace: View {
 
     // MARK: Corners
 
-    private func valueFont(_ side: CGFloat) -> Font {
-        .system(size: max(13, side * 0.088), weight: .semibold, design: .rounded)
+    // The corners are sized by the screen's width, so they keep clear of
+    // the dial on every watch.
+    private func valueFont(_ width: CGFloat) -> Font {
+        .system(size: max(13, width * 0.062), weight: .semibold, design: .rounded)
     }
 
-    private func labelFont(_ side: CGFloat) -> Font {
-        .system(size: max(10, side * 0.06), weight: .semibold)
+    private func labelFont(_ width: CGFloat) -> Font {
+        .system(size: max(10, width * 0.05), weight: .semibold)
     }
+
+    private func cornerWidth(_ width: CGFloat) -> CGFloat { width * 0.24 }
 
     private var labelColor: Color {
         isLuminanceReduced ? WatchTheme.gold.opacity(0.7) : WatchTheme.gold
@@ -94,30 +105,30 @@ struct WatchSignatureFace: View {
         snapshot.shortTime(date, locale: locale)
     }
 
-    private func dayCorner(now: Date, side: CGFloat) -> some View {
+    private func dayCorner(now: Date, width: CGFloat) -> some View {
         var style = Date.FormatStyle()
         style.timeZone = snapshot.timeZone
         style.locale = locale
         return VStack(alignment: .leading, spacing: -1) {
             Text(verbatim: now.formatted(style.weekday(.abbreviated)))
-                .font(labelFont(side))
+                .font(labelFont(width))
                 .foregroundStyle(labelColor)
             Text(verbatim: now.formatted(style.day()))
-                .font(valueFont(side).monospacedDigit())
+                .font(valueFont(width).monospacedDigit())
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
-        .frame(maxWidth: side * 0.3, alignment: .leading)
+        .frame(maxWidth: cornerWidth(width), alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: now.formatted(style.weekday(.wide).day().month(.wide))))
     }
 
     /// The day's five prayers as a ring: how many are marked.
     @ViewBuilder
-    private func prayersCorner(now: Date, side: CGFloat) -> some View {
+    private func prayersCorner(now: Date, width: CGFloat) -> some View {
         if let metrics = snapshot.devotionalMetrics, metrics.prayerGoal > 0 {
             let marked = min(snapshot.prayersMarked(on: now), metrics.prayerGoal)
-            let ring = max(24, side * 0.15)
+            let ring = max(24, width * 0.11)
             ZStack {
                 Circle().stroke(Color.white.opacity(0.16), lineWidth: 2.5)
                 Circle()
@@ -130,67 +141,69 @@ struct WatchSignatureFace: View {
             }
             .frame(width: ring, height: ring)
             .padding(1.5)
+            // The ring fills clockwise from the top in every language.
+            .watchDrawnAsIs()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Prayers today"))
             .accessibilityValue(Text("\(marked) of \(metrics.prayerGoal)"))
         }
     }
 
-    private func prayerCorner(focus: PrayerFocus?, side: CGFloat) -> some View {
+    private func prayerCorner(focus: PrayerFocus?, width: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: -1) {
             if let focus {
                 if focus.isNow {
                     Text("Now")
-                        .font(valueFont(side))
+                        .font(valueFont(width))
                 } else {
                     Text(verbatim: shortTime(focus.prayer.time))
-                        .font(valueFont(side).monospacedDigit())
+                        .font(valueFont(width).monospacedDigit())
                 }
                 Text(verbatim: focus.prayer.displayName)
-                    .font(labelFont(side))
+                    .font(labelFont(width))
                     .foregroundStyle(labelColor)
             } else {
                 Text(verbatim: "–")
-                    .font(valueFont(side))
+                    .font(valueFont(width))
                 Text("Prayer")
-                    .font(labelFont(side))
+                    .font(labelFont(width))
                     .foregroundStyle(labelColor)
             }
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
-        .frame(maxWidth: side * 0.34, alignment: .leading)
+        .frame(maxWidth: cornerWidth(width), alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityHint(Text("Prayer times"))
     }
 
-    private func zikrCorner(zikr: WatchZikrState, side: CGFloat) -> some View {
+    private func zikrCorner(zikr: WatchZikrState, width: CGFloat) -> some View {
         VStack(alignment: .trailing, spacing: -1) {
             switch zikr {
             case .live:
                 HStack(spacing: 3) {
-                    WatchLiveDot(size: max(5, side * 0.035))
+                    WatchLiveDot(size: max(5, width * 0.028))
                     Text("Live")
-                        .font(valueFont(side))
+                        .font(valueFont(width))
                 }
             case .scheduledNow:
                 Text("Now")
-                    .font(valueFont(side))
+                    .font(valueFont(width))
             case .next(let session, _):
                 Text(verbatim: shortTime(session.startsAt))
-                    .font(valueFont(side).monospacedDigit())
+                    .font(valueFont(width).monospacedDigit())
             case .none:
                 Text(verbatim: "–")
-                    .font(valueFont(side))
+                    .font(valueFont(width))
             }
             Text("Zikr")
-                .font(labelFont(side))
+                .font(labelFont(width))
                 .foregroundStyle(labelColor)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
-        .frame(maxWidth: side * 0.34, alignment: .trailing)
+        .frame(maxWidth: cornerWidth(width), alignment: .trailing)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }

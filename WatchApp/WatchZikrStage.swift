@@ -27,6 +27,7 @@ struct WatchZikrStageView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 4)
             }
+            .watchReads(store.snapshot)
         }
         .navigationTitle("Zikr")
         .navigationBarTitleDisplayMode(.inline)
@@ -36,7 +37,7 @@ struct WatchZikrStageView: View {
     private func content(snapshot: PrayerWidgetSnapshot, state: WatchZikrState, now: Date) -> some View {
         switch state {
         case .live(let live, let session):
-            WatchLivingSeal(diameter: 58)
+            WatchLivingSeal(diameter: 48)
             HStack(spacing: 5) {
                 WatchLiveDot(size: 7)
                 Text("Live Zikr")

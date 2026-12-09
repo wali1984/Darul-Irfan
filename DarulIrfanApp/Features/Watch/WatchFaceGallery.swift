@@ -417,5 +417,7 @@ private struct WatchDialPicture: View {
             .frame(width: size, height: size)
             .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
         }
+        // A clock is never mirrored, whatever the language.
+        .environment(\.layoutDirection, .leftToRight)
     }
 }

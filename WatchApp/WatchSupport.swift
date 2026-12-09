@@ -80,25 +80,46 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate, UNUserNotificatio
 }
 
 /// The app's own language on the Watch, as the complications already speak
-/// it: the language chosen in the iPhone app, Western digits, and Urdu read
-/// from the right.
-private struct WatchSpeaks: ViewModifier {
+/// it: the language chosen in the iPhone app, with Western digits.
+private struct WatchLanguage: ViewModifier {
     let snapshot: PrayerWidgetSnapshot?
 
     func body(content: Content) -> some View {
-        content
-            .transformEnvironment(\.locale) { locale in
-                if let chosen = snapshot?.displayLocale { locale = chosen }
-            }
-            .transformEnvironment(\.layoutDirection) { direction in
-                if let rtl = snapshot?.readsRightToLeft { direction = rtl ? .rightToLeft : .leftToRight }
-            }
+        content.transformEnvironment(\.locale) { locale in
+            if let chosen = snapshot?.displayLocale { locale = chosen }
+        }
+    }
+}
+
+/// Urdu read from the right. For a page's own content, never for the bar
+/// above it: the Watch keeps its clock and its back button where its own
+/// language puts them, and a bar turned round set the back button on the
+/// clock.
+private struct WatchReads: ViewModifier {
+    let snapshot: PrayerWidgetSnapshot?
+
+    func body(content: Content) -> some View {
+        content.transformEnvironment(\.layoutDirection) { direction in
+            if let rtl = snapshot?.readsRightToLeft { direction = rtl ? .rightToLeft : .leftToRight }
+        }
     }
 }
 
 extension View {
-    func watchSpeaks(_ snapshot: PrayerWidgetSnapshot?) -> some View {
-        modifier(WatchSpeaks(snapshot: snapshot))
+    /// The app's language for everything inside, the bar's titles included.
+    func watchLanguage(_ snapshot: PrayerWidgetSnapshot?) -> some View {
+        modifier(WatchLanguage(snapshot: snapshot))
+    }
+
+    /// The app's reading direction for a page's content.
+    func watchReads(_ snapshot: PrayerWidgetSnapshot?) -> some View {
+        modifier(WatchReads(snapshot: snapshot))
+    }
+
+    /// A clock's hands and a ring that fills clockwise are drawn the same
+    /// in every language: SwiftUI would mirror them for Urdu.
+    func watchDrawnAsIs() -> some View {
+        environment(\.layoutDirection, .leftToRight)
     }
 }
 
