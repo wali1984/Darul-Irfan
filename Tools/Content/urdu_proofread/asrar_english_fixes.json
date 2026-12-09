@@ -1,5 +1,5 @@
 {
- "about": "Asrar-at-Tanzil English translation (edition asrar-at-tanzil-en) as printed, content 69, 9 December 2026: for each ayah the text the app had (old), the text as printed (new), the printed page and what differs. Built by outputs/darul-urdu-recheck-2026-12-09/work/f22_scan_check.py from f20's comparison with the book pages, a second reading of the scans (f21, f21b), the decisions of f22_decide.py and the words the print carries over a page end (f26_carry_walk.py). Written by fix_asrar_english.py.",
+ "about": "Asrar-at-Tanzil English translation (edition asrar-at-tanzil-en) as printed, content 69, 9 December 2026: for each ayah the text the app had (old), the text as printed (new), the printed page and what differs. Built by outputs/darul-urdu-recheck-2026-12-09/work/f22_scan_check.py from f20's comparison with the book pages, a second reading of the scans (f21, f21b), the decisions of f22_decide.py and the words the print carries over a page end (f26_carry_walk.py). Written by fix_asrar_english.py. The print's honorific marks (AS, SAW; 8 in 7 ayat, the only ones in the translation) are written out as the app writes them elsewhere: (Alaihi as-Salam), (Alaihim as-Salam), (Sall Allah-o Alaihi wa Sallam).",
  "ayat": [
   {
    "surah": 2,
@@ -246,8 +246,16 @@
    "ayah": 246,
    "page": "asrar-2-en p227-228",
    "old": "Have you not seen the chieftains of the Children of Israel, after the time of Mūsā as, when they said to their Prophet, \"Appoint a king for us, so that we may fight in the way of Allah \" He said, \"if you are commanded to fight, may you refrain from fighting\". They said, \"Why would we not fight in the way of Allah, when we have been driven away from our dwellings and children?\" But when fighting was ordained for them they turned away, except a few of them, and Allah knows the wrongdoers.",
-   "new": "Have you not seen the chieftains of Children of Isrāīl, after the time of Mūsā as, when they said to their Prophet, \"Appoint a king for us, so that we may fight in the way of Allah \" He said, \"if you are commanded to fight, may be you would refrain from fighting\". They said, \"Why would we not fight in the way of Allah, when we have been driven away from our dwellings and children?\" But when fighting was ordained for them they turned away, except a few of them, and Allah knows the wrongdoers.",
-   "why": "- the | Israel, -> Isrāīl, | + be | + would"
+   "new": "Have you not seen the chieftains of Children of Isrāīl, after the time of Mūsā (Alaihi as-Salam), when they said to their Prophet, \"Appoint a king for us, so that we may fight in the way of Allah \" He said, \"if you are commanded to fight, may be you would refrain from fighting\". They said, \"Why would we not fight in the way of Allah, when we have been driven away from our dwellings and children?\" But when fighting was ordained for them they turned away, except a few of them, and Allah knows the wrongdoers.",
+   "why": "- the | Israel, -> Isrāīl, | + be | + would | as -> (Alaihi as-Salam) (the print's honorific mark, written out as the app writes it elsewhere)"
+  },
+  {
+   "surah": 2,
+   "ayah": 248,
+   "page": "asrar-2-en p228",
+   "old": "And their Prophet said to them, \"Surely the sign of his kingship will be that the Ark of the Covenant shall come to you with peace from your Rabb in it, and the relics of the household of Mūsā AS and the household of Hārūn AS, carried by the angels. Surely here is a sign for you if you are believers at all.\"",
+   "new": "And their Prophet said to them, \"Surely the sign of his kingship will be that the Ark of the Covenant shall come to you with peace from your Rabb in it, and the relics of the household of Mūsā (Alaihi as-Salam) and the household of Hārūn (Alaihi as-Salam), carried by the angels. Surely here is a sign for you if you are believers at all.\"",
+   "why": "AS -> (Alaihi as-Salam) twice (the print's honorific mark, written out as the app writes it elsewhere)"
   },
   {
    "surah": 2,
@@ -256,6 +264,14 @@
    "old": "So when Jalūt set forth with his army, he said, \"Surely Allah will test you at a river, then whoever drinks of it shall not be mine. And whoever does not taste it, except him who takes a sip with his hand, will be mine.\" Yet they drank, except a few of them. When he and those who believed with him crossed the river, the others said, \"Today we have no strength against Jalūt and his forces.\" But those who were convinced that they would meet Allah, replied, \"How often has a small force defeated a large force by Allah's Command. And Allah is with the patient.\"",
    "new": "So when Talūt set forth with his army, he said, \"Surely Allah will test you at a river, then whoever drinks of it shall not be mine. And whoever does not taste it, except him who takes a sip with his hand, will be mine.\" Yet they drank, except a few of them. When he and those who believed with him crossed the river, the others said, \"Today we have no strength against Jalūt and his forces.\" But those who were convinced that they would meet Allah, replied, \"How often has a small force defeated a large force by Allah's Command. And Allah is with the patient.\"",
    "why": "Jalūt -> Talūt"
+  },
+  {
+   "surah": 2,
+   "ayah": 251,
+   "page": "asrar-2-en p233",
+   "old": "Then, by Allah's Command, they routed them and Dāwūd killed Jalūt. And Allah gave him kingdom and wisdom, and taught him of what He willed. And had it not been for Allah's repelling some people by means of others, the earth would surely be filled with corruption. But Allah is full of bounty for all the worlds.",
+   "new": "Then, by Allah's Command, they routed them and Dāwūd (Alaihi as-Salam) killed Jalūt. And Allah gave him kingdom and wisdom, and taught him of what He willed. And had it not been for Allah's repelling some people by means of others, the earth would surely be filled with corruption. But Allah is full of bounty for all the worlds.",
+   "why": "+ (Alaihi as-Salam) (the print's honorific mark, written out as the app writes it elsewhere)"
   },
   {
    "surah": 2,
@@ -296,6 +312,14 @@
    "old": "He said, \"My Rabb! Appoint a sign for me.\" Allah said, \"Your sign is that you shall not speak to people for three days but with sig- nals. And do much Zikr of your Rabb and hymn His Praise by evening and morning.\"",
    "new": "He said, \"My Rabb! Appoint a sign for me.\" Allah said, \"Your sign is that you shall not speak to people for three days but with signals. And do much Zikr of your Rabb and hymn His Praise by evening and morning.\"",
    "why": "sig- nals. -> signals."
+  },
+  {
+   "surah": 3,
+   "ayah": 52,
+   "page": "asrar-3-en p35",
+   "old": "Then when Īsā became aware of their infidelity, he said, \"Who shall be my helper in Allah's Cause?\" The disciples said, \"We are Allah's helpers, we believe in Allah, and you do bear witness that we surely are Muslims.\"",
+   "new": "Then when Īsā (Alaihi as-Salam) became aware of their infidelity, he said, \"Who shall be my helper in Allah's Cause?\" The disciples said, \"We are Allah's helpers, we believe in Allah, and you do bear witness that we surely are Muslims.\"",
+   "why": "+ (Alaihi as-Salam) (the print's honorific mark, written out as the app writes it elsewhere)"
   },
   {
    "surah": 3,
@@ -384,6 +408,22 @@
    "old": "And let not those who disbelieve think that We grant them respite for their good. We grant them respite only that they may increase in sin, and for them is a shameful punishment.",
    "new": "And let not those who disbelieve think that We grant them respite for their good. We grant them respite only that they may increase in sin, and for them is shameful punishment.",
    "why": "- a"
+  },
+  {
+   "surah": 3,
+   "ayah": 181,
+   "page": "asrar-3-en p132",
+   "old": "Surely Allah has heard the words of those who say, \"Truly Allah is poor and we are rich.\" We shall certainly record what they have said and their slaying of the Prophets AS without right, and We shall say, \"Taste the punishment of the burning.\"",
+   "new": "Surely Allah has heard the words of those who say, \"Truly Allah is poor and we are rich.\" We shall certainly record what they have said and their slaying of the Prophets (Alaihim as-Salam) without right, and We shall say, \"Taste the punishment of the burning.\"",
+   "why": "AS -> (Alaihim as-Salam) (the print's honorific mark, written out as the app writes it elsewhere)"
+  },
+  {
+   "surah": 3,
+   "ayah": 184,
+   "page": "asrar-3-en p132",
+   "old": "If then they reject you, even so were rejected Messengers AS before you, who came with clear signs and the Scriptures and the luminous Book.",
+   "new": "If then they reject you, even so were rejected Messengers (Alaihim as-Salam) before you, who came with clear signs and the Scriptures and the luminous Book.",
+   "why": "AS -> (Alaihim as-Salam) (the print's honorific mark, written out as the app writes it elsewhere)"
   },
   {
    "surah": 3,
@@ -1550,8 +1590,8 @@
    "ayah": 15,
    "page": "asrar-22-en p5-6",
    "old": "Whosoever has been imagining that Allah will not make him (the Holy Prophet SAW) triumphant in this world and the Hereafter let him stretch a cord up to the heaven and let him look if his guile can do away that at what he enrages.",
-   "new": "Whosoever has been imagining that Allah will not make him (the Holy Prophet SAW) triumphant in this world and the Hereafter let him stretch a cord up to the heaven and let him hang himself, and then let him look if his guile can do away that at what he enrages.",
-   "why": "+ hang himself, and then let him"
+   "new": "Whosoever has been imagining that Allah will not make him (the Holy Prophet - Sall Allah-o Alaihi wa Sallam) triumphant in this world and the Hereafter let him stretch a cord up to the heaven and let him hang himself, and then let him look if his guile can do away that at what he enrages.",
+   "why": "+ hang himself, and then let him | SAW -> - Sall Allah-o Alaihi wa Sallam (the print's honorific mark, written out as the app writes it elsewhere)"
   },
   {
    "surah": 22,

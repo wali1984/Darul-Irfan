@@ -16,7 +16,11 @@ printed ("new"), the printed page(s) ("page") and what differed ("why"); `asrar_
 same ayat, one "surah:ayah" a line, for those who follow the text (the narration).
 
 Where the print itself has a slip, the word meant is kept ("upon" where the print has "u on", "Allah" where
-it has "Allan"). The print's older wording where the meaning is the same ("Say you:", "a thing
+it has "Allan"). The print's honorific marks (a raised AS or SAW after a name, 8 in 7 ayat of the
+translation) are written out as the app writes them everywhere else, the Asrar tafsir and Akram-ut-Tarajum
+included: "Mūsā (Alaihi as-Salam)", "the Prophets (Alaihim as-Salam)", "(the Holy Prophet - Sall Allah-o
+Alaihi wa Sallam)"; the app had dropped two of them, shown one as the word "as" (2:246) and kept the bare
+letters in the rest. The print's older wording where the meaning is the same ("Say you:", "a thing
 formidable", "He it is Who") is not here: those ayat stay as they were. Ayat the print numbers otherwise
 (1:7, 84:3) and those on leaves missing from the scans are left alone.
 
