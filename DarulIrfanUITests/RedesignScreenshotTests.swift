@@ -1057,22 +1057,22 @@ final class RedesignScreenshotTests: XCTestCase {
     /// first.
     private func todayTop() {
         let theme = app.buttons["today-theme-of-the-day"]
-        guard bringUp(theme, raised: true) else {
+        _ = theme.waitForExistence(timeout: 6)
+        // Up a short step at a time from the top of the page, stopping as
+        // soon as the card is in the upper third: the foot of the prayer card
+        // shows over it and it stays clear of the buttons at the top. Longer
+        // steps carried it up under them on the taller Urdu page, and a drag
+        // back down that starts on Today's Light's chooser does not move the
+        // page.
+        var steps = 0
+        while !(theme.exists && theme.frame.minY <= app.frame.height * 0.30) && steps < 40 {
+            nudgeUp(by: 0.08)
+            steps += 1
+        }
+        guard isInView(theme) else {
             shot("today-no-theme")
             XCTFail("Today must show the theme of the day under the prayer card")
             return
-        }
-        // Held clear of the buttons at the top, with the foot of the prayer
-        // card over it: the taller Urdu page can carry the card up under them.
-        for _ in 0..<10 {
-            let top = theme.frame.minY / app.frame.height
-            if top < 0.16 {
-                nudgeUp(by: -0.06)
-            } else if top > 0.34 {
-                nudgeUp(by: 0.06)
-            } else {
-                break
-            }
         }
         pause(1)
         shot("today-top")
