@@ -43568,6 +43568,363 @@
           }
         }
       }
+    },
+    "Your Goals": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Goals"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ کے اہداف"
+          }
+        }
+      }
+    },
+    "Add a goal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a goal"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ہدف شامل کریں"
+          }
+        }
+      }
+    },
+    "Your own goal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your own goal"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اپنا ہدف"
+          }
+        }
+      }
+    },
+    "Suggested goals": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested goals"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تجویز کردہ اہداف"
+          }
+        }
+      }
+    },
+    "New goal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New goal"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نیا ہدف"
+          }
+        }
+      }
+    },
+    "Edit goal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit goal"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ہدف میں ترمیم"
+          }
+        }
+      }
+    },
+    "Every Friday": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every Friday"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ہر جمعہ"
+          }
+        }
+      }
+    },
+    "Nothing planned for today. Tap + to add a goal.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing planned for today. Tap + to add a goal."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آج کے لیے کچھ طے نہیں۔ ہدف شامل کرنے کے لیے + پر ٹیپ کریں۔"
+          }
+        }
+      }
+    },
+    "Every suggested goal is on your list.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every suggested goal is on your list."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ہر تجویز کردہ ہدف آپ کی فہرست میں شامل ہے۔"
+          }
+        }
+      }
+    },
+    "Open Surah %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Surah %@"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سورۃ %@ کھولیں"
+          }
+        }
+      }
+    },
+    "Open Surah %@, Ayah %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Surah %@, Ayah %lld"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سورۃ %1$@، آیت %2$lld کھولیں"
+          }
+        }
+      }
+    },
+    "Open Surah %@, Ayat %lld-%lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Surah %@, Ayat %lld-%lld"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سورۃ %1$@، آیات %2$lld تا %3$lld کھولیں"
+          }
+        }
+      }
+    },
+    "Give Sadaqah": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give Sadaqah"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صدقہ دیں"
+          }
+        }
+      }
+    },
+    "Offer Nafl prayer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offer Nafl prayer"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نفل نماز ادا کریں"
+          }
+        }
+      }
+    },
+    "Recite Surah Al-Kahf on Friday": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recite Surah Al-Kahf on Friday"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جمعہ کے دن سورۃ الکہف کی تلاوت کریں"
+          }
+        }
+      }
+    },
+    "Recite Surah Al-Mulk before sleeping": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recite Surah Al-Mulk before sleeping"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سونے سے پہلے سورۃ الملک کی تلاوت کریں"
+          }
+        }
+      }
+    },
+    "Recite Ayat al-Kursi before sleeping": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recite Ayat al-Kursi before sleeping"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سونے سے پہلے آیت الکرسی پڑھیں"
+          }
+        }
+      }
+    },
+    "Recite the last two ayat of Surah Al-Baqarah at night": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recite the last two ayat of Surah Al-Baqarah at night"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رات کو سورۃ البقرہ کی آخری دو آیات پڑھیں"
+          }
+        }
+      }
+    },
+    "Be good to your parents": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Be good to your parents"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "والدین کے ساتھ حسنِ سلوک کریں"
+          }
+        }
+      }
+    },
+    "Keep ties with your relatives": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep ties with your relatives"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رشتہ داروں سے صلہ رحمی کریں"
+          }
+        }
+      }
+    },
+    "Read the Silsila's books": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read the Silsila's books"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کتبِ سلسلہ کا مطالعہ کریں"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

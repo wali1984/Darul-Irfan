@@ -34,6 +34,9 @@ struct SurahReaderView: View {
     /// Set once the reader has scrolled into the surah, so reaching its end
     /// can open the next one; a surah that fits on the screen never fires.
     @State private var hasScrolledIntoSurah = false
+    /// Set once the surah's end has been told to the person's goals, for
+    /// each time the reader is shown (`PracticeAutoMarker.readingReachedEnd`).
+    @State private var hasToldEnd = false
     /// Only the reader on screen follows the recitation. A reader further
     /// back in the stack, or one being left, must not scroll or push.
     @State private var isOnScreen = false
@@ -117,6 +120,7 @@ struct SurahReaderView: View {
             .onAppear {
                 isOnScreen = true
                 isHandingOnJuz = false
+                hasToldEnd = false
             }
             .onDisappear {
                 isOnScreen = false
@@ -314,10 +318,11 @@ struct SurahReaderView: View {
             }
         }
         .onPreferenceChange(ReaderVisibleFrames.self) { frames in
-            guard isOnScreen, scenePhase == .active,
-                  appState.settings.quranAutoAdvanceSurah, hasScrolledIntoSurah,
+            guard isOnScreen, scenePhase == .active, hasScrolledIntoSurah,
                   let viewport = frames["viewport"], let end = frames["end"],
                   ReaderVisibleFrames.endIsVisible(end, in: viewport) else { return }
+            tellEndReached()
+            guard appState.settings.quranAutoAdvanceSurah else { return }
             advanceToNextSurah()
         }
         .scrollPosition(id: $topAyah, anchor: .top)
@@ -427,6 +432,15 @@ struct SurahReaderView: View {
         guard viewModel.surah.id < 114, !hasAutoAdvanced else { return }
         hasAutoAdvanced = true
         onRequestNextSurah()
+    }
+
+    /// The surah's end came onto the screen after the reader had scrolled
+    /// into the surah: a goal of reciting a passage that closes it is ticked
+    /// for the day. Told once each time the reader is shown.
+    private func tellEndReached() {
+        guard !hasToldEnd else { return }
+        hasToldEnd = true
+        PracticeAutoMarker.shared.readingReachedEnd(ofSurah: viewModel.surah.id, ayahCount: viewModel.surah.ayahCount)
     }
 
     private var surahHeader: some View {

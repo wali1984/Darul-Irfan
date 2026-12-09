@@ -34,6 +34,9 @@ final class AppState {
     /// Listens for a written mark (`DevotionalMarks`), so the check-ins and
     /// words of appreciation follow it at once.
     @ObservationIgnored private var marksObserver: NSObjectProtocol?
+    /// Listens for a goal the Qur'an reader ticked (`GoalTicks`), so a
+    /// reminder of a goal already done today is not sent.
+    @ObservationIgnored private var goalsObserver: NSObjectProtocol?
 
     init(dependencies: AppDependencies) {
         self.dependencies = dependencies
@@ -47,6 +50,14 @@ final class AppState {
         ) { [weak self] notification in
             let writer = notification.object.map { ObjectIdentifier($0 as AnyObject) }
             Task { @MainActor in await self?.marksChanged(writer: writer) }
+        }
+        goalsObserver = NotificationCenter.default.addObserver(
+            forName: .myDayGoalsTickedByApp, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.settings.hasCompletedOnboarding else { return }
+                await self.refreshScheduledNotificationsAndWidgets()
+            }
         }
     }
 

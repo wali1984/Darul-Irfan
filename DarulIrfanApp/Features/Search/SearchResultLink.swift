@@ -115,7 +115,8 @@ private struct SearchVideo: Identifiable {
 }
 
 /// Loads a book's catalogue entry, then opens its text at the page found.
-private struct BookPageDestination: View {
+/// Also where a suggested goal's book page opens (`GoalSuggestionsSheet`).
+struct BookPageDestination: View {
     let bookID: String
     let page: Int
     let dependencies: AppDependencies
@@ -178,8 +179,9 @@ private struct BookPageDestination: View {
 }
 
 /// Loads a narration's collection, then opens the collection at that
-/// narration, as a result in the Hadith tab does.
-private struct SearchHadithDestination: View {
+/// narration, as a result in the Hadith tab does. Also where a suggested
+/// goal's narration opens (`GoalSuggestionsSheet`).
+struct SearchHadithDestination: View {
     /// `bookID|displayNumber|sourceSequence`.
     let canonicalID: String
     let dependencies: AppDependencies
