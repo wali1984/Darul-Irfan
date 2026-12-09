@@ -246,16 +246,46 @@ struct PracticeGrid: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// A practice and its place in the list (for the order the tiles rise in).
+    private struct Slot: Identifiable {
+        let index: Int
+        let practice: AccountabilityPractice
+        var id: String { practice.id }
+    }
+
+    /// One row of tiles.
+    private struct Row: Identifiable {
+        let slots: [Slot]
+        var id: String { slots.first?.id ?? "" }
+    }
+
+    /// The rows are laid out at once, not lazily: there are only a few, every
+    /// tile is there for VoiceOver, and the tiles of a row share one height.
     var body: some View {
-        let practices = store.practices
-        let columns = dynamicTypeSize.isAccessibilitySize
-            ? [GridItem(.flexible())]
-            : [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
-        LazyVGrid(columns: columns, spacing: 10) {
-            ForEach(Array(practices.enumerated()), id: \.element.id) { index, practice in
-                tile(practice)
-                    .myDayArrive(delay: 0.1 + 0.04 * Double(index), rises: rises)
+        let perRow = dynamicTypeSize.isAccessibilitySize ? 1 : 2
+        VStack(spacing: 10) {
+            ForEach(rows(perRow: perRow)) { row in
+                HStack(alignment: .top, spacing: 10) {
+                    ForEach(row.slots) { slot in
+                        tile(slot.practice)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .myDayArrive(delay: 0.1 + 0.04 * Double(slot.index), rises: rises)
+                    }
+                    if row.slots.count < perRow {
+                        Color.clear
+                            .frame(maxWidth: .infinity, maxHeight: 0)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    private func rows(perRow: Int) -> [Row] {
+        let slots = store.practices.enumerated().map { Slot(index: $0.offset, practice: $0.element) }
+        return stride(from: 0, to: slots.count, by: perRow).map { start in
+            Row(slots: Array(slots[start..<min(start + perRow, slots.count)]))
         }
     }
 
@@ -342,7 +372,7 @@ private struct PracticeTile: View {
                     }
                 }
                 .padding(12)
-                .frame(maxWidth: .infinity, minHeight: 118, alignment: .topLeading)
+                .frame(maxWidth: .infinity, minHeight: 118, maxHeight: .infinity, alignment: .topLeading)
                 .background(marked ? AnyShapeStyle(TodayGradients.emerald) : AnyShapeStyle(TodayPalette.chipFill), in: shape)
                 .overlay(shape.stroke(marked ? Color(hex: 0x34B98A).opacity(0.55) : TodayPalette.tileEdge, lineWidth: 1))
                 .shadow(color: marked ? Color(hex: 0x0B7250).opacity(0.32) : Color.clear, radius: 9, y: 5)

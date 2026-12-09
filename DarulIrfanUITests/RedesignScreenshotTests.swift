@@ -2479,7 +2479,11 @@ final class RedesignScreenshotTests: XCTestCase {
             pause(1)
         }
         XCTAssertTrue(tahajjud.isSelected, "A tap marks a practice")
-        XCTAssertTrue(app.buttons["practice-personal-zikr"].isSelected, "What the app saw done is marked like any other")
+        let personal = app.buttons["practice-personal-zikr"]
+        XCTAssertTrue(
+            personal.waitForExistence(timeout: 3) && personal.isSelected,
+            "What the app saw done is marked like any other"
+        )
 
         // A practice not yet done offers the way to where it is done.
         let online = app.buttons["practice-online-zikr"]
