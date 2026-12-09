@@ -30,7 +30,7 @@ struct ToolsView: View {
                     tool("Topics", "square.grid.2x2") { TopicsBrowseView(dependencies: dependencies, appState: appState) }
                 }
                 group("My Day", systemImage: "checklist") {
-                    tool("Self-accountability", "checkmark.seal") { SelfAccountabilityView() }
+                    tool("Self-accountability", "checkmark.seal") { SelfAccountabilityView(dependencies: dependencies, appState: appState) }
                     tool("My Day", "checklist") { MyDayView(dependencies: dependencies, appState: appState) }
                     tool("Your Daily Personal Zikr", "timer") { FocusTimerView(dependencies: dependencies, appState: appState) }
                     tool("Private notes", "note.text") { NotesView() }

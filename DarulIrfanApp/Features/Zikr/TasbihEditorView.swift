@@ -39,6 +39,7 @@ struct TasbihEditorView: View {
                         .diInterfaceFont(.body)
                         .keyboardType(.numberPad)
                         .listRowBackground(DIColor.surface)
+                        .accessibilityIdentifier("tasbih-editor-target")
                 } header: {
                     Text("Target")
                         .diInterfaceFont(.footnote)
@@ -71,6 +72,7 @@ struct TasbihEditorView: View {
                     }
                     .buttonStyle(DISecondaryButtonStyle())
                     .disabled(trimmedTitle.isEmpty || isSaving)
+                    .accessibilityIdentifier("tasbih-editor-save")
                     }
                 }
                 .padding(DISpacing.md)

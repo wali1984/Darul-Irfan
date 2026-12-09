@@ -4,10 +4,13 @@ import XCTest
 
 /// What Self-accountability marks by itself, and when (owner, 8 December
 /// 2026: "if someone did zikr it auto marks, same with tilawat etc and prayer
-/// trackers etc"): thirty minutes of Your Daily Personal Zikr, ten minutes on
-/// Our Sheikh's live stage, five minutes of reading the Qur'an, and all five
-/// prayers in congregation. The app only adds a mark, on the day of the deed;
-/// the person's hand has the last word. Android PracticeAutoMarksTest.
+/// trackers etc"; later the same day: "Prayer read and congressional both
+/// fill the requirement"): thirty minutes of Your Daily Personal Zikr, ten
+/// minutes on Our Sheikh's live stage, five minutes of reading the Qur'an,
+/// all five prayers prayed (alone or in congregation), and Istighfar's or
+/// Durood Sharif's Tasbih counter reaching its number. The app only adds a
+/// mark, on the day of the deed; the person's hand has the last word.
+/// Android PracticeAutoMarksTest.
 @MainActor
 final class PracticeAutoMarksTests: XCTestCase {
 
@@ -198,10 +201,15 @@ final class PracticeAutoMarksTests: XCTestCase {
     func testTheAppMarksOnlyWhatItCanSeeAndOnlyOnThePersonsList() throws {
         var document = MyDayDocument()
         let key = "2026-12-08"
-        // Tahajjud, Istighfar, Durood Sharif and a practice of the person's own are by hand.
-        for practice in ["tahajjud", "istighfar", "durood", UUID().uuidString] {
+        // Tahajjud and a practice of the person's own are by hand: nothing in the app records them.
+        for practice in ["tahajjud", UUID().uuidString] {
             XCTAssertFalse(PracticeAutoMarks.mayMark(practice, dayKey: key, in: document), practice)
         }
+        // Every other practice of the form: Istighfar and Durood Sharif by their Tasbih counters.
+        XCTAssertEqual(
+            Set(PracticeAutoMarks.Source.allCases.map(\.practiceID)),
+            Set(SelfAccountability.builtIn.map(\.id)).subtracting(["tahajjud"])
+        )
         for source in PracticeAutoMarks.Source.allCases {
             XCTAssertTrue(PracticeAutoMarks.mayMark(source.practiceID, dayKey: key, in: document), source.rawValue)
         }
@@ -238,27 +246,47 @@ final class PracticeAutoMarksTests: XCTestCase {
         XCTAssertNil(document.handCleared[key])
     }
 
-    // MARK: - Prayers in congregation
+    // MARK: - The five daily prayers
 
-    func testCongregationFollowsThePrayerTracker() {
-        let all: [Prayer: PrayerCompletion] = [.fajr: .jamaat, .dhuhr: .jamaat, .asr: .jamaat, .maghrib: .jamaat, .isha: .jamaat]
+    func testFivePrayersCountPrayedAloneOrInCongregation() {
+        let congregation: [Prayer: PrayerCompletion] = [.fajr: .jamaat, .dhuhr: .jamaat, .asr: .jamaat, .maghrib: .jamaat, .isha: .jamaat]
+        let alone: [Prayer: PrayerCompletion] = [.fajr: .prayed, .dhuhr: .prayed, .asr: .prayed, .maghrib: .prayed, .isha: .prayed]
+        var mixed = congregation
+        mixed[.isha] = .prayed
+        mixed[.fajr] = .prayed
+        var made = congregation
+        made[.asr] = .qaza
+        var four = alone
+        four[.isha] = nil
+        var unmarked = alone
+        unmarked[.maghrib] = .unmarked
+        // Read alone or in congregation, all five fill the practice.
+        XCTAssertTrue(PracticeAutoMarks.isFivePrayersDay(congregation))
+        XCTAssertTrue(PracticeAutoMarks.isFivePrayersDay(alone))
+        XCTAssertTrue(PracticeAutoMarks.isFivePrayersDay(mixed))
+        // A prayer marked qaza, or one not marked, leaves the day short.
+        XCTAssertFalse(PracticeAutoMarks.isFivePrayersDay(made))
+        XCTAssertFalse(PracticeAutoMarks.isFivePrayersDay(four))
+        XCTAssertFalse(PracticeAutoMarks.isFivePrayersDay(unmarked))
+        XCTAssertFalse(PracticeAutoMarks.isFivePrayersDay([:]))
+    }
+
+    func testTheFivePrayersFollowThePrayerTracker() {
+        let all: [Prayer: PrayerCompletion] = [.fajr: .jamaat, .dhuhr: .prayed, .asr: .jamaat, .maghrib: .prayed, .isha: .jamaat]
         var four = all
-        four[.isha] = .prayed
-        XCTAssertTrue(PracticeAutoMarks.isCongregationDay(all))
-        XCTAssertFalse(PracticeAutoMarks.isCongregationDay(four))
-        XCTAssertFalse(PracticeAutoMarks.isCongregationDay([:]))
+        four[.isha] = .qaza
 
         let keys = ["2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08"]
         var document = MyDayDocument()
-        // The 5th: marked by the app earlier, and no longer all five in congregation.
+        // The 5th: marked by the app earlier, and no longer all five prayed.
         document = PracticeAutoMarks.applying(adding: [mark("congregation", "2026-12-05")], to: document) ?? document
         // The 6th: marked by hand, whatever the tracker holds.
         document = PracticeAutoMarks.toggledByHand("congregation", dayKey: "2026-12-06", in: document)
-        // The 7th: all five in congregation, but the person took the mark off that day.
+        // The 7th: all five prayed, but the person took the mark off that day.
         document = PracticeAutoMarks.applying(adding: [mark("congregation", "2026-12-07")], to: document) ?? document
         document = PracticeAutoMarks.toggledByHand("congregation", dayKey: "2026-12-07", in: document)
 
-        let changes = PracticeAutoMarks.congregationChanges(
+        let changes = PracticeAutoMarks.fivePrayersChanges(
             dayKeys: keys,
             tracker: ["2026-12-05": four, "2026-12-06": four, "2026-12-07": all, "2026-12-08": all],
             document: document
@@ -273,7 +301,7 @@ final class PracticeAutoMarksTests: XCTestCase {
         XCTAssertEqual(after?.practiceMarks["2026-12-08"], ["congregation"])
         // A second look finds nothing left to change.
         if let after {
-            let again = PracticeAutoMarks.congregationChanges(
+            let again = PracticeAutoMarks.fivePrayersChanges(
                 dayKeys: keys,
                 tracker: ["2026-12-05": four, "2026-12-06": four, "2026-12-07": all, "2026-12-08": all],
                 document: after
@@ -283,7 +311,7 @@ final class PracticeAutoMarksTests: XCTestCase {
         }
     }
 
-    func testCongregationIsMarkedFromTheRealTrackerAndLeavesWithIt() async throws {
+    func testTheFivePrayersAreMarkedFromTheRealTrackerAndLeaveWithIt() async throws {
         let manager = FileManager.default
         let folder = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try manager.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -304,23 +332,28 @@ final class PracticeAutoMarksTests: XCTestCase {
         try await tracker.savePrayerLogs(Prayer.obligatory.dropLast().map {
             PrayerLogEntry(dayKey: today, prayer: $0, completion: .jamaat, updatedAt: now)
         })
-        await marker.compareCongregation()
+        await marker.compareFivePrayers()
         XCTAssertFalse(store.isMarked("congregation", on: now))
 
-        // The fifth: the practice is marked, by the app.
-        try await tracker.savePrayerLog(PrayerLogEntry(dayKey: today, prayer: .isha, completion: .jamaat, updatedAt: now))
-        await marker.compareCongregation()
+        // The fifth, prayed alone: the practice is marked, by the app.
+        try await tracker.savePrayerLog(PrayerLogEntry(dayKey: today, prayer: .isha, completion: .prayed, updatedAt: now))
+        await marker.compareFivePrayers()
         XCTAssertTrue(store.isMarked("congregation", on: now))
         XCTAssertTrue(store.isMarkedByApp("congregation", on: now))
 
-        // One of the five put right: the app's own mark leaves with it.
+        // Another of the five read alone instead of in congregation: still all five.
         try await tracker.savePrayerLog(PrayerLogEntry(dayKey: today, prayer: .asr, completion: .prayed, updatedAt: now))
-        await marker.compareCongregation()
+        await marker.compareFivePrayers()
+        XCTAssertTrue(store.isMarked("congregation", on: now))
+
+        // One of the five put right as qaza: the app's own mark leaves with it.
+        try await tracker.savePrayerLog(PrayerLogEntry(dayKey: today, prayer: .asr, completion: .qaza, updatedAt: now))
+        await marker.compareFivePrayers()
         XCTAssertFalse(store.isMarked("congregation", on: now))
 
         // Marked by hand, it stays whatever the tracker holds.
         XCTAssertTrue(store.toggleMark("congregation", on: now))
-        await marker.compareCongregation()
+        await marker.compareFivePrayers()
         XCTAssertTrue(store.isMarked("congregation", on: now))
         XCTAssertFalse(store.isMarkedByApp("congregation", on: now))
     }

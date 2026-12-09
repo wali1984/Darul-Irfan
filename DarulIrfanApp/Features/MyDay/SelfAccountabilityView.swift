@@ -1,20 +1,25 @@
 import SwiftUI
 
-/// Self-accountability: the Silsila's form as a list the person taps. One tap
-/// marks a practice done on the day shown, another takes the mark off; what
-/// the app saw done it marks by itself (`PracticeAutoMarks`). There is
-/// nothing to fill in, save or send.
+/// Self-accountability: the Silsila's form as cards the person taps. On the
+/// day shown, a practice's tick marks it done and takes the mark off again;
+/// on today its card opens where it is done (`PracticePlace`). What the app
+/// saw done it marks by itself (`PracticeAutoMarks`). There is nothing to
+/// fill in, save or send.
 ///
-/// The page is two cards (owner, 8 December 2026: "its too complicated"): the
-/// day, with its week (Saturday to Friday, closing on Jumu'ah) in a row above
-/// its list, and the month as the form draws it (a day is full when every
-/// practice is marked, part full when some are) with each practice's count
-/// of days under it. A tap on any day of the month shows that day's list.
-/// Marks can be changed for today and the 89 days before it; an older day is
-/// shown as it stands (`MyDayReach`). Everything stays on this phone
-/// (`MyDayStore`).
+/// The page is three cards (owner, 8 December 2026: "its too complicated";
+/// "I shouold be able to see the last 7 days and 30 days summary"): the day,
+/// with its week (Saturday to Friday, closing on Jumu'ah) in a row above its
+/// practices; the last 7 or 30 days, each practice counted; and the month as
+/// the form draws it (a day is full when every practice is marked, part full
+/// when some are) with each practice's count of days under it. A tap on any
+/// day of the month shows that day. Marks can be changed for today and the
+/// 89 days before it; an older day is shown as it stands (`MyDayReach`).
+/// Everything stays on this phone (`MyDayStore`).
 @MainActor
 struct SelfAccountabilityView: View {
+    let dependencies: AppDependencies
+    let appState: AppState
+
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var store = MyDayStore.shared
@@ -23,11 +28,15 @@ struct SelfAccountabilityView: View {
     @State private var day: Date
     @State private var month: Date
     @State private var isEditingList = false
+    /// The summary's span: 7 or 30 days.
+    @State private var summaryDays = 7
 
     private static let dayCardID = "self-accountability-day"
 
     /// Opens on `startDay` (My Day's chosen day), or on today.
-    init(startDay: Date? = nil) {
+    init(dependencies: AppDependencies, appState: AppState, startDay: Date? = nil) {
+        self.dependencies = dependencies
+        self.appState = appState
         let calendar = MyDayCalendar.calendar()
         let today = calendar.startOfDay(for: Date())
         let shown = startDay.map { min(calendar.startOfDay(for: $0), today) } ?? today
@@ -52,8 +61,12 @@ struct SelfAccountabilityView: View {
                     dayCard
                         .id(Self.dayCardID)
                         .diAppear()
+                    if !store.practices.isEmpty {
+                        summaryCard
+                            .myDayArrive(delay: 0.06)
+                    }
                     monthCard(proxy)
-                        .myDayArrive(delay: 0.08)
+                        .myDayArrive(delay: 0.1)
                     Text("Your marks stay on this phone. They are not part of any account and are never sent anywhere.")
                         .diInterfaceFont(.caption)
                         .foregroundStyle(DIColor.textMuted)
@@ -93,7 +106,7 @@ struct SelfAccountabilityView: View {
         }
         .onAppear { store.loadIfNeeded() }
         // What the app can see without being told: the day's Personal Zikr
-        // and the prayers in congregation.
+        // and the five prayers.
         .task { await PracticeAutoMarker.shared.refresh() }
     }
 
@@ -114,13 +127,15 @@ struct SelfAccountabilityView: View {
                     .foregroundStyle(DIColor.textMuted)
             } else {
                 MyDayProgressBar(progress: Double(done) / Double(practices.count))
-                // A new identity for each day, so its list rises in afresh
+                // A new identity for each day, so its cards rise in afresh
                 // and no mark springs as if it had just been made.
-                PracticeChecklist(
+                PracticeCardList(
                     store: store,
                     day: day,
-                    offersLinks: isToday,
+                    isToday: isToday,
                     editable: editable,
+                    rises: false,
+                    context: PracticePlaceContext(dependencies: dependencies, appState: appState),
                     onSaveFailed: { saveFailed = true }
                 )
                 .diAppear()
@@ -129,7 +144,7 @@ struct SelfAccountabilityView: View {
                     MyDayDoneLine(text: Text("MashaAllah — every practice on your list today."))
                 }
                 if editable {
-                    Text("Tap a practice when you have done it. Tap again to take the mark off.")
+                    Text("Tap the circle on a practice when you have done it. Tap it again to take the mark off.")
                         .diInterfaceFont(.caption)
                         .foregroundStyle(DIColor.textMuted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -249,6 +264,37 @@ struct SelfAccountabilityView: View {
         let today = calendar.startOfDay(for: Date())
         day = today
         month = calendar.date(from: calendar.dateComponents([.year, .month], from: today)) ?? today
+    }
+
+    // MARK: The last days
+
+    /// The last 7 or 30 days, today among them: each practice (the person's
+    /// own too) with on how many days it was marked.
+    private var summaryCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: DISpacing.sm) {
+                TodayOrbIcon(systemImage: "chart.bar", diameter: 34)
+                Text("Summary")
+                    .diInterfaceFont(.title3, weight: .heavy)
+                    .foregroundStyle(DIColor.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+            }
+            DISegmentedControl(
+                items: SelfAccountability.summarySpans,
+                title: { $0 <= 7 ? "7 days" : "30 days" },
+                selection: $summaryDays,
+                identifier: { "self-accountability-span-\($0)" }
+            )
+            .accessibilityLabel(Text("Show"))
+            PracticeSummaryView(
+                summary: SelfAccountability.summary(in: store.document, days: summaryDays, endingAt: Date()),
+                endingAt: Date()
+            )
+            .diAppear()
+            .id(summaryDays)
+        }
+        .myDayCard()
     }
 
     // MARK: The month

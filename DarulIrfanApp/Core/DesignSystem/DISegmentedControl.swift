@@ -13,6 +13,11 @@ struct DISegmentedControl<Item: Hashable>: View {
     /// chosen pill gold, so the control reads against it.
     var onDark = false
     var wrapsForLargeText = false
+    /// A segment's words when they are not a catalogue key (a date, say);
+    /// nil keeps `title`.
+    var label: (Item) -> Text? = { _ in nil }
+    /// What the UI tests know each segment by.
+    var identifier: (Item) -> String? = { _ in nil }
 
     @Namespace private var namespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -58,7 +63,7 @@ struct DISegmentedControl<Item: Hashable>: View {
                 if let symbol = icon(item) {
                     Image(systemName: symbol).diInterfaceFont(.caption2, weight: .semibold)
                 }
-                Text(title(item))
+                (label(item) ?? Text(title(item)))
                     .diInterfaceFont(.footnote, weight: .semibold)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.center)
@@ -82,5 +87,20 @@ struct DISegmentedControl<Item: Hashable>: View {
         .buttonStyle(.plain)
         // VoiceOver announces which segment is chosen, as for a system picker.
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .modifier(DISegmentIdentifier(identifier: identifier(item)))
+    }
+}
+
+/// A segment's identifier for the UI tests, set only when there is one.
+private struct DISegmentIdentifier: ViewModifier {
+    let identifier: String?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let identifier {
+            content.accessibilityIdentifier(identifier)
+        } else {
+            content
+        }
     }
 }

@@ -11,7 +11,8 @@ import SwiftUI
 /// At the top, a strip of days: today and the 89 before it (`MyDayReach`).
 /// Everything under it shows the day chosen there, and changes it: the day
 /// with one ring of three bands for what follows; Self-accountability as
-/// tiles; the prayer tracker as five beads with the day's week (Saturday to
+/// cards that open each practice's place, or its last 7 or 30 days counted;
+/// the prayer tracker as five beads with the day's week (Saturday to
 /// Friday) and the streak; the Fasting record; the day's tasks; the way to
 /// Private notes. Each part opens its full page from its card. A new day
 /// slides in from the side time moves to (it fades under Reduce Motion).
@@ -215,6 +216,7 @@ struct MyDayView: View {
                 editable: editable,
                 rises: rises,
                 zoom: zoom,
+                context: PracticePlaceContext(dependencies: dependencies, appState: appState, prayers: prayers),
                 onSaveFailed: { saveFailed = true }
             )
             .id(MyDayPart.practices)
@@ -333,7 +335,7 @@ struct MyDayView: View {
     /// The prayer marks of every day in the strip (from the start of the
     /// oldest day's week, for the prayer card's week) and the streak, and
     /// what the app can see without being told (the day's Personal Zikr, the
-    /// prayers in congregation).
+    /// five prayers).
     private func load() async {
         let tracker = prayers.calendar
         let first = MyDayReach.firstEditableDay(today: today, calendar: tracker)

@@ -3,9 +3,11 @@ import Foundation
 
 /// A sample of a person's days for the picture tour (`DI_SCREENSHOTS=myday`,
 /// launch argument `--uitesting-my-day-sample`): three weeks of prayer marks
-/// with all four marks among them, a fortnight of practices, a few fasts and
-/// two tasks, so My Day, Self-accountability, the prayer tracker and the
-/// Fasting record are photographed as a person would see them.
+/// with all four marks among them, a month of practices with one practice of
+/// the person's own among them (so the last 30 days have something to count),
+/// a few fasts and two tasks, so My Day, Self-accountability, the prayer
+/// tracker and the Fasting record are photographed as a person would see
+/// them.
 ///
 /// Written through the real stores, and only where they hold nothing: a day
 /// that carries a mark already is left as it is (but for yesterday's five
@@ -20,6 +22,7 @@ enum MyDaySample {
 
     private static let readingTask = UUID(uuidString: "6D7944A1-5A4D-4C1B-9E55-000000000001")
     private static let callTask = UUID(uuidString: "6D7944A1-5A4D-4C1B-9E55-000000000002")
+    private static let ownPractice = UUID(uuidString: "6D7944A1-5A4D-4C1B-9E55-000000000003")
 
     static func seedIfAsked(store: MyDayStore, tracker: any TrackerRepositoryProtocol) async {
         guard ProcessInfo.processInfo.arguments.contains(argument) else { return }
@@ -53,13 +56,19 @@ enum MyDaySample {
             _ = try? await tracker.savePrayerLogs(entries)
         }
 
-        // My Day's own file: the days without a practice marked, a few fasts
-        // where the last weeks hold none, and two tasks named in the app's
-        // language.
-        let handPractices = ["online-zikr", "tilawat", "tahajjud", "istighfar", "durood", "personal-zikr"]
+        // My Day's own file: a practice of the person's own (named in the
+        // app's language), the days of this month back without a practice
+        // marked, a few fasts where the last weeks hold none, and two tasks.
         let urdu = Locale.preferredLanguages.first?.hasPrefix("ur") == true
+        let ownID = ownPractice ?? UUID()
+        let handPractices = ["online-zikr", "tilawat", "tahajjud", "istighfar", "durood", "personal-zikr", ownID.uuidString]
         store.writeSample { sample in
-            for back in 1...13 where sample.practiceMarks[key(back)] == nil {
+            if let index = sample.ownPractices.firstIndex(where: { $0.id == ownID }) {
+                sample.ownPractices[index].title = urdu ? "صدقہ" : "Sadaqah"
+            } else if sample.ownPractices.count < SelfAccountability.ownLimit {
+                sample.ownPractices.append(OwnPractice(id: ownID, title: urdu ? "صدقہ" : "Sadaqah"))
+            }
+            for back in 1...29 where sample.practiceMarks[key(back)] == nil {
                 var marks: Set<String> = []
                 for (index, practice) in handPractices.enumerated() where (back * 5 + index * 3) % 4 != 0 {
                     marks.insert(practice)

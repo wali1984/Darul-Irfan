@@ -2450,19 +2450,24 @@ final class RedesignScreenshotTests: XCTestCase {
     // MARK: - My Day
 
     /// DI_SCREENSHOTS=myday: My Day as redesigned. The strip of days at the
-    /// top and the day's head with its ring; Self-accountability's tiles, one
+    /// top and the day's head with its ring; Self-accountability's cards, one
     /// marked by hand beside those the app marked, and what they mean behind
-    /// the info button; today's fast chosen on the card; the prayer beads,
+    /// the info button; the last 7 and 30 days counted; Istighfar's card
+    /// opening its Tasbih counter, its number set and reached, and the
+    /// practice marked by it; the five daily prayers' card opening the
+    /// tracker; today's fast chosen on the card; the prayer beads,
     /// the week and the streak; a past day chosen in the strip and changed by
     /// hand (a practice, a prayer, a fast), then the way back to today; the
     /// strip scrolled back; Self-accountability's own page (yesterday, its
-    /// list, a day older than the 90 days shown and not changed); the
+    /// last 7 and 30 days, its list, a day older than the 90 days shown and
+    /// not changed); the
     /// tracker's year, with several days marked together and that batch
     /// undone; and the Fasting record, with a month holding days older than
     /// the 90. The app starts with a sample of a person's days
     /// (`--uitesting-my-day-sample`). The tour leaves the record as it found
-    /// it, apart from two practices' marks (one made by hand, one taken off)
-    /// and today's fast. It never swipes down on a full page opened from a
+    /// it, apart from three practices' marks (one made by hand, one taken
+    /// off, Istighfar marked by its counter), Istighfar's counter (its number
+    /// three) and today's fast. It never swipes down on a full page opened from a
     /// card: at its top such a page follows the finger back to its card.
     private func myDayTour() {
         guard openMyDay() else { return }
@@ -2508,6 +2513,96 @@ final class RedesignScreenshotTests: XCTestCase {
             pause(1.2)
         } else {
             XCTFail("Self-accountability must say what it means behind its info button")
+        }
+
+        // The last 7 and 30 days of the list, counted (the person's own
+        // practice among them), and back to the day's cards.
+        scrollToTop()
+        let lastWeek = app.buttons["practice-span-7"]
+        if bring(lastWeek, swipes: 3) {
+            lastWeek.tap()
+            pause(1.8)
+            shot("my-day-summary-7")
+            if tap(app.buttons["practice-span-30"]) {
+                pause(1.8)
+                shot("my-day-summary-30")
+                scrollShots("my-day-summary-30", count: 1)
+            } else {
+                XCTFail("Self-accountability must count the last 30 days")
+            }
+            scrollToTop()
+            let dayCards = app.buttons["practice-span-day"]
+            if bring(dayCards, swipes: 3) {
+                dayCards.tap()
+                pause(1.2)
+            }
+            XCTAssertTrue(app.buttons["practice-tahajjud"].waitForExistence(timeout: 3), "The day's cards come back")
+        } else {
+            XCTFail("Self-accountability must count the last 7 days")
+        }
+
+        // Istighfar opens its own Tasbih counter. The first time its number
+        // is asked for at once (later from the counter's Edit); it is set to
+        // three here, and reaching it marks the practice for the day.
+        scrollToTop()
+        let istighfar = app.buttons["practice-open-istighfar"]
+        if bring(istighfar) {
+            istighfar.tap()
+            pause(2)
+            let number = app.textFields["tasbih-editor-target"]
+            if !number.waitForExistence(timeout: 3) {
+                _ = tap(app.buttons["tasbih-counter-edit"])
+            }
+            if number.waitForExistence(timeout: 4) {
+                pause(1)
+                shot("my-day-counter-number")
+                number.tap()
+                number.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "3")
+                pause(0.6)
+                if tap(app.buttons["tasbih-editor-save"]) { pause(1.8) }
+            } else {
+                XCTFail("Istighfar's counter must let its number be set")
+            }
+            let count = app.buttons["tasbih-count"]
+            if count.waitForExistence(timeout: 4) {
+                shot("my-day-counter")
+                var taps = 0
+                while (Int(count.value as? String ?? "") ?? 3) < 3 && taps < 5 {
+                    count.tap()
+                    taps += 1
+                    pause(0.5)
+                }
+                pause(1.5)
+                shot("my-day-counter-reached")
+            } else {
+                XCTFail("Istighfar must open the Tasbih counter")
+            }
+            goBack()
+            pause(1.5)
+            let marked = app.buttons["practice-istighfar"]
+            XCTAssertTrue(
+                marked.waitForExistence(timeout: 3) && marked.isSelected,
+                "Reaching the counter's number marks Istighfar"
+            )
+            if bring(marked) { shot("my-day-counter-marked") }
+        } else {
+            XCTFail("Istighfar's card must lead to its Tasbih counter")
+        }
+
+        // The five daily prayers open the prayer tracker.
+        scrollToTop()
+        let fivePrayers = app.buttons["practice-open-congregation"]
+        if bring(fivePrayers) {
+            fivePrayers.tap()
+            pause(2)
+            XCTAssertTrue(
+                app.buttons["prayer-year-previous"].waitForExistence(timeout: 4),
+                "The five daily prayers open the prayer tracker"
+            )
+            shot("my-day-five-prayers-tracker")
+            goBack()
+        } else {
+            XCTFail("The five daily prayers' card must lead to the prayer tracker")
         }
 
         // Today's fast, chosen on the card itself.
@@ -2674,11 +2769,25 @@ final class RedesignScreenshotTests: XCTestCase {
                 pause(1.2)
                 XCTAssertTrue(
                     app.buttons["practice-congregation"].isSelected,
-                    "Five prayers in congregation on the tracker mark the practice"
+                    "All five prayers marked on the tracker mark the practice"
                 )
                 shot("self-accountability-yesterday")
             } else {
                 XCTFail("Self-accountability must show yesterday")
+            }
+            // The last 7 and 30 days, on the page as well.
+            let pageWeek = app.buttons["self-accountability-span-7"]
+            if bring(pageWeek) {
+                pause(1)
+                shot("self-accountability-summary-7")
+                if tap(app.buttons["self-accountability-span-30"]) {
+                    pause(1.8)
+                    shot("self-accountability-summary-30")
+                } else {
+                    XCTFail("Self-accountability's page must count the last 30 days")
+                }
+            } else {
+                XCTFail("Self-accountability's page must count the last days")
             }
             if tap(app.buttons["self-accountability-edit"]) {
                 pause(2)
