@@ -10,7 +10,9 @@ struct PrayerActivityWidget: Widget {
                 ZStack {
                     Circle().fill(WidgetPalette.emerald.opacity(0.10))
                     Circle().stroke(WidgetPalette.gold.opacity(0.55), lineWidth: 1)
-                    Image("BrandEmblem")
+                    // The seal at about the size it is drawn: in place of the
+                    // full-size seal the Lock Screen showed a grey square.
+                    Image("ActivityEmblem")
                         .resizable()
                         .scaledToFit()
                         .padding(3)

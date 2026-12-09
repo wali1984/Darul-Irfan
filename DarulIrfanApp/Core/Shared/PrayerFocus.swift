@@ -39,6 +39,16 @@ struct PrayerFocus: Equatable, Sendable {
         return min(max(date.timeIntervalSince(prayer.time) / span, 0), 1)
     }
 
+    /// How much of the wait for the next prayer has gone at `date`, 0...1,
+    /// counted from the last prayer (next), as the widgets' rings count it
+    /// (`countdownInterval(to:at:)`); 0 without a last prayer, and for now.
+    func waitProgress(at date: Date) -> Double {
+        guard let last else { return 0 }
+        let span = prayer.time.timeIntervalSince(last.time)
+        guard span > 0 else { return 0 }
+        return min(max(date.timeIntervalSince(last.time) / span, 0), 1)
+    }
+
     /// Now: the window, for a countdown to its end and a ring that empties
     /// as it runs out. Nil for next, which counts down to the prayer itself.
     var window: ClosedRange<Date>? {

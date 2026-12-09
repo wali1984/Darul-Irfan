@@ -134,12 +134,21 @@ final class PersonalZikrStore {
     /// a sequence saved before, once; taken out again, it stays out.
     static let planVersion = 2
     static let planVersionKey = "personalZikr.planVersion"
+    /// The stages of the sequence as this build last saved it
+    /// (`signature`). A saved sequence that differs was written again by an
+    /// earlier build, which cannot read the step and starts the sequence
+    /// afresh without it (a tester going back to an earlier build, or a
+    /// device shared with one): it is given the step again.
+    static let planSignatureKey = "personalZikr.planSignature"
+
+    static func signature(_ plan: [PersonalZikrStep]) -> String { plan.map(\.id).joined(separator: ",") }
 
     init(defaults: UserDefaults = .standard, alertCenter: (any PersonalZikrAlertCenter)? = nil) {
         self.defaults = defaults
         self.alertCenter = alertCenter ?? SystemPersonalZikrAlertCenter()
         if let saved: [PersonalZikrStep] = decode("personalZikr.plan"), saved.isEmpty || PersonalZikrMath.valid(saved) { plan = saved }
-        if defaults.integer(forKey: Self.planVersionKey) < Self.planVersion {
+        let savedHere = defaults.string(forKey: Self.planSignatureKey) == Self.signature(plan)
+        if defaults.integer(forKey: Self.planVersionKey) < Self.planVersion || !savedHere {
             // A session under way keeps its own sequence, so its place in it stays right.
             let given = PersonalZikrMath.withReturnToFirstLatifa(plan, minutes: storedMinutes(.latifa1Again))
             if PersonalZikrMath.valid(given) { plan = given }
@@ -172,6 +181,7 @@ final class PersonalZikrStore {
     private func put<T: Encodable>(_ value: T, _ key: String) { defaults.set(try? JSONEncoder().encode(value), forKey: key) }
     private func save() {
         put(plan, "personalZikr.plan"); put(customs, "personalZikr.customs")
+        defaults.set(Self.signature(plan), forKey: Self.planSignatureKey)
         if !historyReadFailed { put(history, "personalZikr.history") }
         put(reminders, "personalZikr.reminders")
         if let run { put(run, "personalZikr.run") } else { defaults.removeObject(forKey: "personalZikr.run") }

@@ -354,9 +354,8 @@ final class RedesignScreenshotTests: XCTestCase {
         }
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "prayer-focus" {
             // Today's prayer card at a set time (AppClock), half an hour into
-            // Dhuhr where the card is; and the sample posts in the feed, which
-            // Updates must not list while posts are off.
-            app.launchArguments += [focusClock("12:40"), "--uitesting-posts"]
+            // Dhuhr where the card is. Updates lists the platform's own feed.
+            app.launchArguments.append(focusClock("12:40"))
         }
         app.launch()
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "playback-choices" {
@@ -1048,8 +1047,9 @@ final class RedesignScreenshotTests: XCTestCase {
         liveActivityAtThePhonesTime()
     }
 
-    /// Updates while posts are off (`UpdatesFilter.showsPosts`): no Posts
-    /// filter, and the sample posts in the feed listed under none.
+    /// Updates while posts are off (`UpdatesFilter.showsPosts`): the
+    /// platform's own feed, listed without the Sheikh's posts (Facebook and
+    /// X), and no Posts filter.
     private func updatesWithoutPosts() {
         selectTab(3)
         pause(3)
@@ -1058,10 +1058,16 @@ final class RedesignScreenshotTests: XCTestCase {
             XCTFail("Discover must offer Updates")
             return
         }
-        pause(4)
+        let listed = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "updates-item-"))
+        XCTAssertTrue(listed.firstMatch.waitForExistence(timeout: 20), "Updates must list the feed")
+        pause(2)
         shot("updates-no-posts")
         XCTAssertFalse(button("Posts").exists, "Posts are off: Updates must not offer them")
-        XCTAssertFalse(app.buttons["updates-item-facebook:sample-1"].exists, "Posts are off: no post is listed")
+        let posts = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ OR identifier BEGINSWITH %@",
+            "updates-item-facebook:", "updates-item-x:"
+        ))
+        XCTAssertEqual(posts.count, 0, "Posts are off: no post is listed")
     }
 
     /// Personal Zikr on the Zikr tab: its sequence, with the 1st Latifa again
@@ -1077,14 +1083,30 @@ final class RedesignScreenshotTests: XCTestCase {
             XCTFail("Personal Zikr must list its stages")
             return
         }
+        // Held where the 7th Latifa, the step after it and Raabta are all in
+        // sight, clear of the title at the top.
+        for _ in 0..<12 {
+            let top = seventh.frame.minY / app.frame.height
+            if top < 0.18 {
+                nudgeUp(by: -0.07)
+            } else if top > 0.4 {
+                nudgeUp(by: 0.07)
+            } else {
+                break
+            }
+        }
+        pause(1)
         shot("personal-zikr-sequence")
         // A switch can be offered twice, as its row and as the switch itself:
         // a name straight after the same name is the same stage.
-        let names = app.switches.allElementsBoundByIndex.map(\.label)
-        let stages = names.indices.filter { $0 == 0 || names[$0 - 1] != names[$0] }.map { names[$0] }
+        let switches = app.switches.allElementsBoundByIndex
+        let names = switches.map(\.label)
+        let starts = names.indices.filter { $0 == 0 || names[$0 - 1] != names[$0] }
+        let stages = starts.map { names[$0] }
         if let at = stages.firstIndex(of: label("7th Latifa")), at + 2 < stages.count {
             XCTAssertEqual(stages[at + 1], label("1st Latifa"), "The 1st Latifa again after the 7th")
             XCTAssertEqual(stages[at + 2], label("Raabta"), "and Raabta after it")
+            XCTAssertEqual(switches[starts[at + 1]].value as? String, "1", "The step after the 7th is in the sequence: on")
         } else {
             XCTFail("The 7th Latifa must be followed by the 1st Latifa and Raabta: \(stages)")
         }

@@ -184,6 +184,23 @@ final class PrayerFocusTests: XCTestCase {
         XCTAssertEqual(next.windowProgress(at: karachi(28, 14, 0)), 0)
     }
 
+    /// The line under the next prayer's countdown runs from the last prayer
+    /// beside it, as the widgets' rings do: from Fajr between sunrise and
+    /// Dhuhr, from the day before's Isha after midnight.
+    func testTheWaitRunsFromTheLastPrayerToTheNext() throws {
+        let morning = try XCTUnwrap(shown(at: karachi(28, 11, 15)))
+        XCTAssertEqual(morning.last, time("fajr", 28))
+        XCTAssertEqual(morning.waitProgress(at: karachi(28, 11, 15)), 374.0 / 416.0, accuracy: 0.0001)
+        let night = try XCTUnwrap(shown(at: karachi(29, 1, 30)))
+        XCTAssertEqual(night.prayer, time("fajr", 29))
+        XCTAssertEqual(night.last, time("isha", 28))
+        XCTAssertEqual(night.waitProgress(at: karachi(29, 1, 30)), 400.0 / 611.0, accuracy: 0.0001)
+        XCTAssertEqual(night.waitProgress(at: karachi(29, 5, 1)), 1, accuracy: 0.0001)
+        XCTAssertEqual(snapshot().countdownInterval(for: night, at: karachi(29, 1, 30)), karachi(28, 18, 50)...karachi(29, 5, 1))
+        XCTAssertEqual(try XCTUnwrap(shown(at: karachi(27, 3, 0))).waitProgress(at: karachi(27, 3, 0)), 0, "no last prayer")
+        XCTAssertEqual(try XCTUnwrap(shown(at: karachi(28, 12, 30))).waitProgress(at: karachi(28, 12, 30)), 0, "now has no wait")
+    }
+
     func testHalfPointsOfEveryWindowWithAnEnd() {
         let day = times().filter { $0.dayKey == dayKey(28) } + [time("fajr", 29)]
         XCTAssertEqual(PrayerFocusRule.halfPoints(in: day), [

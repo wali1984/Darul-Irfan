@@ -243,7 +243,12 @@ struct TodayHeroView: View {
             }
             countdownLine(to: focus.prayer.time, now: now)
             GeometryReader { geometry in
-                let fraction = min(1, max(0, viewModel.nextPrayerProgress(at: now)))
+                // The wait from the last prayer beside it, as the widgets'
+                // rings count it: from Fajr between sunrise and Dhuhr, from
+                // the day before's Isha after midnight.
+                let fraction = focus.last == nil
+                    ? min(1, max(0, viewModel.nextPrayerProgress(at: now)))
+                    : focus.waitProgress(at: now)
                 ZStack(alignment: .leading) {
                     Capsule().fill(.white.opacity(0.14))
                     Capsule().fill(Color(hex: 0xE9CE86)).frame(width: geometry.size.width * fraction)

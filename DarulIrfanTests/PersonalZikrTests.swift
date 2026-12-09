@@ -163,6 +163,38 @@ final class PersonalZikrTests: XCTestCase {
         XCTAssertEqual(PersonalZikrStore(defaults: empty).plan.map(\.stage), PersonalZikrStage.allCases)
     }
 
+    /// A new person's sequence: the 1st Latifa again between the 7th Latifa
+    /// and Raabta, on, under the 1st Latifa's name.
+    @MainActor func testAFreshSequenceHasTheFirstLatifaAgainBetweenTheSeventhAndRaabta() throws {
+        let suite = "PersonalZikrTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let plan = PersonalZikrStore(defaults: defaults).plan
+        let seventh = try XCTUnwrap(plan.firstIndex { $0.customID == nil && $0.stage == .latifa7 })
+        XCTAssertEqual(plan[seventh...].prefix(3).map(\.id), ["latifa7", "latifa1Again", "raabta"])
+        XCTAssertEqual(plan.first { $0.stage == .latifa1Again }?.title, plan.first { $0.stage == .latifa1 }?.title)
+    }
+
+    /// A sequence an earlier build wrote again after this one gave it the
+    /// step (the earlier build cannot read the step and starts the sequence
+    /// afresh without it) is given the step again; one this build saved
+    /// without it keeps that choice.
+    @MainActor func testASequenceAnEarlierBuildWroteAgainIsGivenTheStepAgain() throws {
+        let suite = "PersonalZikrTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertEqual(PersonalZikrStore(defaults: defaults).plan.map(\.stage), PersonalZikrStage.allCases)
+        XCTAssertEqual(defaults.integer(forKey: PersonalZikrStore.planVersionKey), PersonalZikrStore.planVersion)
+
+        let earlier = PersonalZikrStage.allCases.filter { $0 != .latifa1Again }.map { PersonalZikrStep(stage: $0) }
+        defaults.set(try JSONEncoder().encode(earlier), forKey: "personalZikr.plan")
+        let store = PersonalZikrStore(defaults: defaults)
+        XCTAssertEqual(store.plan.map(\.stage), PersonalZikrStage.allCases)
+
+        store.configure(PersonalZikrStep(stage: .latifa1Again), enabled: false)
+        XCTAssertEqual(PersonalZikrStore(defaults: defaults).plan.map(\.stage), earlier.map(\.stage))
+    }
+
     func testReminderPickerKeepsSevenAMWhenDaylightSavingEnds() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "America/New_York")!
