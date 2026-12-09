@@ -69,6 +69,11 @@ final class YourGoalsTests: XCTestCase {
         var times = 0
     }
 
+    /// The goal of that id as the store holds it now.
+    private func held(_ id: UUID, in store: MyDayStore) -> DayTask? {
+        store.document.tasks.first { $0.id == id }
+    }
+
     /// "2:255" or "18:1-110".
     private func written(_ passage: QuranPassage) -> String {
         passage.first == passage.last
@@ -636,49 +641,48 @@ final class YourGoalsTests: XCTestCase {
                 let marker = PracticeAutoMarker(store: store, defaults: defaults)
                 let today = noon
                 let calendar = MyDayCalendar.calendar()
-                var goals: [String: UUID] = [:]
-                for id in ["al-mulk-before-sleeping", "ayat-al-kursi-before-sleeping", "last-two-ayat-of-al-baqarah", "give-sadaqah", "good-to-parents"] {
-                    let goal = GoalSuggestions.goal(from: try suggestion(id), now: today, calendar: calendar)
-                    XCTAssertTrue(store.upsert(goal))
-                    goals[id] = goal.id
-                }
+                let mulk = GoalSuggestions.goal(from: try suggestion("al-mulk-before-sleeping"), now: today, calendar: calendar)
+                let kursi = GoalSuggestions.goal(from: try suggestion("ayat-al-kursi-before-sleeping"), now: today, calendar: calendar)
+                let lastTwo = GoalSuggestions.goal(from: try suggestion("last-two-ayat-of-al-baqarah"), now: today, calendar: calendar)
+                let sadaqah = GoalSuggestions.goal(from: try suggestion("give-sadaqah"), now: today, calendar: calendar)
+                let parents = GoalSuggestions.goal(from: try suggestion("good-to-parents"), now: today, calendar: calendar)
                 let own = DayTask(title: "Read Al-Mulk", startDay: calendar.startOfDay(for: today), repeatRule: .daily)
-                XCTAssertTrue(store.upsert(own))
-                func kept(_ id: UUID?) -> DayTask? { store.document.tasks.first { $0.id == id } }
-                func done(_ id: String) -> Bool { kept(goals[id])?.isDone(on: today) ?? false }
+                for goal in [mulk, kursi, lastTwo, sadaqah, parents, own] {
+                    XCTAssertTrue(store.upsert(goal))
+                }
 
                 // Al-Mulk: the reader showed the surah's end.
                 marker.readingReachedEnd(ofSurah: 67, ayahCount: 30, at: today)
-                XCTAssertTrue(done("al-mulk-before-sleeping"))
+                XCTAssertEqual(held(mulk.id, in: store)?.isDone(on: today), true)
                 XCTAssertEqual(heard.times, 1)
                 // Once: read again that day, nothing more is written or told.
                 marker.readingReachedEnd(ofSurah: 67, ayahCount: 30, at: today.addingTimeInterval(60))
                 marker.readingMoved(at: today.addingTimeInterval(120), surah: 67, ayah: 30)
                 XCTAssertEqual(heard.times, 1)
-                XCTAssertEqual(kept(goals["al-mulk-before-sleeping"])?.completedDays, [DayKey.make(from: today)])
+                XCTAssertEqual(held(mulk.id, in: store)?.completedDays, [DayKey.make(from: today)])
                 // The person's own goal of the same reading is theirs to tick.
-                XCTAssertEqual(kept(own.id)?.isDone(on: today), false)
+                XCTAssertEqual(held(own.id, in: store)?.isDone(on: today), false)
 
                 // Ayat al-Kursi: that ayah reached as the reader's place.
                 marker.readingMoved(at: today.addingTimeInterval(180), surah: 2, ayah: 254)
-                XCTAssertFalse(done("ayat-al-kursi-before-sleeping"))
+                XCTAssertEqual(held(kursi.id, in: store)?.isDone(on: today), false)
                 marker.readingMoved(at: today.addingTimeInterval(240), surah: 2, ayah: 255)
-                XCTAssertTrue(done("ayat-al-kursi-before-sleeping"))
+                XCTAssertEqual(held(kursi.id, in: store)?.isDone(on: today), true)
                 XCTAssertEqual(heard.times, 2)
 
                 // The last two ayat of Al-Baqarah: not at the first of them; at the surah's end.
                 marker.readingMoved(at: today.addingTimeInterval(300), surah: 2, ayah: 285)
-                XCTAssertFalse(done("last-two-ayat-of-al-baqarah"))
+                XCTAssertEqual(held(lastTwo.id, in: store)?.isDone(on: today), false)
                 marker.readingReachedEnd(ofSurah: 2, ayahCount: 286, at: today.addingTimeInterval(360))
-                XCTAssertTrue(done("last-two-ayat-of-al-baqarah"))
+                XCTAssertEqual(held(lastTwo.id, in: store)?.isDone(on: today), true)
                 XCTAssertEqual(heard.times, 3)
 
                 // The passages Sadaqah and the parents rest on are not the goal.
                 marker.readingMoved(at: today.addingTimeInterval(420), surah: 2, ayah: 261)
                 marker.readingMoved(at: today.addingTimeInterval(480), surah: 17, ayah: 24)
                 marker.readingReachedEnd(ofSurah: 17, ayahCount: 111, at: today.addingTimeInterval(540))
-                XCTAssertFalse(done("give-sadaqah"))
-                XCTAssertFalse(done("good-to-parents"))
+                XCTAssertEqual(held(sadaqah.id, in: store)?.isDone(on: today), false)
+                XCTAssertEqual(held(parents.id, in: store)?.isDone(on: today), false)
                 XCTAssertEqual(heard.times, 3)
             }
         }
@@ -692,29 +696,28 @@ final class YourGoalsTests: XCTestCase {
                 let key = DayKey.make(from: today)
                 let goal = GoalSuggestions.goal(from: try suggestion("ayat-al-kursi-before-sleeping"), now: today, calendar: MyDayCalendar.calendar())
                 XCTAssertTrue(store.upsert(goal))
-                func kept() -> DayTask? { store.document.tasks.first { $0.id == goal.id } }
 
                 marker.readingMoved(at: today, surah: 2, ayah: 255)
-                XCTAssertEqual(kept()?.isDone(on: today), true)
+                XCTAssertEqual(held(goal.id, in: store)?.isDone(on: today), true)
 
                 // Taken off by hand: the reader does not put it back that day.
                 XCTAssertTrue(store.toggleDone(taskID: goal.id, on: today))
-                XCTAssertEqual(kept()?.isDone(on: today), false)
-                XCTAssertEqual(kept()?.handClearedDays, [key])
+                XCTAssertEqual(held(goal.id, in: store)?.isDone(on: today), false)
+                XCTAssertEqual(held(goal.id, in: store)?.handClearedDays, [key])
                 marker.readingMoved(at: today.addingTimeInterval(120), surah: 2, ayah: 255)
-                XCTAssertEqual(kept()?.isDone(on: today), false)
+                XCTAssertEqual(held(goal.id, in: store)?.isDone(on: today), false)
                 XCTAssertFalse(store.tickGoalsByApp(at: today.addingTimeInterval(180)) { _ in true })
-                XCTAssertEqual(kept()?.isDone(on: today), false)
+                XCTAssertEqual(held(goal.id, in: store)?.isDone(on: today), false)
 
                 // Ticked again by hand, the tick is the person's own.
                 XCTAssertTrue(store.toggleDone(taskID: goal.id, on: today))
-                XCTAssertEqual(kept()?.isDone(on: today), true)
-                XCTAssertEqual(kept()?.handClearedDays, [])
+                XCTAssertEqual(held(goal.id, in: store)?.isDone(on: today), true)
+                XCTAssertEqual(held(goal.id, in: store)?.handClearedDays, [])
 
                 // Another day is its own.
                 let tomorrow = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: today))
                 marker.readingMoved(at: tomorrow, surah: 2, ayah: 255)
-                XCTAssertEqual(kept()?.isDone(on: tomorrow), true)
+                XCTAssertEqual(held(goal.id, in: store)?.isDone(on: tomorrow), true)
 
                 // All of it is in the file.
                 let reopened = MyDayStore(fileURL: file)
