@@ -2,9 +2,11 @@
 
     python Tools/Content/urdu_proofread/spread.py
 
-Every seed file that differs goes to the Android checkout beside this one
-(`pw/a-proof`) and to the desktop checkout (`DarulIrfanDesktop-proof`).
-Afterwards the three folders are compared.
+Every seed file that differs goes to the Android checkout and the desktop
+checkout that belong with this one, by its folder's name: from `pw/i-proof`
+to `pw/a-proof` and `DarulIrfanDesktop-proof`, from `pw/i-recheck` to
+`pw/a-recheck` and `DarulIrfanDesktop-recheck`. A checkout of another name is
+never written to. Afterwards the three folders are compared.
 """
 
 from __future__ import annotations
@@ -14,11 +16,13 @@ import sys
 from pathlib import Path
 
 IOS = Path(__file__).resolve().parents[3]
-FILES = ("book_pages.json", "book_links.json", "quran_tafsir.json", "manifest.json")
+# "proof" for pw/i-proof, "recheck" for pw/i-recheck: the name the sister checkouts carry.
+NAME = IOS.name[2:] if IOS.name.startswith("i-") else "proof"
+FILES = ("book_pages.json", "book_pages_index.json", "book_links.json", "quran_tafsir.json", "manifest.json")
 SEEDS = {
     "iOS": IOS / "DarulIrfanApp" / "Resources" / "SeedData",
-    "Android": IOS.parent / "a-proof" / "app" / "src" / "main" / "assets" / "seed",
-    "Desktop": IOS.parents[1] / "DarulIrfanDesktop-proof" / "content",
+    "Android": IOS.parent / f"a-{NAME}" / "app" / "src" / "main" / "assets" / "seed",
+    "Desktop": IOS.parents[1] / f"DarulIrfanDesktop-{NAME}" / "content",
 }
 
 
@@ -30,7 +34,7 @@ def main() -> int:
         if not folder.is_dir():
             print(f"{platform}: {folder} is not there")
             return 1
-        # Every seed file both sides have, wherever the bytes differ; the four
+        # Every seed file both sides have, wherever the bytes differ; the five
         # the proofreading writes are copied even where the other side lacks them.
         names = sorted({path.name for path in source.iterdir() if path.is_file() and (folder / path.name).exists()} | set(FILES))
         for name in names:

@@ -425,9 +425,18 @@ final class BookLayoutRulesTests: XCTestCase {
         XCTAssertEqual(pardah.first, .noText(1...1))
         XCTAssertEqual(pardah.dropFirst().first?.id, 2)
 
+        // A record without text inside a book: page 105 of Gard-e-Safar.
         let safar = BookTextEntry.entries(of: pages("book-ocr-gard-e-safar"))
-        XCTAssertEqual(BookTextEntry.holding(6, in: safar), .noText(6...6))
-        XCTAssertEqual(BookTextEntry.holding(7, in: safar)?.id, 7)
+        XCTAssertEqual(BookTextEntry.holding(105, in: safar), .noText(105...105))
+        XCTAssertEqual(BookTextEntry.holding(106, in: safar)?.id, 106)
+
+        // A page number with no record at all. Since content 65 every page of
+        // every book has a record (page 6 of this book got its text then), so
+        // the book is read here without that page, as it used to be.
+        XCTAssertEqual(BookTextEntry.holding(6, in: safar)?.id, 6)
+        let lacking = BookTextEntry.entries(of: pages("book-ocr-gard-e-safar").filter { $0.page != 6 })
+        XCTAssertEqual(BookTextEntry.holding(6, in: lacking), .noText(6...6))
+        XCTAssertEqual(BookTextEntry.holding(7, in: lacking)?.id, 7)
     }
 
     func testNeighboursShareACardAndABookWithoutTextHasNone() {
@@ -497,7 +506,9 @@ final class BookLayoutRulesTests: XCTestCase {
     }
 
     func testNoSentenceCrossesAPageWithoutText() throws {
-        let safar = pages("book-ocr-gard-e-safar")
+        // Page 5 ends in the middle of a sentence. Read without page 6 (which
+        // had no record until content 65), nothing may be carried over to 7.
+        let safar = pages("book-ocr-gard-e-safar").filter { $0.page != 6 }
         let before = try page("book-ocr-gard-e-safar", 5)
         let after = try page("book-ocr-gard-e-safar", 7)
         let together = BookPageFormatter.format(pages: safar)
@@ -542,9 +553,12 @@ final class BookLayoutRulesTests: XCTestCase {
     }
 
     func testALinkAcrossTheCutOfAQuotationIsFound() throws {
-        let bookID = "asrar-10-ur"
-        let laid = BookPageFormatter.format(page: try page(bookID, 2))
-        let links = try XCTUnwrap(BookLinkProvider.shared.links(bookID: bookID)[2])
+        // The link over 17:35-38 runs across both cuts of this quotation. (Asrar
+        // Yunus p2 held one until content 67 cut its passage into one link an
+        // ayah: each of those stands inside one piece.)
+        let bookID = "asrar-17-ur"
+        let laid = BookPageFormatter.format(page: try page(bookID, 18))
+        let links = try XCTUnwrap(BookLinkProvider.shared.links(bookID: bookID)[18])
         var alone = 0
         var whole = 0
         for (index, block) in laid.blocks.enumerated() {

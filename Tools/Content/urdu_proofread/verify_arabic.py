@@ -6,8 +6,10 @@ HEAD (or a commit given as the first argument) and insists that, in every row
 whose text changed:
 
   * no fully vowelled word (three or more harakat: Arabic) has gone, other
-    than the approved slips recorded in `arabic_typos.json`; every vowelled
+    than the approved slips recorded in `arabic_typos.json`, and the words of
+    ayat that `page_text_fixes.json` replaces, on their own page; every vowelled
     word that changed at all is listed, to be read;
+  * every vowelled word those two put into an ayah is a word of the mushaf;
   * a page still has one layout letter per blank-line-separated part;
   * nothing but the text, the layout and the count of parts changed.
 
@@ -23,6 +25,7 @@ import hashlib
 import json
 import subprocess
 import sys
+import unicodedata
 from collections import Counter
 from pathlib import Path
 
@@ -47,9 +50,26 @@ def vowelled(text: str) -> list[str]:
     return words
 
 
+def bare(word: str) -> str:
+    """A word as the mushaf has it: without the stops around it, hidden marks or a pause sign at its end."""
+    return "".join(ch for ch in word.strip("۔،؟!:؛()«»\"'○“”‘’.") if ord(ch) not in (0x200B, 0x200C, 0x200F, 0xFEFF)
+                   and not 0xE000 <= ord(ch) <= 0xF8FF).rstrip("ؕۖۗۘۙۚۛۜ")
+
+
 def at(commit: str, name: str) -> bytes:
     return subprocess.run(["git", "-C", str(IOS), "show", f"{commit}:DarulIrfanApp/Resources/SeedData/{name}"],
                           capture_output=True, check=True).stdout
+
+
+def added_pages() -> dict[tuple[str, int], str]:
+    """The pages add_missing_pages.py puts in, with the text each must have ("" for a leaf without printed words)."""
+    record = Path(__file__).with_name("added_pages.json")
+    if not record.exists():
+        return {}
+    data = json.loads(record.read_text(encoding="utf-8"))
+    pages = {(item["book"], item["page"]): "\n\n".join(block["text"] for block in item["blocks"]) for item in data["pages"]}
+    pages.update({(item["book"], item["page"]): "" for item in data["withoutText"]})
+    return pages
 
 
 def main() -> int:
@@ -59,13 +79,13 @@ def main() -> int:
     # The slips in Arabic quotations that were approved and put right
     # (arabic_typos.json): these words, and only these, may have gone.
     approved: set[str] = set()
+    mushaf: set[str] = set()
+    for ayah in json.loads((SEED / "quran_ayahs.json").read_text(encoding="utf-8")):
+        for word in ayah["textArabic"].split():
+            word = "".join(ch for ch in word if ord(ch) not in (0x200B, 0x200C, 0x200F, 0xFEFF) and not 0xE000 <= ord(ch) <= 0xF8FF)
+            mushaf.update((word, word.rstrip("ؕۖۗۘۙۚۛۜ")))
     record = Path(__file__).with_name("arabic_typos.json")
     if record.exists():
-        mushaf: set[str] = set()
-        for ayah in json.loads((SEED / "quran_ayahs.json").read_text(encoding="utf-8")):
-            for word in ayah["textArabic"].split():
-                word = "".join(ch for ch in word if ord(ch) not in (0x200B, 0x200C, 0x200F, 0xFEFF) and not 0xE000 <= ord(ch) <= 0xF8FF)
-                mushaf.update((word, word.rstrip("ؕۖۗۘۙۚۛۜ")))
         printed = {(r["bookID"], r["page"]): r["text"] for r in json.loads(at(commit, "book_pages.json"))}
         for entry in json.loads(record.read_text(encoding="utf-8")):
             approved.update(vowelled(entry["was"]))
@@ -82,11 +102,27 @@ def main() -> int:
                 # What was put in must be the mushaf's own words, letter for letter.
                 before = set(entry["was"].split())
                 for word in entry["now"].split():
-                    bare = "".join(ch for ch in word.strip("۔،؟!:؛()«»\"'○“”‘’.") if ord(ch) not in (0x200B, 0x200C, 0x200F, 0xFEFF)
-                                   and not 0xE000 <= ord(ch) <= 0xF8FF).rstrip("ؕۖۗۘۙۚۛۜ")
-                    if word not in before and sum(c in HARAKAT for c in bare) >= 1 and bare not in mushaf:
+                    if word not in before and sum(c in HARAKAT for c in bare(word)) >= 1 and bare(word) not in mushaf:
                         problems += 1
-                        print(f"{entry['id']}: {bare} is not a word of the mushaf")
+                        print(f"{entry['id']}: {bare(word)} is not a word of the mushaf")
+    # The page-text step (fix_page_text.py) completes ayat and puts right their words from the
+    # mushaf, in text whose marks stand in the stored (NFC) order: on its own page, a word of an
+    # ayah it replaces may go, and every vowelled word it puts into an ayah is a word of the mushaf.
+    ayah_words_replaced: dict[tuple[str, int], set[str]] = {}
+    record = Path(__file__).with_name("page_text_fixes.json")
+    if record.exists():
+        in_mushaf = {unicodedata.normalize("NFC", word) for word in mushaf}
+        for page in json.loads(record.read_text(encoding="utf-8"))["pages"]:
+            for change in page["changes"]:
+                if not change["why"].startswith("ayah"):
+                    continue
+                old = change.get("old", "")
+                ayah_words_replaced.setdefault((page["book"], page["page"]), set()).update(vowelled(old))
+                for word in change.get("new", change.get("text", "")).split():
+                    if word not in old.split() and sum(c in HARAKAT for c in bare(word)) >= 1 \
+                            and unicodedata.normalize("NFC", bare(word)) not in in_mushaf:
+                        problems += 1
+                        print(f"page_text_fixes.json {page['book']} p{page['page']}: {bare(word)} is not a word of the mushaf")
     keys = {
         "book_pages.json": lambda r: (r["bookID"], r["page"]),
         "quran_tafsir.json": lambda r: (r["editionID"], r["surahNumber"], r["ayahStart"], r["ayahEnd"]),
@@ -94,6 +130,20 @@ def main() -> int:
     for name, key in keys.items():
         old = json.loads(at(commit, name))
         new = json.loads((SEED / name).read_text(encoding="utf-8"))
+        if name == "book_pages.json":
+            # Pages added since (add_missing_pages.py): only the ones its data file lists, each with the
+            # very text listed there. They have no earlier text to compare with and are left out below.
+            was = {key(row) for row in old}
+            listed = added_pages()
+            extra = [row for row in new if key(row) not in was]
+            unlisted = [row for row in extra if listed.get(key(row)) != row["text"]]
+            for row in unlisted:
+                problems += 1
+                print(f"{name} {key(row)}: a page that was not there before, and not as added_pages.json has it")
+            if extra:
+                print(f"{name}: {len(extra)} pages added since, {sum(bool(row['text']) for row in extra)} of them with text; "
+                      f"{len(extra) - len(unlisted)} are as added_pages.json has them")
+            new = [row for row in new if key(row) in was]
         if len(old) != len(new):
             print(f"{name}: {len(old)} rows before, {len(new)} now")
             return 1
@@ -124,7 +174,8 @@ def main() -> int:
                 # Vowelled Urdu words inside the Pickthall and Jalandhry translations the
                 # owner had taken out (23 November 2026) may go, on their own page only.
                 lost = [word for word in gone if sum(c in HARAKAT for c in word) >= 3 and word not in approved
-                        and word not in OUTSIDE_TRANSLATION_WORDS.get(key(a), ())]
+                        and word not in OUTSIDE_TRANSLATION_WORDS.get(key(a), ())
+                        and word not in ayah_words_replaced.get(key(a), ())]
                 print(f"{name} {key(a)}: was {dict(gone)} now {dict(came)}" + ("  <-- ARABIC LOST" if lost else ""))
                 problems += bool(lost)
                 listed += 1

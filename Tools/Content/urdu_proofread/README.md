@@ -34,6 +34,45 @@ Run from the iOS checkout (`pw/i-proof`, branch `claude/urdu-proofread`).
 7. `python Tools/Content/urdu_proofread/spread.py` - copies the three files and `manifest.json` to Android
    (`app/src/main/assets/seed`) and the desktop (`content`), byte for byte.
 
+## After the build
+
+Six steps follow `apply_proofread.py --write` (step 5), in this order. Each reports by default and
+writes with `--write`, and each leaves the seed alone where it is not as the step expects.
+
+1. `apply_layout_fixes.py` - layout letters and printed words the text had left out
+   (`layout_fixes.json`). For a fresh build only: run a second time on its own result it would put
+   some of those words in twice.
+2. `remove_outside_translations.py` - takes the translations that are not the Silsila's out of the
+   Asrar-at-Tanzil Urdu books (`outside_translations.json`).
+3. `fix_book_links.py` - verse links that opened another ayah than the one the page quotes, and
+   links on words that are not an ayah (`book_link_fixes.json`, 683 links). Writes `book_links.json`
+   only.
+4. `add_missing_pages.py` - the 21 page numbers inside nine books that had no record
+   (`added_pages.json`): 15 leaves read from the print, 6 records without text for leaves with no
+   printed words, one layout letter of a neighbouring page. Writes `book_pages.json`,
+   `book_links.json` and `book_pages_index.json` (the count of records of each book).
+5. `fix_page_text.py` - the text of pages put right from the scans of the printed books
+   (`page_text_fixes.json`, 448 pages): ruku, section and side headings left out or misread or
+   misplaced, lines and headings lost at the foot of a page, misread words, ayat completed from the
+   mushaf. Each page is pinned by the digest of its text, layout and links before and after; the
+   step refuses a page that is neither, and refuses a change that would touch any other words of
+   the page. Writes `book_pages.json` and `book_links.json`.
+6. `fix_book_links.py --record range_link_splits.json` - a verse link over a range of ayat cut
+   into one link per ayah, so that each ayah's words open that ayah (2,208 links into 10,799),
+   wherever every cut can be checked against the mushaf: the words of each piece are its ayah's,
+   no cut falls inside a word, and each piece stands once on its page. Three surah openings that
+   joined the Basmala to the surah's first ayah as "1:1-2" are put right the same way, and one
+   range link that was never shown (a longer one with the same words took its place) goes. Runs
+   after step 5, whose pins hold each page's links as step 5 found them. Writes `book_links.json`
+   only.
+
+Steps 3, 4, 5 and 6 can be run again on their own result: they say all is in and write nothing. Then
+the checks of step 6 (`verify_arabic.py` takes the added pages from `added_pages.json`: a page that
+was not there before must be one of them, with the very text listed; and from `page_text_fixes.json`
+the words of ayat it replaced, which may go on their own page only, while every vowelled word it put
+into an ayah must be a word of the mushaf), and step 7 (`spread.py` carries `book_pages_index.json`
+with the others, to the checkouts that share this one's name).
+
 ## What is never changed
 
 - `quran_ayahs.json`, ever; and Arabic wherever it is quoted, except the

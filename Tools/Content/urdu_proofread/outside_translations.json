@@ -36396,6 +36396,12 @@
 "sha256": "338b105a579fc335ada22861667d551a28c19aead086ff060d5dfeaaa8f175fb"
 },
 {
+"book": "asrar-14-ur",
+"page": 23,
+"edition": "Jalandhry",
+"sha256": "80c6f7e989ad4c29c7ca547e6f208391fe2f9a549f8f4fcd2d0d15ae128b742a"
+},
+{
 "book": "asrar-15-ur",
 "page": 1,
 "edition": "Jalandhry",
@@ -37590,6 +37596,12 @@
 "sha256": "e743abbaf1943a7054f1d7a9c849d3578a33dbe1b5a10aaaece946ddc0872aa5"
 },
 {
+"book": "asrar-43-ur",
+"page": 16,
+"edition": "Jalandhry",
+"sha256": "913b48ea77665cbf6299bd73c4edd9c59663a30fba171623b5ef8ce4da8a7da4"
+},
+{
 "book": "asrar-44-ur",
 "page": 1,
 "edition": "Jalandhry",
@@ -37741,6 +37753,12 @@
 },
 {
 "book": "asrar-5-ur",
+"page": 70,
+"edition": "Jalandhry",
+"sha256": "b9139ce37a9bc7f1df27188d103b10cbd9ea382cded114c9acd0aefd95293a49"
+},
+{
+"book": "asrar-5-ur",
 "page": 90,
 "edition": "Jalandhry",
 "sha256": "a836b9e56e35741ad47f2185e64153dec4eb2b57c7ba55741a1d8fdd791dc844"
@@ -37876,6 +37894,12 @@
 "page": 16,
 "edition": "Jalandhry",
 "sha256": "20c5ad5ca0e16ce838b95f17c2c136c56f320eeb20187317741e02f9167068d9"
+},
+{
+"book": "asrar-6-ur",
+"page": 17,
+"edition": "Jalandhry",
+"sha256": "62a39e8b245c180a0fbd504b3a44277740fa34fa0498638fb51a4dd851c79b03"
 },
 {
 "book": "asrar-6-ur",
@@ -38017,6 +38041,12 @@
 },
 {
 "book": "asrar-69-ur",
+"page": 2,
+"edition": "Jalandhry",
+"sha256": "f48b2446514c72b4ea8201a8ddec3d67ab87d3d3c7fbf36fa3648bb3552616be"
+},
+{
+"book": "asrar-69-ur",
 "page": 5,
 "edition": "Jalandhry",
 "sha256": "048a534683831865bb97252303b283849442549578c14fb6de42e3e8d0ee88f2"
@@ -38134,6 +38164,18 @@
 "page": 106,
 "edition": "Jalandhry",
 "sha256": "9f1ca29ec263a64e65300fb2a330aecacd726350444cad6051f6219b64f90135"
+},
+{
+"book": "asrar-7-ur",
+"page": 106,
+"edition": "Jalandhry",
+"sha256": "a36178777a1425a106a322137851b1823172b884bfce66dcbe3b1f9e0e81f1f7"
+},
+{
+"book": "asrar-7-ur",
+"page": 106,
+"edition": "Jalandhry",
+"sha256": "ac99304fc3f97bbcea0c91f15066a3cae138f35a8da9550c8d49f1c1f4222aaa"
 },
 {
 "book": "asrar-70-ur",

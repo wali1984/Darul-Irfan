@@ -66,7 +66,8 @@ enum BookLinkMatcher {
     /// Every place in `string` that one of `links` names and that opens
     /// something, in order. The longest names are placed first, so a whole
     /// reference wins over a shorter one inside it, and no word is linked
-    /// twice.
+    /// twice. A place whose words end inside a word is passed over:
+    /// «حضرت علی رضی اللہ عنہ» is not a link in «… رضی اللہ عنہما».
     static func marks(in string: String, links: [BookLink]) -> [Mark] {
         guard !string.isEmpty, !links.isEmpty else { return [] }
         let text = string as NSString
@@ -75,13 +76,15 @@ enum BookLinkMatcher {
         for index in order {
             let needle = links[index].m
             guard !needle.isEmpty else { continue }
+            let word = needle.unicodeScalars.last(where: { !isMark($0) }).map(isLetter) ?? false
             var from = 0
             while from < text.length {
                 let rest = NSRange(location: from, length: text.length - from)
                 let found = text.range(of: needle, options: .literal, range: rest)
                 guard found.location != NSNotFound, found.length > 0 else { break }
                 let range = found.location..<NSMaxRange(found)
-                if !taken.contains(where: { $0.range.overlaps(range) }) {
+                if !(word && letterFollows(text, at: range.upperBound)),
+                   !taken.contains(where: { $0.range.overlaps(range) }) {
                     taken.append(Mark(range: range, link: index))
                 }
                 from = range.upperBound
@@ -90,6 +93,46 @@ enum BookLinkMatcher {
         return taken
             .filter { BookLinkTarget(links[$0.link].t) != nil }
             .sorted { $0.range.lowerBound < $1.range.lowerBound }
+    }
+
+    /// A mark that stands on a letter: a vowel sign and its like.
+    static func isMark(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.properties.generalCategory {
+        case .nonspacingMark, .spacingMark, .enclosingMark: return true
+        default: return false
+        }
+    }
+
+    /// A letter of a word. The signs U+FDF0-U+FDFF (ﷺ and its like) stand for
+    /// whole words of their own.
+    static func isLetter(_ scalar: Unicode.Scalar) -> Bool {
+        if (0xFDF0...0xFDFF).contains(scalar.value) { return false }
+        switch scalar.properties.generalCategory {
+        case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter: return true
+        default: return false
+        }
+    }
+
+    /// Whether the first character of `text` from the UTF-16 offset `index`
+    /// that is not a mark is a letter.
+    static func letterFollows(_ text: NSString, at index: Int) -> Bool {
+        var at = index
+        while at < text.length {
+            let unit = text.character(at: at)
+            var value = UInt32(unit)
+            var width = 1
+            if UTF16.isLeadSurrogate(unit), at + 1 < text.length {
+                let trail = text.character(at: at + 1)
+                if UTF16.isTrailSurrogate(trail) {
+                    value = 0x10000 + ((UInt32(unit) - 0xD800) << 10) + (UInt32(trail) - 0xDC00)
+                    width = 2
+                }
+            }
+            guard let scalar = Unicode.Scalar(value) else { return false }
+            if !isMark(scalar) { return isLetter(scalar) }
+            at += width
+        }
+        return false
     }
 
     /// `string`, which stands at `start` in the text `marks` were found in,

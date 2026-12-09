@@ -434,15 +434,70 @@ FORMULA = {skel(w) for w in """صلي الله عليه وسلم واله وآل
 
 # ---------------------------------------------------------------------- pages
 
+JOINERS = {chr(0x200C), chr(0x200D)}
+# Signs printed before what they belong to, the end-of-ayah sign before its
+# number above all: the sign and the character after it are read as one.
+PREPEND = {*map(chr, range(0x0600, 0x0606)), chr(0x06DD), chr(0x070F), chr(0x0890), chr(0x0891), chr(0x08E2),
+           chr(0x110BD), chr(0x110CD)}
+
+
+def _mark(ch: str) -> bool:
+    """A mark that stands on a letter: a vowel sign and its like."""
+    return unicodedata.category(ch).startswith("M")
+
+
+def _letter(ch: str) -> bool:
+    """A letter of a word. The signs U+FDF0-U+FDFF (the sign after the
+    Prophet's name and its like) stand for whole words of their own."""
+    return unicodedata.category(ch).startswith("L") and not 0xFDF0 <= ord(ch) <= 0xFDFF
+
+
+def characters(words: str) -> int:
+    """Characters as a reader sees them, as the apps count a link's length
+    (grapheme clusters): a letter with the marks on it is one, and so is the
+    end-of-ayah sign with the number after it."""
+    count = 0
+    for at, ch in enumerate(words):
+        if _mark(ch) or ch in JOINERS:
+            continue
+        if ch in PREPEND and at + 1 < len(words) and unicodedata.category(words[at + 1]) not in ("Cc", "Zl", "Zp"):
+            continue
+        count += 1
+    return count
+
+
+def _ends_with_letter(words: str) -> bool:
+    for ch in reversed(words):
+        if not _mark(ch):
+            return _letter(ch)
+    return False
+
+
+def _letter_follows(text: str, at: int) -> bool:
+    while at < len(text):
+        if not _mark(text[at]):
+            return _letter(text[at])
+        at += 1
+    return False
+
+
 def client_pieces(text: str, links: list[dict]) -> list[tuple[int, int, int]]:
-    """The apps' matcher: (start, end, index of the link) for every tappable range."""
+    """The apps' matcher: (start, end, index of the link) for every tappable range.
+
+    As the readers do it (book-links.js, BookLinks.swift, BookLinks.kt): the
+    longest wording first, counted in characters as read, equal lengths in the
+    order of the list; every occurrence, none overlapping a place taken; and
+    never one whose words end inside a word."""
     taken: list[tuple[int, int, int]] = []
-    for index in sorted(range(len(links)), key=lambda i: -len(links[i]["m"])):
+    for index in sorted(range(len(links)), key=lambda i: -characters(links[i]["m"])):
         needle = links[index]["m"]
+        if not needle:
+            continue
+        word = _ends_with_letter(needle)
         at = text.find(needle)
         while at != -1:
             end = at + len(needle)
-            if not any(a < end and at < b for a, b, _ in taken):
+            if not (word and _letter_follows(text, end)) and not any(a < end and at < b for a, b, _ in taken):
                 taken.append((at, end, index))
             at = text.find(needle, end)
     return sorted(taken)
