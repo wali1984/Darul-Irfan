@@ -172,10 +172,11 @@ struct ZikrHomeView: View {
                     .diAppear(delay: 0.1 + 0.04 * Double(index))
                 }
 
+                PersonalZikrLink()
+
+                // Under Your Daily Personal Zikr (owner, 9 December 2026).
                 ZikrShajraLink()
                     .diAppear(delay: 0.14)
-
-                PersonalZikrLink()
 
                 liveHalqahs
 

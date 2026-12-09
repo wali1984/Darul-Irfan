@@ -108,9 +108,11 @@ struct TasbihCounterView: View {
                 }
             }
 
-            MethodOfZikrLink(compact: true)
-                .padding(.vertical, DISpacing.sm)
-            controlBar.disabled(viewModel.loadFailed || viewModel.missing)
+            // No way to the Method of Zikr from a counter (owner, 9 December
+            // 2026): the page is on the Zikr tab and under Discover.
+            controlBar
+                .padding(.top, DISpacing.sm)
+                .disabled(viewModel.loadFailed || viewModel.missing)
         }
         .navigationTitle(showFullText ? String(localized: "Tasbih") : shownTitle)
         .navigationBarTitleDisplayMode(.inline)
