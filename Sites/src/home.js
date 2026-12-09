@@ -1,76 +1,17 @@
-// The home page of a site: Our Sheikh's live Zikr and stage, the region's
-// Halqahs each with its own live Zikr, and joining any of them. Live only
+// The home page of a site: Our Sheikh's live Zikr and stage, and joining it.
+// Owner 2026-12-07: Our Sheikh's Zikr alone on oursheikh. and uk.; no Halqah is
+// listed there (the cards below are drawn only for a site whose list holds a
+// Halqah: namerica.'s preview). Live only
 // (owner 2026-11-04): no recording and no past video is ever played here; the
 // sound comes only from the Silsila's live feed. Everything from the API is set
 // with textContent or attributes, never as HTML.
-import { animatedLogo, esc, shell, SKY_SCRIPT, STYLE as STAGE_BASE } from "./layout.js";
+import { animatedLogo, esc, QURAN_FONT, shell, SKY_SCRIPT, STYLE as STAGE_BASE } from "./layout.js";
 import SHAJRA from "./content/shajra.json";
-import { createLiveReceiver } from "./live-audio.js";
 
-// The stages a Zikr moves through, in order, as the app names them (Server
-// RECITATIONS and DEFAULT_ZIKR_STAGES). A custom Muraqaba shows only when called.
-const STAGES = [
-  ["tasbih", "Tasbihat", "تسبیحات"], ["istighfar", "Istighfar", "استغفار"], ["shahadah", "Shahadah", "کلمہ شہادت"],
-  ["taawwudh", "Ta'awwudh", "تعوذ"], ["basmalah", "Bismillah", "تسمیہ"],
-  ["latifa-1", "1st Latifa", "پہلا لطیفہ"], ["latifa-2", "2nd Latifa", "دوسرا لطیفہ"], ["latifa-3", "3rd Latifa", "تیسرا لطیفہ"],
-  ["latifa-4", "4th Latifa", "چوتھا لطیفہ"], ["latifa-5", "5th Latifa", "پانچواں لطیفہ"], ["latifa-6", "6th Latifa", "چھٹا لطیفہ"],
-  ["latifa-7", "7th Latifa", "ساتواں لطیفہ"], ["raabta", "Raabta", "رابطہ"],
-  ["ahadiyat", "Muraqaba Ahadiyat", "مراقبہ احدیت"], ["maiyyat", "Muraqaba Ma'iyyat", "مراقبہ معیت"],
-  ["aqrabiyyat", "Muraqaba Aqrabiyyat", "مراقبہ اقربیت"], ["sair-kaaba", "Sair-e-Kaaba", "سیرِ کعبہ"],
-  ["rauza-athar", "Rauza-e-Athar", "روضۂ اطہر"], ["masjid-nabawi", "Masjid-e-Nabawi", "مسجدِ نبوی"],
-  ["shajra", "Shajra Sharif", "شجرہ شریف"], ["dua", "Dua", "دعا"],
-];
+import { STAGES, STAGE_SCRIPT, STAGE_STYLE, stageScreen } from "./stage.js";
 
-// The Shajra's lines, word for word from the app's data, for its stage card.
-const SHAJRA_LINES = JSON.stringify([...SHAJRA.entries.map(e => e.urdu), SHAJRA.closingArabic]).replace(/</g, "\\u003c");
-
-/** Fills a stage card the way the app shows each kind of stage: the opening
- *  recitations with their Arabic, a Latifa with its number on a turning gold
- *  star, a Muraqaba, the Shajra with its lines rolling slowly from the first
- *  to the last, and the Dua. Shared by the home page and /broadcast. */
-const FILL_SCRIPT = `
-const SHAJRA_LINES = ${SHAJRA_LINES};
-function stageKind(id) {
-  if (!id) return "awaiting";
-  if (/^latifa-[1-7]$/.test(id)) return "latifa";
-  if (["tasbih", "istighfar", "shahadah", "taawwudh", "basmalah"].includes(id)) return "recite";
-  if (id === "shajra" || id === "dua") return id;
-  return "muraqaba";
-}
-function fillStage(card, s, emptyTitle) {
-  const id = s ? s.stageID : null, kind = stageKind(id);
-  card.className = card.className.replace(/\\bkind-\\w+/g, "").trim() + " kind-" + kind;
-  card.querySelector(".label").textContent = { recite: "Recitation", latifa: "Latifa", muraqaba: "Muraqaba", shajra: "Shajra", dua: "Dua" }[kind] || "Now";
-  const medal = card.querySelector(".medal");
-  medal.hidden = kind !== "latifa";
-  medal.querySelector("b").textContent = kind === "latifa" ? id.slice(7) : "";
-  card.querySelector(".title").textContent = s ? s.title : (emptyTitle || "");
-  card.querySelector(".urdu").textContent = s && s.titleUr ? s.titleUr : "";
-  card.querySelector(".arabic").textContent = s && s.arabic ? s.arabic : "";
-  const roll = card.querySelector(".roll"), lines = roll.querySelector(".lines");
-  lines.classList.remove("run"); lines.style.removeProperty("--dist");
-  lines.textContent = "";
-  roll.hidden = kind !== "shajra";
-  if (kind === "shajra") {
-    SHAJRA_LINES.forEach((text, i) => {
-      const line = document.createElement("div");
-      line.className = i === SHAJRA_LINES.length - 1 ? "line closing" : "line";
-      line.lang = i === SHAJRA_LINES.length - 1 ? "ar" : "ur";
-      line.textContent = text;
-      lines.append(line);
-    });
-    // From the first line to the last in under a minute (owner 2026-11-06),
-    // then it rests on the last line until the Dua.
-    requestAnimationFrame(() => {
-      const dist = Math.max(0, lines.scrollHeight - roll.clientHeight);
-      lines.style.setProperty("--dist", -dist + "px");
-      lines.style.setProperty("--dur", Math.round(SHAJRA_LINES.length * 3.5) + "s");
-      if (dist && !matchMedia("(prefers-reduced-motion: reduce)").matches) lines.classList.add("run");
-    });
-  }
-}`;
-
-const STYLE = `
+const STYLE = `${QURAN_FONT}
+.now .arabic{font-family:IndoPakQuran,Amiri,serif}
 .hero{display:grid;grid-template-columns:1fr 1.05fr;gap:clamp(24px,5vw,64px);align-items:center;min-height:min(calc(100svh - 74px),860px);padding-top:30px}
 .hero>*{min-width:0}
 @media (max-width:900px){.hero{grid-template-columns:1fr;text-align:center}.hero .lead{margin-inline:auto}.cta{justify-content:center}}
@@ -80,58 +21,12 @@ const STYLE = `
 .stage-grid>*{min-width:0}
 @media (max-width:960px){.stage-grid{grid-template-columns:1fr}}
 
-/* The stage. Waiting: the living emblem, large. Live: the emblem goes small to
-   the corner and only the stage being done now fills the screen. */
-.stage{position:relative;min-height:440px;display:grid;place-items:center;padding:clamp(24px,4vw,44px);text-align:center;overflow:hidden}
-.stage .mark{transition:transform 1s cubic-bezier(.2,.8,.2,1),opacity .6s;transform-origin:top left}
-.stage .mark .emblem{--s:min(260px,62vw)}
-.stage.on .mark{position:absolute;top:18px;left:18px;transform:scale(.3)}
-.stage .waiting{display:grid;gap:16px;justify-items:center}
-.stage.on .waiting{display:none}
-.stage .now{display:none;width:100%}
-.stage.on .now{display:block}
-.now .label{color:var(--gold);font:600 12px/1 var(--sans);letter-spacing:.3em;text-transform:uppercase}
-.now .title{font:600 clamp(48px,7vw,104px)/1.02 var(--serif);margin-top:16px;
-  background:linear-gradient(100deg,var(--gold2),#fff6dc 30%,var(--gold) 55%,var(--gold2) 80%);background-size:220% 100%;
-  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite;
-  filter:drop-shadow(0 0 26px rgba(243,220,157,.35))}
-.now .urdu{font-size:clamp(30px,4vw,54px);color:var(--gold2);margin-top:6px;text-shadow:0 0 22px rgba(243,220,157,.35)}
-.now .arabic{font-size:clamp(28px,3.6vw,46px);line-height:1.9;color:#fff8e6;margin-top:14px;text-shadow:0 0 28px rgba(243,220,157,.5)}
-.now .test{display:inline-block;margin-top:18px}
-/* Each kind of stage, as the app shows it: a Latifa's number on a turning
-   gold star, the Arabic of a recitation, the Shajra's lines rolling. */
-.now .medal{position:relative;width:96px;height:96px;margin:0 auto 6px;display:grid;place-items:center}
-.now .medal[hidden]{display:none}
-.now .medal i{position:absolute;inset:0;background:linear-gradient(180deg,#ffe9a8,#e0b75f 55%,#b48a2c);
-  clip-path:polygon(50% 0,61% 22%,85% 15%,78% 39%,100% 50%,78% 61%,85% 85%,61% 78%,50% 100%,39% 78%,15% 85%,22% 61%,0 50%,22% 39%,15% 15%,39% 22%);
-  animation:turn 30s linear infinite;filter:drop-shadow(0 0 18px rgba(243,220,157,.55))}
-.now .medal b{position:relative;width:58%;height:58%;border-radius:50%;background:#062a1f;display:grid;place-items:center;
-  color:var(--gold2);font:700 38px/1 var(--sans);box-shadow:inset 0 0 12px rgba(0,0,0,.6)}
-@keyframes turn{to{transform:rotate(360deg)}}
-.now .roll{position:relative;max-height:min(46vh,420px);overflow:hidden;margin-top:18px;
-  -webkit-mask:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
-.now .roll[hidden]{display:none}
-.now .lines{padding:40px 0;display:grid;gap:6px}
-.now .lines.run{animation:roll var(--dur,50s) linear 1s forwards}
-@keyframes roll{to{transform:translateY(var(--dist,0))}}
-.now .line{font-size:clamp(20px,2.4vw,30px);color:#fff8e6;text-shadow:0 0 18px rgba(243,220,157,.35)}
-.now .line.closing{font-family:Amiri,serif;color:var(--gold2);margin-top:10px}
-.now .card.kind-recite .arabic{font-size:clamp(30px,4vw,52px)}
-.now .card.kind-dua{box-shadow:0 0 90px -6px rgba(243,220,157,.55),inset 0 0 50px rgba(243,220,157,.12)}
-.now .card.kind-shajra .title,.now .card.kind-dua .title{letter-spacing:.02em}
-.now .card{position:relative;margin-inline:auto;width:min(760px,100%);padding:clamp(26px,4vw,48px) 22px;border-radius:26px;
-  border:1px solid rgba(243,220,157,.45);background:radial-gradient(120% 100% at 50% 0%,rgba(16,185,129,.28),transparent 70%),rgba(2,12,9,.55);
-  box-shadow:0 0 60px -10px rgba(243,220,157,.35),inset 0 0 40px rgba(16,185,129,.15);animation:bob 5s ease-in-out infinite}
-@keyframes bob{50%{transform:translateY(-10px)}}
-.now .card::after{content:"";position:absolute;inset:-2px;border-radius:27px;padding:2px;pointer-events:none;
-  background:conic-gradient(from var(--a,0deg),transparent 0 70%,var(--gold2) 80%,transparent 90%);
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:edge 4s linear infinite}
-@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
-@keyframes edge{to{--a:360deg}}
-.now .card.burst{animation:burst 1.1s cubic-bezier(.2,.8,.2,1),bob 5s ease-in-out 1.1s infinite}
-@keyframes burst{0%{opacity:0;transform:scale(.86);filter:blur(10px) brightness(2.2)}60%{filter:blur(0) brightness(1.4)}100%{opacity:1;transform:none;filter:none}}
-.now .ring{position:absolute;left:50%;top:50%;width:120%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;pointer-events:none;
-  background:radial-gradient(circle,rgba(243,220,157,.16),transparent 60%);animation:breathe 5s ease-in-out infinite;z-index:-1}
+/* The live page: once Our Sheikh is live, the stage (Hazrat ji's picture beside it) takes the
+   whole width and the Join button lies beneath it; the joined screen scrolls on a small phone. */
+.stage-grid:has(.stage.on){grid-template-columns:1fr}
+.stage-grid:has(.stage.on) .side{grid-template-columns:auto auto minmax(0,1fr);align-items:center}
+@media (max-width:640px){.stage-grid:has(.stage.on) .side{grid-template-columns:1fr;justify-items:center;text-align:center}}
+#player{overflow-x:hidden;overflow-y:auto}#player .stage.on{flex:1 0 auto;overflow:visible}
 
 .side{padding:24px;display:grid;gap:16px}
 .join-note{font-size:14px;color:var(--muted)}
@@ -155,32 +50,25 @@ dialog h3{font-size:28px;margin-bottom:6px}
 .field{display:grid;gap:6px;margin-top:14px;font-size:14px;color:var(--muted)}
 .field input,.field select{font:16px var(--sans);padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#031510;color:var(--ink)}
 .row2{display:flex;gap:12px;justify-content:flex-end;margin-top:22px}
-.consent{display:flex;align-items:flex-start;gap:10px;margin-top:18px;font-size:14px}.consent input{width:20px;height:20px;flex:none;margin-top:2px}
 .err{color:#fca5a5;font-size:14px;min-height:20px;margin-top:10px}
 #player{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;background:radial-gradient(120% 80% at 50% 0%,#0a3b2c,#03120d 70%)}
 #player.open{display:flex}
-#player{width:100%;max-width:none;height:100%;max-height:none;margin:0;border:0;border-radius:0;padding:0;overflow:auto}
 #player header{display:flex;align-items:center;gap:14px;padding:14px clamp(14px,3vw,30px);border-bottom:1px solid var(--line)}
 #player header b{font:600 22px var(--serif)}
 #player .stage{flex:1;border-radius:0;border:0;background:transparent;min-height:0}
 #p-sound{font-size:14px;color:var(--muted);text-align:center;padding:10px 16px 18px}
-@media(prefers-reduced-motion:reduce){.now .roll{overflow:auto;-webkit-mask:none;mask:none}}
 `;
+
+// Our Sheikh's /broadcast picture, in its 1920x1080 dots: the top line, the band the two cards stand in
+// (the Shajra's card is the tallest: its window of rolling lines is as tall as the band allows), and
+// where the leader's line begins under them.
+const MAST = { top: 24, height: 88, logo: 84 };
+const BAND = { top: 130, bottom: 906, roll: 370 };
+const LEADER_TOP = 918;
 
 const COUNTRIES = "US,CA,GB,PK,IN,AE,SA,QA,KW,BH,OM,AU,NZ,DE,FR,NL,BE,NO,SE,DK,IE,IT,ES,TR,MY,SG,ZA,KE,NG,EG,BD,AF,IR,IQ,JO,MA,DZ,TN,LY,SD,ID,JP,CN,HK,BR,MX,AR,CH,AT,PL,PT,GR,FI,RU,UA";
 
-/** One stage screen: the living emblem while waiting; live, the stage being done alone. */
-function stageScreen(id, waiting) {
-  return `<div class="stage" id="${id}">
-      <div class="mark">${animatedLogo("min(260px,62vw)")}</div>
-      <div class="waiting"><div class="quiet">${esc(waiting)}</div></div>
-      <div class="now"><div class="card"><div class="ring"></div><div class="medal" hidden><i></i><b></b></div><div class="label">Now</div><div class="title"></div>
-        <div class="urdu" lang="ur"></div><div class="arabic" lang="ar"></div><div class="roll" hidden><div class="lines"></div></div>
-        <span class="chip test" hidden>Test Zikr</span></div></div>
-    </div>`;
-}
-
-function portrait(picture) {
+export function portrait(picture) {
   const sparks = [[6, 12], [92, 18], [4, 78], [95, 72], [50, -3], [30, 101], [74, 99]]
     .map(([x, y], i) => `<i class="spark" style="left:${x}%;top:${y}%;animation-delay:${i * 0.45}s"></i>`).join("");
   return picture
@@ -191,14 +79,14 @@ function portrait(picture) {
 /** /broadcast: the stage alone, 1920x1080, for the relay to capture as the
  *  picture of the YouTube and Facebook streams (sound comes from the live feed).
  *  Our Sheikh's stage carries Hazrat ji's picture beside the stage, as in the app
- *  (owner 2026-11-05). */
-export function broadcastPage(site, initial, halqahID) {
-  const sheikh = halqahID === "our-sheikh";
-  const state = JSON.stringify({ ...initial, halqahID }).replace(/</g, "\u003c");
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920,height=1080">
-<title>Stage · ${esc(site.region)}</title><meta name="robots" content="noindex">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@500;600&family=Amiri:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
-<style>${STAGE_BASE}${STYLE}
+ *  (owner 2026-11-05).
+ *
+ *  Our Sheikh's picture as the owner approved it on 8 December 2026: the
+ *  Silsila's name with its logo across the top, the two cards in a band beneath
+ *  it, and under both cards, in the centre, who leads the Zikr (a small heading
+ *  over the name). The stage's card itself is as it was. Another Halqah's
+ *  picture is unchanged. */
+const BROADCAST_STYLE = `${STAGE_BASE}${STAGE_STYLE}
 html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#04150f}
 .stage{position:fixed;inset:0;min-height:0;padding:80px}
 .stage .mark .emblem{--s:520px}
@@ -206,52 +94,109 @@ html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#04150f
 .now .title{font-size:150px}.now .urdu{font-size:84px}.now .arabic{font-size:72px}
 .now .card{width:1400px;padding:70px 40px}
 .brandline{position:fixed;bottom:36px;left:0;right:0;text-align:center;color:#d9b56a;font:600 22px Inter,sans-serif;letter-spacing:.32em;text-transform:uppercase}
-.photo{display:none;position:fixed;left:96px;top:50%;translate:0 -50%;width:840px;aspect-ratio:16/9;border-radius:30px;overflow:hidden;
-  border:2px solid rgba(243,220,157,.65);box-shadow:0 0 90px -10px rgba(243,220,157,.45);animation:bob 5s ease-in-out infinite}
-.photo img{width:100%;height:100%;object-fit:cover;display:block}
-body.duo .photo{display:block}
-body.duo .stage{padding:80px 80px 80px 1000px}
-body.duo .now .card{width:820px;padding:60px 36px}
-body.duo .now .title{font-size:112px}body.duo .now .urdu{font-size:68px}body.duo .now .arabic{font-size:54px}
+.stage .photo{position:fixed;left:96px;top:50%;translate:0 -50%;width:840px;border-radius:30px;box-shadow:0 0 90px -10px rgba(243,220,157,.45)}
+.stage.duo{grid-template-columns:minmax(0,1fr);padding:80px 80px 80px 1000px}
+.stage.duo .mark{opacity:1;visibility:visible}
+.stage.duo .now .card{width:820px;padding:60px 36px}
+.stage.duo .now .title{font-size:112px}.stage.duo .now .urdu{font-size:68px}.stage.duo .now .arabic{font-size:54px}
+.stage .now .card.kind-recite .urdu{font-size:44px}.stage .now .card.kind-recite .arabic{font-size:84px}
+.stage.duo .now .card.kind-recite .urdu{font-size:38px}.stage.duo .now .card.kind-recite .arabic{font-size:64px}
 .now .medal{width:150px;height:150px}.now .medal b{font-size:60px}
 .now .roll{max-height:470px}.now .line{font-size:34px}
 .now .card.kind-shajra .title{font-size:84px}.now .card.kind-shajra .urdu{font-size:52px}
-</style></head><body>
+/* Our Sheikh's picture: the top line, the band the two cards stand in and the leader's line under it. */
+.mast{display:none;position:fixed;z-index:3;left:0;right:0;top:${MAST.top}px;height:${MAST.height}px;align-items:center;justify-content:center;gap:30px}
+.sheikh .stage.on~.mast{display:flex}
+.mast .emblem{margin:0}
+.mast .words{display:flex;align-items:center;gap:26px}
+.mast b{display:block;font:600 46px/1 var(--serif);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;
+  background:linear-gradient(100deg,var(--gold2),#fff6dc 30%,var(--gold) 55%,var(--gold2) 80%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 22px rgba(243,220,157,.3))}
+.mast small{color:var(--gold);font:600 22px/1 var(--sans);letter-spacing:.44em;text-transform:uppercase;white-space:nowrap}
+.mast .bar{flex:none;width:1px;height:32px;background:rgba(217,181,106,.75)}
+.mast .rule{flex:0 1 200px;min-width:40px;height:1px;background:linear-gradient(90deg,rgba(217,181,106,0),rgba(217,181,106,.7))}
+.mast .rule.r{transform:scaleX(-1)}
+.sheikh .stage.on{padding-top:${BAND.top}px;padding-bottom:${1080 - BAND.bottom}px}
+.sheikh .stage.on .mark{display:none}
+.sheikh .stage.on~.brandline{display:none}
+.sheikh .stage .photo{top:${(BAND.top + BAND.bottom) / 2}px}
+.sheikh .now .roll{max-height:${BAND.roll}px}
+.stage .leader{position:fixed;left:0;right:0;top:${LEADER_TOP}px;width:auto;padding:0 96px}
+.leader .rank{font-size:24px;line-height:1;letter-spacing:.4em;gap:24px;white-space:nowrap}
+.leader .rank::before,.leader .rank::after{width:120px}
+.leader .name{font-size:68px;line-height:1.12;margin-top:14px;filter:drop-shadow(0 0 22px rgba(243,220,157,.3))}
+`;
+const FACES = `<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@500;600&family=Amiri:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">`;
+
+export function broadcastPage(site, initial, halqahID, preview = null, leader = null) {
+  const sheikh = halqahID === "our-sheikh";
+  // "\\u003c" as on the home page: a title can never close the script tag it travels in.
+  const state = JSON.stringify({ ...initial, halqahID }).replace(/</g, "\\u003c");
+  // Whose name stands under the cards: nobody's (the relay lays the heading on the picture itself, so
+  // every picture it drew ahead of the Zikr carries it), a named leader (?leader=<key>, to look at
+  // one), or the session's own as the platform tells it (?leader=live).
+  const who = JSON.stringify(leader === "live" ? undefined : leader ?? null)?.replace(/</g, "\\u003c") ?? "undefined";
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920,height=1080">
+<title>Stage · ${esc(site.region)}</title><meta name="robots" content="noindex">
+${sheikh && (initial.picture || initial.pictureFallback) ? `<link rel="preload" as="image" href="${esc(initial.picture || initial.pictureFallback)}" fetchpriority="high">` : ""}
+${FACES}
+<style>${BROADCAST_STYLE}</style></head><body${sheikh ? ' class="sheikh"' : ""}>
 <div class="aurora"></div><canvas id="sky"></canvas>
-${sheikh ? `<div class="photo"><img id="b-photo" alt="Hazrat Ameer Abdul Qadeer Awan (MZA)"></div>` : ""}
-${stageScreen("b-stage", "")}
-<div class="brandline">Naqshbandia Owaisiah · ${esc(site.region)}</div>
+${stageScreen("b-stage", "", { rail: false })}
+${sheikh ? `<header class="mast"><i class="rule"></i>${animatedLogo(`${MAST.logo}px`)}<div class="words"><b>Silsila Naqshbandia Owaisiah</b><span class="bar"></span><small>${esc(site.region)}</small></div><i class="rule r"></i></header>` : ""}
+<div class="brandline">${sheikh ? "Silsila " : ""}Naqshbandia Owaisiah · ${esc(site.region)}</div>
 <script type="application/json" id="initial">${state}</script>
-<script>${SKY_SCRIPT}${FILL_SCRIPT}
+<script>${SKY_SCRIPT}${STAGE_SCRIPT}
 (() => {
   const $ = id => document.getElementById(id);
   let data = JSON.parse($("initial").textContent), shown = null;
+  const leader = ${who};
   function show() {
     const h = data.halqahs.find(x => x.id === data.halqahID) || data.halqahs[0];
-    const box = $("b-stage"), live = h && h.live, s = h && h.stage;
-    box.classList.toggle("on", !!live);
-    const photo = $("b-photo"), picture = data.picture || data.pictureFallback;
-    if (photo && picture && photo.getAttribute("src") !== picture) photo.src = picture;
-    document.body.classList.toggle("duo", !!(photo && picture && live));
-    const key = live ? (s ? s.stageID + "|" + s.at : "awaiting") : "off";
-    if (key === shown) return; shown = key;
-    const card = box.querySelector(".card"), title = card.querySelector(".title");
-    fillStage(card, s, "");
-    // A long name never runs past the card: the title shrinks until it fits.
-    title.style.fontSize = "";
-    for (let size = parseFloat(getComputedStyle(title).fontSize); title.scrollWidth > title.clientWidth && size > 48; size -= 4) title.style.fontSize = size + "px";
-    card.querySelector(".test").hidden = !(live && live.isTest);
-    card.classList.remove("burst"); void card.offsetWidth; card.classList.add("burst");
+    // Hazrat ji's picture beside Our Sheikh's stage only.
+    shown = showStage($("b-stage"), h && h.stage, h && h.live, { last: shown, waiting: "", minTitle: 48, leader,
+      picture: ${sheikh} ? data.picture || data.pictureFallback : null, fallback: data.pictureFallback });
   }
   show();
-  setInterval(async () => { try { const r = await fetch("/data.json", { cache: "no-store" }); if (r.ok) { data = { ...(await r.json()), halqahID: data.halqahID }; show(); } } catch {} }, 3000);
+  const preview = ${JSON.stringify(preview)};
+  if (preview) {
+    // A stage drawn ahead of time for the relay (?stage=): still, never
+    // followed; the Shajra's lines held where ?roll= (0 to 1) puts them.
+    setTimeout(() => {
+      const roll = document.querySelector(".roll"), lines = roll && roll.querySelector(".lines");
+      if (!lines || roll.hidden) return;
+      lines.classList.remove("run");
+      lines.style.transform = "translateY(" + (-Math.max(0, lines.scrollHeight - roll.clientHeight) * preview.roll) + "px)";
+    }, 100);
+  } else {
+    setInterval(async () => { try { const r = await fetch("/data.json", { cache: "no-store" }); const next = r.ok ? await r.json() : null; if (next && next.ok !== false) { data = { ...next, halqahID: data.halqahID }; show(); } } catch {} }, 3000);
+  }
 })();
+</script></body></html>`;
+}
+
+/** /broadcast?strip=<leader>&on=black|white: the leader's heading alone, where
+ *  the picture carries it, on plain black or plain white and with nothing else.
+ *  From the two the relay's strips are made (Tools/LiveRelay/tools/leader_strips.py):
+ *  what differs between them is how much of each dot the heading covers, so the
+ *  heading can be laid on any picture exactly as the page itself would draw it. */
+export function leaderStripPage(leader, on) {
+  const who = JSON.stringify(leader).replace(/</g, "\\u003c");
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920,height=1080">
+<title>Leader</title><meta name="robots" content="noindex">
+${FACES}
+<style>${BROADCAST_STYLE}html,body{background:${on === "white" ? "#fff" : "#000"}}</style></head><body class="sheikh">
+<div class="stage on" id="b-stage"><div class="leader" hidden><span class="rank"></span><b class="name"><span class="who"></span><small></small></b></div></div>
+<script>${STAGE_SCRIPT}
+showLeader(document.getElementById("b-stage"), ${who});
 </script></body></html>`;
 }
 
 export function homePage(site, others, initial, feed) {
   const state = JSON.stringify({ ...initial, feed }).replace(/</g, "\\u003c");
-  const sheikhSite = site.halqahs.length === 1;
+  // A site lists Our Sheikh's Daily Zikr only when its Halqahs include Our Sheikh.
+  const hasSheikh = site.halqahs.some(h => h.id === "our-sheikh");
+  const sheikhSite = hasSheikh && site.halqahs.length === 1;
   const cards = initial.halqahs.filter(h => !sheikhSite || h.id !== "our-sheikh").map((h, i) => `
     <article class="halqah reveal" style="--d:${i * 60}ms" data-id="${esc(h.id)}">
       <div><span class="chip off" data-chip>Not live</span></div>
@@ -268,16 +213,16 @@ export function homePage(site, others, initial, feed) {
       <h1 class="reveal shine" style="--d:80ms">${esc(site.tagline)}</h1>
       <p class="lead reveal" style="--d:160ms">${esc(site.intro)}</p>
       <div class="cta reveal" style="--d:240ms">
-        <a class="btn btn-gold" href="#live">Our Sheikh's live Zikr</a>
-        ${sheikhSite ? `<a class="btn btn-ghost" href="/method-of-zikr">Method of Zikr</a>` : `<a class="btn btn-ghost" href="#halqahs">Halqahs</a>`}
+        ${hasSheikh ? `<a class="btn btn-gold" href="#live">Our Sheikh's live Zikr</a>` : `<a class="btn btn-gold" href="#halqahs">Live Zikr</a>`}
+        ${sheikhSite || !hasSheikh ? `<a class="btn btn-ghost" href="/method-of-zikr">Method of Zikr</a>` : `<a class="btn btn-ghost" href="#halqahs">Halqahs</a>`}
       </div>
     </div>
     <div class="reveal" style="--d:200ms">${portrait(initial.picture)}</div>
   </div>
 
-  <section id="live"><div class="wrap">
+  ${hasSheikh ? `<section id="live"><div class="wrap">
     <div class="eyebrow reveal">Our Sheikh · Live Zikr</div>
-    <h2 class="reveal">Sit in Zikr with Hazrat ji</h2>
+    <h2 class="reveal">Join Daily Zikr</h2>
     <p class="lead reveal">When Our Sheikh's Zikr is live, its stage shows here as it happens: the opening Tasbihat, each Latifa, each Muraqaba, the Shajra and the Dua.</p>
     <div class="stage-grid">
       <div class="panel reveal">${stageScreen("sheikh-stage", "The stage appears here when Our Sheikh's Zikr is live.")}</div>
@@ -288,7 +233,7 @@ export function homePage(site, others, initial, feed) {
         <ol class="track">${track}</ol>
       </div>
     </div>
-  </div></section>
+  </div></section>` : ""}
 
   ${cards ? `<section id="halqahs"><div class="wrap">
     <div class="eyebrow reveal">Halqahs</div>
@@ -297,43 +242,27 @@ export function homePage(site, others, initial, feed) {
     <div class="grid">${cards}</div>
   </div></section>` : ""}
 
-  <dialog id="entry-choice" aria-labelledby="entry-title">
-    <h3 id="entry-title">Join live Zikr</h3>
-    <p class="quiet" id="entry-note">You can listen without a profile. Community profiles and attendance are for adults aged 18 or older.</p>
-    <div class="cta"><button class="btn btn-gold" id="anonymous-join">Listen without a profile</button><button class="btn btn-ghost" id="profile-join">Join with a profile</button><button class="btn btn-ghost" id="entry-cancel">Cancel</button></div>
-  </dialog>
-  <dialog id="age-form" aria-labelledby="age-title">
-    <form id="age-fields" method="dialog">
-      <h3 id="age-title">Your date of birth</h3>
-      <p class="quiet">This is checked in your browser and is not sent to the server or saved.</p>
-      <label class="field">Date of birth<input id="birth-date" type="date" required></label>
-      <div id="age-error" class="err" role="alert"></div>
-      <div class="row2"><button class="btn btn-ghost" type="button" id="age-cancel">Cancel</button><button class="btn btn-gold" type="submit">Continue</button></div>
-    </form>
-  </dialog>
-  <dialog id="join-form" aria-labelledby="join-title">
+  <dialog id="join-form">
     <form method="dialog" id="join-fields">
       <h3 id="join-title">Join the Zikr</h3>
-      <div class="quiet">Your name, city and country are visible to the Halqah's admins and authorized Markaz officers.</div>
+      <div class="quiet">Your name and place are shown to the Zikr's admins only.</div>
       <label class="field">Your name<input name="name" maxlength="80" required autocomplete="name"></label>
       <label class="field">City<input name="city" maxlength="100" required autocomplete="address-level2"></label>
       <label class="field">Country<select name="country" required></select></label>
-      <label class="consent"><input type="checkbox" id="join-terms" required><span>I agree to the <a href="/community-terms" target="_blank" rel="noopener">community terms</a> and have read the <a href="/privacy" target="_blank" rel="noopener">privacy policy</a>.</span></label>
-      <div class="err" id="join-error" role="alert"></div>
-      <div class="row2"><button class="btn btn-ghost" id="join-cancel" type="button">Cancel</button><button class="btn btn-gold" id="join-go" value="join">Join</button></div>
+      <div class="err" id="join-error"></div>
+      <div class="row2"><button class="btn btn-ghost" value="cancel" formnovalidate>Cancel</button><button class="btn btn-gold" id="join-go" value="join">Join</button></div>
     </form>
   </dialog>
 
-  <dialog id="player" aria-label="Live Zikr">
+  <div id="player" role="dialog" aria-modal="true" aria-label="Live Zikr">
     <header><b id="p-name"></b><span class="chip live" id="p-chip">Live</span>
       <button class="btn btn-ghost" id="p-leave" style="margin-left:auto;padding:10px 18px">Leave</button></header>
-    ${stageScreen("p-stage", "Awaiting the first stage…")}
-    <div id="p-privacy" class="quiet" style="text-align:center;padding:0 16px"></div><div id="p-sound" role="status" aria-live="polite"></div>
-    <button class="btn btn-ghost" id="p-play" hidden>Play sound</button><audio id="p-audio" autoplay playsinline></audio>
-  </dialog>`;
+    ${stageScreen("p-stage", "Zikr will start soon")}
+    <div id="p-sound"></div><audio id="p-audio" autoplay playsinline></audio>
+  </div>`;
   return shell({
-    site, others, title: site.title, description: `${site.tagline}. ${site.intro}`, active: "live", extraStyle: STYLE, body,
-    script: `<script type="application/json" id="initial">${state}</script><script>${FILL_SCRIPT}${CLIENT.replace("__COUNTRIES__", COUNTRIES)}</script>`,
+    site, others, title: site.title, description: `${site.tagline}. ${site.intro}`, active: "live", extraStyle: STAGE_STYLE + STYLE, body,
+    script: `<script type="application/json" id="initial">${state}</script><script>${STAGE_SCRIPT}${CLIENT.replace("__COUNTRIES__", COUNTRIES)}</script>`,
   });
 }
 
@@ -344,26 +273,14 @@ const CLIENT = `
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
   let data = JSON.parse($("initial").textContent), joined = null, poll = null, presence = null, shown = {};
-  let refreshing = false, joiningRequest = null, joinVersion = 0, playerVersion = 0;
-  async function request(url, init = {}) {
-    const abort = new AbortController();
-    const cancel = () => abort.abort();
-    init.signal?.addEventListener("abort", cancel, { once: true });
-    if (init.signal?.aborted) abort.abort();
-    const timeout = setTimeout(cancel, 12000);
-    try { const r = await fetch(url, { ...init, signal: abort.signal }); return { ok: r.ok, status: r.status, body: await r.json().catch(() => ({})) }; }
-    finally { clearTimeout(timeout); init.signal?.removeEventListener("abort", cancel); }
-  }
 
-  // A stage screen: live, the emblem goes to the corner and the stage being done shows alone.
+  // A stage screen, as the YouTube picture shows it (stage.js showStage): live,
+  // the stage being done, the order of the Zikr beneath it and, for Our Sheikh,
+  // Hazrat ji's picture beside it.
   function stage(box, s, live) {
-    box.classList.toggle("on", !!live);
-    const key = live ? (s ? s.stageID + "|" + s.at : "awaiting") + (live.isTest ? "|t" : "") : "off";
-    if (shown[box.id] === key) return; shown[box.id] = key;
-    const card = box.querySelector(".card");
-    fillStage(card, s, "Awaiting the first stage…");
-    card.querySelector(".test").hidden = !(live && live.isTest);
-    if (live && !reduce) { card.classList.remove("burst"); void card.offsetWidth; card.classList.add("burst"); }
+    const sheikh = box.id === "sheikh-stage" || (box.id === "p-stage" && !!joined && joined.id === "our-sheikh");
+    shown[box.id] = showStage(box, s, live, { last: shown[box.id],
+      picture: sheikh ? data.picture || data.pictureFallback : null, fallback: data.pictureFallback });
   }
   function chip(node, live) {
     node.className = "chip " + (live ? (live.isTest ? "test" : "live") : "off");
@@ -371,56 +288,109 @@ const CLIENT = `
   }
   // Our Sheikh's live sound: the Silsila's SFU feed, listen only (Tools/LiveRelay client).
   const feed = data.feed;
-  let feedState = null, wantSound = false, socket = null, reconnect = null, ping = null, socketVersion = 0;
-  function sound(text) { $("p-sound").textContent = text; }
-  const receiver = (${createLiveReceiver.toString()})({ feed, audio: $("p-audio"), status: sound });
-  function onFeed() {
-    const sheikh = data.halqahs.find(h => h.id === "our-sheikh");
-    const active = feedState && feedState.session?.state === "live" && feedState.active?.source ? feedState.active : null;
-    // Only the platform's session can authorize playback. Transport health
-    // must never turn an ended session live or resurrect its Join button.
-    receiver.update(sheikh?.live ? active : null);
-  }
-  function stopFeed() {
-    socketVersion += 1; clearTimeout(reconnect); clearInterval(ping);
-    if (socket) { socket.onclose = null; socket.close(); socket = null; }
-    feedState = null; receiver.stop(); receiver.update(null);
+  let feedState = null, onAir = false, pc = null, wantSound = false, pulled = null;
+  // Each pull belongs to a generation: leaving, the end of the Zikr or a change of
+  // source moves on, and a pull still in flight is cancelled (or discarded if it
+  // had already finished), so stale sound is never attached.
+  let generation = 0, inflight = null;
+  // No call to the feed may hang: 15 s each, 20 s for the first audio to arrive.
+  const CALL_MS = 15000, TRACK_MS = 20000;
+  async function call(method, path, body, headers, signal) {
+    const control = new AbortController();
+    const timer = setTimeout(() => control.abort(), CALL_MS);
+    const onAbort = () => control.abort();
+    if (signal) signal.addEventListener("abort", onAbort, { once: true });
+    try {
+      const r = await fetch(feed.base + path, { method, headers: { "content-type": "application/json", "x-live-key": feed.key, ...(headers || {}) },
+        body: body === undefined ? undefined : JSON.stringify(body), signal: control.signal });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || d.errorCode) throw new Error(d.error || d.errorDescription || ("HTTP " + r.status));
+      return d;
+    } finally { clearTimeout(timer); if (signal) signal.removeEventListener("abort", onAbort); }
   }
   function watchFeed() {
-    stopFeed();
-    if (!wantSound || !feed?.base) return;
-    receiver.start();
-    const version = socketVersion;
-    let failures = 0;
+    if (!feed || !feed.base) return;
+    let socket;
     const open = () => {
-      if (!wantSound || version !== socketVersion) return;
-      const next = new WebSocket(feed.base.replace(/^http/, "ws") + "/api/ws?key=" + encodeURIComponent(feed.key));
-      socket = next;
-      next.onopen = () => { if (version === socketVersion) failures = 0; };
-      next.onmessage = e => {
-        if (version !== socketVersion) return;
+      socket = new WebSocket(feed.base.replace(/^http/, "ws") + "/api/ws?key=" + encodeURIComponent(feed.key));
+      socket.onmessage = e => {
         try { const m = JSON.parse(e.data); if (m.type === "state") { feedState = m.state; onFeed(); } } catch {}
       };
-      next.onclose = () => {
-        if (!wantSound || version !== socketVersion) return;
-        feedState = null; onFeed(); sound("The connection was interrupted. Reconnecting…");
-        reconnect = setTimeout(open, Math.min(30000, 1000 * 2 ** Math.min(failures++, 5)) + Math.random() * 500);
-      };
+      socket.onclose = () => setTimeout(open, 2000);
     };
     open();
-    ping = setInterval(() => { try { socket?.readyState === 1 && socket.send("ping"); } catch {} }, 25000);
+    setInterval(() => { try { socket.readyState === 1 && socket.send("ping"); } catch {} }, 25000);
   }
-  $("p-play").addEventListener("click", () => receiver.play());
+  function onFeed() {
+    const a = feedState && feedState.active;
+    onAir = !!(feedState && feedState.session && feedState.session.state === "live" && a && a.source);
+    render();
+    if (wantSound) follow();
+  }
+  function drop() {
+    generation += 1;
+    if (inflight) { inflight.abort(); inflight = null; }
+    try { pc && pc.close(); } catch {} pc = null;
+  }
+  function sound(text) { $("p-sound").textContent = text; }
+  // Pull the track on air; pull again when it changes (app <-> Paltalk, a new device) or fails.
+  async function follow() {
+    if (!wantSound) return;
+    const a = onAir ? feedState.active : null;
+    const id = a ? a.sessionId + "/" + a.trackName : null;
+    if (inflight && inflight.id === id) return;
+    if (id === pulled && pc) return;
+    drop(); pulled = null;
+    if (!a) { sound("Waiting for the live sound…"); return; }
+    const mine = ++generation;
+    const control = new AbortController(), signal = control.signal;
+    const me = { id, abort: () => control.abort() };
+    inflight = me;
+    const peer = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }], bundlePolicy: "max-bundle" });
+    let trackTimer = null;
+    const stream = new Promise((ok, fail) => {
+      trackTimer = setTimeout(() => fail(new Error("no audio arrived in " + TRACK_MS / 1000 + " s")), TRACK_MS);
+      signal.addEventListener("abort", () => fail(new Error("stopped")), { once: true });
+      peer.ontrack = e => { clearTimeout(trackTimer); ok(e.streams[0] || new MediaStream([e.track])); };
+    });
+    stream.catch(() => {});
+    try {
+      const session = await call("POST", "/api/sfu/sessions/new", undefined, undefined, signal);
+      // The Worker's token names this session and our role; every later call on the session carries it.
+      const headers = session.sessionToken ? { "x-live-session": session.sessionToken } : {};
+      const result = await call("POST", "/api/sfu/sessions/" + session.sessionId + "/tracks/new",
+        { tracks: [{ location: "remote", sessionId: a.sessionId, trackName: a.trackName }] }, headers, signal);
+      if (result.tracks && result.tracks[0] && result.tracks[0].errorCode) throw new Error(result.tracks[0].errorDescription);
+      await peer.setRemoteDescription(result.sessionDescription);
+      await peer.setLocalDescription(await peer.createAnswer());
+      await call("PUT", "/api/sfu/sessions/" + session.sessionId + "/renegotiate", { sessionDescription: { type: "answer", sdp: peer.localDescription.sdp } }, headers, signal);
+      const media = await stream;
+      if (mine !== generation || !wantSound) throw new Error("stopped");
+      pc = peer; pulled = id;
+      peer.onconnectionstatechange = () => { if (pc === peer && peer.connectionState === "failed") { drop(); pulled = null; setTimeout(follow, 1000); } };
+      const audio = $("p-audio"); audio.srcObject = media;
+      audio.play().then(() => sound("Live sound of the Zikr")).catch(() => sound("Tap anywhere to hear the Zikr."));
+    } catch (e) {
+      clearTimeout(trackTimer);
+      try { peer.close(); } catch {}
+      if (mine !== generation || signal.aborted) return;
+      sound("The live sound could not be reached (" + ((e && e.message) || "error") + "). Trying again…");
+      setTimeout(follow, 3000);
+    } finally { if (inflight === me) inflight = null; }
+  }
+  document.addEventListener("click", () => { const a = $("p-audio"); if (wantSound && a.paused && a.srcObject) a.play().then(() => sound("Live sound of the Zikr")).catch(() => {}); });
+  watchFeed();
 
   function render() {
     const sheikh = data.halqahs.find(h => h.id === "our-sheikh");
+    // Live is the platform's word alone; the feed only says whether sound is on air.
     if (sheikh) {
       chip($("sheikh-chip"), sheikh.live);
       stage($("sheikh-stage"), sheikh.stage, sheikh.live);
       $("sheikh-side").classList.toggle("on", !!sheikh.live);
       const button = $("sheikh-join");
-      button.disabled = data.available === false || !sheikh.live; button.classList.toggle("live", !!sheikh.live);
-      $("sheikh-note").textContent = data.available === false ? "Live status is unavailable. Checking again shortly…" : sheikh.live ? "Our Sheikh's Zikr is live now." : "The button opens when Our Sheikh's Zikr is live.";
+      button.disabled = !sheikh.live; button.classList.toggle("live", !!sheikh.live);
+      $("sheikh-note").textContent = sheikh.live ? "Our Sheikh's Zikr is live now." : "The button opens when Our Sheikh's Zikr is live.";
     }
     for (const h of data.halqahs) {
       const card = document.querySelector('.halqah[data-id="' + CSS.escape(h.id) + '"]');
@@ -429,7 +399,7 @@ const CLIENT = `
       chip(card.querySelector("[data-chip]"), h.live);
       card.classList.toggle("is-live", !!h.live);
       card.querySelector("[data-now]").textContent = h.live ? (h.stage ? "Now: " + h.stage.title : "Zikr is live") : "";
-      const b = card.querySelector("[data-join]"); b.disabled = data.available === false || !h.live; b.classList.toggle("live", !!h.live);
+      const b = card.querySelector("[data-join]"); b.disabled = !h.live; b.classList.toggle("live", !!h.live);
     }
     const photo = $("photo");
     if (photo) {
@@ -437,15 +407,24 @@ const CLIENT = `
       photo.onerror = () => { if (data.pictureFallback && photo.src !== data.pictureFallback) photo.src = data.pictureFallback; };
     }
     const any = data.halqahs.some(h => h.live);
-    const s = $("nav-status"); s.className = "chip " + (any ? "live" : "off"); s.textContent = data.available === false ? "Status unavailable" : any ? "Live now" : "Not live";
-    onFeed();
+    const s = $("nav-status"); s.className = "chip " + (any ? "live" : "off"); s.textContent = any ? "Live now" : "Offline";
+  }
+  // A Halqah shows as ended only after three not-live answers in a row: one
+  // answer can be a hiccup, and the platform's real end (after the dua) still
+  // shows within seconds. A failed answer (503, ok:false) changes nothing.
+  const misses = {};
+  function steady(next) {
+    if (!next || next.ok === false || !Array.isArray(next.halqahs)) return null;
+    for (const h of next.halqahs) {
+      if (h.live) { misses[h.id] = 0; continue; }
+      misses[h.id] = (misses[h.id] || 0) + 1;
+      const before = data.halqahs.find(x => x.id === h.id);
+      if (before && before.live && misses[h.id] < 3) { h.live = before.live; h.stage = before.stage; }
+    }
+    return next;
   }
   async function refresh() {
-    if (refreshing) return;
-    refreshing = true;
-    try { const r = await request("/data.json", { cache: "no-store" }); if (!r.ok || r.body.available === false) throw new Error("Unavailable"); data = r.body; }
-    catch { data.available = false; }
-    finally { refreshing = false; render(); }
+    try { const r = await fetch("/data.json", { cache: "no-store" }); const next = r.ok ? steady(await r.json()) : null; if (next) { data = next; render(); } } catch {}
   }
   render();
   // Every 5 seconds, so a stage called shows here within moments.
@@ -454,120 +433,70 @@ const CLIENT = `
 
   // Joining: a name and a place, remembered on this browser with a random secret that is the visitor's identity.
   const form = $("join-form"), fields = $("join-fields");
-  let names;
-  try { names = new Intl.DisplayNames([navigator.language || "en"], { type: "region" }); } catch {}
-  const countryName = code => names ? names.of(code) : code;
-  const select = fields.elements.namedItem("country");
-  for (const code of "__COUNTRIES__".split(",").sort((a, b) => countryName(a).localeCompare(countryName(b)))) {
-    const o = el("option", "", countryName(code)); o.value = code; select.append(o);
+  const names = new Intl.DisplayNames([navigator.language || "en"], { type: "region" });
+  const select = fields.country;
+  for (const code of "__COUNTRIES__".split(",").sort((a, b) => names.of(a).localeCompare(names.of(b)))) {
+    const o = el("option", "", names.of(code)); o.value = code; select.append(o);
   }
-  let saved = {};
-  try { const value = JSON.parse(store.get("zikr.visitor") || "{}"); if (value && typeof value === "object") saved = value; } catch {}
-  fields.elements.namedItem("name").value = typeof saved.name === "string" ? saved.name : "";
-  fields.elements.namedItem("city").value = typeof saved.city === "string" ? saved.city : ""; select.value = saved.country || "US";
-  let guestSecret = null;
+  const saved = JSON.parse(store.get("zikr.visitor") || "{}");
+  fields.name.value = saved.name || ""; fields.city.value = saved.city || ""; select.value = saved.country || "US";
   function secret() {
-    let s = guestSecret || store.get("zikr.secret");
+    let s = store.get("zikr.secret");
     if (!s || !/^[0-9a-f]{64}$/.test(s)) { s = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, "0")).join(""); store.set("zikr.secret", s); }
-    guestSecret = s; return s;
+    return s;
   }
-  let joining = null, adultVerified = false, under18 = false;
-  function profileForm() {
-    $("join-title").textContent = "Join " + (joining ? joining.name : "the Zikr");
-    $("join-error").textContent = ""; $("join-terms").checked = false;
-    form.showModal();
-  }
+  let joining = null;
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-join]");
     if (!b || b.disabled) return;
     joining = data.halqahs.find(h => h.id === b.dataset.join);
-    $("entry-choice").showModal();
+    $("join-title").textContent = "Join " + (joining ? joining.name : "the Zikr");
+    $("join-error").textContent = "";
+    form.showModal();
   });
-  $("entry-cancel").addEventListener("click", () => $("entry-choice").close());
-  $("anonymous-join").addEventListener("click", () => {
-    $("entry-choice").close();
-    if (joining?.live) openPlayer(joining, joining, true);
-  });
-  $("profile-join").addEventListener("click", () => {
-    if (under18) return;
-    $("entry-choice").close();
-    if (adultVerified) return profileForm();
-    const today = new Date();
-    $("birth-date").max = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
-    $("birth-date").value = ""; $("age-error").textContent = ""; $("age-form").showModal();
-  });
-  $("age-cancel").addEventListener("click", () => $("age-form").close());
-  $("age-fields").addEventListener("submit", e => {
+  $("join-go").addEventListener("click", async e => {
     e.preventDefault();
-    if (!$("age-fields").reportValidity()) return;
-    const parts = $("birth-date").value.split("-").map(Number), [year, month, day] = parts;
-    const born = new Date(year, month - 1, day), now = new Date();
-    if (parts.length !== 3 || born.getFullYear() !== year || born.getMonth() !== month - 1 || born.getDate() !== day || born > now) { $("age-error").textContent = "Enter a valid date of birth."; return; }
-    const age = now.getFullYear() - year - ((now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day)) ? 1 : 0);
-    $("birth-date").value = ""; $("age-form").close();
-    adultVerified = age >= 18; under18 = !adultVerified;
-    if (adultVerified) profileForm();
-    else { $("profile-join").disabled = true; $("entry-note").textContent = "You can listen without a profile. Community profiles are available to adults aged 18 or older."; $("entry-choice").showModal(); }
-  });
-  form.addEventListener("close", () => { joinVersion += 1; joiningRequest?.abort(); });
-  $("join-cancel").addEventListener("click", () => form.close());
-  fields.addEventListener("submit", async e => {
-    if (e.submitter?.value === "cancel") return;
-    e.preventDefault();
-    if (!adultVerified || !fields.reportValidity() || !joining || $("join-go").disabled) return;
-    const selected = joining, version = ++joinVersion;
-    joiningRequest = new AbortController();
-    const visitor = { name: fields.elements.namedItem("name").value.trim(), city: fields.elements.namedItem("city").value.trim(), country: select.value };
+    if (!fields.reportValidity() || !joining) return;
+    const visitor = { name: fields.name.value.trim(), city: fields.city.value.trim(), country: select.value };
     store.set("zikr.visitor", JSON.stringify(visitor));
     $("join-go").disabled = true; $("join-error").textContent = "";
     try {
-      const r = await request("/join/" + selected.id, { method: "POST", signal: joiningRequest.signal, headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: visitor.name, city: visitor.city, countryCode: visitor.country, guestSecret: secret(), adult: true, termsVersion: "2026-11-06" }) });
-      if (version !== joinVersion || !form.open) return;
-      if (!r.ok) { $("join-error").textContent = r.body.error || "Could not join. Please try again."; return; }
-      form.close(); openPlayer(selected, r.body);
-    } catch { if (version === joinVersion && form.open) $("join-error").textContent = "Could not join. Check your connection and try again."; }
+      const r = await fetch("/join/" + joining.id, { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: visitor.name, city: visitor.city, countryCode: visitor.country, guestSecret: secret() }) });
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) { $("join-error").textContent = body.error || "Could not join. Please try again."; return; }
+      form.close(); openPlayer(joining, body);
+    } catch { $("join-error").textContent = "Could not join. Check your connection and try again."; }
     finally { $("join-go").disabled = false; }
   });
 
   // The joined screen: the stage live, full screen, with no controls. Its sound
   // comes only from the Silsila's live feed (never a recording).
-  function openPlayer(h, session, anonymous = false) {
+  function openPlayer(h, session) {
     joined = h; shown["p-stage"] = null;
-    const version = ++playerVersion;
-    let checking = false, checkingPresence = false;
-    const startedAt = session.live?.startedAt;
-    data.halqahs = data.halqahs.map(item => item.id === h.id ? { ...item, ...session } : item);
     // Sound is unlocked inside the tap that joined; Our Sheikh's feed is pulled.
     wantSound = h.id === "our-sheikh" && !!(feed && feed.base);
-    $("p-play").hidden = !wantSound;
-    if (wantSound) watchFeed();
+    if (wantSound) { $("p-audio").play().catch(() => {}); follow(); }
     $("p-name").textContent = h.name;
-    $("p-privacy").textContent = anonymous ? "Listening without a profile. Your attendance is not recorded." : "";
-    $("player").classList.add("open"); $("player").showModal(); document.body.style.overflow = "hidden";
+    $("player").classList.add("open"); document.body.style.overflow = "hidden";
     apply(session);
-    // The stage every 5 seconds from the page's data; still here every 30 for the admins' attendance.
+    // The stage every 3 seconds from the page's data (5 put it seconds behind the
+    // sound, owner 2026-11-11); still here every 30 for the admins' attendance.
     poll = setInterval(async () => {
-      if (checking) return;
-      checking = true;
       try {
-        const r = await request("/data.json", { cache: "no-store" });
-        if (version !== playerVersion) return;
-        if (!r.ok || r.body.available === false) throw new Error("Unavailable");
-        data = r.body;
+        const r = await fetch("/data.json", { cache: "no-store" });
+        const next = r.ok ? steady(await r.json()) : null;
+        if (!next) return;
+        data = next;
         const now = data.halqahs.find(x => x.id === h.id);
-        if (!now?.live || (startedAt && now.live.startedAt !== startedAt)) return ended();
-        apply(now); onFeed();
-      } catch { if (version === playerVersion) $("p-chip").textContent = "Reconnecting…"; }
-      finally { checking = false; }
-    }, 5000);
-    if (!anonymous) presence = setInterval(async () => {
-      if (checkingPresence) return;
-      checkingPresence = true;
-      try {
-        const r = await request("/presence/" + h.id, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ guestSecret: secret() }) });
-        if (version === playerVersion && r.status === 409) ended();
-      } catch {} finally { checkingPresence = false; }
+        // The platform's end ends the player, whatever the feed still carries;
+        // steady() has already waited for three not-live answers in a row.
+        if (!now || !now.live) return ended();
+        apply(now);
+      } catch {}
+    }, 3000);
+    presence = setInterval(() => {
+      fetch("/presence/" + h.id, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ guestSecret: secret() }) }).catch(() => {});
     }, 30000);
   }
   function apply(session) {
@@ -576,19 +505,14 @@ const CLIENT = `
     if (!wantSound) sound("This Halqah's live sound is in the Darul Irfan app. Its stage follows the Zikr live here.");
   }
   function ended() {
-    playerVersion += 1; clearInterval(poll); clearInterval(presence); wantSound = false; stopFeed();
+    clearInterval(poll); clearInterval(presence); wantSound = false; drop(); pulled = null;
     stage($("p-stage"), null, null);
     $("p-stage").querySelector(".waiting .quiet").textContent = "The Zikr has ended. JazakAllahu khairan.";
-    chip($("p-chip"), null); $("p-chip").textContent = "Ended";
-    $("p-sound").textContent = ""; $("p-play").hidden = true;
+    $("p-sound").textContent = "";
   }
-  function leave() {
-    playerVersion += 1; clearInterval(poll); clearInterval(presence); joined = null; wantSound = false; stopFeed();
-    $("player").classList.remove("open"); if ($("player").open) $("player").close(); document.body.style.overflow = ""; refresh();
-  }
-  $("p-leave").addEventListener("click", leave);
-  $("player").addEventListener("cancel", e => { e.preventDefault(); leave(); });
-  addEventListener("pagehide", () => { playerVersion += 1; clearInterval(poll); clearInterval(presence); wantSound = false; stopFeed(); joiningRequest?.abort(); });
-  addEventListener("pageshow", e => { if (e.persisted) leave(); });
+  $("p-leave").addEventListener("click", () => {
+    clearInterval(poll); clearInterval(presence); joined = null; wantSound = false; drop(); pulled = null; $("p-audio").srcObject = null;
+    $("player").classList.remove("open"); document.body.style.overflow = ""; refresh();
+  });
 })();
 `;

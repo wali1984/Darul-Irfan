@@ -1,13 +1,28 @@
 // The public websites. Each subdomain is a site: Our Sheikh, North America, the
-// United Kingdom. Each shows the live Zikr of its Halqahs (Our Sheikh on every
-// site) with the stage being followed, and lets anyone join a live Zikr with a
-// name and a place, to listen with no controls (owner 2026-11-04). It also
-// carries the Method of Zikr and the Shajra, word for word from the app's data.
-import { broadcastPage, homePage } from "./home.js";
+// United Kingdom. A site shows the live Zikr with the stage being followed, and
+// lets anyone join it with a name and a place, to listen with no controls (owner
+// 2026-11-04). It also carries the Method of Zikr and the Shajra, word for word
+// from the app's data.
+//
+// Owner 2026-12-07: the Zikr pages show Our Sheikh's Zikr alone. No Halqah is
+// listed, linked or joined on them (no Halqah card, no Join button for a Halqah,
+// no link to another site); a Halqah's own Zikr is in the app. north-america. is
+// the one page that is a Halqah's own (owner 2026-11-17), reached only by its
+// own address.
+import { broadcastPage, homePage, leaderStripPage } from "./home.js";
+import { previewStage } from "./stage.js";
+import { nextZikr, schedule } from "./times.js";
+import { zikrPage } from "./zikr-page.js";
 import { methodPage, shajraPage } from "./content.js";
 import { demoFile, demoPage, SHOWCASE } from "./demo.js";
 import { reportingRequest } from "./reporting/server.js";
+import { adminRequest, sameSignIn } from "./admin/server.js";
+import { markazRequest } from "./markaz/server.js";
 import LOGO from "../assets/logo.webp";
+// The seal uncut, as the main website serves it: the pages draw the logo's badge around it.
+import SEAL from "../assets/seal.webp";
+// The app's Quran face for the Tasbihat (layout.js QURAN_FONT).
+import QURAN_FACE from "../assets/indopak-quran.woff2";
 
 // Every site answers on both domains under the same name (oursheikh., namerica.,
 // uk., app-demo., reporting.). wajidali.us is the one shared for now; the
@@ -16,8 +31,16 @@ import LOGO from "../assets/logo.webp";
 export const DOMAINS = ["wajidali.us", "naqshbandiaowaisiah.us"];
 export const SHARED_DOMAIN = DOMAINS[0];
 
+// The North America Evening Zikr's own domain (owner 2026-12-09: "we want north-america.wajidali.us to
+// host at this new site with all the functionalities ... as well as create and migrate ... /admin").
+// It is the north-america site in full: its Zikr page, Method of Zikr, Shajra and /admin. www. goes to
+// the bare name. With NORTH_AMERICA_HOME set to it, north-america.wajidali.us and namerica. send their
+// pages there (see movedHome).
+export const NORTH_AMERICA_DOMAIN = "northamericazikr.us";
+
 /** The subdomain name and the domain a request came in on (workers.dev: no name, the shared domain). */
 function place(url) {
+  if (url.hostname === NORTH_AMERICA_DOMAIN || url.hostname === `www.${NORTH_AMERICA_DOMAIN}`) return { name: "north-america", domain: NORTH_AMERICA_DOMAIN };
   const [name, ...rest] = url.hostname.split(".");
   const domain = rest.join(".");
   return DOMAINS.includes(domain) ? { name, domain } : { name: null, domain: SHARED_DOMAIN };
@@ -28,71 +51,129 @@ export const SITES = {
     region: "Our Sheikh",
     title: "Our Sheikh · Naqshbandia Owaisiah",
     tagline: "Live Zikr with Hazrat Ameer Abdul Qadeer Awan (MZA)",
-    intro: "Sit in Zikr with Our Sheikh live from anywhere: follow each Latifa and Muraqaba as it is called.",
+    intro: "Join Daily Zikr live from anywhere: follow each Latifa and Muraqaba as it is called.",
     halqahs: [{ id: "our-sheikh", name: "Our Sheikh", description: "Hazrat Ameer Abdul Qadeer Awan (MZA)" }],
   },
   namerica: {
     region: "North America",
     title: "North America · Naqshbandia Owaisiah",
-    tagline: "The Halqahs of the United States and Canada",
-    intro: "Sit in Zikr with Our Sheikh live, and join the Zikr of the Halqahs across the United States and Canada.",
-    halqahs: [
-      { id: "our-sheikh", name: "Our Sheikh", description: "Hazrat Ameer Abdul Qadeer Awan (MZA)" },
-      { id: "north-america", name: "North America", description: "Naqshbandia Owaisiah | North America" },
-      { id: "usa", name: "United States of America", description: "Naqshbandia Owaisiah | United States" },
-      { id: "canada", name: "Canada", description: "Naqshbandia Owaisiah | Canada" },
-      { id: "new-york-ny", name: "New York, NY", description: "Naqshbandia Owaisiah | New York" },
-      { id: "worcester-ma", name: "Worcester, MA", description: "Naqshbandia Owaisiah | Worcester" },
-    ],
+    tagline: "The North America Halqah",
+    intro: "Join the Zikr of the North America Halqah live, whenever it is held.",
+    // Owner 2026-11-17: the North America Halqah only, no Our Sheikh Zikr on this site.
+    // Owner 2026-11-19: the North America Evening Zikr Halqah (north-america-evening-zikr), the one its
+    // admin console (/admin) runs; it replaced the old "north-america" Halqah on this site.
+    halqahs: [{ id: "north-america-evening-zikr", name: "North America", description: "Naqshbandia Owaisiah | North America" }],
   },
   uk: {
     region: "United Kingdom",
     title: "United Kingdom · Naqshbandia Owaisiah",
-    tagline: "The Halqahs of the United Kingdom",
-    intro: "Sit in Zikr with Our Sheikh live, and join the Zikr of the Halqahs in the United Kingdom.",
-    halqahs: [
-      { id: "our-sheikh", name: "Our Sheikh", description: "Hazrat Ameer Abdul Qadeer Awan (MZA)" },
-      { id: "united-kingdom", name: "United Kingdom", description: "Naqshbandia Owaisiah | United Kingdom" },
-    ],
+    tagline: "Live Zikr with Hazrat Ameer Abdul Qadeer Awan (MZA)",
+    intro: "Join Daily Zikr live from anywhere: follow each Latifa and Muraqaba as it is called.",
+    // Owner 2026-12-07: Our Sheikh's Zikr alone; the United Kingdom Halqah is no longer listed or joined here.
+    halqahs: [{ id: "our-sheikh", name: "Our Sheikh", description: "Hazrat Ameer Abdul Qadeer Awan (MZA)" }],
   },
 };
+
+// Further names a site answers on (owner 2026-11-17: north-america.wajidali.us = the North America site,
+// in the owner's own Zikr interface, zikr-page.js; ?site=north-america previews it on workers.dev).
+export const ALIASES = { "north-america": "namerica" };
+const ZIKR_PAGE = new Set(["north-america"]);
+// Owner 2026-11-17: namerica. sends its visitors to north-america. (the North America site's one
+// address). A temporary redirect, so it can be undone; the other sites link north-america. directly.
+export const MOVED = { namerica: "north-america" };
+
+// What a page already open on an old name still asks for, so it is never cut off mid-Zikr: the live data,
+// the stage picture for the stream, the files a page loads, and the admin console's own calls (its
+// session cookie belongs to the name it was opened on).
+const KEPT_ON_OLD_NAME = /^\/(data\.json|broadcast|seal\.webp|logo\.webp|favicon\.(ico|svg)|robots\.txt|fonts\/[^/]+|pictures\/[^/]+|admin\/(api|auth)\/.*|admin\/app\.(js|css))$/;
+const ADMIN_PAGE = /^\/admin\/?$/i;
+
+/** Where a page asked for on an old name of the North America site lives now (NORTH_AMERICA_HOME), or null. */
+function movedHome(env, url, name) {
+  const home = String(env.NORTH_AMERICA_HOME ?? "").trim().toLowerCase();
+  if (!home || (name !== "north-america" && name !== "namerica") || url.hostname === home) return null;
+  if (KEPT_ON_OLD_NAME.test(url.pathname)) return null;
+  const to = new URL(`https://${home}`);
+  // The admin console moves once the new address offers every way of signing in the old one does
+  // (Google and Apple need the address registered with them first): until then it stays where it is.
+  if (ADMIN_PAGE.test(url.pathname)) {
+    if (!sameSignIn(env, url.origin, to.origin)) return null;
+    to.pathname = "/admin";
+  } else to.pathname = url.pathname;
+  to.search = url.search;
+  return to.toString();
+}
 
 function siteFor(url) {
   const { name } = place(url);
   if (name && SITES[name]) return name;
+  if (name && ALIASES[name]) return ALIASES[name];
   // The workers.dev address previews any site with ?site=.
   const asked = url.searchParams.get("site");
-  return asked && SITES[asked] ? asked : "oursheikh";
+  return asked && SITES[asked] ? asked : asked && ALIASES[asked] ? ALIASES[asked] : "oursheikh";
 }
 
 async function api(env, path, init) {
   try {
     const response = await env.API.fetch(new Request(`https://platform${path}`,
-      { ...init, signal: AbortSignal.timeout(10000), headers: { accept: "application/json", "content-type": "application/json", ...(init?.headers ?? {}) } }));
+      { ...init, headers: { accept: "application/json", "content-type": "application/json", ...(init?.headers ?? {}) } }));
     return { status: response.status, body: await response.json().catch(() => null) };
   } catch {
     return { status: 502, body: null };
   }
 }
 
-/** What the page refreshes every 15 seconds: each Halqah, what is live in it and its stage. */
-async function data(env, key) {
+// Hazrat ji's stage picture as the platform itself keeps it (its /v1/pictures/<name>.jpg, the picture with
+// the Silsila's logo: owner 2026-12-08). The websites hand it out from their own address (/pictures/<name>),
+// so a page never names the platform's; any other picture address (YouTube's) is passed on as it is.
+const PICTURE_NAME = "[a-z0-9-]{1,80}[.]jpg";
+const KEPT_PICTURE = new RegExp(`/v1/pictures/(${PICTURE_NAME})$`), OWN_PICTURE = new RegExp(`^/pictures/(${PICTURE_NAME})$`);
+const ownPicture = address => {
+  const kept = typeof address === "string" ? KEPT_PICTURE.exec(address) : null;
+  return kept ? `/pictures/${kept[1]}` : address ?? null;
+};
+async function keptPicture(env, request, name) {
+  const missing = status => new Response("Not found", { status, headers: { "cache-control": "no-store" } });
+  try {
+    const picture = await env.API.fetch(new Request(`https://platform/v1/pictures/${name}`, { method: request.method }));
+    const type = picture.headers.get("content-type") ?? "";
+    if (picture.status !== 200 || !type.startsWith("image/")) { await picture.body?.cancel(); return missing(404); }
+    const headers = { "content-type": type, "cache-control": picture.headers.get("cache-control") ?? "public, max-age=86400", "x-content-type-options": "nosniff" };
+    for (const name of ["content-length", "etag"]) if (picture.headers.get(name)) headers[name] = picture.headers.get(name);
+    return new Response(request.method === "HEAD" ? null : picture.body, { headers });
+  } catch {
+    return missing(502);
+  }
+}
+
+/** What the page refreshes every few seconds: each Halqah, what is live in it
+ *  and its stage. ok:false when the platform could not be asked: one Worker or
+ *  D1 error mid-Zikr used to read as "not live" and ended every joined
+ *  visitor's listening for good (audit 2026-11-13). The pages keep what they
+ *  show on a failed answer; data.json answers it with a 503. */
+// withTimes: the Zikr page's extras (north-america.): the next Zikr from the Halqah's times, and the
+// YouTube video its session is playing (owner 2026-11-17: the one exception to live-only).
+async function data(env, key, withTimes = false) {
   const site = SITES[key];
   const [halqahs, room, sheikh] = await Promise.all([
-    api(env, `/v1/public/live?ids=${site.halqahs.map(h => h.id).join(",")}`),
+    api(env, `/v1/public/live?ids=${site.halqahs.map(h => h.id).join(",")}${withTimes ? "&times=1&playback=1" : ""}`),
     api(env, "/v1/live"),
     api(env, "/v1/public/sheikh-stage"),
   ]);
-  const found = new Map((Array.isArray(halqahs.body?.halqahs) ? halqahs.body.halqahs : []).map(h => [h.id, h]));
+  const ok = halqahs.status === 200 && Array.isArray(halqahs.body?.halqahs);
+  const found = new Map((ok ? halqahs.body.halqahs : []).map(h => [h.id, h]));
   return {
-    available: halqahs.status === 200 && Array.isArray(halqahs.body?.halqahs),
+    ok,
     halqahs: site.halqahs.map(h => {
       const live = found.get(h.id);
-      return { id: h.id, name: live?.name ?? h.name, description: h.description, live: live?.live ?? null, stage: live?.stage ?? null };
+      return { id: h.id, name: live?.name ?? h.name, description: h.description, live: live?.live ?? null, stage: live?.stage ?? null,
+        // The Zikr now on or next to come, from the Halqah's Zikr times (the Zikr page's countdown).
+        // The schedule: one line per Zikr time ("Every day at 7:00 PM PST"), shown while nothing plays (owner 2026-11-18).
+        ...(withTimes ? { next: nextZikr(live?.times), schedule: schedule(live?.times), playing: live?.playing ?? null } : {}) };
     }),
     // Hazrat ji's picture, as the app shows it on Our Sheikh's stage.
-    picture: sheikh.body?.pictureHDURL ?? sheikh.body?.pictureURL ?? null,
-    pictureFallback: sheikh.body?.pictureURL ?? null,
+    picture: ownPicture(sheikh.body?.pictureHDURL ?? sheikh.body?.pictureURL),
+    pictureFallback: ownPicture(sheikh.body?.pictureURL),
     // The Tahajjud Zikr is joined in the Silsila's Paltalk room while it is open.
     tahajjud: room.body?.room ? { listeners: room.body.room.listeners ?? 0, url: room.body.room.url ?? null } : null,
   };
@@ -124,17 +205,11 @@ const SECURITY = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
   "permissions-policy": "camera=(), microphone=(), geolocation=(), autoplay=(self)",
-  "strict-transport-security": "max-age=31536000; includeSubDomains",
-  "x-frame-options": "DENY",
   "content-security-policy": [
     "default-src 'self'",
-    "base-uri 'none'",
-    "object-src 'none'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
     "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src https://fonts.gstatic.com data:",
+    "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https:",
     "frame-src https://www.youtube-nocookie.com https://www.youtube.com",
@@ -142,22 +217,11 @@ const SECURITY = {
   ].join("; "),
 };
 
-const html = async (body, maxAge = 60, url) => {
-  if (url) {
-    const canonical = new URL(url.pathname === "/index.html" ? "/" : url.pathname, url.origin).href;
-    body = body.replace("</head>", `<link rel="canonical" href="${canonical}"><meta property="og:url" content="${canonical}"><meta property="og:type" content="website"></head>`)
-      .replace('content="/logo.webp"', `content="${url.origin}/logo.webp"`);
-  }
-  // Generated inline scripts get exact hashes; API/user content cannot inject
-  // executable script even if a future renderer forgets to escape a field.
-  const hashes = await Promise.all([...body.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(async match => {
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(match[1]));
-    return `'sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}'`;
-  }));
-  const policy = SECURITY["content-security-policy"].replace("script-src 'self' 'unsafe-inline'", `script-src 'self' ${hashes.join(" ")}`);
-  return new Response(body, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": maxAge ? `public, max-age=${maxAge}` : "no-store",
-    ...SECURITY, "content-security-policy": policy } });
-};
+const html = (body, maxAge = 60, headers = {}) => new Response(body, {
+  headers: { "content-type": "text/html; charset=utf-8", "cache-control": `public, max-age=${maxAge}`, ...SECURITY, ...headers },
+});
+// The Zikr page plays its Halqah's YouTube video, so that player may start by itself.
+const VIDEO_PERMISSIONS = { "permissions-policy": 'camera=(), microphone=(), geolocation=(), autoplay=(self "https://www.youtube-nocookie.com")' };
 const jsonResponse = (status, body) => new Response(JSON.stringify(body), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...SECURITY },
 });
@@ -176,16 +240,31 @@ export default {
     if (name !== null && (env.CLOSED_DOMAINS ?? "").split(",").map(d => d.trim()).includes(domain)) {
       return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
     }
-    const hostOf = key => `${key}.${domain}`;
+    // The North America domain answers on https and on its bare name only.
+    if (domain === NORTH_AMERICA_DOMAIN && (url.protocol !== "https:" || url.hostname !== NORTH_AMERICA_DOMAIN) && (request.method === "GET" || request.method === "HEAD")) {
+      const to = new URL(url); to.protocol = "https:"; to.hostname = NORTH_AMERICA_DOMAIN; to.port = "";
+      return new Response(null, { status: 302, headers: { location: to.toString(), "cache-control": "no-store" } });
+    }
+    // The North America site's old names send their pages to its own domain (owner 2026-12-09).
+    if (request.method === "GET" || request.method === "HEAD") {
+      const home = movedHome(env, url, name);
+      if (home) return new Response(null, { status: 302, headers: { location: home, "cache-control": "no-store" } });
+    }
+    const hostOf = key => `${MOVED[key] ?? key}.${domain}`;
+    // markaz.: the Silsila Markaz's console (its text review), signed in from the app, with Google or Apple.
+    // ONLY_SITE=markaz serves it on any host, for a local preview.
+    if (name === "markaz" || env.ONLY_SITE === "markaz") return markazRequest(request, env, { logo: LOGO, seal: SEAL, quranFace: QURAN_FACE });
     // reporting.: the Silsila Markaz's reports, signed in from the app (and ?site=reporting on workers.dev).
-    if (name === "reporting" || (name === null && url.searchParams.get("site") === "reporting")) return reportingRequest(request, env, LOGO);
+    if (name === "reporting" || url.searchParams.get("site") === "reporting") return reportingRequest(request, env, LOGO);
     // app-demo.: the app's showcase for an audience (and ?site=demo on workers.dev).
-    if (name === "app-demo" || (name === null && url.searchParams.get("site") === "demo")) {
-      if (request.method !== "GET" && request.method !== "HEAD") return jsonResponse(405, { error: "Method not allowed" });
+    if (name === "app-demo" || url.searchParams.get("site") === "demo") {
       const all = Object.entries(SITES).map(([k, s]) => ({ host: hostOf(k), region: s.region }));
       const file = /^\/demo\/files\/([A-Za-z0-9.-]+)$/.exec(url.pathname);
       if (file) return demoFile(env, file[1], request);
       if (url.pathname === "/demo/showcase") return demoFile(env, SHOWCASE, request);
+      if (url.pathname === "/seal.webp") {
+        return new Response(SEAL, { headers: { "content-type": "image/webp", "cache-control": "public, max-age=604800" } });
+      }
       if (url.pathname === "/logo.webp") {
         return new Response(LOGO, { headers: { "content-type": "image/webp", "cache-control": "public, max-age=604800" } });
       }
@@ -193,47 +272,107 @@ export default {
         return new Response(FAVICON, { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" } });
       }
       if (url.pathname !== "/" && url.pathname !== "/index.html") return new Response("Not found", { status: 404 });
-      return html(demoPage({ region: "App showcase" }, all, domain), 300, url);
+      return html(demoPage({ region: "App showcase" }, all, domain), 300);
+    }
+    // north-america./admin (and /Admin): the North America - Evening Zikr Halqah's admin console,
+    // signed in from the app, with Google or (once set up) Apple (owner 2026-11-19).
+    if (name === "north-america" && /^\/admin(\/|$)/i.test(url.pathname)) return adminRequest(request, env);
+    // A page opened on a moved name goes to its new one. Its data.json, joining and staying
+    // counted keep answering, so a page already open there is never cut off mid-Zikr.
+    if (name && MOVED[name] && (request.method === "GET" || request.method === "HEAD") && url.pathname !== "/data.json" && url.pathname !== "/broadcast") {
+      const to = new URL(url); to.hostname = `${MOVED[name]}.${domain}`;
+      return new Response(null, { status: 302, headers: { location: to.toString(), "cache-control": "no-store" } });
     }
     const key = siteFor(url);
     const site = SITES[key];
-    const others = Object.entries(SITES).filter(([k]) => k !== key).map(([k, s]) => ({ host: hostOf(k), region: s.region }));
+    const zikrInterface = ZIKR_PAGE.has(name) || (name === null && ZIKR_PAGE.has(url.searchParams.get("site")));
+    // No site links another from its Zikr pages (owner 2026-12-07: no Halqah links): the footer keeps the
+    // Method of Zikr and the Shajra only. The app's showcase (app-demo.) keeps its own list, above.
+    const others = [];
     // Joining and staying counted: passed to the platform as they are; the visitor's
     // own IP travels with it for the platform's rate limit.
     const visit = /^\/(join|presence)\/([a-z0-9-]{1,40})$/.exec(url.pathname);
     if (visit && request.method === "POST") {
-      if (!site.halqahs.some(h => h.id === visit[2])) return jsonResponse(404, { error: "Not found" });
-      const body = await request.text();
+      // A preview on workers.dev (no site name) joins whichever site lists that Halqah.
+      const listed = name === null ? Object.values(SITES).some(s => s.halqahs.some(h => h.id === visit[2])) : site.halqahs.some(h => h.id === visit[2]);
+      if (!listed) return jsonResponse(404, { error: "Not found" });
+      let body = await request.text();
       if (body.length > 4096) return jsonResponse(413, { error: "Too large" });
+      // The Zikr page asks only for a name (the owner's design); the place the
+      // platform keeps for the admins is where Cloudflare puts the visitor.
+      if (zikrInterface && visit[1] === "join") {
+        let input; try { input = JSON.parse(body); } catch { return jsonResponse(400, { error: "Invalid request" }); }
+        if (!input || typeof input !== "object" || Array.isArray(input)) return jsonResponse(400, { error: "Invalid request" });
+        const cf = request.cf ?? {};
+        const country = typeof cf.country === "string" && /^[A-Z]{2}$/.test(cf.country) ? cf.country : "US";
+        const city = typeof cf.city === "string" && cf.city.trim() ? cf.city.trim().slice(0, 100) : (cf.region || site.region);
+        body = JSON.stringify({ ...input, city: String(city).replace(/[<>\u0000-\u001f]/g, ""), countryCode: country });
+      }
       const result = await api(env, `/v1/public/halqahs/${visit[2]}/${visit[1]}`, {
         method: "POST", body, headers: { "cf-connecting-ip": request.headers.get("cf-connecting-ip") ?? "" } });
       return jsonResponse(result.status, result.body ?? { error: "Please try again." });
     }
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
+    const kept = OWN_PICTURE.exec(url.pathname);
+    if (kept) return keptPicture(env, request, kept[1]);
     if (url.pathname === "/data.json") {
-      const result = await data(env, key);
-      return jsonResponse(result.available ? 200 : 503, result);
+      const now = await data(env, key, zikrInterface);
+      return jsonResponse(now.ok ? 200 : 503, now);
+    }
+    if (url.pathname === "/seal.webp") {
+      return new Response(SEAL, { headers: { "content-type": "image/webp", "cache-control": "public, max-age=604800" } });
     }
     if (url.pathname === "/logo.webp") {
       return new Response(LOGO, { headers: { "content-type": "image/webp", "cache-control": "public, max-age=604800" } });
     }
+    if (url.pathname === "/fonts/indopak-quran.woff2") {
+      return new Response(QURAN_FACE, { headers: { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable" } });
+    }
     if (url.pathname === "/favicon.ico" || url.pathname === "/favicon.svg") {
       return new Response(FAVICON, { headers: { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" } });
     }
-    if (url.pathname === "/robots.txt") return new Response(`User-agent: *\nAllow: /\nDisallow: /broadcast\nSitemap: ${url.origin}/sitemap.xml\n`, { headers: { "content-type": "text/plain", ...SECURITY } });
-    if (url.pathname === "/sitemap.xml") return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${["/", "/method-of-zikr", "/shajra"].map(path => `<url><loc>${url.origin}${path}</loc></url>`).join("")}</urlset>`, { headers: { "content-type": "application/xml; charset=utf-8", ...SECURITY } });
+    // north-america.'s admin console is never indexed (it also answers noindex itself).
+    if (url.pathname === "/robots.txt") return new Response(`User-agent: *\n${name === "north-america" ? "Disallow: /admin\nDisallow: /Admin\n" : ""}Allow: /\n`, { headers: { "content-type": "text/plain" } });
     // The stage alone for the YouTube/Facebook stream's picture (?halqah=, default Our Sheikh).
     if (url.pathname === "/broadcast") {
       const halqah = url.searchParams.get("halqah") ?? "our-sheikh";
       if (!site.halqahs.some(h => h.id === halqah)) return Response.redirect(new URL("/broadcast", url).toString(), 302);
-      const response = await html(broadcastPage(site, await data(env, key), halqah), 0);
-      response.headers.set("x-robots-tag", "noindex");
-      return response;
+      // Who leads the Zikr, under the two cards of Our Sheikh's picture (owner 2026-12-08). The
+      // picture itself carries no name: the relay lays the leader's heading on every picture it
+      // shows, those drawn ahead of the Zikr too, from strips made of
+      // ?strip=<leader>&on=black|white (the heading alone, where the picture carries it).
+      // ?leader=<leader> draws the picture with that heading, to look at one; ?leader=live
+      // follows the session's own. The texts are the platform's (its sheikh-stage answer).
+      let leader = null;
+      const strip = url.searchParams.get("strip"), named = url.searchParams.get("leader");
+      if (halqah === "our-sheikh" && named === "live" && strip === null) leader = "live";
+      else if (halqah === "our-sheikh" && (strip !== null || named !== null)) {
+        const sheikh = await api(env, "/v1/public/sheikh-stage");
+        const known = (Array.isArray(sheikh.body?.leaders) ? sheikh.body.leaders : [])
+          .find(l => l && l.key === (strip ?? named) && typeof l.name === "string" && l.name);
+        if (!known) return new Response("Unknown leader", { status: 404, headers: { "cache-control": "no-store" } });
+        leader = { heading: String(known.heading ?? ""), name: known.name, suffix: String(known.suffix ?? "") };
+        if (strip !== null) return html(leaderStripPage(leader, url.searchParams.get("on") === "white" ? "white" : "black"), 0);
+      }
+      // ?stage=<id> (&roll=0..1 for the Shajra): that stage drawn ahead of
+      // time, so the relay has every picture ready and swaps it the moment
+      // the stage changes (owner 2026-11-11: the stream's picture lagged).
+      const want = url.searchParams.get("stage");
+      if (want !== null) {
+        const stage = previewStage(want);
+        if (stage === undefined) return new Response("Unknown stage", { status: 404, headers: { "cache-control": "no-store" } });
+        const now = await data(env, key);
+        now.halqahs = now.halqahs.map(h => h.id === halqah ? { ...h, live: { kind: "zikr", title: "Preview", startedAt: "preview" }, stage } : h);
+        const roll = Math.min(1, Math.max(0, Number(url.searchParams.get("roll")) || 0));
+        return html(broadcastPage(site, now, halqah, { roll }, leader), 0);
+      }
+      return html(broadcastPage(site, await data(env, key), halqah, null, leader), 0);
     }
-    if (url.pathname === "/method-of-zikr") return html(methodPage(site, others), 3600, url);
-    if (url.pathname === "/shajra") return html(shajraPage(site, others), 3600, url);
-    if (url.pathname !== "/" && url.pathname !== "/index.html") return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", ...SECURITY } });
+    if (url.pathname === "/method-of-zikr") return html(methodPage(site, others, { footer: !zikrInterface }), 3600);
+    if (url.pathname === "/shajra") return html(shajraPage(site, others, { footer: !zikrInterface }), 3600);
+    if (url.pathname !== "/" && url.pathname !== "/index.html") return Response.redirect(new URL("/", url).toString(), 302);
+    if (zikrInterface) return html(zikrPage(site, others, await data(env, key, true)), 30, VIDEO_PERMISSIONS);
     const feed = env.LIVE_FEED_BASE ? { base: env.LIVE_FEED_BASE, key: env.LIVE_FEED_KEY ?? "" } : null;
-    return html(homePage(site, others, await data(env, key), feed), 30, url);
+    return html(homePage(site, others, await data(env, key), feed), 30);
   },
 };

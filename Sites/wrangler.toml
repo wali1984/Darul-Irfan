@@ -1,11 +1,11 @@
-# The public websites: oursheikh., namerica. and uk., with app-demo. and reporting.,
+# The public websites: oursheikh., namerica. and uk., with app-demo., reporting. and markaz. (the console),
 # each on wajidali.us (shared for now) and naqshbandiaowaisiah.us (kept for
 # production). One Worker; the page is chosen by subdomain. Live data comes from the platform
 # Worker through a service binding (no CORS, no public API host needed).
 name = "darul-irfan-sites"
 main = "src/index.js"
 # The logo is bundled into the Worker; so are the reporting page's script and style (.txt).
-rules = [{ type = "Data", globs = ["**/*.webp"], fallthrough = false }, { type = "Text", globs = ["**/*.txt"], fallthrough = false }]
+rules = [{ type = "Data", globs = ["**/*.webp", "**/*.woff2"], fallthrough = false }, { type = "Text", globs = ["**/*.txt"], fallthrough = false }]
 compatibility_date = "2026-07-01"
 workers_dev = true
 preview_urls = false
@@ -17,9 +17,14 @@ routes = [
   { pattern = "reporting.naqshbandiaowaisiah.us", custom_domain = true },
   { pattern = "oursheikh.wajidali.us", custom_domain = true },
   { pattern = "namerica.wajidali.us", custom_domain = true },
+  { pattern = "north-america.wajidali.us", custom_domain = true },
   { pattern = "uk.wajidali.us", custom_domain = true },
   { pattern = "app-demo.wajidali.us", custom_domain = true },
   { pattern = "reporting.wajidali.us", custom_domain = true },
+  { pattern = "markaz.wajidali.us", custom_domain = true },
+  # The North America Evening Zikr's own domain (owner 2026-12-09); www. sends visitors to the bare name.
+  { pattern = "northamericazikr.us", custom_domain = true },
+  { pattern = "www.northamericazikr.us", custom_domain = true },
 ]
 
 # app-demo.'s showcase files (PowerPoint, screenshots, admin screens) are served
@@ -37,6 +42,15 @@ bucket_name = "darul-irfan-media"
 crons = ["*/5 * * * *"]
 
 [vars]
+# The North America site's home (owner 2026-12-09): north-america.wajidali.us and namerica. send their pages
+# there, while what an open page still asks for keeps answering. Empty: both names serve the site again.
+NORTH_AMERICA_HOME = "northamericazikr.us"
+# Where the North America /admin console offers Google and Apple sign-in: the addresses registered with them
+# (Google: an authorised JavaScript origin of the Web client; Apple: a domain + return URL <address>/admin of
+# the Services ID). https://northamericazikr.us was registered with both by the owner on 2026-12-09, so /admin
+# on the old name now moves to the new one (it does so only while the new one offers every way the old one does).
+ADMIN_GOOGLE_ORIGINS = "https://north-america.wajidali.us,https://northamericazikr.us"
+ADMIN_APPLE_ORIGINS = "https://north-america.wajidali.us,https://northamericazikr.us"
 # Domains whose sites answer "Not found" (routes and data kept): naqshbandiaowaisiah.us until production.
 CLOSED_DOMAINS = "naqshbandiaowaisiah.us"
 HOME_VPN_HOST = "vpn.wajidali.us"
@@ -45,6 +59,12 @@ HOME_VPN_LIST_ID = "58eec7c74902461a8eed5ed121c18b89"
 # Staging for now; production will expose the same paths with a public listener role.
 # LIVE_FEED_KEY (a listener-only key, never able to publish) is a secret.
 LIVE_FEED_BASE = "https://darul-irfan-live-staging.wajidmahmoodali1984-e23.workers.dev"
+# markaz.wajidali.us: Google and Apple sign-in beside Approve from the app. On since the address was
+# registered with both (2026-12-07: an authorised JavaScript origin of the Web client; a domain and this
+# return URL of the Services ID). "off" hides a button again. pw/tools/signin_check.py asks both.
+MARKAZ_GOOGLE_CLIENT_ID = "361266757599-qe8lut74c1nh5fgul0gsup9o9muve5hh.apps.googleusercontent.com"
+MARKAZ_APPLE_SERVICES_ID = "us.naqshbaniaowaisiah.web"
+MARKAZ_APPLE_REDIRECT_URI = "https://markaz.wajidali.us/auth/apple"
 
 [[services]]
 binding = "API"

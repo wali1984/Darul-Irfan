@@ -1,0 +1,1009 @@
+// north-america.wajidali.us/admin: the North America - Evening Zikr Halqah's admin console.
+// Plain script, no libraries. Everything from the platform is set as text (never as HTML),
+// and every request goes to this site's /admin/api/ (the session is an HttpOnly cookie).
+(() => {
+  "use strict";
+  const root = document.getElementById("app");
+  const CONF = { halqah: root.dataset.halqah || "North America - Evening Zikr", google: root.dataset.google || "",
+    apple: root.dataset.apple || "", appleRedirect: root.dataset.appleRedirect || "" };
+  const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; } })();
+  const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const state = { tab: "live", detail: null, library: null, people: null, name: null, timers: [], liveKey: null, report: "daily",
+    date: "", month: "", polling: 0 };
+
+  // MARK: - Helpers
+  function h(tag, attrs, ...children) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs || {})) {
+      if (value === null || value === undefined || value === false) continue;
+      if (key === "class") node.className = value;
+      else if (key.startsWith("on") && typeof value === "function") node.addEventListener(key.slice(2), value);
+      else node.setAttribute(key, value === true ? "" : String(value));
+    }
+    for (const child of children.flat(Infinity)) {
+      if (child === null || child === undefined || child === false) continue;
+      node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    }
+    return node;
+  }
+  const put = (node, ...items) => node.replaceChildren(...items.flat(Infinity).filter(item => item !== null && item !== undefined && item !== false));
+  let uid = 0;
+  const id = prefix => `${prefix}-${++uid}`;
+  function toast(text) {
+    document.querySelectorAll(".toast").forEach(node => node.remove());
+    const node = h("div", { class: "toast", role: "status" }, text);
+    document.body.append(node);
+    setTimeout(() => node.remove(), 3600);
+  }
+  function clearTimers() { state.timers.forEach(clearInterval); state.timers = []; clearTimeout(state.polling); }
+  function every(ms, run) { state.timers.push(setInterval(run, ms)); }
+
+  async function call(url, options = {}) {
+    const write = options.method && options.method !== "GET";
+    const response = await fetch(url, { credentials: "same-origin", cache: "no-store", ...options,
+      headers: { accept: "application/json", ...(options.body ? { "content-type": "application/json" } : {}), ...(write ? { "x-admin": "1" } : {}) } });
+    const body = response.status === 204 ? {} : await response.json().catch(() => ({}));
+    return { response, body };
+  }
+  class SignedOut extends Error {}
+  async function api(path, options = {}) {
+    const { response, body } = await call(`/admin/api/${path}`, options);
+    if (response.status === 401) { signIn(); throw new SignedOut("Sign in"); }
+    if (!response.ok) throw new Error(body.error || `Something went wrong (${response.status}). Try again.`);
+    return body;
+  }
+  const failed = error => error instanceof SignedOut ? null : (error && error.message) || "Something went wrong. Try again.";
+
+  // Dates and times, in this browser's time zone unless said otherwise.
+  const fmt = (iso, opts, zone = TZ) => { try { return new Intl.DateTimeFormat("en-US", { timeZone: zone, ...opts }).format(new Date(iso)); } catch { return ""; } };
+  const clock = (iso, zone) => fmt(iso, { hour: "numeric", minute: "2-digit" }, zone);
+  const dayName = iso => fmt(iso, { weekday: "long", month: "long", day: "numeric" });
+  const shortDate = iso => fmt(iso, { weekday: "short", month: "short", day: "numeric" });
+  const localDate = (d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+  const addMonths = (month, n) => { const d = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+  const dateLabel = date => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(new Date(`${date}T12:00:00Z`));
+  const monthLabel = month => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(`${month}-15T12:00:00Z`));
+  const zoneShort = (zone, at = new Date()) => fmt(at.toISOString(), { timeZoneName: "short" }, zone).split(" ").pop() || zone;
+  const num = value => new Intl.NumberFormat("en-US").format(Math.round((Number(value) || 0) * 10) / 10);
+  const countryName = code => { try { return /^[A-Z]{2}$/.test(code) ? new Intl.DisplayNames(["en"], { type: "region" }).of(code) : code; } catch { return code; } };
+
+  // "3:41", "44:02", "1:02:03" or plain seconds "221" (Arabic and Urdu digits too).
+  function seconds(text) {
+    const folded = String(text || "").trim().replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06f0));
+    if (!folded) return null;
+    const parts = folded.split(":");
+    if (parts.length > 3) return NaN;
+    let total = 0;
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
+      if (!/^\d{1,6}$/.test(part)) return NaN;
+      if (i > 0 && (part.length !== 2 || Number(part) >= 60)) return NaN;
+      total = total * 60 + Number(part);
+    }
+    return total;
+  }
+  function clipText(value) {
+    const v = Math.max(0, Math.floor(value || 0)), hours = Math.floor(v / 3600), minutes = Math.floor((v % 3600) / 60), rest = v % 60;
+    return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}` : `${minutes}:${String(rest).padStart(2, "0")}`;
+  }
+  // A video's id from what an admin pastes: a share link, a watch link, a live link, or the bare id.
+  function videoID(text) {
+    const trimmed = String(text || "").trim();
+    if (/^[A-Za-z0-9_-]{11}$/.test(trimmed)) return trimmed;
+    let url; try { url = new URL(trimmed); } catch { return null; }
+    if (!/^https?:$/.test(url.protocol)) return null;
+    const host = url.hostname.toLowerCase();
+    const short = host === "youtu.be" || host.endsWith(".youtu.be");
+    const long = /(^|\.)youtube(-nocookie)?\.com$/.test(host);
+    if (!short && !long) return null;
+    const parts = url.pathname.split("/").filter(Boolean);
+    let candidate = null;
+    if (short) candidate = parts[0];
+    else if (url.searchParams.get("v")) candidate = url.searchParams.get("v");
+    else { const at = parts.findIndex(p => ["live", "shorts", "embed"].includes(p)); if (at >= 0) candidate = parts[at + 1]; }
+    return candidate && /^[A-Za-z0-9_-]{11}$/.test(candidate) ? candidate : null;
+  }
+  // The time a pasted link starts at: ?t=221, &t=3m41s, ?start=221, #t=90.
+  function linkStart(text) {
+    let url; try { url = new URL(String(text || "").trim()); } catch { return null; }
+    const values = [...url.searchParams.entries()].filter(([k]) => k === "t" || k === "start").map(([, v]) => v);
+    if (url.hash.startsWith("#t=")) values.push(url.hash.slice(3));
+    for (const value of values) {
+      const v = value.trim().toLowerCase();
+      let total = null;
+      if (v.includes(":")) total = seconds(v);
+      else { const m = /^(?:(\d{1,6})h)?(?:(\d{1,6})m)?(?:(\d{1,6})s?)?$/.exec(v); if (m && v) total = (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0); }
+      if (Number.isFinite(total) && total > 0) return total;
+    }
+    return null;
+  }
+  /** Checks a Start at / End at pair: {start, end} in seconds (null when blank) or {problem}. */
+  function clip(startText, endText) {
+    const start = seconds(startText), end = seconds(endText);
+    if (Number.isNaN(start) || Number.isNaN(end)) return { problem: "Enter a time such as 3:41." };
+    if (end !== null && end <= (start ?? 0)) return { problem: "End must be after the start." };
+    return { start, end };
+  }
+
+  // A clock time in its own zone, as an instant (twice round, for the hours a clock change moves).
+  function wall(t, zone) {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(t).map(x => [x.type, x.value]));
+    const asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
+    return { year: +p.year, month: +p.month - 1, day: +p.day, offset: Math.round((asUTC - Math.floor(t.getTime() / 1000) * 1000) / 60000) };
+  }
+  function zoned(y, m, d, hr, mi, zone) {
+    const guess = Date.UTC(y, m, d, hr, mi);
+    let t = guess - wall(new Date(guess), zone).offset * 60000;
+    t = guess - wall(new Date(t), zone).offset * 60000;
+    return new Date(t);
+  }
+  /** The next start of a clock zikr time (or the one on now). */
+  function nextStart(time, now = new Date()) {
+    const zone = time.timeZoneIdentifier;
+    try { new Intl.DateTimeFormat("en-US", { timeZone: zone }); } catch { return null; }
+    const days = Array.isArray(time.weekdays) && time.weekdays.length ? time.weekdays : [1, 2, 3, 4, 5, 6, 7];
+    const today = wall(now, zone);
+    for (let k = -1; k <= 7; k++) {
+      const date = new Date(Date.UTC(today.year, today.month, today.day + k));
+      if (!days.includes(date.getUTCDay() + 1)) continue;
+      const start = zoned(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), time.startHour, time.startMinute, zone);
+      if (start.getTime() + Math.max(1, time.durationMinutes || 30) * 60000 > now.getTime()) return start;
+    }
+    return null;
+  }
+  const daysText = weekdays => {
+    const days = [...new Set((weekdays || []).filter(d => d >= 1 && d <= 7))].sort();
+    return !days.length || days.length === 7 ? "Daily" : days.map(d => SHORT[d - 1]).join(" · ");
+  };
+  const anchorText = anchor => anchor === "afterIsha" ? "After Isha at Dar-ul-Irfan" : anchor ? "Before Fajr at Dar-ul-Irfan" : "";
+  /** "Plays by itself: <title> · 3:41 - 44:02". */
+  function playsLine(time) {
+    if (!time.autoplayTitle) return null;
+    const item = (time.autoplay || [])[0];
+    if (!item || item.kind !== "video" || (item.startSeconds == null && item.endSeconds == null)) return `Plays by itself: ${time.autoplayTitle}`;
+    return `Plays by itself: ${time.autoplayTitle} · ${clipText(item.startSeconds || 0)} - ${item.endSeconds != null ? clipText(item.endSeconds) : ""}`;
+  }
+  const startTitle = () => (state.detail?.group?.startTitle || "").trim();
+  const sessionTitle = () => { const t = startTitle(); const s = (t.startsWith("Start ") ? t.slice(6) : t).trim(); return s || "Halqah Zikr"; };
+  /** The saved zikr time's video: the first time (by its start) whose autoplay[0] is a video. */
+  function savedVideo() {
+    const times = (state.detail?.zikrSessions || []).map((t, i) => ({ t, i }))
+      .sort((a, b) => (a.t.startHour * 60 + a.t.startMinute) - (b.t.startHour * 60 + b.t.startMinute) || a.i - b.i);
+    for (const { t } of times) {
+      const item = (t.autoplay || [])[0];
+      if (item && item.kind === "video" && item.id) return { id: item.id, start: item.startSeconds, end: item.endSeconds, title: t.title };
+    }
+    return null;
+  }
+
+  // A confirmation, as a modal dialog: resolves true when confirmed.
+  function confirmDialog(title, text, action, danger = true) {
+    return new Promise(resolve => {
+      const heading = id("confirm");
+      const dialog = h("dialog", { "aria-labelledby": heading });
+      const done = value => { dialog.close(); dialog.remove(); resolve(value); };
+      dialog.append(h("div", { class: "card" }, h("h2", { id: heading }, title), text ? h("p", { class: "quiet" }, text) : null,
+        h("div", { class: "actions" }, h("button", { class: `btn ${danger ? "btn-danger" : "btn-gold"}`, type: "button", onclick: () => done(true) }, action),
+          h("button", { class: "btn btn-ghost", type: "button", onclick: () => done(false) }, "Cancel"))));
+      dialog.addEventListener("cancel", event => { event.preventDefault(); done(false); });
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+  }
+
+  // MARK: - Sign-in
+  function signInShell(...content) {
+    clearTimers();
+    put(root, h("main", { id: "main", class: "wrap signin", tabindex: "-1" },
+      h("div", { class: "panel signin-card" }, h("div", { class: "emblem big" }, h("span"), h("img", { src: "/seal.webp", alt: "", width: "560", height: "560" })),
+        h("div", {}, h("div", { class: "eyebrow" }, "Admin"), h("h1", { class: "shine" }, CONF.halqah)), ...content)));
+  }
+
+  function signIn() {
+    const choices = h("div", { class: "choices" });
+    const message = h("p", { class: "msg err", role: "alert" });
+    signInShell(h("p", { class: "sub" }, "Sign in to run the Halqah's Zikr, its times, its people and its reports."), choices, message,
+      h("p", { class: "fine" }, "For the Admins and Administrators of this Halqah. Use the same account you use in the Darul Irfan app."));
+    choices.append(h("button", { class: "btn btn-gold choice", type: "button", onclick: approveFromApp }, "Approve from the app"));
+    if (CONF.google || CONF.apple) choices.append(h("div", { class: "or" }, "or"));
+    if (CONF.google) choices.append(googleButton(message));
+    if (CONF.apple) {
+      choices.append(h("button", { class: "btn apple-btn choice", type: "button", id: "apple-button", onclick: () => appleSignIn(message) }, "Sign in with Apple"));
+      // Loaded ahead, so the tap opens Apple's window at once (a browser blocks a window opened later).
+      appleReady().catch(() => {});
+    }
+    document.getElementById("main").focus();
+  }
+
+  async function approveFromApp() {
+    const code = h("div", { class: "code", "aria-live": "polite", "aria-label": "Your code" }, "· · · ·");
+    const wait = h("div", { class: "wait", role: "status" }, h("span", { class: "dot" }), h("span", {}, "Getting a code…"));
+    const left = h("p", { class: "fine" });
+    signInShell(h("p", { class: "sub" }, "Approve this computer from the Darul Irfan app."), code,
+      h("ol", { class: "steps" },
+        h("li", {}, "Open Darul Irfan on your phone and go to the ", h("b", {}, "Halqah"), " tab."),
+        h("li", {}, "Tap ", h("b", {}, "Approve a computer"), "."),
+        h("li", {}, "Type the code above and tap ", h("b", {}, "Approve"), ".")),
+      wait, left, h("button", { class: "linkish", type: "button", onclick: signIn }, "Use another way to sign in"));
+    try {
+      const { response, body } = await call("/admin/auth/start", { method: "POST", body: "{}" });
+      if (!response.ok || !body.code) throw new Error(body.error || "Sign-in is unavailable. Try again in a moment.");
+      code.textContent = body.code;
+      put(wait, h("span", { class: "dot" }), h("span", {}, "Waiting for approval in the app…"));
+      const expires = Date.parse(body.expiresAt), interval = Math.max(2, Number(body.pollInterval) || 3) * 1000;
+      const tick = async () => {
+        const secondsLeft = Math.max(0, Math.round((expires - Date.now()) / 1000));
+        left.textContent = `This code works for ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")} more.`;
+        if (secondsLeft <= 0) return expired();
+        const poll = await call("/admin/auth/poll", { method: "POST", body: JSON.stringify({ pollToken: body.pollToken }) }).catch(() => ({ body: { status: "pending" } }));
+        if (poll.body.status === "approved") { toast("Signed in"); return boot(); }
+        if (poll.body.status === "expired") return expired();
+        state.polling = setTimeout(tick, interval);
+      };
+      const expired = () => {
+        code.textContent = "– – – –";
+        left.textContent = "";
+        put(wait, h("span", {}, "That code has expired. "), h("button", { class: "linkish", type: "button", onclick: approveFromApp }, "Get a new code"));
+      };
+      state.polling = setTimeout(tick, 1500);
+    } catch (error) {
+      put(wait, h("span", { class: "err" }, error.message));
+    }
+  }
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const found = [...document.scripts].find(s => s.src === src);
+      if (found) { if (found.dataset.ready) resolve(); else { found.addEventListener("load", () => resolve()); found.addEventListener("error", reject); } return; }
+      const script = h("script", { src, async: true });
+      script.addEventListener("load", () => { script.dataset.ready = "1"; resolve(); });
+      script.addEventListener("error", reject);
+      document.head.append(script);
+    });
+  }
+
+  // Google's own button (Google Identity Services): its ID token goes to the platform through this site.
+  function googleButton(message) {
+    const slot = h("div", { id: "google-button" });
+    const box = h("div", { class: "gbox" }, slot);
+    loadScript("https://accounts.google.com/gsi/client").then(() => {
+      const gid = window.google && window.google.accounts && window.google.accounts.id;
+      if (!gid) throw new Error("missing");
+      gid.initialize({ client_id: CONF.google, ux_mode: "popup", auto_select: false, context: "signin",
+        callback: async answer => {
+          message.textContent = "";
+          const { response, body } = await call("/admin/auth/google", { method: "POST", body: JSON.stringify({ credential: answer && answer.credential }) })
+            .catch(() => ({ response: { ok: false }, body: {} }));
+          if (response.ok) { toast("Signed in"); boot(); } else message.textContent = body.error || "Google sign-in did not work. Try Approve from the app.";
+        } });
+      gid.renderButton(slot, { theme: "filled_black", size: "large", shape: "pill", text: "signin_with", logo_alignment: "left", width: 300 });
+    }).catch(() => {
+      put(box, h("button", { class: "btn btn-ghost choice", type: "button", disabled: true }, "Sign in with Google"),
+        h("p", { class: "note" }, "Google sign-in could not be loaded here. Use Approve from the app."));
+    });
+    return box;
+  }
+
+  // Sign in with Apple on the web: Apple's own script, in a popup, for this site's Apple Services ID.
+  let appleInit = null;
+  function appleReady() {
+    if (!appleInit) {
+      appleInit = loadScript("https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js").then(() => {
+        window.AppleID.auth.init({ clientId: CONF.apple, scope: "name email", redirectURI: CONF.appleRedirect || `${location.origin}/admin`, usePopup: true });
+      });
+      appleInit.catch(() => { appleInit = null; });
+    }
+    return appleInit;
+  }
+  async function appleSignIn(message) {
+    message.textContent = "";
+    try {
+      await appleReady().catch(() => { throw new Error("Apple sign-in could not be loaded here. Use Approve from the app."); });
+      const answer = await window.AppleID.auth.signIn();
+      const name = answer.user && answer.user.name ? [answer.user.name.firstName, answer.user.name.lastName].filter(Boolean).join(" ") : "";
+      const { response, body } = await call("/admin/auth/apple", { method: "POST", body: JSON.stringify({ credential: answer.authorization.id_token, name }) });
+      if (!response.ok) throw new Error(body.error || "Apple sign-in did not work.");
+      toast("Signed in");
+      boot();
+    } catch (error) {
+      if (error && error.error === "popup_closed_by_user") return;
+      message.textContent = (error && error.message) || "Apple sign-in did not work. Try Approve from the app.";
+    }
+  }
+
+  async function signOut() {
+    clearTimers();
+    await call("/admin/auth/signout", { method: "POST", body: "{}" }).catch(() => null);
+    state.detail = null; state.people = null; state.library = null;
+    toast("Signed out");
+    signIn();
+  }
+
+  // MARK: - Boot
+  async function boot() {
+    clearTimers();
+    let who;
+    try { who = await api("session"); } catch (error) {
+      if (error instanceof SignedOut) return;
+      return signInShell(h("p", { class: "msg err", role: "alert" }, failed(error)), h("button", { class: "btn btn-gold", type: "button", onclick: boot }, "Try again"));
+    }
+    state.name = who.name;
+    if (!who.admin) return refused(who);
+    return consoleView();
+  }
+
+  function refused(who) {
+    signInShell(h("h2", {}, "Only this Halqah's admins"),
+      h("p", { class: "sub" }, who.name ? `You are signed in as ${who.name}. ` : "", `This page is for the Admins and Administrators of ${CONF.halqah}.`),
+      h("p", { class: "fine" }, "If you should have access, ask one of the Halqah's Admins to make you an Admin in the app (Halqah, People), then sign in again."),
+      h("button", { class: "btn btn-ghost", type: "button", onclick: signOut }, "Sign out"));
+  }
+
+  // MARK: - The console
+  const TABS = [["live", "Live"], ["times", "Zikr times"], ["people", "People"], ["reports", "Reports"]];
+  function consoleView() {
+    clearTimers();
+    const wanted = location.hash.slice(1);
+    if (TABS.some(([key]) => key === wanted)) state.tab = wanted;
+    const tablist = h("div", { class: "tabs", role: "tablist", "aria-label": "Admin console" });
+    const view = h("section", { class: "view", id: "view", role: "tabpanel", tabindex: "-1" });
+    TABS.forEach(([key, label], index) => {
+      const button = h("button", { class: "tab", role: "tab", type: "button", id: `tab-${key}`, "aria-controls": "view",
+        "aria-selected": String(state.tab === key), tabindex: state.tab === key ? "0" : "-1", onclick: () => show(key) }, label);
+      button.addEventListener("keydown", event => {
+        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+        const next = TABS[(index + (event.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length][0];
+        show(next); document.getElementById(`tab-${next}`).focus();
+      });
+      tablist.append(button);
+    });
+    put(root,
+      h("header", { class: "bar" }, h("div", { class: "wrap" },
+        h("a", { class: "brand", href: "/admin" }, h("div", { class: "emblem mini small", "aria-hidden": "true" }, h("img", { src: "/seal.webp", alt: "", width: "560", height: "560" })),
+          h("span", {}, h("small", {}, "Admin"), h("b", {}, CONF.halqah))),
+        h("div", { class: "who" }, state.name ? h("span", {}, "Signed in as ", h("b", {}, state.name)) : h("span", {}, "Signed in"),
+          h("button", { class: "btn btn-ghost sm", type: "button", onclick: signOut }, "Sign out")))),
+      h("main", { id: "main", class: "wrap", tabindex: "-1" }, tablist, view));
+    show(state.tab, false);
+    // The Halqah as it is now, every 10 seconds while the page is open.
+    every(10000, () => { if (!document.hidden && state.tab === "live") loadDetail().then(renderLiveIfChanged).catch(() => {}); });
+    every(1000, tickPlaying);
+  }
+
+  function show(key, push = true) {
+    state.tab = key;
+    for (const [k] of TABS) {
+      const tab = document.getElementById(`tab-${k}`);
+      if (tab) { tab.setAttribute("aria-selected", String(k === key)); tab.tabIndex = k === key ? 0 : -1; }
+    }
+    const view = document.getElementById("view");
+    view.setAttribute("aria-labelledby", `tab-${key}`);
+    if (push) history.replaceState(null, "", `#${key}`);
+    if (key === "live") { state.liveKey = null; put(view, loading()); loadDetail().then(renderLive).catch(error => showError(view, error)); }
+    if (key === "times") { put(view, loading()); Promise.all([loadDetail(), loadLibrary().catch(() => null)]).then(renderTimes).catch(error => showError(view, error)); }
+    if (key === "people") { put(view, loading()); loadPeople().then(renderPeople).catch(error => showError(view, error)); }
+    if (key === "reports") renderReports();
+  }
+  const loading = () => h("p", { class: "quiet", role: "status" }, "Loading…");
+  function showError(node, error) {
+    const text = failed(error);
+    if (text) put(node, h("div", { class: "panel card" }, h("p", { class: "msg err", role: "alert" }, text),
+      h("div", { class: "actions" }, h("button", { class: "btn btn-ghost sm", type: "button", onclick: () => show(state.tab, false) }, "Try again"))));
+  }
+  async function loadDetail() {
+    const detail = await api("group");
+    if (!detail.canManage) { refused({ name: state.name }); throw new SignedOut("not an admin"); }
+    state.detail = detail;
+    return detail;
+  }
+  async function loadLibrary() {
+    if (!state.library) state.library = await api("recordings");
+    return state.library;
+  }
+  async function loadPeople() { state.people = await api("people"); return state.people; }
+
+  // MARK: Live
+  const liveKey = () => { const live = state.detail && state.detail.live; return live ? `live:${live.sessionID || live.startedAt}` : "none"; };
+  function renderLiveIfChanged() { if (state.tab === "live" && liveKey() !== state.liveKey) renderLive(); else if (state.tab === "live") updatePlaying(); }
+
+  function renderLive() {
+    const view = document.getElementById("view");
+    if (!view || state.tab !== "live") return;
+    state.liveKey = liveKey();
+    const live = state.detail.live;
+    if (live) return put(view, livePanel(live));
+    put(view, startPanel());
+  }
+
+  function livePanel(live) {
+    const at = h("p", { class: "at", id: "live-at", "aria-live": "off" });
+    const meter = h("div", { class: "meter", role: "progressbar", id: "live-meter", "aria-label": "How far the Zikr has played", "aria-valuemin": "0", "aria-valuemax": "100" }, h("span"));
+    const item = currentItem(live);
+    const titleLine = item ? item.title + (item.kind === "video" && (item.startSeconds != null || item.endSeconds != null)
+      ? ` · ${clipText(item.startSeconds || 0)} - ${item.endSeconds != null ? clipText(item.endSeconds) : ""}` : "") : (live.videoID ? "The live video" : "");
+    const youtube = h("a", { class: "linkish", id: "live-youtube", target: "_blank", rel: "noopener", hidden: true }, "Open on YouTube at this moment");
+    const end = h("button", { class: "btn btn-danger", type: "button", onclick: () => endSession(live, end) }, "End session");
+    const people = (live.attendance || []);
+    const panel = h("div", { class: "panel card" },
+      h("div", { class: "head-row" }, h("h2", { class: "shine" }, live.title || sessionTitle()),
+        h("span", { class: `zchip ${live.isTest ? "test" : "on"}`, role: "status" }, live.isTest ? "Test Zikr live" : "Zikr live")),
+      live.startedAt ? h("p", { class: "quiet" }, `Started at ${clock(live.startedAt)}, ${dayName(live.startedAt)}.`, live.isTest ? " Only the Halqah's admins see a test." : "") : null,
+      h("div", { class: "playing" }, titleLine ? h("div", { class: "title" }, titleLine) : null, at, item ? meter : null, youtube),
+      h("p", { class: "quiet", id: "live-listeners" }, listenersText(live)),
+      people.length ? h("div", {}, h("p", { class: "section-title" }, "Who has joined"),
+        h("div", { class: "people-here" }, people.map(p => h("span", { class: `pill${p.isHere ? " here" : ""}` }, p.name + (p.isHere ? "" : " (left)"))))) : null,
+      h("p", { class: "msg err", id: "live-error", role: "alert" }),
+      h("div", { class: "actions" }, end));
+    setTimeout(updatePlaying);
+    return panel;
+  }
+  const listenersText = live => `${num(live.listeners || 0)} listening in the app now.`;
+  function currentItem(live) {
+    const queue = live.queue || [];
+    return live.playback && queue.length ? queue[Math.min(live.playback.index || 0, queue.length - 1)] : null;
+  }
+  /** Where the group is: the video's own time (the clip's start + the group's place) and the clip's end. */
+  function placeNow(live) {
+    const item = currentItem(live), playback = live.playback;
+    if (!item || !playback) return null;
+    const length = Number(item.durationSeconds) || null;
+    let position = Number(playback.positionSeconds) || 0;
+    if (!playback.paused && !playback.finished && playback.at) position += Math.max(0, (Date.now() - Date.parse(playback.at)) / 1000);
+    if (length) position = Math.min(position, length);
+    const start = item.kind === "video" ? Number(item.startSeconds) || 0 : 0;
+    const end = item.kind === "video" && item.endSeconds != null ? Number(item.endSeconds) : length ? start + length : null;
+    return { item, video: start + position, end, fraction: length ? position / length : null, paused: !!playback.paused, finished: !!playback.finished };
+  }
+  function updatePlaying() {
+    const live = state.detail && state.detail.live;
+    const at = document.getElementById("live-at");
+    if (!live || !at) return;
+    const place = placeNow(live);
+    const listeners = document.getElementById("live-listeners");
+    if (listeners) listeners.textContent = listenersText(live);
+    const link = document.getElementById("live-youtube");
+    if (!place) {
+      at.textContent = live.videoID ? "The group is watching the live video." : "The Zikr is live.";
+      if (link && live.videoID) { link.href = `https://www.youtube.com/watch?v=${encodeURIComponent(live.videoID)}`; link.textContent = "Open the live video on YouTube"; link.hidden = false; }
+      return;
+    }
+    if (place.finished) put(at, "The video has finished. End the session when you are ready.");
+    else put(at, place.paused ? "Paused at " : "The group is at ", h("b", {}, clipText(place.video)), place.end != null ? [" of ", h("b", {}, clipText(place.end))] : null);
+    const meter = document.getElementById("live-meter");
+    if (meter && place.fraction != null) {
+      const pct = Math.round(Math.min(1, Math.max(0, place.fraction)) * 100);
+      meter.firstChild.style.width = `${pct}%`;
+      meter.setAttribute("aria-valuenow", String(pct));
+    }
+    if (link && place.item.kind === "video") {
+      link.href = `https://www.youtube.com/watch?v=${encodeURIComponent(place.item.videoID || place.item.id)}&t=${Math.floor(place.video)}s`;
+      link.hidden = false;
+    }
+  }
+  function tickPlaying() { if (state.tab === "live" && !document.hidden) updatePlaying(); }
+
+  async function endSession(live, button) {
+    if (!await confirmDialog("End the session for everyone?", "The video stops for everyone in the Halqah, in the app and on the website.", "End session")) return;
+    const error = document.getElementById("live-error");
+    button.disabled = true;
+    try {
+      await api("live", { method: "POST", body: JSON.stringify({ state: "offline", sessionID: live.sessionID }) });
+      toast("The session has ended.");
+    } catch (e) {
+      if (error && failed(e)) error.textContent = failed(e);
+    }
+    button.disabled = false;
+    await loadDetail().then(renderLive).catch(() => {});
+  }
+
+  function clipFields(startValue = "", endValue = "") {
+    const start = h("input", { type: "text", inputmode: "numeric", placeholder: "0:00", value: startValue, autocomplete: "off", id: id("start") });
+    const end = h("input", { type: "text", inputmode: "numeric", placeholder: "0:00", value: endValue, autocomplete: "off", id: id("end") });
+    const row = h("div", { class: "grid2" },
+      h("label", { class: "field" }, h("span", {}, "Start at"), start),
+      h("label", { class: "field" }, h("span", {}, "End at"), end));
+    return { start, end, row };
+  }
+
+  function pastList(onPick, chosen) {
+    const list = h("div", { class: "past", role: "list" });
+    const fill = library => {
+      const videos = (library && library.pastVideos) || [];
+      if (!videos.length) return put(list, h("p", { class: "empty" }, "No past zikr videos yet."));
+      put(list, videos.slice(0, 30).map(video => h("div", { role: "listitem" }, h("button", { type: "button", "aria-pressed": String(chosen() === video.videoID),
+        onclick: event => { list.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", "false")); event.currentTarget.setAttribute("aria-pressed", "true"); onPick(video); } },
+        h("img", { src: `https://i.ytimg.com/vi/${encodeURIComponent(video.videoID)}/mqdefault.jpg`, alt: "", loading: "lazy", width: "96", height: "54" }),
+        h("span", {}, h("b", {}, video.title), h("small", {}, [video.publishedAt ? shortDate(video.publishedAt) : "", video.durationSeconds ? clipText(video.durationSeconds) : ""].filter(Boolean).join(" · ")))))));
+    };
+    put(list, h("p", { class: "quiet" }, "Loading the channel's past zikr…"));
+    loadLibrary().then(fill).catch(() => put(list, h("p", { class: "msg err" }, "Could not load the past zikr list.")));
+    return list;
+  }
+
+  function startPanel() {
+    const saved = savedVideo();
+    const link = h("input", { type: "url", id: id("link"), placeholder: "https://youtu.be/…", autocomplete: "off", inputmode: "url",
+      value: saved ? `https://youtu.be/${saved.id}` : "" });
+    const times = clipFields(saved && saved.start != null ? clipText(saved.start) : "", saved && saved.end != null ? clipText(saved.end) : "");
+    const test = h("input", { type: "checkbox", id: id("test") });
+    const message = h("p", { class: "msg err", role: "alert" });
+    const go = h("button", { class: "btn btn-gold", type: "submit" }, startTitle() || "Go live");
+    let lastLink = link.value;
+    const check = () => {
+      const video = videoID(link.value), times2 = clip(times.start.value, times.end.value);
+      let problem = "";
+      if (link.value.trim() && !video) problem = "Paste a YouTube link, such as https://youtu.be/… or a watch link.";
+      else if (times2.problem) problem = times2.problem;
+      link.setAttribute("aria-invalid", String(!!link.value.trim() && !video));
+      message.textContent = problem;
+      go.disabled = !video || !!times2.problem;
+      return { video, times: times2 };
+    };
+    link.addEventListener("input", () => {
+      // A link shared from a moment in the video starts there.
+      if (link.value !== lastLink) { const at = linkStart(link.value); if (at) times.start.value = clipText(at); lastLink = link.value; }
+      check();
+    });
+    times.start.addEventListener("input", check); times.end.addEventListener("input", check);
+    const form = h("form", { novalidate: true },
+      h("div", { class: "card-sub" },
+        h("label", { class: "field" }, h("span", {}, "YouTube link"), link),
+        times.row,
+        h("p", { class: "fine" }, "The video plays to everyone together, from Start at to End at."),
+        saved ? h("p", { class: "fine" }, `Filled in from the saved zikr time "${saved.title}". A change here is for this start only.`) : null,
+        h("label", { class: "check" }, test, "Test only"),
+        h("p", { class: "fine" }, "A test is seen only by the Halqah's admins, and nobody is notified."),
+        message,
+        h("div", { class: "actions" }, go),
+        h("details", { class: "more" }, h("summary", {}, "Past zikr from the channel"),
+          pastList(video => {
+            link.value = `https://youtu.be/${video.videoID}`; lastLink = link.value;
+            const same = saved && saved.id === video.videoID;
+            times.start.value = same && saved.start != null ? clipText(saved.start) : "";
+            times.end.value = same && saved.end != null ? clipText(saved.end) : "";
+            check(); times.start.focus();
+          }, () => videoID(link.value)))));
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const { video, times: t } = check();
+      if (!video || t.problem) return;
+      const body = { state: "live", kind: "zikr", title: sessionTitle(), videoID: video, room: false, test: test.checked };
+      if (t.start !== null) body.videoStartSeconds = t.start;
+      if (t.end !== null) body.videoEndSeconds = t.end;
+      go.disabled = true;
+      try {
+        await api("live", { method: "POST", body: JSON.stringify(body) });
+        toast(test.checked ? "The test has started." : "The Zikr has started.");
+        await loadDetail(); renderLive();
+      } catch (error) {
+        if (failed(error)) message.textContent = failed(error);
+        go.disabled = false;
+      }
+    });
+    check();
+    return h("div", { class: "panel card" },
+      h("div", { class: "head-row" }, h("h2", { class: "shine" }, startTitle() || "Start a Zikr"), h("span", { class: "zchip off", role: "status" }, "Zikr not live")),
+      h("p", { class: "quiet" }, "Paste the YouTube link of the Zikr to play to the Halqah, or pick a past zikr from the channel."),
+      form);
+  }
+
+  // MARK: Zikr times
+  function renderTimes() {
+    const view = document.getElementById("view");
+    if (!view || state.tab !== "times") return;
+    const times = state.detail.zikrSessions || [];
+    put(view, h("div", { class: "panel card" },
+      h("div", { class: "head-row" }, h("h2", { class: "shine" }, "Zikr times"),
+        h("button", { class: "btn btn-gold sm", type: "button", onclick: () => editTime(null) }, "Add a zikr time")),
+      h("p", { class: "quiet" }, `Shown in your time zone (${zoneShort(TZ)}) and in each time's own zone.`),
+      times.length ? h("ul", { class: "rows" }, times.map(timeRow)) : h("p", { class: "empty" }, "No zikr times yet.")));
+  }
+
+  function timeRow(time) {
+    const lines = [];
+    if (time.anchor) lines.push(h("div", { class: "line" }, h("b", {}, anchorText(time.anchor)), ` · ${daysText(time.weekdays)}`));
+    else {
+      const next = nextStart(time);
+      const own = time.timeZoneIdentifier;
+      if (next) {
+        lines.push(h("div", { class: "line" }, `${daysText(time.weekdays)} at `, h("b", {}, `${clock(next.toISOString())} ${zoneShort(TZ, next)}`), " your time",
+          own !== TZ ? ` · ${clock(next.toISOString(), own)} ${zoneShort(own, next)} (${own.replace(/_/g, " ")})` : ""));
+        lines.push(h("div", { class: "line" }, `Next: ${dayName(next.toISOString())}, ${clock(next.toISOString())} · ${time.durationMinutes} minutes`));
+      } else lines.push(h("div", { class: "line" }, `${daysText(time.weekdays)} at ${String(time.startHour).padStart(2, "0")}:${String(time.startMinute).padStart(2, "0")} (${own})`));
+    }
+    const plays = playsLine(time);
+    return h("li", { class: "row" }, h("h3", {}, time.title), lines, plays ? h("div", { class: "plays" }, plays) : null,
+      h("div", { class: "actions" },
+        h("button", { class: "btn btn-ghost sm", type: "button", onclick: () => editTime(time) }, "Change video"),
+        h("button", { class: "btn btn-danger sm", type: "button", onclick: () => removeTime(time) }, "Remove this time")));
+  }
+
+  async function removeTime(time) {
+    if (!await confirmDialog("Remove this time?", `"${time.title}" will no longer start by itself or remind members.`, "Remove this time")) return;
+    try {
+      await api(`zikr/${encodeURIComponent(time.id)}`, { method: "DELETE" });
+      toast("The time was removed.");
+      await loadDetail(); renderTimes();
+    } catch (error) { if (failed(error)) toast(failed(error)); }
+  }
+
+  function zoneOptions(selected) {
+    let zones = [];
+    try { zones = Intl.supportedValuesOf("timeZone"); } catch { zones = []; }
+    for (const zone of [TZ, selected, "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Toronto", "Asia/Karachi", "Europe/London", "UTC"]) {
+      if (zone && !zones.includes(zone)) zones.push(zone);
+    }
+    return zones.map(zone => h("option", { value: zone, selected: zone === selected }, zone.replace(/_/g, " ")));
+  }
+
+  function editTime(time) {
+    const editing = !!time;
+    const heading = id("edit");
+    const dialog = h("dialog", { "aria-labelledby": heading });
+    const close = () => { dialog.close(); dialog.remove(); };
+    const anchorOf = time && time.anchor ? (time.anchor === "afterIsha" ? "afterIsha" : "beforeFajr") : "clock";
+    const title = h("input", { type: "text", maxlength: "120", required: true, value: time ? time.title : "", autocomplete: "off" });
+    const when = h("select", {}, [["clock", "At a time"], ["afterIsha", "After Isha at Dar-ul-Irfan"], ["beforeFajr", "Before Fajr at Dar-ul-Irfan"]]
+      .map(([value, label]) => h("option", { value, selected: value === anchorOf }, label)));
+    const at = h("input", { type: "time", required: true, value: time && !time.anchor ? `${String(time.startHour).padStart(2, "0")}:${String(time.startMinute).padStart(2, "0")}` : "19:00" });
+    const zone = h("select", {}, zoneOptions(time && !time.anchor ? time.timeZoneIdentifier : TZ));
+    const chosenDays = new Set(time && Array.isArray(time.weekdays) && time.weekdays.length ? time.weekdays : [1, 2, 3, 4, 5, 6, 7]);
+    const dayBoxes = DAYS.map((name, i) => h("input", { type: "checkbox", value: String(i + 1), checked: chosenDays.has(i + 1), "aria-label": name }));
+    const duration = h("input", { type: "number", min: "5", max: "240", step: "5", required: true, value: String(time ? time.durationMinutes : 30) });
+    const item = time && (time.autoplay || [])[0];
+    const link = h("input", { type: "url", placeholder: "https://youtu.be/…", autocomplete: "off", value: item && item.kind === "video" ? `https://youtu.be/${item.id}` : "" });
+    const times = clipFields(item && item.kind === "video" && item.startSeconds != null ? clipText(item.startSeconds) : "",
+      item && item.kind === "video" && item.endSeconds != null ? clipText(item.endSeconds) : "");
+    const libraryPick = h("select", {}, h("option", { value: "" }, "Nothing from the library"));
+    const fillLibrary = library => {
+      const recordings = (library && library.recordings) || [], videos = (library && library.pastVideos) || [];
+      if (recordings.length) libraryPick.append(h("optgroup", { label: "Recordings" }, recordings.map(r => h("option", { value: `recording:${r.id}`, selected: item && item.kind === "recording" && item.id === r.id }, r.title))));
+      if (videos.length) libraryPick.append(h("optgroup", { label: "Past zikr from the channel" }, videos.slice(0, 50).map(v => h("option", { value: `video:${v.videoID}` }, `${v.title}${v.publishedAt ? ` · ${shortDate(v.publishedAt)}` : ""}`))));
+    };
+    loadLibrary().then(fillLibrary).catch(() => {});
+    libraryPick.addEventListener("change", () => {
+      // A past zikr picked here fills the link, so its Start at / End at can be set too.
+      if (libraryPick.value.startsWith("video:")) { link.value = `https://youtu.be/${libraryPick.value.slice(6)}`; times.start.value = ""; times.end.value = ""; libraryPick.value = ""; check(); }
+    });
+    const message = h("p", { class: "msg err", role: "alert" });
+    const save = h("button", { class: "btn btn-gold", type: "submit" }, "Save");
+    const clockOnly = h("div", { class: "grid2" }, h("label", { class: "field" }, h("span", {}, "Time"), at), h("label", { class: "field" }, h("span", {}, "Time zone"), zone));
+    const playsBox = h("div", { class: "card-sub" },
+      h("p", { class: "section-title" }, "Plays by itself"),
+      h("label", { class: "field" }, h("span", {}, "YouTube link"), link), times.row,
+      h("label", { class: "field" }, h("span", {}, "Or from the library"), libraryPick),
+      h("p", { class: "fine" }, "A pasted link wins over a library pick. Leave both empty for a time that only reminds members."));
+    const check = () => {
+      const clockTime = when.value === "clock";
+      clockOnly.hidden = !clockTime; playsBox.hidden = !clockTime;
+      const video = videoID(link.value), t = clip(times.start.value, times.end.value);
+      let problem = "";
+      if (!title.value.trim()) problem = "Give the time a title.";
+      else if (!dayBoxes.some(b => b.checked)) problem = "Choose at least one day.";
+      else if (!(Number(duration.value) >= 5 && Number(duration.value) <= 240)) problem = "The duration is 5 to 240 minutes.";
+      else if (clockTime && !/^\d{2}:\d{2}$/.test(at.value)) problem = "Choose a time.";
+      else if (clockTime && link.value.trim() && !video) problem = "Paste a YouTube link, such as https://youtu.be/…";
+      else if (clockTime && link.value.trim() && t.problem) problem = t.problem;
+      message.textContent = problem;
+      save.disabled = !!problem;
+      return { problem, video, t, clockTime };
+    };
+    let lastLink = link.value;
+    link.addEventListener("input", () => { if (link.value !== lastLink) { const s = linkStart(link.value); if (s) times.start.value = clipText(s); lastLink = link.value; } check(); });
+    [title, when, at, duration, times.start, times.end].forEach(input => input.addEventListener("input", check));
+    when.addEventListener("change", check);
+    dayBoxes.forEach(box => box.addEventListener("change", check));
+    const form = h("form", { class: "card", novalidate: true },
+      h("h2", { id: heading }, editing ? "Change zikr time" : "Add a zikr time"),
+      h("label", { class: "field" }, h("span", {}, "Title"), title),
+      h("label", { class: "field" }, h("span", {}, "When"), when),
+      clockOnly,
+      h("fieldset", { class: "days" }, h("legend", {}, "Days"), dayBoxes.map((box, i) => h("label", { class: "day" }, box, h("span", { "aria-hidden": "true" }, SHORT[i])))),
+      h("label", { class: "field" }, h("span", {}, "Duration (minutes)"), duration),
+      playsBox, message,
+      h("div", { class: "actions" }, save, h("button", { class: "btn btn-ghost", type: "button", onclick: close }, "Cancel")));
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const { problem, video, t, clockTime } = check();
+      if (problem) return;
+      const anchor = when.value;
+      const [hour, minute] = clockTime ? at.value.split(":").map(Number) : anchor === "afterIsha" ? [21, 15] : [4, 0];
+      const body = { title: title.value.trim(), weekdays: dayBoxes.filter(b => b.checked).map(b => Number(b.value)).sort((a, b) => a - b),
+        startHour: hour, startMinute: minute, timeZoneIdentifier: clockTime ? zone.value : "Asia/Karachi", durationMinutes: Number(duration.value) };
+      if (!clockTime) body.anchor = anchor;
+      if (clockTime && video) {
+        const entry = { videoID: video };
+        if (t.start !== null) entry.startSeconds = t.start;
+        if (t.end !== null) entry.endSeconds = t.end;
+        body.autoplay = [entry];
+      } else if (clockTime && libraryPick.value.startsWith("recording:")) body.autoplay = [{ recordingID: libraryPick.value.slice(10) }];
+      const zid = time ? time.id : `zikr-${[...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(16).padStart(2, "0")).join("")}`;
+      save.disabled = true;
+      try {
+        await api(`zikr/${encodeURIComponent(zid)}`, { method: "PUT", body: JSON.stringify(body) });
+        close();
+        toast(editing ? "The time was changed." : "The time was added.");
+        await loadDetail(); renderTimes();
+      } catch (error) {
+        if (failed(error)) message.textContent = failed(error);
+        save.disabled = false;
+      }
+    });
+    dialog.addEventListener("cancel", event => { event.preventDefault(); close(); });
+    dialog.append(form);
+    document.body.append(dialog);
+    check();
+    dialog.showModal();
+    title.focus();
+  }
+
+  // MARK: People
+  const ROLE = { administrator: "Administrator", admin: "Admin", superadmin: "Super admin", member: "Member" };
+  const changeable = (person, appointer) => !person.isYou && person.role !== "superadmin" && (person.role !== "administrator" || appointer);
+  const personName = person => person.name || person.email || "Member";
+
+  function renderPeople() {
+    const view = document.getElementById("view");
+    if (!view || state.tab !== "people") return;
+    const data = state.people, appointer = !!data.canAppointAdministrators;
+    const members = data.members || [];
+    const seniors = members.filter(p => p.role === "administrator" || p.role === "superadmin");
+    const admins = members.filter(p => p.role === "admin"), plain = members.filter(p => p.role === "member");
+    const section = (label, list, emptyText) => [h("p", { class: "section-title" }, label),
+      list.length ? h("ul", { class: "rows" }, list.map(p => personRow(p, appointer))) : emptyText ? h("p", { class: "empty" }, emptyText) : null];
+    const invitations = data.invitations || [];
+    put(view, h("div", { class: "panel card" },
+      h("div", { class: "head-row" }, h("h2", { class: "shine" }, "People"),
+        h("button", { class: "btn btn-gold sm", type: "button", onclick: () => addPeople(appointer) }, "Add people")),
+      h("p", { class: "quiet" }, "Add someone by email, or make an invitation code to send to their phone, as a member, an Admin or - if you may appoint them - an Administrator of this Halqah."),
+      seniors.length ? section("Administrators", seniors) : null,
+      admins.length ? section("Admins", admins) : null,
+      section("Members", plain, "No members yet."),
+      invitations.length ? [h("p", { class: "section-title" }, "Invitations not used yet"), h("p", { class: "fine" }, "Withdraw one to stop it admitting anyone."),
+        h("ul", { class: "rows" }, invitations.map(inv => invitationRow(inv, appointer)))] : null));
+  }
+
+  function personRow(person, appointer) {
+    return h("li", { class: "row person" },
+      h("div", {}, h("div", { class: "name" }, personName(person), person.isYou ? h("span", { class: "quiet" }, " (you)") : null,
+        person.role !== "member" ? h("span", { class: "badge" }, ROLE[person.role] || person.role) : null),
+        person.email && person.email !== person.name ? h("div", { class: "mail" }, person.email) : null),
+      changeable(person, appointer) ? h("button", { class: "btn btn-ghost sm", type: "button", "aria-label": `Change ${personName(person)}`, onclick: () => changePerson(person, appointer) }, "Change") : null);
+  }
+
+  function changePerson(person, appointer) {
+    const heading = id("person");
+    const dialog = h("dialog", { "aria-labelledby": heading });
+    const close = () => { dialog.close(); dialog.remove(); };
+    const message = h("p", { class: "msg err", role: "alert" });
+    const act = async (run, done) => {
+      try { await run(); close(); toast(done); await loadPeople(); renderPeople(); } catch (error) { if (failed(error)) message.textContent = failed(error); }
+    };
+    const setRole = role => act(() => api(`people/${encodeURIComponent(person.id)}`, { method: "PUT", body: JSON.stringify({ role }) }), "Saved.");
+    const choices = [];
+    if (appointer && person.role !== "administrator") choices.push(h("button", { class: "btn btn-ghost", type: "button", onclick: () => setRole("administrator") }, "Make an Administrator of this Halqah"));
+    if (person.role !== "admin") choices.push(h("button", { class: "btn btn-ghost", type: "button", onclick: () => setRole("admin") }, "Make an Admin of this Halqah"));
+    if (person.role !== "member") choices.push(h("button", { class: "btn btn-ghost", type: "button", onclick: () => setRole("member") }, "Make a member"));
+    choices.push(h("button", { class: "btn btn-danger", type: "button", onclick: async () => {
+      close();
+      if (!await confirmDialog(`Remove ${personName(person)}?`, "They keep their account and any other groups, and can be added again later.", `Remove ${personName(person)}`)) return;
+      try { await api(`people/${encodeURIComponent(person.id)}`, { method: "DELETE" }); toast("Removed from the group."); await loadPeople(); renderPeople(); }
+      catch (error) { if (failed(error)) toast(failed(error)); }
+    } }, "Remove from the group"));
+    dialog.append(h("div", { class: "card" }, h("h2", { id: heading }, personName(person)),
+      h("p", { class: "quiet" }, ROLE[person.role] || person.role), h("div", { class: "choices" }, choices), message,
+      h("div", { class: "actions" }, h("button", { class: "btn btn-ghost", type: "button", onclick: close }, "Cancel"))));
+    dialog.addEventListener("cancel", event => { event.preventDefault(); close(); });
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  function invitationRow(inv, appointer) {
+    const withdraw = h("button", { class: "btn btn-danger sm", type: "button", onclick: async () => {
+      withdraw.disabled = true;
+      try { await api(`invitations/${encodeURIComponent(inv.id)}`, { method: "DELETE" }); toast("The invitation was withdrawn."); await loadPeople(); renderPeople(); }
+      catch (error) { withdraw.disabled = false; if (failed(error)) toast(failed(error)); }
+    } }, "Withdraw");
+    return h("li", { class: "row person" },
+      h("div", {}, h("div", { class: "name" }, inv.label || "Code without a note", inv.role !== "member" ? h("span", { class: "badge" }, ROLE[inv.role] || inv.role) : null),
+        h("div", { class: "mail" }, inv.kind === "email" ? "Added when they sign in" : inv.expiresAt ? `Code, until ${fmt(inv.expiresAt, { month: "long", day: "numeric", year: "numeric" })}` : "Code")),
+      inv.role !== "administrator" || appointer ? withdraw : null);
+  }
+
+  function addPeople(appointer) {
+    const heading = id("add");
+    const dialog = h("dialog", { "aria-labelledby": heading });
+    const close = () => { dialog.close(); dialog.remove(); };
+    const body = h("div", { class: "card" });
+    dialog.append(body);
+    dialog.addEventListener("cancel", event => { event.preventDefault(); close(); });
+    const draw = () => {
+      let method = "email";
+      const methods = [["email", "Email"], ["phone", "Phone"], ["code", "Code only"]];
+      const name = id("method");
+      const radios = methods.map(([value, label]) => h("label", { class: "day" }, h("input", { type: "radio", name, value, checked: value === method }), h("span", {}, label)));
+      const email = h("input", { type: "email", autocomplete: "off", placeholder: "name@example.com" });
+      const phone = h("input", { type: "tel", autocomplete: "off", placeholder: "+1 555 123 4567" });
+      const role = h("select", {}, h("option", { value: "member" }, "Member"), h("option", { value: "admin" }, "Admin of this Halqah"),
+        appointer ? h("option", { value: "administrator" }, "Administrator of this Halqah") : null);
+      const days = h("input", { type: "number", min: "1", max: "90", value: "14" });
+      const emailField = h("label", { class: "field" }, h("span", {}, "Email address"), email);
+      const phoneField = h("label", { class: "field" }, h("span", {}, "Phone number, with country code"), phone);
+      const daysField = h("label", { class: "field" }, h("span", {}, "The code lasts (days)"), days);
+      const hint = h("p", { class: "fine" });
+      const message = h("p", { class: "msg err", role: "alert" });
+      const go = h("button", { class: "btn btn-gold", type: "submit" }, "Add to the group");
+      const update = () => {
+        method = radios.map(r => r.firstChild).find(r => r.checked).value;
+        emailField.hidden = method !== "email"; phoneField.hidden = method !== "phone"; daysField.hidden = method === "email";
+        go.textContent = method === "email" ? "Add to the group" : "Make the code";
+        hint.textContent = method === "email" ? "They are added as soon as they sign in using this email, or at once if they already have. If they hide their email from apps, send a code instead."
+          : method === "phone" ? "A single-use code is made for them, and you send it from your phone by text message or another app."
+          : "A single-use code to hand over however you like.";
+      };
+      radios.forEach(r => r.firstChild.addEventListener("change", update));
+      const form = h("form", { class: "card-sub", novalidate: true },
+        h("fieldset", { class: "days" }, h("legend", {}, "Add by"), radios), hint, emailField, phoneField,
+        h("label", { class: "field" }, h("span", {}, "Role"), role),
+        h("p", { class: "fine" }, "Admins run everything in this Halqah: zikr, times and people, and they can make other Admins. Administrators can do all of that and also appoint Administrators."),
+        daysField, message,
+        h("div", { class: "actions" }, go, h("button", { class: "btn btn-ghost", type: "button", onclick: close }, "Cancel")));
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        message.textContent = "";
+        const payload = { role: role.value, expiresInDays: Number(days.value) || 14 };
+        if (method === "email") { if (!email.value.trim()) { message.textContent = "Enter their email address."; return; } payload.email = email.value.trim(); }
+        if (method === "phone") { if (!phone.value.trim()) { message.textContent = "Enter their phone number, with the country code."; return; } payload.phone = phone.value.trim(); }
+        go.disabled = true;
+        try {
+          const result = await api("people", { method: "POST", body: JSON.stringify(payload) });
+          showResult(result, payload);
+          loadPeople().then(renderPeople).catch(() => {});
+        } catch (error) { go.disabled = false; if (failed(error)) message.textContent = failed(error); }
+      });
+      put(body, h("h2", { id: heading }, "Add people"), form);
+      update();
+      setTimeout(() => email.focus());
+    };
+    const showResult = (result, payload) => {
+      const items = [h("h2", { id: heading }, "Add people")];
+      if (result.result === "added") items.push(h("div", { class: "result" }, h("p", {}, `${result.name || payload.email} is now in ${CONF.halqah}.`)));
+      else if (result.result === "pending") items.push(h("div", { class: "result" }, h("p", {}, `${payload.email} will be added to ${CONF.halqah} when they sign in using this email.`),
+        h("p", { class: "fine" }, "Nothing to send: they open Halqah in the app and sign in. If they hide their email from apps, send them a code instead.")));
+      else if (result.result === "code") {
+        const until = result.expiresAt ? fmt(result.expiresAt, { month: "long", day: "numeric", year: "numeric" }) : "";
+        const text = `Assalamu alaikum. You are invited to the ${CONF.halqah} group in the Darul Irfan app. Open the app, go to Halqah, and enter this code: ${result.code}. It works once, until ${until}.`;
+        const phone = result.phone || "";
+        const copy = (value, label) => h("button", { class: "btn btn-ghost sm", type: "button", onclick: async event => {
+          try { await navigator.clipboard.writeText(value); event.currentTarget.textContent = "Copied"; } catch { toast("Select the text and copy it."); } } }, label);
+        items.push(h("div", { class: "result" }, h("div", { class: "code" }, result.code),
+          h("p", {}, `Works once, until ${result.expiresAt ? `${until}, ${clock(result.expiresAt)}` : until}.`),
+          h("p", { class: "fine" }, "This is the only time the code is shown. Send it now; it is listed under the group's invitations until it is used."),
+          h("div", { class: "actions" }, copy(result.code, "Copy the code"), copy(text, "Copy the message"),
+            phone ? h("a", { class: "btn btn-ghost sm", href: `sms:+${phone}?&body=${encodeURIComponent(text)}` }, "Send by text message") : null,
+            phone ? h("a", { class: "btn btn-ghost sm", href: `https://wa.me/${phone}?text=${encodeURIComponent(text)}`, target: "_blank", rel: "noopener" }, "Send on WhatsApp") : null)));
+      }
+      items.push(h("div", { class: "actions" }, h("button", { class: "btn btn-gold", type: "button", onclick: draw }, "Add someone else"),
+        h("button", { class: "btn btn-ghost", type: "button", onclick: close }, "Done")));
+      put(body, items);
+    };
+    draw();
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  // MARK: Reports
+  function renderReports() {
+    const view = document.getElementById("view");
+    if (!state.date) state.date = localDate();
+    if (!state.month) state.month = localDate().slice(0, 7);
+    const sub = h("div", { class: "tabs", role: "tablist", "aria-label": "Reports" });
+    const panel = h("div", { id: "report", role: "tabpanel", tabindex: "-1", class: "report" });
+    for (const [key, label] of [["daily", "Daily"], ["monthly", "Monthly"]]) {
+      sub.append(h("button", { class: "tab", role: "tab", type: "button", id: `report-${key}`, "aria-controls": "report", "aria-selected": String(state.report === key),
+        onclick: () => { state.report = key; renderReports(); } }, label));
+    }
+    put(view, h("div", { class: "panel card" }, h("div", { class: "head-row" }, h("h2", { class: "shine" }, "Reports")),
+      h("p", { class: "quiet" }, `Zikr held in the Halqah, who joined (in the app and on the website) and for how long. Times in your time zone (${zoneShort(TZ)}). Tests are left out.`),
+      sub, panel));
+    panel.setAttribute("aria-labelledby", `report-${state.report}`);
+    if (state.report === "daily") dailyReport(panel); else monthlyReport(panel);
+  }
+
+  function picker(label, type, value, max, onChange, step) {
+    const input = h("input", { type, value, max, "aria-label": label });
+    input.addEventListener("change", () => { if (input.value) onChange(input.value); });
+    const atEnd = value >= max;
+    return h("div", { class: "picker" },
+      h("button", { class: "btn btn-ghost sm", type: "button", onclick: () => onChange(step(value, -1)), "aria-label": `Previous ${type === "date" ? "day" : "month"}` }, "‹ Previous"),
+      input,
+      h("button", { class: "btn btn-ghost sm", type: "button", disabled: atEnd, onclick: () => onChange(step(value, 1)), "aria-label": `Next ${type === "date" ? "day" : "month"}` }, "Next ›"));
+  }
+
+  function stats(summary, extra = []) {
+    const s = summary || {};
+    const items = [["Sessions", s.sessions], ["Attendance", s.attendance], ["People", s.uniqueAttendees], ["In the app", s.appAttendance],
+      ["On the website", s.webAttendance], ["Minutes of Zikr", s.totalMinutes], ...extra];
+    return h("div", { class: "stats" }, items.map(([label, value]) => h("div", { class: "stat" }, h("b", {}, num(value)), h("span", {}, label))));
+  }
+  const via = value => h("span", { class: `via ${value === "web" ? "web" : "app"}` }, value === "web" ? "Website" : "App");
+  const td = (label, value, cls) => h("td", { "data-label": label, class: cls || null }, value);
+
+  async function dailyReport(panel) {
+    const day = state.date, today = localDate();
+    const body = h("div", { class: "card-sub" }, loading());
+    put(panel, h("div", { class: "card-sub" }, picker("Day", "date", day, today, value => { state.date = value > today ? today : value; renderReports(); }, addDays),
+      h("p", { class: "compare" }, dateLabel(day))), body);
+    let report;
+    try { report = await api(`activity/daily?date=${encodeURIComponent(day)}&tz=${encodeURIComponent(TZ)}`); }
+    catch (error) { return showError(body, error); }
+    if (state.report !== "daily" || state.date !== day) return;
+    const sessions = report.sessions || [];
+    put(body, stats(report.summary),
+      sessions.length ? h("ul", { class: "rows" }, sessions.map(session => {
+        const attendees = session.attendees || [];
+        return h("li", { class: "row" },
+          h("h3", {}, session.title || "Halqah Zikr", session.automated ? h("span", { class: "badge" }, "Started by itself") : null),
+          h("div", { class: "line" }, `${clock(session.startedAt)}${session.endedAt ? ` - ${clock(session.endedAt)}` : ""} · ${num(session.minutes)} minutes · ${num(session.attendance)} joined (${num(session.app)} in the app, ${num(session.web)} on the website)`),
+          session.startedBy ? h("div", { class: "line" }, `Started by ${session.startedBy}`) : null,
+          attendees.length ? h("table", { class: "t" }, h("caption", {}, "Who joined"),
+            h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Name"), h("th", { scope: "col" }, "Place"), h("th", { scope: "col" }, "Joined via"), h("th", { scope: "col", class: "n" }, "Minutes"))),
+            h("tbody", {}, attendees.map(a => h("tr", {}, td("Name", a.name || "Member"), td("Place", [a.city, a.country ? countryName(a.country) : ""].filter(Boolean).join(", ") || "–"),
+              td("Joined via", via(a.via)), td("Minutes", num(a.minutes), "n")))))
+            : h("p", { class: "empty" }, "Nobody joined."));
+      })) : h("p", { class: "empty" }, "No Zikr held on this day."));
+  }
+
+  function chart(daily) {
+    const SVG = "http://www.w3.org/2000/svg";
+    const s = (tag, attrs, ...kids) => { const n = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); kids.forEach(k => n.append(k)); return n; };
+    const width = 640, height = 150, pad = 18, max = Math.max(1, ...daily.map(d => d.attendance));
+    const bar = (width - pad * 2) / Math.max(1, daily.length);
+    const svg = s("svg", { viewBox: `0 0 ${width} ${height}`, class: "chart", role: "img", "aria-label": "Attendance each day of the month" },
+      s("defs", {}, s("linearGradient", { id: "barfill", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "#f3dc9d" }), s("stop", { offset: "1", "stop-color": "#10b981" }))));
+    daily.forEach((d, i) => {
+      const hgt = d.attendance ? Math.max(3, (d.attendance / max) * (height - 40)) : 0;
+      const rect = s("rect", { class: "bar-day", x: pad + i * bar + 1, y: height - 22 - hgt, width: Math.max(2, bar - 2), height: hgt, rx: 2 });
+      rect.append(s("title", {}, document.createTextNode(`${d.date}: ${d.attendance} attended, ${d.sessions} sessions`)));
+      svg.append(rect);
+      const dayNumber = Number(d.date.slice(8));
+      if ([1, 8, 15, 22].includes(dayNumber) || i === daily.length - 1) svg.append(s("text", { x: pad + i * bar + bar / 2, y: height - 6, "text-anchor": "middle" }, document.createTextNode(String(dayNumber))));
+    });
+    return svg;
+  }
+
+  async function monthlyReport(panel) {
+    const month = state.month, current = localDate().slice(0, 7);
+    const body = h("div", { class: "card-sub" }, loading());
+    put(panel, h("div", { class: "card-sub" }, picker("Month", "month", month, current, value => { state.month = value > current ? current : value; renderReports(); }, addMonths),
+      h("p", { class: "compare" }, monthLabel(month))), body);
+    let report;
+    try { report = await api(`activity/monthly?month=${encodeURIComponent(month)}&tz=${encodeURIComponent(TZ)}`); }
+    catch (error) { return showError(body, error); }
+    if (state.report !== "monthly" || state.month !== month) return;
+    const s = report.summary || {}, before = report.previous || {};
+    const days = (report.daily || []).filter(d => d.sessions > 0);
+    const sessions = report.sessions || [], people = report.attendanceByPerson || [];
+    if (!s.sessions) return put(body, stats(s), h("p", { class: "empty" }, "No Zikr held this month."));
+    put(body, stats(s, [["Average attendance", s.averageAttendance]]),
+      h("p", { class: "compare" }, `Last month: ${num(before.sessions)} sessions, ${num(before.attendance)} attendance, ${num(before.uniqueAttendees)} people.`),
+      chart(report.daily || []),
+      h("table", { class: "t" }, h("caption", {}, "Days with Zikr"),
+        h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Date"), h("th", { scope: "col", class: "n" }, "Sessions"), h("th", { scope: "col", class: "n" }, "Attendance"), h("th", { scope: "col", class: "n" }, "People"))),
+        h("tbody", {}, days.map(d => h("tr", {}, td("Date", dateLabel(d.date)), td("Sessions", num(d.sessions), "n"), td("Attendance", num(d.attendance), "n"), td("People", num(d.unique), "n"))))),
+      h("table", { class: "t" }, h("caption", {}, "Sessions"),
+        h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "When"), h("th", { scope: "col" }, "Zikr"), h("th", { scope: "col", class: "n" }, "Minutes"), h("th", { scope: "col", class: "n" }, "Attendance"))),
+        h("tbody", {}, sessions.map(x => h("tr", {}, td("When", `${shortDate(x.startedAt)}, ${clock(x.startedAt)}`), td("Zikr", x.title || "Halqah Zikr"),
+          td("Minutes", num(x.minutes), "n"), td("Attendance", `${num(x.attendance)} (${num(x.app)} app, ${num(x.web)} web)`, "n"))))),
+      people.length ? h("table", { class: "t" }, h("caption", {}, "Attendance by person"),
+        h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Name"), h("th", { scope: "col" }, "Joined via"), h("th", { scope: "col", class: "n" }, "Sessions"), h("th", { scope: "col", class: "n" }, "Days"), h("th", { scope: "col" }, "Last seen"))),
+        h("tbody", {}, people.map(p => h("tr", {}, td("Name", p.name || "Member"), td("Joined via", via(p.via)), td("Sessions", num(p.sessions), "n"), td("Days", num(p.days), "n"),
+          td("Last seen", p.lastSeenAt ? shortDate(p.lastSeenAt) : "–"))))) : null);
+  }
+
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && state.detail && state.tab === "live") loadDetail().then(renderLiveIfChanged).catch(() => {}); });
+  boot();
+})();
