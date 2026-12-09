@@ -20,7 +20,7 @@ struct WatchSignatureFace: View {
 
     /// The most of the screen's width the dial takes: the rest is the
     /// corners' room.
-    static let dialShare: CGFloat = 0.85
+    static let dialShare: CGFloat = 0.82
 
     private var motion: WatchSealMotion {
         WatchSealMotion.resolve(reduceMotion: reduceMotion, luminanceReduced: isLuminanceReduced)
