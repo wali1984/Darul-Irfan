@@ -1,9 +1,10 @@
 import SwiftUI
 
-// The Fasting record on My Day: today's fast recorded or cleared by one tap,
-// the day's suhoor and iftar at the person's own place, the year's count,
-// and the way to the whole record (`FastingView`). The record is the same
-// one, in My Day's own file (`MyDayStore`).
+// The Fasting record on My Day: the chosen day's fast as one choice of four
+// (none, Ramadan, qada, voluntary), on today the day's suhoor and iftar at
+// the person's own place, the year's count, and the way to the whole record
+// (`FastingView`). The record is the same one, in My Day's own file
+// (`MyDayStore`).
 
 /// How the three kinds of fast are drawn, here and in the whole record.
 enum FastKindStyle {
@@ -49,47 +50,44 @@ enum FastingDay {
 @MainActor
 struct MyDayFastingCard: View {
     let store: MyDayStore
-    let today: Date
+    let day: Date
+    let isToday: Bool
+    let editable: Bool
     let dependencies: AppDependencies
     let appState: AppState
     let zoom: Namespace.ID
     let onSaveFailed: () -> Void
 
     @Environment(\.locale) private var locale
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let kind = store.fast(on: today)
+        let kind = store.fast(on: day)
         VStack(alignment: .leading, spacing: 14) {
-            MyDayCardTitle(titleKey: "Fasting record", systemImage: "moon.haze", gold: kind != nil) {
-                Group {
-                    if let kind {
-                        Text(LocalizedStringKey(kind.title))
-                    } else {
-                        Text("Not recorded")
-                    }
+            MyDayCardHeader(
+                titleKey: "Fasting record",
+                systemImage: "moon.haze",
+                gold: kind != nil,
+                subtitle: kind.map { Text(LocalizedStringKey($0.title)) }
+                    ?? Text("Not recorded").foregroundStyle(DIColor.textMuted),
+                value: kind == nil ? 0 : 1,
+                subtitleIdentifier: "my-day-fast-today"
+            ) {
+                NavigationLink {
+                    FastingView(dependencies: dependencies, appState: appState)
+                        .myDayZoomDestination("fasting", in: zoom)
+                } label: {
+                    MyDayRoundFace(systemImage: "calendar")
                 }
-                .diInterfaceFont(.footnote, weight: .bold)
-                .foregroundStyle(kind == nil ? DIColor.textMuted : TodayPalette.goldText)
-                .lineLimit(1)
-                .accessibilityIdentifier("my-day-fast-today")
+                .buttonStyle(DIPressableStyle())
+                .accessibilityLabel(Text("The whole record"))
+                .accessibilityIdentifier("my-day-fasting")
             }
-            times(fasting: kind != nil)
-            kinds(chosen: kind)
-            Text("Tap a fast to record it for today. Tap it again to clear it.")
-                .diInterfaceFont(.caption)
-                .foregroundStyle(DIColor.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
+            MyDayFastChoice(chosen: kind, enabled: editable) { record($0) }
+            if isToday {
+                times(fasting: kind != nil)
+            }
             yearRow
-            NavigationLink {
-                FastingView(dependencies: dependencies, appState: appState)
-                    .myDayZoomDestination("fasting", in: zoom)
-            } label: {
-                MyDayLinkLabel(titleKey: "The whole record")
-            }
-            .buttonStyle(DIPressableStyle())
-            .accessibilityIdentifier("my-day-fasting")
         }
         .animation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.85), value: kind)
         .myDayCard(finished: kind != nil)
@@ -98,8 +96,8 @@ struct MyDayFastingCard: View {
 
     // MARK: Suhoor and iftar
 
-    /// The day's suhoor and iftar at the person's place, as the whole record
-    /// shows them.
+    /// Today's suhoor and iftar at the person's place, as the whole record
+    /// shows them; while fasting, the day gone by as a bar between them.
     @ViewBuilder
     private func times(fasting: Bool) -> some View {
         if let schedule = MyDayPrayerTimes.schedule(on: Date(), dependencies: dependencies, appState: appState),
@@ -145,56 +143,15 @@ struct MyDayFastingCard: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(TodayPalette.chipFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: Today's fast
-
-    private func kinds(chosen: FastKind?) -> some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: 6))
-            : AnyLayout(HStackLayout(spacing: 6))
-        return layout {
-            ForEach(FastKind.allCases) { kind in
-                chip(kind, on: kind == chosen)
-            }
-        }
-    }
-
-    private func chip(_ kind: FastKind, on: Bool) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        return Button {
-            record(on ? nil : kind)
-        } label: {
-            HStack(spacing: 5) {
-                if on {
-                    Image(systemName: "checkmark")
-                        .font(.caption2.weight(.heavy))
-                        .transition(.scale.combined(with: .opacity))
-                        .accessibilityHidden(true)
-                }
-                Text(LocalizedStringKey(kind.title))
-                    .diInterfaceFont(.footnote, weight: .bold)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-            }
-            .foregroundStyle(on ? FastKindStyle.ink(kind) : DIColor.textPrimary)
-            .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity, minHeight: 46)
-            .background(on ? FastKindStyle.fill(kind) : FastKindStyle.fill(nil), in: shape)
-            .overlay(shape.stroke(on ? TodayPalette.emerald : TodayPalette.tileEdge, lineWidth: on ? 1.5 : 1))
-            .contentShape(shape)
-        }
-        .buttonStyle(DIPressableStyle())
-        .accessibilityAddTraits(on ? .isSelected : [])
-        .accessibilityIdentifier("my-day-fast-" + kind.rawValue)
-    }
-
     private func record(_ kind: FastKind?) {
-        guard store.setFast(kind, on: today) else {
+        guard editable else { return }
+        guard store.setFast(kind, on: day) else {
             onSaveFailed()
             return
         }
@@ -208,14 +165,97 @@ struct MyDayFastingCard: View {
     // MARK: The year
 
     private var yearRow: some View {
-        let count = store.fastCount(inYearOf: today)
+        let count = store.fastCount(inYearOf: day)
         return HStack(spacing: DISpacing.sm) {
             Text("This year")
                 .diInterfaceFont(.subheadline)
-                .foregroundStyle(DIColor.textPrimary)
+                .foregroundStyle(DIColor.textMuted)
             Spacer(minLength: DISpacing.sm)
             MyDayCount(text: count == 1 ? Text("\(count) day") : Text("\(count) days"), value: count)
         }
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("my-day-fast-year")
+    }
+}
+
+/// A day's fast as one choice of four: none, Ramadan, qada, voluntary. The
+/// chosen one sits on its kind's colour, which slides from choice to choice
+/// with a spring (it simply moves under Reduce Motion). At the largest text
+/// sizes the four stand one under another.
+struct MyDayFastChoice: View {
+    let chosen: FastKind?
+    let enabled: Bool
+    let onChoose: (FastKind?) -> Void
+
+    @Namespace private var slider
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let options: [FastKind?] = [nil, .ramadan, .qada, .voluntary]
+
+    var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 4))
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        layout {
+            ForEach(Self.options, id: \.self) { option in
+                segment(option)
+            }
+        }
+        .padding(4)
+        .background(TodayPalette.chipFill, in: shape)
+        .overlay(shape.stroke(TodayPalette.tileEdge, lineWidth: 1))
+        .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.78), value: chosen)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Fast"))
+    }
+
+    private func segment(_ option: FastKind?) -> some View {
+        let on = option == chosen
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return Button {
+            guard !on else { return }
+            onChoose(option)
+        } label: {
+            title(option)
+                .diInterfaceFont(.footnote, weight: .bold)
+                .foregroundStyle(on ? ink(option) : DIColor.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, 4)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background {
+                    if on {
+                        shape
+                            .fill(fill(option))
+                            .overlay(shape.strokeBorder(option == nil ? TodayPalette.emerald.opacity(0.6) : Color.clear, lineWidth: 1.5))
+                            .shadow(color: option == nil ? Color.clear : Color(hex: 0x0B7250).opacity(0.25), radius: 5, y: 3)
+                            .matchedGeometryEffect(id: "my-day-fast-choice", in: slider)
+                    }
+                }
+                .contentShape(shape)
+        }
+        .buttonStyle(DIPressableStyle())
+        .disabled(!enabled)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("my-day-fast-" + (option?.rawValue ?? "none"))
+    }
+
+    private func title(_ option: FastKind?) -> Text {
+        switch option {
+        case nil: return Text("None")
+        case .ramadan: return Text("Ramadan")
+        case .qada: return Text("Qada")
+        case .voluntary: return Text("Voluntary")
+        }
+    }
+
+    private func fill(_ option: FastKind?) -> AnyShapeStyle {
+        option == nil ? AnyShapeStyle(TodayPalette.glassFill) : FastKindStyle.fill(option)
+    }
+
+    private func ink(_ option: FastKind?) -> Color {
+        option == nil ? TodayPalette.emerald : FastKindStyle.ink(option)
     }
 }

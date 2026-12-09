@@ -1,10 +1,14 @@
 import SwiftUI
 
-// Self-accountability as one list a tap marks (owner, 8 December 2026: "its
-// too complicated and must be integrated with other app features"): the same
-// list on My Day and on its own page. A practice the app saw done is marked
-// like any other, with a quiet word under it saying where the mark came from;
-// a practice done elsewhere in the app offers the way there.
+// Self-accountability (owner, 8 December 2026: "its too complicated and must
+// be integrated with other app features"; and later: "Dont like the My Day
+// layout"). On My Day the practices are a grid of tiles: one tap fills a
+// tile with emerald and a gold check, another empties it. A practice the app
+// saw done is filled like any other, with a small gold word saying the app
+// marked it; on today, a practice done elsewhere in the app offers the way
+// there. What the list means and what the app marks by itself is one tap
+// away, behind the card's info button, not written on the page. The same
+// marks, as a list, on Self-accountability's own page.
 
 extension PracticeAutoMarks.Source {
     /// Under a practice the app marked: where the mark came from.
@@ -48,15 +52,35 @@ extension PracticeAutoMarks.Source {
     }
 }
 
-// MARK: - The list
+/// The glyph each practice wears on its tile and in the list's notes.
+enum PracticeGlyph {
+    static func systemImage(for practice: AccountabilityPractice) -> String {
+        guard practice.isBuiltIn else { return "star" }
+        switch practice.id {
+        case "online-zikr": return "dot.radiowaves.left.and.right"
+        case "tilawat": return "book"
+        case "tahajjud": return "moon.stars"
+        case "congregation": return "person.3"
+        case "istighfar": return "hands.sparkles"
+        case "durood": return "heart"
+        case "personal-zikr": return "timer"
+        default: return "checkmark.seal"
+        }
+    }
+}
 
-/// A day's practices: a tap marks one, another takes the mark off.
+// MARK: - The list (Self-accountability's own page)
+
+/// A day's practices as a list: a tap marks one, another takes the mark off.
+/// A day past the 90 days that can be changed is shown and not changed.
 @MainActor
 struct PracticeChecklist: View {
     let store: MyDayStore
     let day: Date
     /// Whether a practice done elsewhere in the app offers the way there.
     var offersLinks = true
+    /// Whether the day's marks can be changed by hand (`MyDayReach`).
+    var editable = true
     let onSaveFailed: () -> Void
 
     var body: some View {
@@ -100,12 +124,13 @@ struct PracticeChecklist: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(DIPressableStyle())
+            .disabled(!editable)
             .accessibilityElement(children: .combine)
             .accessibilityValue(marked ? Text("Done") : Text("Not marked"))
             .accessibilityAddTraits(marked ? [.isButton, .isSelected] : .isButton)
             .accessibilityIdentifier("practice-" + (practice.isBuiltIn ? practice.id : "own"))
 
-            if offersLinks, !marked, let source, let route = source.route {
+            if offersLinks, editable, !marked, let source, let route = source.route {
                 PracticeOpenButton(source: source, route: route)
             }
         }
@@ -117,6 +142,7 @@ struct PracticeChecklist: View {
     }
 
     private func toggle(_ practice: AccountabilityPractice) {
+        guard editable else { return }
         let wasComplete = isComplete
         guard store.toggleMark(practice.id, on: day) else {
             onSaveFailed()
@@ -153,6 +179,7 @@ private struct PracticeSourceHint: View {
 private struct PracticeOpenButton: View {
     let source: PracticeAutoMarks.Source
     let route: AppRoute
+    var diameter: CGFloat = 36
 
     var body: some View {
         Button {
@@ -162,8 +189,8 @@ private struct PracticeOpenButton: View {
             Image(systemName: source.systemImage)
                 .diInterfaceFont(.footnote, weight: .bold)
                 .foregroundStyle(TodayPalette.emerald)
-                .frame(width: 36, height: 36)
-                .background(TodayPalette.chipFill, in: Circle())
+                .frame(width: diameter, height: diameter)
+                .background(TodayPalette.glassFill, in: Circle())
                 .overlay(Circle().stroke(TodayPalette.tileEdge, lineWidth: 1))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
@@ -175,9 +202,9 @@ private struct PracticeOpenButton: View {
     }
 }
 
-/// What the list marks by itself, said once under it: in a line on My Day,
-/// and with each practice's measure on Self-accountability's own page. The
-/// small gold star is the one under a practice the app marked.
+/// What the list marks by itself, said once: in a line, or with each
+/// practice's measure. The small gold star is the one beside a practice the
+/// app marked.
 struct PracticeAutoMarksNote: View {
     /// With each practice's measure.
     var detailed = true
@@ -203,29 +230,248 @@ struct PracticeAutoMarksNote: View {
     }
 }
 
+// MARK: - The grid (My Day)
+
+/// A day's practices as tiles, two to a row (one at the largest text sizes).
+@MainActor
+struct PracticeGrid: View {
+    let store: MyDayStore
+    let day: Date
+    /// Today's tiles offer the way to where a practice is done.
+    var offersLinks = true
+    var editable = true
+    /// The tiles rise one after another (the page's first showing only).
+    var rises = true
+    let onSaveFailed: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let practices = store.practices
+        let columns = dynamicTypeSize.isAccessibilitySize
+            ? [GridItem(.flexible())]
+            : [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+        LazyVGrid(columns: columns, spacing: 10) {
+            ForEach(Array(practices.enumerated()), id: \.element.id) { index, practice in
+                tile(practice)
+                    .myDayArrive(delay: 0.1 + 0.04 * Double(index), rises: rises)
+            }
+        }
+    }
+
+    private func tile(_ practice: AccountabilityPractice) -> some View {
+        let marked = store.isMarked(practice.id, on: day)
+        let source = practice.isBuiltIn ? PracticeAutoMarks.source(of: practice.id) : nil
+        let byApp = marked && store.isMarkedByApp(practice.id, on: day)
+        let way: (PracticeAutoMarks.Source, AppRoute)? = {
+            guard offersLinks, editable, !marked, let source, let route = source.route else { return nil }
+            return (source, route)
+        }()
+        return PracticeTile(practice: practice, marked: marked, byApp: byApp, way: way, editable: editable) {
+            toggle(practice)
+        }
+    }
+
+    private var isComplete: Bool {
+        let total = store.practices.count
+        return total > 0 && store.markedCount(on: day) >= total
+    }
+
+    private func toggle(_ practice: AccountabilityPractice) {
+        guard editable else { return }
+        let wasComplete = isComplete
+        guard store.toggleMark(practice.id, on: day) else {
+            onSaveFailed()
+            return
+        }
+        if !wasComplete && isComplete {
+            DIHaptics.success()
+        } else {
+            DIHaptics.light()
+        }
+    }
+}
+
+/// One practice as a tile: its glyph, its name and its mark. Marked, it is
+/// emerald with a gold check that springs in; marked by the app, it says so
+/// in small gold type.
+private struct PracticeTile: View {
+    let practice: AccountabilityPractice
+    let marked: Bool
+    let byApp: Bool
+    /// The way to where the practice is done, offered on an empty tile.
+    let way: (PracticeAutoMarks.Source, AppRoute)?
+    let editable: Bool
+    let onToggle: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let paleGold = Color(hex: 0xFFE9A8)
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        let bounce: [CGFloat] = reduceMotion ? [1] : [1, 1.045, 1]
+        ZStack(alignment: .bottomTrailing) {
+            Button(action: onToggle) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .top, spacing: 6) {
+                        TodayOrbIcon(systemImage: PracticeGlyph.systemImage(for: practice), gold: marked, diameter: 34)
+                        Spacer(minLength: 4)
+                        MyDayGoldCheck(marked: marked)
+                    }
+                    title
+                        .diInterfaceFont(.subheadline, weight: .bold)
+                        .foregroundStyle(marked ? Color.white : DIColor.textPrimary)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(3)
+                        .minimumScaleFactor(0.85)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    if byApp {
+                        HStack(spacing: 4) {
+                            Image(systemName: "sparkle")
+                                .font(.caption2.weight(.bold))
+                                .accessibilityHidden(true)
+                            Text("Marked by the app")
+                                .diInterfaceFont(.caption2, weight: .semibold)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        }
+                        .foregroundStyle(Self.paleGold)
+                        .transition(.opacity)
+                    }
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, minHeight: 118, alignment: .topLeading)
+                .background(marked ? AnyShapeStyle(TodayGradients.emerald) : AnyShapeStyle(TodayPalette.chipFill), in: shape)
+                .overlay(shape.stroke(marked ? Color(hex: 0x34B98A).opacity(0.55) : TodayPalette.tileEdge, lineWidth: 1))
+                .shadow(color: marked ? Color(hex: 0x0B7250).opacity(0.32) : Color.clear, radius: 9, y: 5)
+                .phaseAnimator(bounce, trigger: marked) { content, scale in
+                    content.scaleEffect(scale)
+                } animation: { _ in
+                    .spring(response: 0.28, dampingFraction: 0.55)
+                }
+                .contentShape(shape)
+            }
+            .buttonStyle(DIPressableStyle())
+            .disabled(!editable)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(title)
+            .accessibilityValue(byApp ? Text("Marked by the app") : (marked ? Text("Done") : Text("Not marked")))
+            .accessibilityAddTraits(marked ? [.isButton, .isSelected] : .isButton)
+            .accessibilityIdentifier("practice-" + (practice.isBuiltIn ? practice.id : "own"))
+
+            if let way {
+                PracticeOpenButton(source: way.0, route: way.1, diameter: 32)
+                    .padding(2)
+                    .transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.78), value: marked)
+    }
+
+    private var title: Text {
+        practice.isBuiltIn ? Text(LocalizedStringKey(practice.title)) : Text(verbatim: practice.title)
+    }
+}
+
+/// A tile's mark: an empty ring, or a gold disc whose check springs in with
+/// one ring of light spreading from it. Under Reduce Motion it simply shows.
+struct MyDayGoldCheck: View {
+    let marked: Bool
+    var size: CGFloat = 26
+
+    @State private var ripples = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            if ripples > 0 && !reduceMotion {
+                MyDayGoldRipple()
+                    .id(ripples)
+            }
+            Circle()
+                .fill(marked ? AnyShapeStyle(TodayGradients.brightGold) : AnyShapeStyle(Color.clear))
+            Circle()
+                .strokeBorder(marked ? Color(hex: 0xFFF4CF).opacity(0.9) : TodayPalette.dotOff, lineWidth: 1.5)
+            Image(systemName: "checkmark")
+                .font(.system(size: size * 0.48, weight: .heavy))
+                .foregroundStyle(TodayGradients.onGold)
+                .scaleEffect(marked ? 1 : 0.2)
+                .opacity(marked ? 1 : 0)
+        }
+        .frame(width: size, height: size)
+        .shadow(color: marked ? DIColor.goldGlow.opacity(0.6) : Color.clear, radius: 5)
+        .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.55), value: marked)
+        .onChange(of: marked) { _, isMarked in
+            if isMarked { ripples += 1 }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// One gold ring spreading out and fading, once.
+private struct MyDayGoldRipple: View {
+    @State private var grown = false
+
+    var body: some View {
+        Circle()
+            .stroke(Color(hex: 0xFFE9A8), lineWidth: 1.5)
+            .scaleEffect(grown ? 2.2 : 1)
+            .opacity(grown ? 0 : 0.9)
+            .onAppear {
+                withAnimation(.easeOut(duration: 0.7)) { grown = true }
+            }
+            .allowsHitTesting(false)
+    }
+}
+
 // MARK: - On My Day
 
-/// Self-accountability on My Day: today's practices with their marks, how
-/// many are done, the way to the month and to the person's own list.
+/// Self-accountability on My Day: the chosen day's practices as tiles, how
+/// many are marked, and the card's three buttons: what it means, the month,
+/// the person's own list.
 @MainActor
 struct MyDayPracticeCard: View {
     let store: MyDayStore
     let day: Date
+    let isToday: Bool
+    let editable: Bool
+    var rises = true
     let zoom: Namespace.ID
     let onSaveFailed: () -> Void
 
     @State private var isEditingList = false
+    @State private var showsInfo = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let practices = store.practices
         let done = store.markedCount(on: day)
         let complete = !practices.isEmpty && done >= practices.count
-        VStack(alignment: .leading, spacing: 12) {
-            MyDayCardTitle(titleKey: "Self-accountability", systemImage: "checkmark.seal") {
-                if !practices.isEmpty {
-                    MyDayCount(text: Text("\(done) of \(practices.count)"), value: done)
-                        .accessibilityIdentifier("my-day-practice-count")
+        VStack(alignment: .leading, spacing: 14) {
+            MyDayCardHeader(
+                titleKey: "Self-accountability",
+                systemImage: "checkmark.seal",
+                gold: complete,
+                subtitle: practices.isEmpty ? nil : Text("\(done) of \(practices.count)"),
+                value: done,
+                subtitleIdentifier: "my-day-practice-count"
+            ) {
+                MyDayRoundButton(systemImage: "info", label: "How it works", identifier: "my-day-practice-info") {
+                    showsInfo = true
+                }
+                NavigationLink {
+                    SelfAccountabilityView(startDay: day)
+                        .myDayZoomDestination("self-accountability", in: zoom)
+                } label: {
+                    MyDayRoundFace(systemImage: "calendar")
+                }
+                .buttonStyle(DIPressableStyle())
+                .accessibilityLabel(Text("The whole month"))
+                .accessibilityIdentifier("my-day-self-accountability")
+                MyDayRoundButton(systemImage: "slider.horizontal.3", label: "Edit list", identifier: "my-day-edit-list") {
+                    isEditingList = true
                 }
             }
             if practices.isEmpty {
@@ -233,29 +479,17 @@ struct MyDayPracticeCard: View {
                     .diInterfaceFont(.subheadline)
                     .foregroundStyle(DIColor.textMuted)
             } else {
-                MyDayProgressBar(progress: Double(done) / Double(practices.count))
-                PracticeChecklist(store: store, day: day, onSaveFailed: onSaveFailed)
-                if complete {
+                PracticeGrid(
+                    store: store,
+                    day: day,
+                    offersLinks: isToday,
+                    editable: editable,
+                    rises: rises,
+                    onSaveFailed: onSaveFailed
+                )
+                if complete && isToday {
                     MyDayDoneLine(text: Text("MashaAllah — every practice on your list today."))
                 }
-                PracticeAutoMarksNote(detailed: false)
-            }
-            VStack(spacing: 0) {
-                Button {
-                    isEditingList = true
-                } label: {
-                    MyDayLinkLabel(titleKey: "Edit list", systemImage: "slider.horizontal.3")
-                }
-                .buttonStyle(DIPressableStyle())
-                .accessibilityIdentifier("my-day-edit-list")
-                NavigationLink {
-                    SelfAccountabilityView()
-                        .myDayZoomDestination("self-accountability", in: zoom)
-                } label: {
-                    MyDayLinkLabel(titleKey: "The whole month")
-                }
-                .buttonStyle(DIPressableStyle())
-                .accessibilityIdentifier("my-day-self-accountability")
             }
         }
         .animation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.85), value: complete)
@@ -264,6 +498,60 @@ struct MyDayPracticeCard: View {
         .sheet(isPresented: $isEditingList) {
             NavigationStack {
                 SelfAccountabilityListEditor(store: store)
+            }
+        }
+        .sheet(isPresented: $showsInfo) {
+            NavigationStack {
+                PracticeInfoSheet(store: store)
+            }
+            .presentationDetents([.medium, .large])
+        }
+    }
+}
+
+/// What Self-accountability is, said once and kept off the page: how a tap
+/// marks, what the app marks by itself, and each practice with the form's
+/// own words for it.
+@MainActor
+struct PracticeInfoSheet: View {
+    let store: MyDayStore
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DISpacing.md) {
+                Text("Tap a practice when you have done it. Tap again to take the mark off.")
+                    .diInterfaceFont(.body)
+                    .foregroundStyle(DIColor.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                PracticeAutoMarksNote()
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(store.practices) { practice in
+                        HStack(alignment: .top, spacing: DISpacing.sm) {
+                            TodayOrbIcon(systemImage: PracticeGlyph.systemImage(for: practice), diameter: 30)
+                            SelfAccountabilityPracticeLabel(practice: practice)
+                            Spacer(minLength: 0)
+                        }
+                    }
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .todayGlass(cornerRadius: 22)
+                Text("Your marks stay on this phone. They are not part of any account and are never sent anywhere.")
+                    .diInterfaceFont(.caption)
+                    .foregroundStyle(DIColor.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(DISpacing.md)
+        }
+        .diScreenBackground()
+        .navigationTitle("Self-accountability")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done") { dismiss() }
+                    .buttonStyle(DICompactButtonStyle())
+                    .accessibilityIdentifier("practice-info-done")
             }
         }
     }

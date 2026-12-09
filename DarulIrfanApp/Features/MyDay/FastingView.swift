@@ -2,8 +2,10 @@ import SwiftUI
 
 /// A private record of fasts - Ramadan, make-up and voluntary - with today's
 /// suhoor and iftar times at the person's own place. Drawn as My Day is: the
-/// redesign's glass, a month whose days take their fast's colour, and the
-/// year's totals counting under it.
+/// redesign's glass, a month whose days take their fast's colour (weeks from
+/// Saturday to Friday, as every calendar of My Day), and the year's totals
+/// counting under it. A fast can be recorded or cleared for today and the 89
+/// days before it; an older day is shown as it stands (`MyDayReach`).
 @MainActor
 struct FastingView: View {
     let dependencies: AppDependencies
@@ -13,13 +15,14 @@ struct FastingView: View {
 
     @State private var store = MyDayStore.shared
     @State private var saveFailed = false
-    @State private var month = Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: Date())) ?? Date()
+    @State private var month = MyDayCalendar.monthStart(of: Date(), calendar: MyDayCalendar.calendar())
     @State private var choosingDay: Date?
+    /// A day older than the reach was tapped.
+    @State private var showsLocked = false
 
+    /// Gregorian, Saturday first, in the phone's time zone.
     private var calendar: Calendar {
-        var value = Calendar.current
-        value.locale = locale
-        return value
+        MyDayCalendar.calendar(locale: locale)
     }
 
     var body: some View {
@@ -39,6 +42,9 @@ struct FastingView: View {
         .myDayReadState(store)
         .diScreenBackground()
         .alert("Could not save. Please try again.", isPresented: $saveFailed) {
+            Button("OK", role: .cancel) { }
+        }
+        .alert("Only the last 90 days can be changed.", isPresented: $showsLocked) {
             Button("OK", role: .cancel) { }
         }
         .tint(DIColor.actionForeground)
@@ -111,6 +117,18 @@ struct FastingView: View {
 
     // MARK: Month
 
+    private var isThisMonth: Bool {
+        calendar.isDate(month, equalTo: Date(), toGranularity: .month)
+    }
+
+    /// Whether the month shown holds a day older than the reach.
+    private var monthHasLockedDays: Bool {
+        MyDayCalendar.cells(inMonth: month, calendar: calendar).contains { cell in
+            guard let cell else { return false }
+            return calendar.startOfDay(for: cell) < MyDayReach.firstEditableDay(today: Date(), calendar: calendar)
+        }
+    }
+
     private var monthGrid: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: DISpacing.sm) {
@@ -120,13 +138,15 @@ struct FastingView: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: DISpacing.sm)
                 MyDayPageButton(systemImage: "chevron.backward", label: "Previous month") { shiftMonth(-1) }
-                MyDayPageButton(systemImage: "chevron.forward", label: "Next month") { shiftMonth(1) }
+                    .accessibilityIdentifier("fasting-previous")
+                MyDayPageButton(systemImage: "chevron.forward", label: "Next month", enabled: !isThisMonth) { shiftMonth(1) }
+                    .accessibilityIdentifier("fasting-next")
             }
-            MyDayWeekdayRow(symbols: weekdaySymbols)
+            MyDayWeekdayRow(symbols: MyDayCalendar.weekdaySymbols(calendar: calendar))
             let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
             // A new identity for each month, so its days rise in afresh.
             LazyVGrid(columns: columns, spacing: 6) {
-                ForEach(Array(cells.enumerated()), id: \.offset) { _, day in
+                ForEach(Array(MyDayCalendar.cells(inMonth: month, calendar: calendar).enumerated()), id: \.offset) { _, day in
                     if let day {
                         dayCell(day)
                     } else {
@@ -139,23 +159,26 @@ struct FastingView: View {
             Text("Tap a day to record or clear a fast.")
                 .diInterfaceFont(.caption)
                 .foregroundStyle(DIColor.textMuted)
+            if monthHasLockedDays {
+                MyDayLockedNote()
+            }
         }
         .myDayCard()
-    }
-
-    private var weekdaySymbols: [String] {
-        let symbols = calendar.shortWeekdaySymbols
-        guard symbols.count == 7 else { return symbols }
-        return (0..<7).map { symbols[($0 + calendar.firstWeekday - 1) % 7] }
     }
 
     private func dayCell(_ day: Date) -> some View {
         let kind = store.fast(on: day)
         let isToday = calendar.isDateInToday(day)
+        let isAhead = calendar.startOfDay(for: day) > calendar.startOfDay(for: Date())
+        let editable = MyDayReach.isEditable(day, today: Date(), calendar: calendar)
         let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
         return Button {
             DIHaptics.soft()
-            choosingDay = day
+            if editable {
+                choosingDay = day
+            } else {
+                showsLocked = true
+            }
         } label: {
             Text(verbatim: "\(calendar.component(.day, from: day))")
                 .font(.subheadline.weight(isToday ? .heavy : .semibold).monospacedDigit())
@@ -166,21 +189,18 @@ struct FastingView: View {
                 .contentShape(shape)
         }
         .buttonStyle(DIPressableStyle())
+        .disabled(isAhead)
+        .opacity(isAhead ? 0.35 : (editable ? 1 : 0.6))
         .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.7), value: kind)
         .accessibilityLabel(Text(day, format: .dateTime.day().month(.wide)))
         .accessibilityValue(kind.map { Text(LocalizedStringKey($0.title)) } ?? Text("No fast recorded"))
+        .accessibilityIdentifier("fasting-day-" + DayKey.make(from: day))
     }
 
-    private var cells: [Date?] {
-        guard let range = calendar.range(of: .day, in: .month, for: month) else { return [] }
-        let firstWeekday = calendar.component(.weekday, from: month)
-        let leading = (firstWeekday - calendar.firstWeekday + 7) % 7
-        let days = range.compactMap { calendar.date(byAdding: .day, value: $0 - 1, to: month) }
-        return Array(repeating: nil, count: leading) + days.map { Optional($0) }
-    }
-
+    /// Another month, never one after this.
     private func shiftMonth(_ delta: Int) {
-        if let next = calendar.date(byAdding: .month, value: delta, to: month) { month = next }
+        guard let next = calendar.date(byAdding: .month, value: delta, to: month), next <= Date() else { return }
+        month = next
     }
 
     // MARK: Totals

@@ -163,8 +163,11 @@ final class MyDayStore {
         document.fasts[DayKey.make(from: day)]
     }
 
+    /// Records or clears the day's fast: by hand, for today and the 89 days
+    /// before it only (`MyDayReach`). False for any other day.
     @discardableResult
     func setFast(_ kind: FastKind?, on day: Date) -> Bool {
+        guard MyDayReach.isEditable(day, today: Date(), calendar: .current) else { return false }
         loadIfNeeded()
         var candidate = document
         candidate.fasts[DayKey.make(from: day)] = kind
@@ -201,9 +204,12 @@ final class MyDayStore {
     /// One tap: marks the practice on that day, or takes its mark off. The
     /// hand has the last word: the mark is the person's own from then on,
     /// and one taken off is not put back by the app that day. `writer` is
-    /// named in the announcement, so that it can pass over its own.
+    /// named in the announcement, so that it can pass over its own. Only
+    /// for today and the 89 days before it (`MyDayReach`): false for any
+    /// other day.
     @discardableResult
     func toggleMark(_ practiceID: String, on day: Date, by writer: AnyObject? = nil) -> Bool {
+        guard MyDayReach.isEditable(day, today: Date(), calendar: .current) else { return false }
         loadIfNeeded()
         let candidate = PracticeAutoMarks.toggledByHand(practiceID, dayKey: DayKey.make(from: day), in: document)
         guard save(candidate: candidate) else { return false }

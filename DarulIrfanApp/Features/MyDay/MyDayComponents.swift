@@ -364,15 +364,34 @@ struct MyDayWeekdayRow: View {
 
 /// A part of a page rises into place when the page opens (one part after
 /// another), and again, softly, each time it is scrolled onto the screen.
+/// Whether it rises is settled once, when the part is made: a part made
+/// again for another day (My Day's day strip) comes in with its day instead.
 private struct MyDayArrival: ViewModifier {
     let delay: Double
+    @State private var rises: Bool
+    @State private var shown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(delay: Double, rises: Bool) {
+        self.delay = delay
+        _rises = State(initialValue: rises)
+    }
 
     func body(content: Content) -> some View {
         // Read here: the transition's own closure cannot read the environment.
         let still = reduceMotion
+        let standing = shown || !rises || still
         content
-            .diAppear(delay: delay)
+            .opacity(standing ? 1 : 0)
+            .offset(y: standing ? 0 : 16)
+            .onAppear {
+                guard rises, !shown, !still else { return }
+                // Long pages must not leave later parts unseen for long.
+                let wait = delay.isFinite ? min(max(delay, 0), 0.4) : 0
+                withAnimation(.spring(response: 0.55, dampingFraction: 0.85).delay(wait)) {
+                    shown = true
+                }
+            }
             .scrollTransition(
                 .animated(.spring(response: 0.5, dampingFraction: 0.86)).threshold(.visible(0.05))
             ) { part, phase in
@@ -386,10 +405,108 @@ private struct MyDayArrival: ViewModifier {
 extension View {
     /// A part of My Day's pages arriving: with the page, in its turn, and
     /// whenever it comes onto the screen (from below when scrolling down,
-    /// from above when scrolling back). Under Reduce Motion it simply stands
-    /// where it is.
-    func myDayArrive(delay: Double = 0) -> some View {
-        modifier(MyDayArrival(delay: delay))
+    /// from above when scrolling back). `rises: false` leaves out the first
+    /// of these. Under Reduce Motion it simply stands where it is.
+    func myDayArrive(delay: Double = 0, rises: Bool = true) -> some View {
+        modifier(MyDayArrival(delay: delay, rises: rises))
+    }
+}
+
+// MARK: - A card's head and its round buttons
+
+/// The head of a card on My Day: a glossy orb with the card's glyph, its name
+/// and under the name what it counts (gold, its digits rolling), with the
+/// card's own buttons at the trailing edge. Two lines, so the name, the count
+/// and the buttons all fit at every width.
+struct MyDayCardHeader<Trailing: View>: View {
+    let titleKey: LocalizedStringKey
+    let systemImage: String
+    /// The orb turns gold: the part has something recorded on the day.
+    var gold = false
+    let subtitle: Text?
+    /// What the subtitle's digits follow.
+    var value = 0
+    var subtitleIdentifier: String? = nil
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        HStack(alignment: .center, spacing: DISpacing.sm) {
+            TodayOrbIcon(systemImage: systemImage, gold: gold, diameter: 38)
+                .animation(.easeInOut(duration: 0.4), value: gold)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(titleKey)
+                    .diInterfaceFont(.title3, weight: .heavy)
+                    .foregroundStyle(DIColor.textPrimary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .accessibilityAddTraits(.isHeader)
+                if let subtitle {
+                    MyDayCount(text: subtitle, value: value)
+                        .accessibilityIdentifier(subtitleIdentifier ?? "")
+                }
+            }
+            Spacer(minLength: DISpacing.xs)
+            HStack(spacing: 6) {
+                trailing()
+            }
+        }
+    }
+}
+
+/// The face of a card's round button: its glyph on the redesign's chip, 40
+/// points across within a 44 point target.
+struct MyDayRoundFace: View {
+    let systemImage: String
+    var gold = false
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .diInterfaceFont(.subheadline, weight: .bold)
+            .foregroundStyle(gold ? TodayGradients.onGold : TodayPalette.emerald)
+            .frame(width: 40, height: 40)
+            .background(gold ? AnyShapeStyle(TodayGradients.gold) : AnyShapeStyle(TodayPalette.chipFill), in: Circle())
+            .overlay(Circle().stroke(TodayPalette.glassEdge, lineWidth: 1))
+            .frame(width: 44, height: 44)
+            .contentShape(Circle())
+    }
+}
+
+/// A card's round button that does something on the page itself.
+struct MyDayRoundButton: View {
+    let systemImage: String
+    let label: LocalizedStringKey
+    let identifier: String
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            DIHaptics.soft()
+            action()
+        } label: {
+            MyDayRoundFace(systemImage: systemImage)
+        }
+        .buttonStyle(DIPressableStyle())
+        .accessibilityLabel(Text(label))
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+/// Under a day older than the 90 that can be changed (`MyDayReach`): why it
+/// is shown and not changed.
+struct MyDayLockedNote: View {
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: "lock.fill")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(TodayPalette.goldText)
+                .accessibilityHidden(true)
+            Text("Only the last 90 days can be changed.")
+                .diInterfaceFont(.caption)
+                .foregroundStyle(DIColor.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("my-day-locked-note")
     }
 }
 
