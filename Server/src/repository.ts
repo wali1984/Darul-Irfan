@@ -1,7 +1,8 @@
 import type { AppBootstrap, Env, LiveBroadcast, LiveCue, OfficialFeedItem, RemoteZikrSchedule } from "./contracts";
 import { currentCue } from "./liveRelay";
 import { paltalkRoomStatus } from "./paltalkRoom";
-import { isoSeconds, parseJSON, validHTTPURL, wholeSeconds } from "./util";
+import { isoSeconds, json, parseJSON, validHTTPURL, wholeSeconds } from "./util";
+import { mayUseFullApp } from "./appAccess";
 import { schemaVersion } from "./contracts";
 import { integrationStatus } from "./community";
 
@@ -81,16 +82,24 @@ export async function bootstrap(env: Env): Promise<AppBootstrap> {
   };
 }
 
+/** A recording of the daily online Zikr: a video whose title holds "online zikr", the rule the apps use (iOS
+ *  `ZikrHomeViewModel.isZikrRecording`, Android `RecordedZikr`). Owner 2026-12-08: "for Zikr recordings this is
+ *  only accessible to admins. general public shouldnt have access to recorded zikr Youtube". So the public feed
+ *  leaves them out for every app, the ones already in people's hands included, and the people offered the full
+ *  app read them from GET /v1/members/recorded-zikr. A Halqah admin's own list of past zikr to play
+ *  (recordings.ts) reads feed_items itself and keeps them. */
+const RECORDED_ZIKR = "(video_id IS NOT NULL AND lower(title) LIKE '%online zikr%')";
+
 export async function feed(env: Env, limit: number, cursor?: string): Promise<{ items: OfficialFeedItem[]; nextCursor?: string }> {
   const bounded = Math.max(1, Math.min(50, limit));
   const position = cursor ? decodeFeedCursor(cursor) : undefined;
   const sql = position
     ? `SELECT * FROM feed_items WHERE publication_status='published' AND is_hidden=0
-       AND (expires_at IS NULL OR expires_at>datetime('now'))
+       AND (expires_at IS NULL OR expires_at>datetime('now')) AND NOT ${RECORDED_ZIKR}
        AND (is_featured < ? OR (is_featured = ? AND (published_at < ? OR (published_at = ? AND id < ?))))
        ORDER BY is_featured DESC,published_at DESC,id DESC LIMIT ?`
     : `SELECT * FROM feed_items WHERE publication_status='published' AND is_hidden=0
-       AND (expires_at IS NULL OR expires_at>datetime('now'))
+       AND (expires_at IS NULL OR expires_at>datetime('now')) AND NOT ${RECORDED_ZIKR}
        ORDER BY is_featured DESC,published_at DESC,id DESC LIMIT ?`;
   const statement = position
     ? env.DB.prepare(sql).bind(position.featured, position.featured, position.date, position.date, position.id, bounded + 1)
@@ -99,22 +108,42 @@ export async function feed(env: Env, limit: number, cursor?: string): Promise<{ 
   const visible = rows.slice(0, bounded);
   const items: OfficialFeedItem[] = [];
   for (const row of visible) {
-    // One unreadable date would fail the app's whole page, so such an item
-    // is left out rather than sent.
-    const publishedAt = isoSeconds(row.published_at);
-    if (!publishedAt) continue;
-    items.push({
-      id: String(row.id), source: row.source as OfficialFeedItem["source"], kind: row.kind as OfficialFeedItem["kind"],
-      title: String(row.title), body: typeof row.body === "string" ? row.body : undefined, sourceURL: String(row.source_url),
-      imageURL: validHTTPURL(row.image_url), videoID: typeof row.video_id === "string" ? row.video_id : undefined,
-      ...feedTarget(row.source, String(row.id)),
-      publishedAt, isFeatured: Number(row.is_featured) === 1
-    });
+    const item = feedItem(row);
+    if (item) items.push(item);
   }
   // The cursor keeps the stored text of the last row: the next page's SQL
   // compares against exactly that.
   const last = rows.length > bounded ? visible.at(-1) : undefined;
   return { items, nextCursor: last ? encodeFeedCursor(Number(last.is_featured) === 1, String(last.published_at), String(last.id)) : undefined };
+}
+
+/** A stored row as the apps read it. One unreadable date would fail the app's whole page, so such an item is
+ *  left out rather than sent. */
+function feedItem(row: Row): OfficialFeedItem | undefined {
+  const publishedAt = isoSeconds(row.published_at);
+  if (!publishedAt) return undefined;
+  return {
+    id: String(row.id), source: row.source as OfficialFeedItem["source"], kind: row.kind as OfficialFeedItem["kind"],
+    title: String(row.title), body: typeof row.body === "string" ? row.body : undefined, sourceURL: String(row.source_url),
+    imageURL: validHTTPURL(row.image_url), videoID: typeof row.video_id === "string" ? row.video_id : undefined,
+    ...feedTarget(row.source, String(row.id)),
+    publishedAt, isFeatured: Number(row.is_featured) === 1
+  };
+}
+
+/** GET /v1/members/recorded-zikr: the daily online Zikr's recordings, newest first (30 at most), for the people
+ *  offered the full app (the app's admins and the people on the console's list); 403 for everyone else. */
+export async function recordedZikr(env: Env, memberID: string): Promise<Response> {
+  if (!await mayUseFullApp(env, memberID)) return json({ error: "Recordings are for the app's admins" }, { status: 403 });
+  const rows = (await env.DB.prepare(`SELECT * FROM feed_items WHERE publication_status='published' AND is_hidden=0
+       AND (expires_at IS NULL OR expires_at>datetime('now')) AND ${RECORDED_ZIKR}
+       ORDER BY published_at DESC,id DESC LIMIT 30`).all<Row>()).results;
+  const items: OfficialFeedItem[] = [];
+  for (const row of rows) {
+    const item = feedItem(row);
+    if (item) items.push(item);
+  }
+  return json({ items });
 }
 
 /** What a feed item opens inside the app. A website item is stored as

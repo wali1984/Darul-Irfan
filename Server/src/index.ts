@@ -7,7 +7,7 @@ import type { AndroidDeviceRegistration, DeviceRegistration, Env } from "./contr
 import { refreshPaltalkRoom } from "./paltalkRoom";
 import { liveAudioFile, liveCue, listenerConfig } from "./liveRelay";
 import { adminRequest } from "./admin";
-import { bootstrap, feed, liveBroadcast } from "./repository";
+import { bootstrap, feed, liveBroadcast, recordedZikr } from "./repository";
 import { refreshWebsiteCatalog, refreshYouTube } from "./sources";
 import { cleanText, isUUID, json, redactDiagnostics, sha256 } from "./util";
 import { whatsappSubscription, whatsappWebhook } from "./whatsapp";
@@ -304,6 +304,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (request.method === "POST" && path === "/v1/groups") return createHalqah(env, member, await body());
     if (request.method === "GET" && path === "/v1/members") return memberDirectory(env, member);
     if (request.method === "GET" && path === "/v1/members/me") return me(env, member);
+    // The daily online Zikr's recordings: for the people offered the full app only (owner 2026-12-08); the
+    // public feed leaves them out (repository.ts).
+    if (request.method === "GET" && path === "/v1/members/recorded-zikr") return recordedZikr(env, member);
     if (request.method === "PUT" && path === "/v1/members/me") return renameMember(env, member, await body());
     if (request.method === "POST" && path === "/v1/members/signout") return signOutMember(request, env, member, await body());
     if (request.method === "POST" && path === "/v1/members/devices") return registerMemberDevice(env, member, await body());
