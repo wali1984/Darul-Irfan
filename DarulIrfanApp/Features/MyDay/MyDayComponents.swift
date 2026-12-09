@@ -239,34 +239,6 @@ extension View {
     }
 }
 
-/// The foot of a card: the way to the part's full page (a chevron), or
-/// something the card opens over itself (its own glyph).
-struct MyDayLinkLabel: View {
-    let titleKey: LocalizedStringKey
-    var systemImage = "chevron.forward"
-
-    var body: some View {
-        HStack(spacing: DISpacing.sm) {
-            Text(titleKey)
-                .diInterfaceFont(.subheadline, weight: .bold)
-                .multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
-            Image(systemName: systemImage)
-                .diInterfaceFont(.caption, weight: .bold)
-                .accessibilityHidden(true)
-        }
-        .foregroundStyle(TodayPalette.emerald)
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-        .padding(.top, DISpacing.xs)
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(TodayPalette.rowEdge)
-                .frame(height: 1)
-        }
-    }
-}
-
 /// The line under a finished part: MashaAllah, in gold, with one slow band
 /// of light passing over it (none under Reduce Motion).
 struct MyDayDoneLine: View {
@@ -415,9 +387,12 @@ extension View {
 // MARK: - A card's head and its round buttons
 
 /// The head of a card on My Day: a glossy orb with the card's glyph, its name
-/// and under the name what it counts (gold, its digits rolling), with the
-/// card's own buttons at the trailing edge. Two lines, so the name, the count
-/// and the buttons all fit at every width.
+/// and under the name what it counts (gold, its digits rolling) with, when
+/// the card has one, a small info button saying what the card means; the
+/// card's own round buttons (two at most) at the trailing edge. The name
+/// keeps to one line: it comes first for the row's width and shrinks a
+/// little rather than wrap. At the largest text sizes the name has the whole
+/// row and the count and the buttons go on the line under it.
 struct MyDayCardHeader<Trailing: View>: View {
     let titleKey: LocalizedStringKey
     let systemImage: String
@@ -427,29 +402,101 @@ struct MyDayCardHeader<Trailing: View>: View {
     /// What the subtitle's digits follow.
     var value = 0
     var subtitleIdentifier: String? = nil
+    /// What the card means, behind the small info button beside the count.
+    var info: MyDayCardInfo? = nil
     @ViewBuilder var trailing: () -> Trailing
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(alignment: .center, spacing: DISpacing.sm) {
-            TodayOrbIcon(systemImage: systemImage, gold: gold, diameter: 38)
-                .animation(.easeInOut(duration: 0.4), value: gold)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(titleKey)
-                    .diInterfaceFont(.title3, weight: .heavy)
-                    .foregroundStyle(DIColor.textPrimary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                    .accessibilityAddTraits(.isHeader)
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: DISpacing.xs) {
+                HStack(alignment: .center, spacing: DISpacing.sm) {
+                    orb
+                    title
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(alignment: .center, spacing: 6) {
+                    countLine
+                    Spacer(minLength: DISpacing.xs)
+                    HStack(spacing: 6) {
+                        trailing()
+                    }
+                }
+            }
+        } else {
+            HStack(alignment: .center, spacing: DISpacing.sm) {
+                orb
+                VStack(alignment: .leading, spacing: 1) {
+                    title
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    countLine
+                }
+                .layoutPriority(1)
+                Spacer(minLength: DISpacing.xs)
+                HStack(spacing: 6) {
+                    trailing()
+                }
+            }
+        }
+    }
+
+    private var orb: some View {
+        TodayOrbIcon(systemImage: systemImage, gold: gold, diameter: 38)
+            .animation(.easeInOut(duration: 0.4), value: gold)
+    }
+
+    private var title: some View {
+        Text(titleKey)
+            .diInterfaceFont(.title3, weight: .heavy)
+            .foregroundStyle(DIColor.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder
+    private var countLine: some View {
+        if subtitle != nil || info != nil {
+            HStack(spacing: 6) {
                 if let subtitle {
                     MyDayCount(text: subtitle, value: value)
                         .accessibilityIdentifier(subtitleIdentifier ?? "")
                 }
-            }
-            Spacer(minLength: DISpacing.xs)
-            HStack(spacing: 6) {
-                trailing()
+                if let info {
+                    MyDayInfoButton(identifier: info.identifier, action: info.open)
+                }
             }
         }
+    }
+}
+
+/// A card's info button: what it opens (the card's own sheet) and the
+/// identifier the tests know it by.
+struct MyDayCardInfo {
+    let identifier: String
+    let open: () -> Void
+}
+
+/// The small info button beside a card's count: what the card means, in a
+/// sheet. Its glyph is small; the place a finger can touch is 44 points.
+struct MyDayInfoButton: View {
+    let identifier: String
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            DIHaptics.soft()
+            action()
+        } label: {
+            Image(systemName: "info.circle")
+                .diInterfaceFont(.subheadline, weight: .semibold)
+                .foregroundStyle(TodayPalette.emerald)
+                .frame(width: 24, height: 24)
+                .contentShape(Rectangle().inset(by: -10))
+        }
+        .buttonStyle(DIPressableStyle())
+        .accessibilityLabel(Text("How it works"))
+        .accessibilityIdentifier(identifier)
     }
 }
 

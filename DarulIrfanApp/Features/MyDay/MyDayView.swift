@@ -163,8 +163,11 @@ struct MyDayView: View {
                         total: MyDayProgress.total(practices: store.practices.count)
                     )
                 },
+                inset: DISpacing.md,
                 onSelect: { choose($0) }
             )
+            // To the screen's edges, past the page's own margin.
+            .padding(.horizontal, -DISpacing.md)
         }
     }
 

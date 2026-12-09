@@ -184,20 +184,26 @@ struct MyDayHero: View {
         return MyDayTripleRing(
             practices: practiceShare,
             prayers: Double(prayed) / Double(Prayer.obligatory.count),
-            fast: fast == nil ? 0 : 1
+            fast: fast == nil ? 0 : 1,
+            lineWidth: 9,
+            gap: 3
         ) {
-            VStack(spacing: 0) {
+            // Within the innermost band's opening, 70 points across: fixed
+            // sizes (the legend beside the ring carries the same counts in
+            // the reader's own text size), and a second line no wider than
+            // the opening is where it sits, in either language.
+            VStack(spacing: -2) {
                 MyDayRollingText(text: Text(verbatim: "\(done)"), value: done)
-                    .font(.system(size: 30, weight: .heavy, design: .rounded))
+                    .font(.system(size: 26, weight: .heavy, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(Color.white)
                 Text("out of \(total)")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(Self.paleGold)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
+                    .frame(width: 50)
             }
-            .frame(width: 62)
         }
         .frame(width: 136, height: 136)
         .accessibilityHidden(true)
@@ -271,7 +277,7 @@ struct MyDayArc: View {
                 .trim(from: 0, to: min(1, max(0, shown)))
                 .stroke(fill, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .shadow(color: shown >= 1 ? glowColor.opacity(0.8) : Color.clear, radius: 6)
+                .shadow(color: shown >= 1 ? glowColor.opacity(0.55) : Color.clear, radius: 4)
         }
         .padding(lineWidth / 2)
         .onAppear { draw(to: progress, after: delay) }

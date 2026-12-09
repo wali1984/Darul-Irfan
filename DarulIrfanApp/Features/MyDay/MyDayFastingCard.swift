@@ -246,7 +246,7 @@ struct MyDayFastChoice: View {
         switch option {
         case nil: return Text("None")
         case .ramadan: return Text("Ramadan")
-        case .qada: return Text("Qada")
+        case .qada: return Text("Qaza")
         case .voluntary: return Text("Voluntary")
         }
     }

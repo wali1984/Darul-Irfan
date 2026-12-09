@@ -41835,13 +41835,13 @@
         }
       }
     },
-    "Qada": {
+    "Qaza": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qada"
+            "value": "Qaza"
           }
         },
         "ur": {

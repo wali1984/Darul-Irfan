@@ -146,13 +146,6 @@ struct SelfAccountabilityView: View {
                 }
                 .buttonStyle(DIPressableStyle())
             }
-            Button {
-                isEditingList = true
-            } label: {
-                MyDayLinkLabel(titleKey: "Edit list", systemImage: "slider.horizontal.3")
-            }
-            .buttonStyle(DIPressableStyle())
-            .accessibilityIdentifier("self-accountability-edit-list")
         }
         .animation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.85), value: complete)
         .myDayCard(finished: complete)

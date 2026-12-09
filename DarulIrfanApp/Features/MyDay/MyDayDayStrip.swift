@@ -50,6 +50,9 @@ struct MyDayDayStrip: View {
     let calendar: Calendar
     /// How much of a day is marked: done and the whole.
     let counts: (Date) -> (done: Int, total: Int)
+    /// The strip runs to the screen's edges; at rest its first and last days
+    /// keep this far in, in line with the page.
+    var inset: CGFloat = DISpacing.md
     let onSelect: (Date) -> Void
 
     @Namespace private var pill
@@ -64,9 +67,12 @@ struct MyDayDayStrip: View {
                             .id(key(day))
                     }
                 }
-                .padding(.horizontal, 2)
-                .padding(.vertical, 4)
+                // Room for the chosen day's shadow, which the strip would
+                // otherwise cut; the page does not keep that room.
+                .padding(.vertical, 12)
             }
+            .contentMargins(.horizontal, inset, for: .scrollContent)
+            .padding(.vertical, -10)
             .onAppear {
                 proxy.scrollTo(key(selected), anchor: .center)
             }

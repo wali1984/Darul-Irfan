@@ -125,6 +125,8 @@ struct PracticeChecklist: View {
             }
             .buttonStyle(DIPressableStyle())
             .disabled(!editable)
+            // A day that cannot be changed is shown a little faded.
+            .opacity(editable ? 1 : 0.6)
             .accessibilityElement(children: .combine)
             .accessibilityValue(marked ? Text("Done") : Text("Not marked"))
             .accessibilityAddTraits(marked ? [.isButton, .isSelected] : .isButton)
@@ -175,18 +177,20 @@ private struct PracticeSourceHint: View {
 }
 
 /// The way to where a practice is done: Your Daily Personal Zikr, the Zikr
-/// tab, the Qur'an.
+/// tab, the Qur'an. In the list it wears the place's glyph; on a tile, whose
+/// orb already shows that glyph, an arrow out.
 private struct PracticeOpenButton: View {
     let source: PracticeAutoMarks.Source
     let route: AppRoute
     var diameter: CGFloat = 36
+    var systemImage: String? = nil
 
     var body: some View {
         Button {
             DIHaptics.soft()
             DeepLinkRouter.shared.open(route)
         } label: {
-            Image(systemName: source.systemImage)
+            Image(systemName: systemImage ?? source.systemImage)
                 .diInterfaceFont(.footnote, weight: .bold)
                 .foregroundStyle(TodayPalette.emerald)
                 .frame(width: diameter, height: diameter)
@@ -261,20 +265,18 @@ struct PracticeGrid: View {
 
     /// The rows are laid out at once, not lazily: there are only a few, every
     /// tile is there for VoiceOver, and the tiles of a row share one height.
+    /// A last tile alone in its row is one wide tile across it, not half a
+    /// row with a gap beside it.
     var body: some View {
         let perRow = dynamicTypeSize.isAccessibilitySize ? 1 : 2
         VStack(spacing: 10) {
             ForEach(rows(perRow: perRow)) { row in
+                let wide = row.slots.count < perRow || perRow == 1
                 HStack(alignment: .top, spacing: 10) {
                     ForEach(row.slots) { slot in
-                        tile(slot.practice)
+                        tile(slot.practice, wide: wide)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .myDayArrive(delay: 0.1 + 0.04 * Double(slot.index), rises: rises)
-                    }
-                    if row.slots.count < perRow {
-                        Color.clear
-                            .frame(maxWidth: .infinity, maxHeight: 0)
-                            .accessibilityHidden(true)
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -289,7 +291,7 @@ struct PracticeGrid: View {
         }
     }
 
-    private func tile(_ practice: AccountabilityPractice) -> some View {
+    private func tile(_ practice: AccountabilityPractice, wide: Bool) -> some View {
         let marked = store.isMarked(practice.id, on: day)
         let source = practice.isBuiltIn ? PracticeAutoMarks.source(of: practice.id) : nil
         let byApp = marked && store.isMarkedByApp(practice.id, on: day)
@@ -297,7 +299,7 @@ struct PracticeGrid: View {
             guard offersLinks, editable, !marked, let source, let route = source.route else { return nil }
             return (source, route)
         }()
-        return PracticeTile(practice: practice, marked: marked, byApp: byApp, way: way, editable: editable) {
+        return PracticeTile(practice: practice, marked: marked, byApp: byApp, way: way, editable: editable, wide: wide) {
             toggle(practice)
         }
     }
@@ -324,7 +326,8 @@ struct PracticeGrid: View {
 
 /// One practice as a tile: its glyph, its name and its mark. Marked, it is
 /// emerald with a gold check that springs in; marked by the app, it says so
-/// in small gold type.
+/// in small gold type. A wide tile (alone in its row, or at the largest text
+/// sizes) lays the same out in one line: glyph, name, mark.
 private struct PracticeTile: View {
     let practice: AccountabilityPractice
     let marked: Bool
@@ -332,47 +335,35 @@ private struct PracticeTile: View {
     /// The way to where the practice is done, offered on an empty tile.
     let way: (PracticeAutoMarks.Source, AppRoute)?
     let editable: Bool
+    var wide = false
     let onToggle: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private static let paleGold = Color(hex: 0xFFE9A8)
+    /// Where the way out sits on a wide tile: just before the mark.
+    private static let wayInset: CGFloat = 12 + 26 + 6
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         let bounce: [CGFloat] = reduceMotion ? [1] : [1, 1.045, 1]
-        ZStack(alignment: .bottomTrailing) {
+        ZStack(alignment: wide ? .trailing : .bottomTrailing) {
             Button(action: onToggle) {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(alignment: .top, spacing: 6) {
-                        TodayOrbIcon(systemImage: PracticeGlyph.systemImage(for: practice), gold: marked, diameter: 34)
-                        Spacer(minLength: 4)
-                        MyDayGoldCheck(marked: marked)
-                    }
-                    title
-                        .diInterfaceFont(.subheadline, weight: .bold)
-                        .foregroundStyle(marked ? Color.white : DIColor.textPrimary)
-                        .multilineTextAlignment(.leading)
-                        .lineLimit(3)
-                        .minimumScaleFactor(0.85)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                    if byApp {
-                        HStack(spacing: 4) {
-                            Image(systemName: "sparkle")
-                                .font(.caption2.weight(.bold))
-                                .accessibilityHidden(true)
-                            Text("Marked by the app")
-                                .diInterfaceFont(.caption2, weight: .semibold)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                        }
-                        .foregroundStyle(Self.paleGold)
-                        .transition(.opacity)
+                Group {
+                    if wide {
+                        wideFace
+                    } else {
+                        squareFace
                     }
                 }
                 .padding(12)
-                .frame(maxWidth: .infinity, minHeight: 118, maxHeight: .infinity, alignment: .topLeading)
+                .frame(
+                    maxWidth: .infinity,
+                    minHeight: wide ? 72 : 118,
+                    maxHeight: .infinity,
+                    alignment: wide ? .leading : .topLeading
+                )
                 .background(marked ? AnyShapeStyle(TodayGradients.emerald) : AnyShapeStyle(TodayPalette.chipFill), in: shape)
                 .overlay(shape.stroke(marked ? Color(hex: 0x34B98A).opacity(0.55) : TodayPalette.tileEdge, lineWidth: 1))
                 .shadow(color: marked ? Color(hex: 0x0B7250).opacity(0.32) : Color.clear, radius: 9, y: 5)
@@ -392,12 +383,69 @@ private struct PracticeTile: View {
             .accessibilityIdentifier("practice-" + (practice.isBuiltIn ? practice.id : "own"))
 
             if let way {
-                PracticeOpenButton(source: way.0, route: way.1, diameter: 32)
-                    .padding(2)
+                PracticeOpenButton(source: way.0, route: way.1, diameter: 32, systemImage: "arrow.up.forward")
+                    .padding(EdgeInsets(top: 2, leading: 2, bottom: 2, trailing: wide ? Self.wayInset : 2))
                     .transition(.opacity)
             }
         }
         .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.78), value: marked)
+    }
+
+    /// Glyph and mark across the top, the name under them, and at the foot
+    /// whether the app marked it.
+    private var squareFace: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 6) {
+                TodayOrbIcon(systemImage: PracticeGlyph.systemImage(for: practice), gold: marked, diameter: 34)
+                Spacer(minLength: 4)
+                MyDayGoldCheck(marked: marked)
+            }
+            name(lines: 3)
+            Spacer(minLength: 0)
+            if byApp {
+                byAppLine
+            }
+        }
+    }
+
+    /// Glyph, name (with whether the app marked it under it) and mark in one
+    /// line; room is kept for the way out when there is one.
+    private var wideFace: some View {
+        HStack(alignment: .center, spacing: 12) {
+            TodayOrbIcon(systemImage: PracticeGlyph.systemImage(for: practice), gold: marked, diameter: 34)
+            VStack(alignment: .leading, spacing: 4) {
+                name(lines: dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                if byApp {
+                    byAppLine
+                }
+            }
+            Spacer(minLength: way == nil ? 6 : Self.wayInset)
+            MyDayGoldCheck(marked: marked)
+        }
+    }
+
+    private func name(lines: Int?) -> some View {
+        title
+            .diInterfaceFont(.subheadline, weight: .bold)
+            .foregroundStyle(marked ? Color.white : DIColor.textPrimary)
+            .multilineTextAlignment(.leading)
+            .lineLimit(lines)
+            .minimumScaleFactor(0.85)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var byAppLine: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "sparkle")
+                .font(.caption2.weight(.bold))
+                .accessibilityHidden(true)
+            Text("Marked by the app")
+                .diInterfaceFont(.caption2, weight: .semibold)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .foregroundStyle(Self.paleGold)
+        .transition(.opacity)
     }
 
     private var title: Text {
@@ -486,11 +534,9 @@ struct MyDayPracticeCard: View {
                 gold: complete,
                 subtitle: practices.isEmpty ? nil : Text("\(done) of \(practices.count)"),
                 value: done,
-                subtitleIdentifier: "my-day-practice-count"
+                subtitleIdentifier: "my-day-practice-count",
+                info: MyDayCardInfo(identifier: "my-day-practice-info", open: { showsInfo = true })
             ) {
-                MyDayRoundButton(systemImage: "info", label: "How it works", identifier: "my-day-practice-info") {
-                    showsInfo = true
-                }
                 NavigationLink {
                     SelfAccountabilityView(startDay: day)
                         .myDayZoomDestination("self-accountability", in: zoom)

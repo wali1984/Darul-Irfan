@@ -2552,15 +2552,18 @@ final class RedesignScreenshotTests: XCTestCase {
             shot("my-day-past-day")
             XCTAssertTrue(app.buttons["my-day-strip-today"].waitForExistence(timeout: 3), "A past day offers the way back to today")
 
-            // One of its practices marked by hand, and taken off again.
-            let durood = app.buttons["practice-durood"]
-            if bring(durood) {
-                let was = durood.isSelected
-                durood.tap()
+            // One of its practices not yet marked, marked by hand, and the
+            // mark taken off again.
+            let practice = ["practice-istighfar", "practice-durood", "practice-congregation"]
+                .map { app.buttons[$0] }
+                .first { $0.exists && !$0.isSelected } ?? app.buttons["practice-durood"]
+            if bring(practice) {
+                let was = practice.isSelected
+                practice.tap()
                 pause(1.2)
-                XCTAssertNotEqual(durood.isSelected, was, "A past day's practice is changed by hand")
+                XCTAssertNotEqual(practice.isSelected, was, "A past day's practice is changed by hand")
                 shot("my-day-past-day-marked")
-                durood.tap()
+                practice.tap()
                 pause(1)
             } else {
                 XCTFail("A past day shows its practices")

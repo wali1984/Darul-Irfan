@@ -189,11 +189,9 @@ struct MyDayPrayerCard: View {
                 gold: complete,
                 subtitle: Text("\(prayed) of 5 prayed"),
                 value: prayed,
-                subtitleIdentifier: "my-day-prayer-count"
+                subtitleIdentifier: "my-day-prayer-count",
+                info: MyDayCardInfo(identifier: "my-day-prayer-info", open: { showsInfo = true })
             ) {
-                MyDayRoundButton(systemImage: "info", label: "How it works", identifier: "my-day-prayer-info") {
-                    showsInfo = true
-                }
                 NavigationLink {
                     PrayerYearTrackerView(model: model)
                         .myDayZoomDestination("prayer-year", in: zoom)
