@@ -15,7 +15,7 @@ import { revisionFloor } from "./content";
 // half of this file is therefore those tools' reading of a page, step for
 // step; test/lectures.test.ts holds it to them on the site's own pages.
 
-const SITE = "https://www.naqshbandiaowaisiah.org";
+export const SITE = "https://www.naqshbandiaowaisiah.org";
 /** How the seed tools name themselves to the site (official_site.py). */
 const USER_AGENT = "Mozilla/5.0 (DarulIrfanAudit/1.0)";
 const REVISION = "media:revision", READ = "media:read";
@@ -95,9 +95,9 @@ function unescape(text: string): string {
 // MARK: - A page, as the seed tools' reader holds it
 
 /** One element: where its tag opens, and where what is inside it begins and ends. */
-interface El { name: string; attrs: Map<string, string>; start: number; inner: number; innerEnd: number }
+export interface El { name: string; attrs: Map<string, string>; start: number; inner: number; innerEnd: number }
 /** A page's elements in order, and what of it is not text (tags, comments, a script's inside) as pairs of from and to. */
-interface Page { html: string; all: El[]; cuts: number[] }
+export interface Page { html: string; all: El[]; cuts: number[] }
 
 /** Elements that never hold anything, as the seed tools' reader knows them. */
 const VOID = new Set(["area", "base", "basefont", "bgsound", "br", "col", "command", "embed", "frame", "hr", "image", "img", "input", "isindex",
@@ -112,7 +112,7 @@ const END = /<\/([A-Za-z][^\t\n\r\f />]*)[^>]*>/y;
 /** Every element of the page in order. An end tag closes the nearest open element of its name with
  *  all that was opened inside it, and does nothing when none is open: the rule of the reader the
  *  seed tools use, so a row holds here exactly what it holds there. */
-function read(html: string): Page {
+export function read(html: string): Page {
   const all: El[] = [], open: El[] = [], cuts: number[] = [];
   let at = 0;
   for (;;) {
@@ -181,11 +181,11 @@ function read(html: string): Page {
   return { html, all, cuts };
 }
 
-const within = (el: El, of: El) => el.start >= of.inner && el.start < of.innerEnd;
-const hasClass = (el: El, name: string) => (el.attrs.get("class") ?? "").split(/[ \t\n\f\r]+/).includes(name);
+export const within = (el: El, of: El) => el.start >= of.inner && el.start < of.innerEnd;
+export const hasClass = (el: El, name: string) => (el.attrs.get("class") ?? "").split(/[ \t\n\f\r]+/).includes(name);
 
 /** An element's text: each run of text between two tags trimmed, the runs joined by one space. */
-function textOf(page: Page, el: El): string {
+export function textOf(page: Page, el: El): string {
   const { html, cuts } = page, runs: string[] = [];
   const take = (from: number, to: number) => {
     if (to <= from) return;
@@ -212,7 +212,7 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 const SITE_DATE = /^(\d{2})-([A-Za-z]{3})-(\d{4})$/;
 
 /** "04-Oct-2026" as 2026-10-04; null when it is not a day of the calendar. */
-function siteDate(text: string): string | null {
+export function siteDate(text: string): string | null {
   const parts = SITE_DATE.exec(text);
   if (!parts) return null;
   const day = Number(parts[1]), month = MONTHS.indexOf((parts[2] ?? "").toLowerCase()) + 1, year = Number(parts[3]);
@@ -446,7 +446,7 @@ function videoID(raw: string | undefined): string | null {
 const onSite = (url: string) => url.startsWith(`${SITE}/`);
 
 /** A page of the site: its status and, when it answered 200, its text. Status 0 when it did not answer at all. */
-async function page(path: string): Promise<{ status: number; text: string }> {
+export async function page(path: string): Promise<{ status: number; text: string }> {
   const url = path.startsWith("/") ? `${SITE}${path}` : path;
   if (!onSite(url)) return { status: 0, text: "" };
   try {
@@ -493,11 +493,11 @@ async function videoStands(video: string, date: string): Promise<"yes" | "no" | 
   } catch { return "later"; }
 }
 
-async function setting(env: Env, key: string): Promise<string | null> {
+export async function setting(env: Env, key: string): Promise<string | null> {
   return (await env.DB.prepare("SELECT value FROM content_settings WHERE key=?").bind(key).first<{ value: string }>())?.value ?? null;
 }
 
-const keep = (env: Env, key: string, value: string, at: string) =>
+export const keep = (env: Env, key: string, value: string, at: string) =>
   env.DB.prepare("INSERT INTO content_settings(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at").bind(key, value, at);
 
 /** What the last gathering did; an empty record before the first. */

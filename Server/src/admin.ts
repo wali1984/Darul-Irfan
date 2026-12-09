@@ -1,5 +1,6 @@
 import type { Env } from "./contracts";
 import { lecturesRead } from "./lectures";
+import { programmesRead } from "./programmes";
 import { cleanText, json, validHTTPURL, validISODate } from "./util";
 import { authenticatedActor } from "./access";
 import { sendTopicPush } from "./apns";
@@ -32,7 +33,7 @@ export async function adminRequest(request: Request, env: Env, path: string): Pr
     const health = await env.DB.prepare("SELECT * FROM source_health ORDER BY source").all();
     const degraded = health.results.some(row => row.status === "degraded");
     // `lectures`: what the last reading of the site's lecture list did (pw/MEDIA_FEED_CONTRACT.md).
-    return json({ ok: !degraded, environment: env.ENVIRONMENT, sources: health.results, listeners: await listenerHealth(env), lectures: await lecturesRead(env) });
+    return json({ ok: !degraded, environment: env.ENVIRONMENT, sources: health.results, listeners: await listenerHealth(env), lectures: await lecturesRead(env), programmes: await programmesRead(env) });
   }
   if (request.method === "GET" && path.startsWith("/admin/api/preview/announcements/")) {
     const id = entityID(path); if (!id) return json({ error: "Invalid announcement ID" }, { status: 400 });

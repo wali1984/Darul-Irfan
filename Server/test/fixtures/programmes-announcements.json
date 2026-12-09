@@ -1,0 +1,1085 @@
+{
+ "announcements": [
+  {
+   "number": "4325",
+   "name": "2026-11-07-mahana-ijtima-dar-ul-irfan-munarah",
+   "day": "07-Nov-2026",
+   "titleUrdu": "دوروزہ ماہانہ روحانی اجتماع مرکز دارالعرفان منارہ",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "4294",
+   "name": "2026-10-09-salana-tour-america",
+   "day": "09-Oct-2026",
+   "titleUrdu": "سالانہ دورہ امریکہ 2026",
+   "kind": null
+  },
+  {
+   "number": "4293",
+   "name": "2026-10-08-salana-tour-canada-2026",
+   "day": "08-Oct-2026",
+   "titleUrdu": "سالانہ دورہ کینیڈا 2026",
+   "kind": null
+  },
+  {
+   "number": "4276",
+   "name": "2026-09-05-mahana-ijtima-dar-ul-irfan-munarah",
+   "day": "05-Sep-2026",
+   "titleUrdu": "دوروزہ ماہانہ روحانی اجتماع مرکز دارالعرفان منارہ",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "4268",
+   "name": "2026-08-16-salana-baisat-e-rehmat-e-alam-saw-conferences-2026",
+   "day": "16-Aug-2026",
+   "titleUrdu": "سالانہ بعثت رحمت عالم صلی اللہ علیہ وسلم کانفرنسز 2026",
+   "kind": null
+  },
+  {
+   "number": "4190",
+   "name": "2026-06-06-40-roza-salana-ijtima-2026",
+   "day": "06-Jun-2026",
+   "titleUrdu": "سالانہ روحانی تربیتی اجتماع",
+   "kind": "salanaIjtema"
+  },
+  {
+   "number": "3992",
+   "name": "2026-04-06-uk-visit-april-2026",
+   "day": "06-Apr-2026",
+   "titleUrdu": "یو کے وزٹ اپریل 2026",
+   "kind": null
+  },
+  {
+   "number": "3749",
+   "name": "2026-01-03-mahana-ijtima-dar-ul-irfan-munarah",
+   "day": "03-Jan-2026",
+   "titleUrdu": "دوروزہ ماہانہ روحانی اجتماع مرکز دارالعرفان منارہ",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "3605",
+   "name": "2025-12-11-karachi-visit-2025",
+   "day": "11-Dec-2025",
+   "titleUrdu": "کراچی دورہ 2025",
+   "kind": null
+  },
+  {
+   "number": "3602",
+   "name": "2025-12-06-mahana-ijtima-dar-ul-irfan-munarah",
+   "day": "06-Dec-2025",
+   "titleUrdu": "دوروزہ ماہانہ روحانی اجتماع مرکز دارالعرفان منارہ",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "3418",
+   "name": "2025-09-21-baisat-rehmat-alam-saw-conference",
+   "day": "21-Sep-2025",
+   "titleUrdu": "بعثت رحمت عالم صلی اللہ علیہ وسلم کانفرنس",
+   "kind": null
+  },
+  {
+   "number": "3417",
+   "name": "2025-09-18-baisat-rehmat-alam-saw-conference",
+   "day": "18-Sep-2025",
+   "titleUrdu": "بعثت رحمت عالم صلی اللہ علیہ وسلم کانفرنس",
+   "kind": null
+  },
+  {
+   "number": "3416",
+   "name": "2025-09-13-mahana-ijtima-dar-ul-irfan-munarah",
+   "day": "13-Sep-2025",
+   "titleUrdu": "دوروزہ ماہانہ روحانی اجتماع مرکز دارالعرفان منارہ",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "3399",
+   "name": "2025-08-24-baisat-rehmat-alam-saw-conference",
+   "day": "24-Aug-2025",
+   "titleUrdu": "بعثت رحمت عالم صلی اللہ علیہ وسلم کانفرنس",
+   "kind": null
+  },
+  {
+   "number": "3398",
+   "name": "2025-08-23-baisat-rehmat-alam-saw-conference",
+   "day": "23-Aug-2025",
+   "titleUrdu": "بعثت رحمت عالم صلی اللہ علیہ وسلم کانفرنس",
+   "kind": null
+  },
+  {
+   "number": "3397",
+   "name": "2025-08-19-baisat-rehmat-e-alam-saw-conferences-2025",
+   "day": "19-Aug-2025",
+   "titleUrdu": "بعثت رحمت عالم صلی اللہ علیہ وسلم کانفرنسز 2025",
+   "kind": null
+  },
+  {
+   "number": "3342",
+   "name": "2025-06-13-salana-rohani-tarbiati-ijtima-2025",
+   "day": "13-Jun-2025",
+   "titleUrdu": "سالانہ روحانی تربیتی اجتماع2025",
+   "kind": "salanaIjtema"
+  },
+  {
+   "number": "3136",
+   "name": "2025-04-08-uk-europe-tour-2025",
+   "day": "08-Apr-2025",
+   "titleUrdu": "روحانی تربیتی دورہ برطانیہ اور یورپ 2025",
+   "kind": null
+  },
+  {
+   "number": "2891",
+   "name": "2025-02-02-mahana-ijtima-dar-ul-irfan-munarah",
+   "day": "02-Feb-2025",
+   "titleUrdu": "دوروزہ ماہانہ روحانی اجتماع مرکز دارالعرفان منارہ",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "2831",
+   "name": "2025-01-04-mahana-ijtima-dar-ul-irfan-munarah",
+   "day": "04-Jan-2025",
+   "titleUrdu": "دوروزہ ماہانہ روحانی اجتماع مرکز دارالعرفان منارہ",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "2833",
+   "name": "2024-12-22-baisat-rehmat-alam-saw-conference",
+   "day": "22-Dec-2024",
+   "titleUrdu": "بعثت رحمت عالم صلی اللہ علیہ وسلم کانفرنس",
+   "kind": null
+  },
+  {
+   "number": "2832",
+   "name": "2024-12-20-baisat-rehmat-alam-saw-conference",
+   "day": "20-Dec-2024",
+   "titleUrdu": "بعثت رحمت عالم صلی اللہ علیہ وسلم کانفرنس",
+   "kind": null
+  },
+  {
+   "number": "2568",
+   "name": "2024-12-07-mahana-ijtima-dar-ul-irfan-munarah",
+   "day": "07-Dec-2024",
+   "titleUrdu": "دوروزہ ماہانہ روحانی اجتماع مرکز دارالعرفان منارہ",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "2520",
+   "name": "2024-09-08-salana-jalsa-baisat-rehmat-e-alam-saw",
+   "day": "08-Sep-2024",
+   "titleUrdu": "سالانہ جلسہ بعثت رحمت عالم صلی اللہ علیہ وسلم",
+   "kind": null
+  },
+  {
+   "number": "2458",
+   "name": "2024-06-02-mahana-ijtima-dar-ul-irfan-munarah",
+   "day": "02-Jun-2024",
+   "titleUrdu": "دوروزہ ماہانہ روحانی اجتماع مرکز دارالعرفان منارہ",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "2433",
+   "name": "2024-05-05-mahana-ijtima-dar-ul-irfan-munarah",
+   "day": "05-May-2024",
+   "titleUrdu": "دوروزہ ماہانہ روحانی اجتماع مرکز دارالعرفان منارہ",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "2403",
+   "name": "2024-04-14-salana-sirajum-muneera-conferences-uk-2024",
+   "day": "14-Apr-2024",
+   "titleUrdu": "سالانہ سراجا منیرا کانفرنسز یوکے 2024",
+   "kind": null
+  },
+  {
+   "number": "2382",
+   "name": "2024-02-20-ameer-abdul-qadeer-awan-ki-walida-majida-intiqaal-farma-gai",
+   "day": "20-Feb-2024",
+   "titleUrdu": "امیر عبدالقدیر اعوان کی والدہ ماجدہ انتقال فرما گئیں",
+   "kind": null
+  },
+  {
+   "number": "2345",
+   "name": "2023-11-01-adaigi-umrah-mubarak",
+   "day": "01-Nov-2023",
+   "titleUrdu": "ادائیگی عمرہ مبارک",
+   "kind": null
+  },
+  {
+   "number": "2298",
+   "name": "2023-09-02-mahana-ijtima-dar-ul-irfan-munarah",
+   "day": "02-Sep-2023",
+   "titleUrdu": "دوروزہ ماہانہ روحانی اجتماع مرکز دارالعرفان منارہ",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "2252",
+   "name": "2023-07-06-40-roza-salana-rohani-ijtima",
+   "day": "06-Jul-2023",
+   "titleUrdu": "چالیس روزہ سالانہ روحانی اجتماع",
+   "kind": "salanaIjtema"
+  },
+  {
+   "number": "2247",
+   "name": "2023-06-01-salana-england-tour-2023",
+   "day": "01-Jun-2023",
+   "titleUrdu": "سالانہ برطانیہ وزٹ 2023",
+   "kind": null
+  },
+  {
+   "number": "2187",
+   "name": "2023-01-01-itla-barae-mahana-ijtima",
+   "day": "01-Jan-2023",
+   "titleUrdu": "اطلاع برائے ماہانہ اجتماع",
+   "kind": null
+  },
+  {
+   "number": "2141",
+   "name": "2022-11-17-usa-visit-2022",
+   "day": "17-Nov-2022",
+   "titleUrdu": "یو ایس اے وزٹ 2022",
+   "kind": null
+  },
+  {
+   "number": "2129",
+   "name": "2022-11-07-salana-canada-visit-2022",
+   "day": "07-Nov-2022",
+   "titleUrdu": "سالانہ کینیڈا وزٹ 2022",
+   "kind": null
+  },
+  {
+   "number": "2102",
+   "name": "2022-09-22-itla-barae-mulaqat",
+   "day": "22-Sep-2022",
+   "titleUrdu": "اطلاع برائے ملاقات",
+   "kind": null
+  },
+  {
+   "number": "2100",
+   "name": "2022-09-21-schedule-programs-bassat-rehmat-aalam-sale-allah-alaihi-wasallam",
+   "day": "21-Sep-2022",
+   "titleUrdu": "شیڈول پروگرامز بعثت رحمت عالم صلی اللہ علیہ وسلم",
+   "kind": null
+  },
+  {
+   "number": "2091",
+   "name": "2022-09-01-imdadi-camp-barae-selab-zadgan",
+   "day": "01-Sep-2022",
+   "titleUrdu": "امدادی کیمپ آفس برائے سیلاب زدگان",
+   "kind": null
+  },
+  {
+   "number": "2013",
+   "name": "2022-05-25-salana-ijtima-2022",
+   "day": "25-May-2022",
+   "titleUrdu": "سالانہ اجتماع 2022",
+   "kind": "salanaIjtema"
+  },
+  {
+   "number": "1999",
+   "name": "2022-05-05-tabdeeli-online-zikr-auqat",
+   "day": "05-May-2022",
+   "titleUrdu": "تبدیلی آن لائن ذکر اوقات",
+   "kind": null
+  },
+  {
+   "number": "2000",
+   "name": "2022-05-05-daura-bartania-2022",
+   "day": "05-May-2022",
+   "titleUrdu": "دورہ برطانیہ 2022",
+   "kind": null
+  },
+  {
+   "number": "1886",
+   "name": "2022-03-05-dow-roza-mahana-rohani-ijtima-dar-ul-irfan-munarah",
+   "day": "05-Mar-2022",
+   "titleUrdu": "دوروزہ ماہانہ روحانی اجتماع دارالعرفان منارہ",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "1871",
+   "name": "2022-02-15-itla-brae-mulaqat",
+   "day": "15-Feb-2022",
+   "titleUrdu": "اطلاع برائے ملاقات",
+   "kind": null
+  },
+  {
+   "number": "1829",
+   "name": "2021-12-24-dow-roza-dora-karachi-2021",
+   "day": "24-Dec-2021",
+   "titleUrdu": "دو روزہ دورہ کراچی",
+   "kind": null
+  },
+  {
+   "number": "1819",
+   "name": "2021-12-04-mahana-rohani-ijtima-dar-ul-irfan-munarah",
+   "day": "04-Dec-2021",
+   "titleUrdu": "دوروزہ ماہانہ روحانی اجتماع دارالعرفان منارہ",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "1775",
+   "name": "2021-10-16-schedule-bara-e-jalse-besat-rejhmat-alam-saw",
+   "day": "16-Oct-2021",
+   "titleUrdu": "شیڈول برائے پروگرامز بعثت رحمت عالم صلی اللہ علیہ وسلم",
+   "kind": null
+  },
+  {
+   "number": "1767",
+   "name": "2021-10-10-itla-bara-e-mahana-ijtima",
+   "day": "10-Oct-2021",
+   "titleUrdu": "اطلاع برائے ماہانہ اجتماع",
+   "kind": null
+  },
+  {
+   "number": "1753",
+   "name": "2021-09-05-mahana-rohani-ijtima-dar-ul-irfan-munara",
+   "day": "05-Sep-2021",
+   "titleUrdu": "دوروزہ ماہانہ روحانی اجتماع دارالعرفان منارہ",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "1738",
+   "name": "2021-08-14-yome-e-azadi-seminar-press-clib-chakwal",
+   "day": "14-Aug-2021",
+   "titleUrdu": "یوم آزادی سیمینار پریس کلب چکوال",
+   "kind": null
+  },
+  {
+   "number": "1734",
+   "name": "2021-08-08-dow-roza-mahana-rohanai-ijtima",
+   "day": "08-Aug-2021",
+   "titleUrdu": "دو روزہ ماہانہ روحانی اجتماع",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "1656",
+   "name": "2021-04-14-itla-bara-e-oqaat-zikr",
+   "day": "14-Apr-2021",
+   "titleUrdu": "اطلاع برائے ذکر اوقات",
+   "kind": null
+  },
+  {
+   "number": "1652",
+   "name": "2021-03-29-itla-bara-e-mulaqat",
+   "day": "29-Mar-2021",
+   "titleUrdu": "اطلاع برائے ملاقات",
+   "kind": null
+  },
+  {
+   "number": "1629",
+   "name": "2021-03-09-itla-bara-e-mulaqat",
+   "day": "09-Mar-2021",
+   "titleUrdu": "اطلاع برائے ملاقات",
+   "kind": null
+  },
+  {
+   "number": "1624",
+   "name": "2021-03-07-mahana-rohani-ijtima-dar-ul-irfan-munara",
+   "day": "07-Mar-2021",
+   "titleUrdu": "دوروزہ ماہانہ روحانی اجتماع دارالعرفان منارہ",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "1569",
+   "name": "2021-01-03-mahana-rohani-ijtima-dar-ul-irfan-munara",
+   "day": "03-Jan-2021",
+   "titleUrdu": "دوروزہ ماہانہ روحانی اجتماع دارالعرفان منارہ",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "1556",
+   "name": "2020-12-05-mahana-ijtima-dar-ul-irfan-munara",
+   "day": "05-Dec-2020",
+   "titleUrdu": "ماہانہ اجتماع دارالعرفان منارہ",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "1545",
+   "name": "2020-11-20-itla-bara-e-mulaqat",
+   "day": "20-Nov-2020",
+   "titleUrdu": "اطلاع برائے ملاقات",
+   "kind": null
+  },
+  {
+   "number": "1529",
+   "name": "2020-11-15-jalsa-baisat-rehmat-e-alam-saw-faisalabad",
+   "day": "15-Nov-2020",
+   "titleUrdu": "جلسہ بعثت رحمت عالم صلی اللہ علیہ وسلم ۔ فیصل آباد",
+   "kind": null
+  },
+  {
+   "number": "1523",
+   "name": "2020-11-05-eid-milad-un-nabi-saw-o-g-d-c-l-house-blue-area-islamabad",
+   "day": "05-Nov-2020",
+   "titleUrdu": "عید میلاد النبی صلی اللہ علیہ وسلم ۔ اوجی ڈی سی ایل ہاؤس ۔ بلیو ایریا اسلام آباد",
+   "kind": null
+  },
+  {
+   "number": "1521",
+   "name": "2020-11-04-jalsa-besat-rehmat-alam-saw-aur-ishq-e-mustafa-kotli-azad-kashmir",
+   "day": "04-Nov-2020",
+   "titleUrdu": "جلسہ بعثت رحمت عالم صلی اللہ علیہ وسلم و عشق مصطفے کوٹلی آزاد کشمیر",
+   "kind": null
+  },
+  {
+   "number": "1520",
+   "name": "2020-11-01-itla-bara-e-mulaqat",
+   "day": "01-Nov-2020",
+   "titleUrdu": "اطلاع برائے ملاقات",
+   "kind": null
+  },
+  {
+   "number": "1515",
+   "name": "2020-10-29-salana-jalsa-besat-rehmat-alam-saw-multan",
+   "day": "29-Oct-2020",
+   "titleUrdu": "سالانہ جلسہ بعثت رحمت عالم صلی اللہ علیہ وسلم ملتان",
+   "kind": null
+  },
+  {
+   "number": "1509",
+   "name": "2020-10-23-itlaa-barae-mulaqaat",
+   "day": "23-Oct-2020",
+   "titleUrdu": "اطلا ع برائے ملاقات",
+   "kind": null
+  },
+  {
+   "number": "1505",
+   "name": "2020-10-20-schedule-bara-e-jalse-besat-rejhmat-alam-saw",
+   "day": "20-Oct-2020",
+   "titleUrdu": "شیڈول برائے پروگرامز بعثت رحمت عالم صلی اللہ علیہ وسلم",
+   "kind": null
+  },
+  {
+   "number": "1490",
+   "name": "2020-10-04-mahana-ijtima",
+   "day": "04-Oct-2020",
+   "titleUrdu": "ماہانہ اجتماع",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "1483",
+   "name": "2020-09-26-mulaqaat",
+   "day": "26-Sep-2020",
+   "titleUrdu": "ملاقات",
+   "kind": null
+  },
+  {
+   "number": "1451",
+   "name": "2020-08-24-mulaqaat",
+   "day": "24-Aug-2020",
+   "titleUrdu": "ملاقات",
+   "kind": null
+  },
+  {
+   "number": "1412",
+   "name": "2020-08-10-mulaqaat",
+   "day": "10-Aug-2020",
+   "titleUrdu": "ملاقات",
+   "kind": null
+  },
+  {
+   "number": "1406",
+   "name": "2020-08-06-online-mahana-ijtima",
+   "day": "06-Aug-2020",
+   "titleUrdu": "آن لائن اگست ماہانہ اجتماع",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "1398",
+   "name": "2020-07-24-taqarrur-nama-khalifa-hind-sahib-majaz-hindostan",
+   "day": "24-Jul-2020",
+   "titleUrdu": "تقرر نامہ خلیفہ ہند(صاحب مجاز ہندوستان)",
+   "kind": null
+  },
+  {
+   "number": "1157",
+   "name": "2020-06-19-ittla-barae-online-salana-tarbiati-program",
+   "day": "19-Jun-2020",
+   "titleUrdu": "اطلاع برائےآن لائن سالانہ تربیتی پروگرام",
+   "kind": null
+  },
+  {
+   "number": "1158",
+   "name": "2020-06-19-mamoolaat-barae-salana-tarbiati-program",
+   "day": "19-Jun-2020",
+   "titleUrdu": "معمولات برائے سالانہ تربیتی پروگرام",
+   "kind": null
+  },
+  {
+   "number": "1155",
+   "name": "2020-06-12-ittla-bara-e-salana-tarbiati-program",
+   "day": "12-Jun-2020",
+   "titleUrdu": "اطلاع برائے سالانہ تربیتی پروگرام",
+   "kind": null
+  },
+  {
+   "number": "1149",
+   "name": "2020-06-05-ittla",
+   "day": "05-Jun-2020",
+   "titleUrdu": "اطلاع",
+   "kind": null
+  },
+  {
+   "number": "1040",
+   "name": "2020-04-05-mahana-ijtima",
+   "day": "05-Apr-2020",
+   "titleUrdu": "اطلاع برائے اجتماع اپریل 2020",
+   "kind": null
+  },
+  {
+   "number": "1038",
+   "name": "2020-03-25-itla-brae-mulaqat",
+   "day": "25-Mar-2020",
+   "titleUrdu": "اطلاع برائے ملاقات",
+   "kind": null
+  },
+  {
+   "number": "1026",
+   "name": "2020-03-15-europe-tour",
+   "day": "15-Mar-2020",
+   "titleUrdu": "اطلاع برائے موخر دورہ یورپ",
+   "kind": null
+  },
+  {
+   "number": "1021",
+   "name": "2020-03-11-europe-tour-2020",
+   "day": "11-Mar-2020",
+   "titleUrdu": "دورہ یورپ 2020",
+   "kind": null
+  },
+  {
+   "number": "1015",
+   "name": "2020-03-07-monthly-ijtimah",
+   "day": "07-Mar-2020",
+   "titleUrdu": "دو روزہ ماہانہ روحانی اجتماع",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "1004",
+   "name": "2020-02-27-lecture-on-peace-of-heart-malaysia",
+   "day": "27-Feb-2020",
+   "titleUrdu": "خطاب: قلبی سکون",
+   "kind": null
+  },
+  {
+   "number": "986",
+   "name": "2020-02-11-visit-malaysia-australia",
+   "day": "11-Feb-2020",
+   "titleUrdu": "دورہ ملائشیاء اور آسٹریلیا 2020",
+   "kind": null
+  },
+  {
+   "number": "957",
+   "name": "2020-02-02-mahana-ijtima",
+   "day": "02-Feb-2020",
+   "titleUrdu": "دوروزہ ماہانہ روحانی اجتماع",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "945",
+   "name": "2020-01-07-in-doha",
+   "day": "07-Jan-2020",
+   "titleUrdu": "دورہ قطر",
+   "kind": null
+  },
+  {
+   "number": "924",
+   "name": "2019-12-14",
+   "day": "14-Dec-2019",
+   "titleUrdu": "دورہ سکھر",
+   "kind": null
+  },
+  {
+   "number": "894",
+   "name": "2019-11-15",
+   "day": "15-Nov-2019",
+   "titleUrdu": "جلسہ لاہور اور جلسہ گوجرانوالا",
+   "kind": null
+  },
+  {
+   "number": "874",
+   "name": "2019-11-09",
+   "day": "09-Nov-2019",
+   "titleUrdu": "بعثت رحمت عالم صلی اللہ علیہ وسلم کے موضوع پر مختلف شہروں میں جلسوں کا انعقاد",
+   "kind": null
+  },
+  {
+   "number": "887",
+   "name": "2019-11-07",
+   "day": "07-Nov-2019",
+   "titleUrdu": "جلسہ بورے والا اور جلسہ مظفر گڑھ",
+   "kind": null
+  },
+  {
+   "number": "873",
+   "name": "2019-11-03",
+   "day": "03-Nov-2019",
+   "titleUrdu": "دو روزہ ماہانہ روحانی اجتماع(بعثت رحمت عالم صلی اللہ علیہ وسلم)",
+   "kind": null
+  },
+  {
+   "number": "870",
+   "name": "2019-10-27",
+   "day": "27-Oct-2019",
+   "titleUrdu": "لندن سپیشل پروگرام",
+   "kind": null
+  },
+  {
+   "number": "851",
+   "name": "2019-10-06-monthly-ijtima-october-2019",
+   "day": "06-Oct-2019",
+   "titleUrdu": "Monthly Ijtima October 2019 !",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "850",
+   "name": "2019-10-04-programe-newyork-and-new-jersey-4-oct-2019",
+   "day": "04-Oct-2019",
+   "titleUrdu": "Programe Newyork And New Jersey 4 Oct.2019 !",
+   "kind": null
+  },
+  {
+   "number": "849",
+   "name": "2019-10-01-america-and-england-tour-2019",
+   "day": "01-Oct-2019",
+   "titleUrdu": "America And England Tour 2019",
+   "kind": null
+  },
+  {
+   "number": "837",
+   "name": "2019-09-05-online-zikr-timing",
+   "day": "05-Sep-2019",
+   "titleUrdu": "Online Zikr Timing",
+   "kind": null
+  },
+  {
+   "number": "814",
+   "name": "2019-08-21-qutab-online-special",
+   "day": "21-Aug-2019",
+   "titleUrdu": "Qutab Online Special",
+   "kind": null
+  },
+  {
+   "number": "775",
+   "name": "2019-08-04-dua-salana-ijtima-2019",
+   "day": "04-Aug-2019",
+   "titleUrdu": "Dua Salana Ijtima 2019",
+   "kind": "salanaIjtema"
+  },
+  {
+   "number": "743",
+   "name": "2019-06-29-annual-ijtima-2019",
+   "day": "29-Jun-2019",
+   "titleUrdu": "Annual Ijtima 2019",
+   "kind": "salanaIjtema"
+  },
+  {
+   "number": "725",
+   "name": "2019-06-09-information",
+   "day": "09-Jun-2019",
+   "titleUrdu": "Information",
+   "kind": null
+  },
+  {
+   "number": "715",
+   "name": "2019-05-26-ijtmai-aitkaaf-markz-dar-ul-irfan-munara",
+   "day": "26-May-2019",
+   "titleUrdu": "Ijtmai Aitkaaf Markz Dar Ul Irfan Munara",
+   "kind": "ramadanAitekaaf"
+  },
+  {
+   "number": "676",
+   "name": "2019-05-07-meeting-with-hazrat-jee-mza-during-ramzan-ul-mubarak",
+   "day": "07-May-2019",
+   "titleUrdu": "Meeting With Hazrat Jee MZA During Ramzan Ul Mubarak",
+   "kind": null
+  },
+  {
+   "number": "675",
+   "name": "2019-05-06-timing-online-zikr-with-hazrat-jee-during-ramzan-ul-mubarak",
+   "day": "06-May-2019",
+   "titleUrdu": "Timing Online Zikr With Hazrat Jee During Ramzan Ul Mubarak",
+   "kind": null
+  },
+  {
+   "number": "671",
+   "name": "2019-05-05-monthly-ijtima-dar-ul-irfan-munara",
+   "day": "05-May-2019",
+   "titleUrdu": "Monthly Ijtima Dar Ul Irfan Munara",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "660",
+   "name": "2019-05-01-information",
+   "day": "01-May-2019",
+   "titleUrdu": "Information",
+   "kind": null
+  },
+  {
+   "number": "650",
+   "name": "2019-04-28-kaifiyaat-e-qalbi-aur-ramzan-ul-mubarak-sargodha",
+   "day": "28-Apr-2019",
+   "titleUrdu": "Kaifiyaat-e-Qalbi Aur Ramzan Ul Mubarak (Sargodha)",
+   "kind": null
+  },
+  {
+   "number": "659",
+   "name": "2019-04-28-jalsa-kaifiyat-e-qulbi-aur-istaqbal-e-ramzan-lahore",
+   "day": "28-Apr-2019",
+   "titleUrdu": "Jalsa Kaifiyat-e-Qulbi Aur Istaqbal-e-Ramzan Lahore",
+   "kind": null
+  },
+  {
+   "number": "652",
+   "name": "2019-04-21-jalsa-besat-rehmat-e-alam-saw-haripur",
+   "day": "21-Apr-2019",
+   "titleUrdu": "Jalsa Besat Rehmat-e-Alam SAW ( Haripur )",
+   "kind": null
+  },
+  {
+   "number": "651",
+   "name": "2019-04-20-istaqbal-e-ramzan-ul-mubarak-islamabad",
+   "day": "20-Apr-2019",
+   "titleUrdu": "Istaqbal-e-Ramzan Ul Mubarak (Islamabad)",
+   "kind": null
+  },
+  {
+   "number": "626",
+   "name": "2019-04-12-karachi-visit-2019",
+   "day": "12-Apr-2019",
+   "titleUrdu": "Karachi Visit 2019",
+   "kind": null
+  },
+  {
+   "number": "609",
+   "name": "2019-04-09-announcement",
+   "day": "09-Apr-2019",
+   "titleUrdu": "Announcement",
+   "kind": null
+  },
+  {
+   "number": "561",
+   "name": "2019-04-07-ijlas-general-council",
+   "day": "07-Apr-2019",
+   "titleUrdu": "Ijlas General Council",
+   "kind": null
+  },
+  {
+   "number": "560",
+   "name": "2019-04-06-monthly-ijtima",
+   "day": "06-Apr-2019",
+   "titleUrdu": "Monthly Ijtima",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "559",
+   "name": "2019-03-26-information",
+   "day": "26-Mar-2019",
+   "titleUrdu": "Information",
+   "kind": null
+  },
+  {
+   "number": "540",
+   "name": "2019-03-10-jalsa-besat-rehmat-e-alam-saw",
+   "day": "10-Mar-2019",
+   "titleUrdu": "Jalsa Besat Rehmat-e-Alam SAW",
+   "kind": null
+  },
+  {
+   "number": "523",
+   "name": "2019-02-15-uk-visit-2019",
+   "day": "15-Feb-2019",
+   "titleUrdu": "UK VISIT 2019",
+   "kind": null
+  },
+  {
+   "number": "516",
+   "name": "2019-02-03-monthly-ijtima",
+   "day": "03-Feb-2019",
+   "titleUrdu": "Monthly Ijtima",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "481",
+   "name": "2018-12-02-salana-jalsa-besat-rehmat-e-alam-saw",
+   "day": "02-Dec-2018",
+   "titleUrdu": "Salana Jalsa Besat Rehmat-e-Alam SAW",
+   "kind": null
+  },
+  {
+   "number": "477",
+   "name": "2018-11-05-uae-tour-2018",
+   "day": "05-Nov-2018",
+   "titleUrdu": "UAE TOUR 2018",
+   "kind": null
+  },
+  {
+   "number": "473",
+   "name": "2018-11-04-monthly-ijtima-november-2018",
+   "day": "04-Nov-2018",
+   "titleUrdu": "Monthly Ijtima November 2018 !",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "405",
+   "name": "2018-10-07-monthly-ijtima-october-2018",
+   "day": "07-Oct-2018",
+   "titleUrdu": "Monthly Ijtima October 2018 !",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "406",
+   "name": "2018-10-07-monthly-ijtima-october-2018",
+   "day": "07-Oct-2018",
+   "titleUrdu": "Monthly Ijtima October 2018 !",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "402",
+   "name": "2018-09-05-usa-canada-tour-2018",
+   "day": "05-Sep-2018",
+   "titleUrdu": "USA,CANADA TOUR 2018",
+   "kind": null
+  },
+  {
+   "number": "378",
+   "name": "2018-08-12-ijlas-general-council",
+   "day": "12-Aug-2018",
+   "titleUrdu": "Ijlas General Council",
+   "kind": null
+  },
+  {
+   "number": "387",
+   "name": "2018-08-12-doa-salana-ijtima-2018-in-sha-allah",
+   "day": "12-Aug-2018",
+   "titleUrdu": "Doa Salana Ijtima 2018 (IN SHA ALLAH)",
+   "kind": "salanaIjtema"
+  },
+  {
+   "number": "345",
+   "name": "2018-07-07-salana-ijtima",
+   "day": "07-Jul-2018",
+   "titleUrdu": "Salana Ijtima",
+   "kind": "salanaIjtema"
+  },
+  {
+   "number": "326",
+   "name": "2018-06-05-ijtmai-aitkaaf",
+   "day": "05-Jun-2018",
+   "titleUrdu": "Ijtmai Aitkaaf",
+   "kind": "ramadanAitekaaf"
+  },
+  {
+   "number": "321",
+   "name": "2018-05-17-online-zikr-time-change-in-ramzan-ul-mubarak",
+   "day": "17-May-2018",
+   "titleUrdu": "Online Zikr Time Change In Ramzan Ul Mubarak",
+   "kind": null
+  },
+  {
+   "number": "317",
+   "name": "2018-05-12-jalsa-lahore",
+   "day": "12-May-2018",
+   "titleUrdu": "Jalsa Lahore",
+   "kind": null
+  },
+  {
+   "number": "313",
+   "name": "2018-05-05-monthly-ijtima",
+   "day": "05-May-2018",
+   "titleUrdu": "Monthly Ijtima",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "298",
+   "name": "2018-04-20-karachi-visit-april-2018",
+   "day": "20-Apr-2018",
+   "titleUrdu": "Karachi Visit April 2018 !",
+   "kind": null
+  },
+  {
+   "number": "290",
+   "name": "2018-04-14-barkat-e-nabuwat-saw-aur-hamara-kirdar",
+   "day": "14-Apr-2018",
+   "titleUrdu": "Barkat-e-Nabuwat SAW Aur Hamara Kirdar",
+   "kind": null
+  },
+  {
+   "number": "278",
+   "name": "2018-03-25-uk-visit-2018",
+   "day": "25-Mar-2018",
+   "titleUrdu": "UK Visit 2018",
+   "kind": null
+  },
+  {
+   "number": "270",
+   "name": "2018-03-11-salana-besat-e-rehmat-e-alam-conference",
+   "day": "11-Mar-2018",
+   "titleUrdu": "Salana Besat-e-Rehmat-e-Alam Conference",
+   "kind": null
+  },
+  {
+   "number": "248",
+   "name": "2018-03-04-taqreeb-e-runomai-akram-ut-tafaseer",
+   "day": "04-Mar-2018",
+   "titleUrdu": "Taqreeb-E-Runomai (Akram Ut Tafaseer)",
+   "kind": null
+  },
+  {
+   "number": "238",
+   "name": "2018-02-08-visiting-hours-with-sheikh-ul-mukarram-mza",
+   "day": "08-Feb-2018",
+   "titleUrdu": "Visiting Hours With Sheikh Ul Mukarram MZA",
+   "kind": null
+  },
+  {
+   "number": "220",
+   "name": "2018-02-04-monthly-ijtima",
+   "day": "04-Feb-2018",
+   "titleUrdu": "Monthly Ijtima",
+   "kind": "monthlyIjtema"
+  },
+  {
+   "number": "207",
+   "name": "2018-02-01-kutab-mela-lahore",
+   "day": "01-Feb-2018",
+   "titleUrdu": "Kutab Mela Lahore",
+   "kind": null
+  },
+  {
+   "number": "186",
+   "name": "2018-01-01-annual-programmes",
+   "day": "01-Jan-2018",
+   "titleUrdu": "Annual Programmes",
+   "kind": null
+  },
+  {
+   "number": "159",
+   "name": "2017-12-24-jalsa-e-besat-rehmat-e-alam-saw",
+   "day": "24-Dec-2017",
+   "titleUrdu": "Jalsa E Besat Rehmat E Alam (SAW)",
+   "kind": null
+  },
+  {
+   "number": "135",
+   "name": "2017-12-08-tajdeed-e-bait",
+   "day": "08-Dec-2017",
+   "titleUrdu": "Tajdeed E Bait",
+   "kind": null
+  },
+  {
+   "number": "136",
+   "name": "2017-12-08-wasaal-mubarak-ameer-muhammad-akram-awan-ra",
+   "day": "08-Dec-2017",
+   "titleUrdu": "Wasaal Mubarak - Ameer Muhammad Akram Awan (ra)",
+   "kind": null
+  },
+  {
+   "number": "134",
+   "name": "2017-12-07-namaz-e-janaza",
+   "day": "07-Dec-2017",
+   "titleUrdu": "Namaz-e-Janaza",
+   "kind": null
+  }
+ ],
+ "seed": [
+  {
+   "checksum": "996dff8d142e8d1b2686e6440800513ce8671539699feb8cf1f87328c9b67df8",
+   "datesAreApproximate": false,
+   "id": "seminar-3834-2026-02-08-mahana-ijtima-dar-ul-irfan-munarah-in-munara-chakwal-punjab",
+   "kind": "other",
+   "sourceUrl": "https://www.naqshbandiaowaisiah.org/seminar/3834/2026-02-08-mahana-ijtima-dar-ul-irfan-munarah-in-munara-chakwal-punjab.html",
+   "startDate": "2026-02-08T00:00:00Z",
+   "title": "Mahana Ijtima Dar-ul-Irfan Munara",
+   "titleUrdu": "قرآن کریم کا بحر (دوروزہ ماہانہ روحانی اجتماع)",
+   "venue": "Munara, Chakwal, Pakistan"
+  },
+  {
+   "checksum": "fa064bdd13a4a85c19efaa6a7749dac3c6b3cde1f085878102a1fbcc471d164d",
+   "datesAreApproximate": false,
+   "id": "seminar-4009-2026-04-05-amaal-key-asrat-mahana-ijtima-in-munara-chakwal-punjab",
+   "kind": "other",
+   "sourceUrl": "https://www.naqshbandiaowaisiah.org/seminar/4009/2026-04-05-amaal-key-asrat-mahana-ijtima-in-munara-chakwal-punjab.html",
+   "startDate": "2026-04-05T00:00:00Z",
+   "title": "Amaal Key Asrat Mahana Ijtima",
+   "titleUrdu": "اعمال کے اثرات ماہانہ اجتماع",
+   "venue": "Munara, Chakwal, Pakistan"
+  },
+  {
+   "checksum": "5ee9e5b306e89814bd9b2d18a58c8453207f8b8092b8fb05b816de2145831796",
+   "datesAreApproximate": false,
+   "id": "seminar-4254-2026-08-02-nishan-e-manzil-monthly-ijtima-in-munara-chakwal-punjab",
+   "kind": "other",
+   "sourceUrl": "https://www.naqshbandiaowaisiah.org/seminar/4254/2026-08-02-nishan-e-manzil-monthly-ijtima-in-munara-chakwal-punjab.html",
+   "startDate": "2026-08-02T00:00:00Z",
+   "title": "Nishan E Manzil (Monthly Ijtima)",
+   "titleUrdu": "نشان منزل (ماہانہ اجتماع)",
+   "venue": "Munara, Chakwal, Pakistan"
+  },
+  {
+   "checksum": "fcca6febe3db059e514688b7d46a8981e399bf231eb71e0511c9f9385a4ccbc6",
+   "datesAreApproximate": false,
+   "id": "seminar-4271-2026-08-23-baisat-rehmat-alam-saw-conference-bahawalpur-in-bahawalpur-punjab",
+   "kind": "other",
+   "sourceUrl": "https://www.naqshbandiaowaisiah.org/seminar/4271/2026-08-23-baisat-rehmat-alam-saw-conference-bahawalpur-in-bahawalpur-punjab.html",
+   "startDate": "2026-08-23T00:00:00Z",
+   "title": "Baisat Rehmat Alam SAW Conference Bahawalpur",
+   "titleUrdu": "بعثت رحمت عالم صلی اللہ علیہ وسلم کانفرنس بہاولپور",
+   "venue": "Bahawalpur, Pakistan"
+  },
+  {
+   "checksum": "22459923829affed29f0b0d42a3c6a0f815725f2ef2ccf4b984b0573719c2f75",
+   "datesAreApproximate": false,
+   "id": "seminar-4272-2026-08-24-baisat-rehmat-alam-saw-conference-vehari-in-vehari-punjab",
+   "kind": "other",
+   "sourceUrl": "https://www.naqshbandiaowaisiah.org/seminar/4272/2026-08-24-baisat-rehmat-alam-saw-conference-vehari-in-vehari-punjab.html",
+   "startDate": "2026-08-24T00:00:00Z",
+   "title": "Baisat Rehmat Alam SAW Conference Vehari",
+   "titleUrdu": "بعثت رحمت عالم صلی اللہ علیہ وسلم کانفرنس وہاڑی",
+   "venue": "Vehari, Pakistan"
+  },
+  {
+   "checksum": "86ad3b5a9304c3bdaa4955ad1bd6feb6239f47af13a8da502bc32420ae8faacb",
+   "datesAreApproximate": false,
+   "id": "seminar-4273-2026-08-26-jalsa-baisat-rehmat-alam-saw-sananwan-in-kot-addu-punjab",
+   "kind": "other",
+   "sourceUrl": "https://www.naqshbandiaowaisiah.org/seminar/4273/2026-08-26-jalsa-baisat-rehmat-alam-saw-sananwan-in-kot-addu-punjab.html",
+   "startDate": "2026-08-26T00:00:00Z",
+   "title": "Jalsa Baisat Rehmat Alam SAW Sananwan",
+   "titleUrdu": "جلسہ بعثت رحمت عالم صلی اللہ علیہ وسلم سنانواں",
+   "venue": "Kot Addu, Pakistan"
+  },
+  {
+   "checksum": "a99109dc7b8f379ff385d339eda94d47d6ad7c547ad4d1c3349bdd43b130a11b",
+   "datesAreApproximate": false,
+   "id": "seminar-4274-2026-08-30-baisat-rehmat-alam-saw-conference-gujranwala-in-gujranwala-punjab",
+   "kind": "other",
+   "sourceUrl": "https://www.naqshbandiaowaisiah.org/seminar/4274/2026-08-30-baisat-rehmat-alam-saw-conference-gujranwala-in-gujranwala-punjab.html",
+   "startDate": "2026-08-30T00:00:00Z",
+   "title": "Baisat Rehmat Alam SAW Conference Gujranwala",
+   "titleUrdu": "بعثت رحمت عالم صلی اللہ علیہ وسلم کانفرنس گوجرانوالہ",
+   "venue": "Gujranwala, Pakistan"
+  },
+  {
+   "checksum": "de2ca266ff0ad157f913dc5c00e370c51c1f2cafb20528fbe9d3f5d04ee28345",
+   "datesAreApproximate": false,
+   "id": "seminar-4275-2026-08-16-baisat-rehmat-alam-saw-conference-faisalabad-in-faisalabad-punjab",
+   "kind": "other",
+   "sourceUrl": "https://www.naqshbandiaowaisiah.org/seminar/4275/2026-08-16-baisat-rehmat-alam-saw-conference-faisalabad-in-faisalabad-punjab.html",
+   "startDate": "2026-08-16T00:00:00Z",
+   "title": "Baisat Rehmat Alam SAW Conference Faisalabad",
+   "titleUrdu": "بعثت رحمت عالم صلی اللہ علیہ وسلم کانفرنس فیصل آباد",
+   "venue": "Faisalabad, Pakistan"
+  },
+  {
+   "checksum": "117e2d575592fbf816a01ef080d081771fbf060048d0048791c596763b2cc76c",
+   "datesAreApproximate": false,
+   "id": "seminar-4283-2026-09-06-baisat-rehmat-alam-saw-conference-darul-irfan-munarah-in-munara-chakwal-punjab",
+   "kind": "other",
+   "sourceUrl": "https://www.naqshbandiaowaisiah.org/seminar/4283/2026-09-06-baisat-rehmat-alam-saw-conference-darul-irfan-munarah-in-munara-chakwal-punjab.html",
+   "startDate": "2026-09-06T00:00:00Z",
+   "title": "Baisat Rehmat Alam SAW Conference Dar-ul-Irfan Munara",
+   "titleUrdu": "بعثت رحمت عالم صلی اللہ علیہ وسلم کانفرنس دارالعرفان منارہ",
+   "venue": "Munara, Chakwal, Pakistan"
+  }
+ ]
+}
