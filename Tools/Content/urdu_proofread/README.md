@@ -36,7 +36,7 @@ Run from the iOS checkout (`pw/i-proof`, branch `claude/urdu-proofread`).
 
 ## After the build
 
-Six steps follow `apply_proofread.py --write` (step 5), in this order. Each reports by default and
+Seven steps follow `apply_proofread.py --write` (step 5), in this order. Each reports by default and
 writes with `--write`, and each leaves the seed alone where it is not as the step expects.
 
 1. `apply_layout_fixes.py` - layout letters and printed words the text had left out
@@ -65,8 +65,22 @@ writes with `--write`, and each leaves the seed alone where it is not as the ste
    range link that was never shown (a longer one with the same words took its place) goes. Runs
    after step 5, whose pins hold each page's links as step 5 found them. Writes `book_links.json`
    only.
+7. `fix_book_links.py --record added_links.json` - one link over each printed ayah of the tafsir
+   volumes, from its first word to its printed number, where those words opened nothing or only in
+   pieces (1,806 links over 1,252 pages; 2,457 pieces give way to them, and one link to a twin ayah
+   inside the words of 3:54 is turned to it). The mushaf writes the seat of a final alif with a
+   dotless letter («وَضُحٰٮهَا») where the books print «ى», and spells some words apart or together,
+   which hid many ayat from the link builder; an ayah of one word was never linked. A link is put
+   only where the words before the printed number are that ayah by their letters (whole, after the
+   book's own words such as «فرمایا:», or its end where it began on the line before), and the apps'
+   matcher then puts it there while every other link keeps its places. Built on content 67 by
+   `outputs/darul-urdu-recheck-2026-12-09/work/f15_build_added_links.py`. Writes `book_links.json`
+   only.
 
-Steps 3, 4, 5 and 6 can be run again on their own result: they say all is in and write nothing. Then
+Steps 3, 4, 5, 6 and 7 can be run again on their own result: they say all is in and write nothing.
+Run again after a later step, an earlier one finds some of its links changed (step 7 makes whole
+links of pieces that steps 4 and 6 put) and writes nothing: to build again, run them all in this
+order from the register. Then
 the checks of step 6 (`verify_arabic.py` takes the added pages from `added_pages.json`: a page that
 was not there before must be one of them, with the very text listed; and from `page_text_fixes.json`
 the words of ayat it replaced, which may go on their own page only, while every vowelled word it put

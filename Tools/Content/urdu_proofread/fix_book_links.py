@@ -3,11 +3,22 @@
     python Tools/Content/urdu_proofread/fix_book_links.py            report only
     python Tools/Content/urdu_proofread/fix_book_links.py --write    write book_links.json
     python Tools/Content/urdu_proofread/fix_book_links.py --record range_link_splits.json [--write]
+    python Tools/Content/urdu_proofread/fix_book_links.py --record added_links.json [--write]
 
 `--record` names another list of the same shape. `range_link_splits.json` cuts a link over a range of
 ayat into one link per ayah wherever every cut could be checked against the mushaf (built by
 `outputs/darul-urdu-recheck-2026-12-09/work/build_range_splits.py`); it runs after fix_page_text.py,
 whose pins hold each page's links as that step found them.
+
+`added_links.json` (content 68) puts a link on printed ayat that opened nothing: a tafsir volume prints
+each ayah of a ruku's block with its number, and where the words before the number are that ayah, the
+link runs from its first word to the number (built by
+`outputs/darul-urdu-recheck-2026-12-09/work/f15_build_added_links.py`). The mushaf writes the seat of a
+final alif with a dotless letter («وَضُحٰٮهَا») where the books print «ى», which hid short ayat from the
+link builder, and an ayah of one word was never linked. A row with "add" has no "was": it is to do where
+no link has its words, and it must then stand on the page exactly once. "replaces" names links to the
+same ayah over part of its words that it takes the place of; any other link to the same ayah may give up
+to it a place inside its words, and no link to anything else may lose a place.
 
 A page's words open an ayah when tapped (`book_links.json`). Where the same words stand in more than one
 ayah, the link had been given the first place found, and the mushaf's own spelling hid some places
@@ -28,7 +39,9 @@ rebuild from the register keeps the corrections. The list itself was gathered wi
 from __future__ import annotations
 
 import json
+import re
 import sys
+import unicodedata
 from collections import Counter
 from pathlib import Path
 
@@ -40,9 +53,33 @@ from apply_proofread import seed_layout  # noqa: E402
 from build_book_links import client_pieces  # noqa: E402
 
 
-def state(entries: list[dict], fix: dict) -> str:
-    """'to do', 'done' or what is wrong with the link as it stands."""
+TARGET = re.compile(r"^q:(\d+):(\d+)(?:-(\d+))?$")
+PRINTED_NUMBER = re.compile(r"(?:﴿\s*([0-9۰-۹٠-٩]{1,3})\s*﴾|۝\s*([0-9۰-۹٠-٩]{1,3}))$")
+DIGITS = {**{chr(0x06F0 + i): str(i) for i in range(10)}, **{chr(0x0660 + i): str(i) for i in range(10)}}
+
+
+def covers(target: str, ayah: str) -> bool:
+    """Whether a link's target is the ayah `ayah` ("q:S:A") or a range of its surah that holds it."""
+    held, one = TARGET.match(target), TARGET.match(ayah)
+    if not held or not one:
+        return False
+    return held.group(1) == one.group(1) and int(held.group(2)) <= int(one.group(2)) <= int(held.group(3) or held.group(2))
+
+
+def state(entries: list[dict], fix: dict, given_way: bool = False) -> str:
+    """'to do', 'done' or what is wrong with the link as it stands. `given_way`: an added link of the
+    record replaces this row's link, so the row is done once that link is gone."""
     mine = [entry for entry in entries if entry["m"] == fix["m"]]
+    if given_way and not fix.get("add") and not mine:
+        return "done"
+    if fix.get("add"):
+        replaced = fix.get("replaces") or []
+        standing = [m for m in replaced if any(entry["m"] == m for entry in entries)]
+        if not mine and all(sum(entry["m"] == m for entry in entries) == 1 for m in replaced):
+            return "to do"
+        if len(mine) == 1 and mine[0]["t"] == fix["t"] and not standing:
+            return "done"
+        return f"{len(mine)} link(s) with these words, target {[entry['t'] for entry in mine]}; replaced links standing: {len(standing)}"
     parts = fix.get("parts") or []
     if len(mine) == 1 and mine[0]["t"] == fix["was"]:
         return "to do"
@@ -65,9 +102,10 @@ def main() -> int:
 
     states = Counter()
     wrong = []
+    given_way = {(fix["book"], fix["page"], words) for fix in fixes if fix.get("add") for words in fix.get("replaces") or []}
     for fix in fixes:
         entries = books.get(fix["book"], {}).get(str(fix["page"]), [])
-        found = state(entries, fix)
+        found = state(entries, fix, (fix["book"], fix["page"], fix["m"]) in given_way)
         states[found if found in ("to do", "done") else "wrong"] += 1
         if found not in ("to do", "done"):
             wrong.append(f"{fix['book']} p{fix['page']} «{fix['m'][:60]}»: {found}")
@@ -83,10 +121,17 @@ def main() -> int:
     for fix in fixes:
         key = (fix["book"], str(fix["page"]))
         if key not in before:
-            before[key] = [dict(entry) for entry in books[key[0]][key[1]]]
+            before[key] = [dict(entry) for entry in books.setdefault(key[0], {}).setdefault(key[1], [])]
     done = Counter()
     for fix in fixes:
         entries = books[fix["book"]][str(fix["page"])]
+        if fix.get("add"):
+            for words in fix.get("replaces") or []:
+                del entries[next(i for i, entry in enumerate(entries) if entry["m"] == words)]
+                done["replaced by an added link"] += 1
+            entries.append({"m": fix["m"], "t": fix["t"]})
+            done["added"] += 1
+            continue
         at = next(i for i, entry in enumerate(entries) if entry["m"] == fix["m"])
         if fix.get("now"):
             entries[at]["t"] = fix["now"]
@@ -110,13 +155,36 @@ def main() -> int:
         for entry in new:
             if not any(piece is entry for piece in now.values()):
                 raise SystemExit(f"{book} p{page}: «{entry['m'][:60]}» would no longer be found on the page; nothing written")
+        added = [(span, piece) for span, piece in now.items() if changed.get(piece["m"], {}).get("add")]
+        for fix in mine:
+            if fix.get("add"):
+                printed = PRINTED_NUMBER.search(fix["m"])
+                if not any(piece["m"] == fix["m"] for _, piece in added):
+                    raise SystemExit(f"{book} p{page}: «{fix['m'][:60]}» would not be found on the page; nothing written")
+                if not printed or fix["t"] != f"q:{fix['t'].split(':')[1]}:{int(''.join(DIGITS.get(c, c) for c in printed.group(1) or printed.group(2)))}":
+                    raise SystemExit(f"{book} p{page}: «{fix['m'][:60]}» does not end with the number of {fix['t']}; nothing written")
+
+        def taken_over(span: tuple[int, int], target: str) -> bool:
+            """Whether added links to the ayah `target` holds cover the place, with only spaces and signs between them."""
+            reach = span[0]
+            for a, b in sorted(s for s, piece in added if covers(target, piece["t"])):
+                if b <= reach:
+                    continue
+                if a > reach and any(unicodedata.category(c).startswith("L") for c in page_text[reach:a]):
+                    return False
+                reach = b
+                if reach >= span[1]:
+                    return True
+            return False
+
         for span, entry in was.items():
             fix = changed.get(entry["m"])
             if fix is None:
-                if now.get(span) != entry:
+                if now.get(span) != entry and not taken_over(span, entry["t"]):
                     raise SystemExit(f"{book} p{page}: «{entry['m'][:60]}» would lose a place it had; nothing written")
             elif fix.get("now"):
-                if span not in now or now[span]["m"] != entry["m"] or now[span]["t"] != fix["now"]:
+                stays = span in now and now[span]["m"] == entry["m"] and now[span]["t"] == fix["now"]
+                if not stays and not taken_over(span, fix["now"]):
                     raise SystemExit(f"{book} p{page}: «{entry['m'][:60]}» is not where it was; nothing written")
             elif fix.get("parts"):
                 cover = [(s, piece) for s, piece in now.items() if s[0] == span[0] and any(piece == part for part in fix["parts"])]
