@@ -54,6 +54,22 @@ struct DailyMediaList: Codable, Sendable {
     var items: [DailyMediaItem]
 }
 
+extension DailyMediaItem {
+    /// The item's words, without surrounding blanks; nil when it has none.
+    var words: String? {
+        guard let caption = caption?.trimmingCharacters(in: .whitespacesAndNewlines), !caption.isEmpty else { return nil }
+        return caption
+    }
+
+    /// What a Today card shows in place of its own words: the first picture
+    /// published for its place; the Aqwal-e-Sheikh card also takes words
+    /// alone, which are the day's saying. Android DailyMediaItems.cardItem,
+    /// desktop daily-media.js cardItem.
+    static func cardItem(_ items: [DailyMediaItem], for slot: Slot) -> DailyMediaItem? {
+        items.first { $0.slot == slot && ($0.imageURL != nil || (slot == .aqwal && $0.words != nil)) }
+    }
+}
+
 /// A published picture inside a Today card. Tapping opens it whole.
 struct DailyPicture: View {
     let item: DailyMediaItem
