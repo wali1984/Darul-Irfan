@@ -65,8 +65,10 @@ struct PrayerActivityWidget: Widget {
                 }
             }
             .padding()
-            // Times on the place's clock, as the app shows them.
+            // Times on the place's clock, in the app's language, as the app
+            // shows them.
             .environment(\.timeZone, context.attributes.timeZone)
+            .activityLanguage(context.attributes)
             .activityBackgroundTint(WidgetPalette.cream)
             .activitySystemActionForegroundColor(WidgetPalette.emerald)
             .widgetURL(URL(string: "darulirfan://today"))
@@ -84,6 +86,7 @@ struct PrayerActivityWidget: Widget {
                         Image(systemName: "moon.stars.fill")
                     }
                     .foregroundStyle(WidgetPalette.gold)
+                    .activityLanguage(context.attributes)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     if face.kind == .reached {
@@ -91,6 +94,7 @@ struct PrayerActivityWidget: Widget {
                     } else {
                         PrayerActivityCountdown(target: face.countdownTarget)
                             .monospacedDigit()
+                            .activityLanguage(context.attributes)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -116,13 +120,13 @@ struct PrayerActivityWidget: Widget {
                         }
                         Spacer()
                         if let then = face.then {
-                            // On the place's clock, as the app shows it.
-                            let at = then.time.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: context.attributes.timeZone))
-                            Text("Then \(then.name) at \(at)")
+                            // On the place's clock, in the app's language.
+                            Text("Then \(then.name) at \(then.time, style: .time)")
                                 .font(.caption)
                         }
                     }
                     .environment(\.timeZone, context.attributes.timeZone)
+                    .activityLanguage(context.attributes)
                 }
             } compactLeading: {
                 Image(systemName: "moon.stars.fill")
@@ -132,6 +136,7 @@ struct PrayerActivityWidget: Widget {
                 } else {
                     PrayerActivityCountdown(target: face.countdownTarget)
                         .monospacedDigit()
+                        .activityLanguage(context.attributes)
                 }
             } minimal: {
                 Image(systemName: "moon.stars.fill")
@@ -231,6 +236,21 @@ private struct PrayerActivityLastLine: View {
         .lineLimit(1)
         .minimumScaleFactor(0.75)
         .accessibilityElement(children: .combine)
+    }
+}
+
+private extension View {
+    /// The app's language, with Western digits, and its direction, as the
+    /// widgets have them (`widgetPlace`); the phone's for an activity an
+    /// earlier build started.
+    func activityLanguage(_ attributes: PrayerActivityAttributes) -> some View {
+        self
+            .transformEnvironment(\.locale) { locale in
+                if let chosen = attributes.displayLocale { locale = chosen }
+            }
+            .transformEnvironment(\.layoutDirection) { direction in
+                if let rtl = attributes.readsRightToLeft { direction = rtl ? .rightToLeft : .leftToRight }
+            }
     }
 }
 

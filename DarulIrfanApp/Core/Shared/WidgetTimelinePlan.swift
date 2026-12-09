@@ -50,7 +50,10 @@ extension PrayerWidgetSnapshot {
 
     /// The locale the widgets write times and dates in: the app's language,
     /// always with Western digits (owner's rule), or nil for the phone's.
-    var displayLocale: Locale? {
+    var displayLocale: Locale? { Self.displayLocale(for: languageCode) }
+
+    /// `languageCode`'s locale with Western digits; nil for nil.
+    static func displayLocale(for languageCode: String?) -> Locale? {
         guard let languageCode else { return nil }
         var components = Locale.Components(locale: Locale(identifier: languageCode))
         components.numberingSystem = Locale.NumberingSystem("latn")

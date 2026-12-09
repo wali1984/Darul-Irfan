@@ -276,6 +276,23 @@ final class PrayerFocusTests: XCTestCase {
         XCTAssertNil(state.lastPrayerMark)
     }
 
+    /// The Live Activity speaks the app's language with Western digits, as
+    /// the widgets do; one an earlier build started recorded none and keeps
+    /// the phone's.
+    func testTheLiveActivitySpeaksTheAppsLanguage() throws {
+        let urdu = PrayerActivityAttributes(placeName: "Rawalpindi", timeZoneIdentifier: "Asia/Karachi", languageCode: "ur")
+        XCTAssertEqual(urdu.displayLocale?.language.languageCode?.identifier, "ur")
+        XCTAssertEqual(urdu.displayLocale?.numberingSystem.identifier, "latn")
+        XCTAssertEqual(urdu.readsRightToLeft, true)
+        XCTAssertEqual(PrayerActivityAttributes(placeName: "Rawalpindi", languageCode: "en").readsRightToLeft, false)
+
+        let legacy = #"{"placeName":"Rawalpindi","timeZoneIdentifier":"Asia/Karachi"}"#
+        let earlier = try JSONDecoder().decode(PrayerActivityAttributes.self, from: Data(legacy.utf8))
+        XCTAssertNil(earlier.languageCode)
+        XCTAssertNil(earlier.displayLocale)
+        XCTAssertNil(earlier.readsRightToLeft)
+    }
+
     @MainActor
     func testTheMarksWrittenForTheCardsCoverEveryDayAskedFor() {
         let rows = [

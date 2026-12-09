@@ -30,9 +30,20 @@ struct PrayerActivityAttributes: ActivityAttributes {
     /// Time zone of the place, so the activity shows times on that place's
     /// clock as the app does. Nil for activities started by earlier builds.
     var timeZoneIdentifier: String? = nil
+    /// The app's language ("en" or "ur"), which the activity speaks as the
+    /// app's widgets do. Nil for activities started by earlier builds: the
+    /// phone's language.
+    var languageCode: String? = nil
 
     /// The place's time zone (the phone's when none was recorded).
     var timeZone: TimeZone {
         timeZoneIdentifier.flatMap { TimeZone(identifier: $0) } ?? .current
     }
+
+    /// The app's language with Western digits, as the widgets write it
+    /// (`PrayerWidgetSnapshot.displayLocale`); nil for the phone's.
+    var displayLocale: Locale? { PrayerWidgetSnapshot.displayLocale(for: languageCode) }
+
+    /// True for Urdu, false for English, nil when none was recorded.
+    var readsRightToLeft: Bool? { languageCode.map { $0 == "ur" } }
 }
