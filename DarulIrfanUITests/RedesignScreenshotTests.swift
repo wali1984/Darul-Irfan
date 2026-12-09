@@ -1060,14 +1060,26 @@ final class RedesignScreenshotTests: XCTestCase {
         _ = theme.waitForExistence(timeout: 6)
         // Up a short step at a time from the top of the page, stopping as
         // soon as the card is in the upper third: the foot of the prayer card
-        // shows over it and it stays clear of the buttons at the top. Longer
-        // steps carried it up under them on the taller Urdu page, and a drag
-        // back down that starts on Today's Light's chooser does not move the
-        // page.
+        // shows over it and it stays clear of the buttons at the top.
         var steps = 0
         while !(theme.exists && theme.frame.minY <= app.frame.height * 0.30) && steps < 40 {
             nudgeUp(by: 0.08)
             steps += 1
+        }
+        // A step can still run on and carry the card up under the buttons:
+        // back down a little at a time, from the middle of the page. (A drag
+        // that starts on Today's Light's chooser, lower down, does not move
+        // the page.)
+        var back = 0
+        while theme.exists && theme.frame.minY < app.frame.height * 0.16 && back < 8 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).press(
+                forDuration: 0.05,
+                thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.51)),
+                withVelocity: .default,
+                thenHoldForDuration: 0.3
+            )
+            pause(0.6)
+            back += 1
         }
         guard isInView(theme) else {
             shot("today-no-theme")
