@@ -118,6 +118,10 @@ struct PrayerWidgetSnapshot: Codable, Sendable, Equatable {
     /// in the phone's time zone, as Today picks it. Kept on iPhone only: the
     /// copy sent to Apple Watch leaves it out.
     var dailyAyahs: [String: WidgetDailyAyah]? = nil
+    /// Our Sheikh's Zikr as the iPhone last heard it (`WatchLiveZikr`). The
+    /// Watch app sets it from what the iPhone hands over beside the times;
+    /// nil on the iPhone, and in snapshots from earlier builds.
+    var liveZikr: WatchLiveZikr? = nil
 
     /// The place's time zone (the phone's for older snapshots).
     var timeZone: TimeZone {

@@ -127,6 +127,15 @@ struct WidgetGuideView: View {
                 )
                 .diAppear(delay: 0.16)
 
+                // The dial, and Apple's faces set up with the complications.
+                NavigationLink {
+                    WatchFaceGalleryView()
+                } label: {
+                    WatchFaceGalleryLink()
+                }
+                .buttonStyle(.plain)
+                .diAppear(delay: 0.2)
+
                 Text("Apple Watch has no lock screen that apps can change. The seal animates in the app itself and rests, dimmed, when your wrist is down.")
                     .diInterfaceFont(.footnote)
                     .foregroundStyle(DIColor.textMuted)
