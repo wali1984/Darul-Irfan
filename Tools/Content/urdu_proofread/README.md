@@ -36,7 +36,7 @@ Run from the iOS checkout (`pw/i-proof`, branch `claude/urdu-proofread`).
 
 ## After the build
 
-Four steps follow `apply_proofread.py --write` (step 5), in this order. Each reports by default and
+Five steps follow `apply_proofread.py --write` (step 5), in this order. Each reports by default and
 writes with `--write`, and each leaves the seed alone where it is not as the step expects.
 
 1. `apply_layout_fixes.py` - layout letters and printed words the text had left out
@@ -51,11 +51,19 @@ writes with `--write`, and each leaves the seed alone where it is not as the ste
    (`added_pages.json`): 15 leaves read from the print, 6 records without text for leaves with no
    printed words, one layout letter of a neighbouring page. Writes `book_pages.json`,
    `book_links.json` and `book_pages_index.json` (the count of records of each book).
+5. `fix_page_text.py` - the text of pages put right from the scans of the printed books
+   (`page_text_fixes.json`, 448 pages): ruku, section and side headings left out or misread or
+   misplaced, lines and headings lost at the foot of a page, misread words, ayat completed from the
+   mushaf. Each page is pinned by the digest of its text, layout and links before and after; the
+   step refuses a page that is neither, and refuses a change that would touch any other words of
+   the page. Writes `book_pages.json` and `book_links.json`.
 
-Steps 3 and 4 can be run again on their own result: they say all is in and write nothing. Then the
-checks of step 6 (`verify_arabic.py` takes the added pages from `added_pages.json`: a page that was
-not there before must be one of them, with the very text listed), and step 7 (`spread.py` carries
-`book_pages_index.json` with the others, to the checkouts that share this one's name).
+Steps 3, 4 and 5 can be run again on their own result: they say all is in and write nothing. Then
+the checks of step 6 (`verify_arabic.py` takes the added pages from `added_pages.json`: a page that
+was not there before must be one of them, with the very text listed; and from `page_text_fixes.json`
+the words of ayat it replaced, which may go on their own page only, while every vowelled word it put
+into an ayah must be a word of the mushaf), and step 7 (`spread.py` carries `book_pages_index.json`
+with the others, to the checkouts that share this one's name).
 
 ## What is never changed
 
