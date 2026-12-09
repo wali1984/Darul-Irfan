@@ -170,6 +170,7 @@ final class PersonalProfileTests: XCTestCase {
         let keys = [
             "Name", "Your name", "Gender", "Gender not set", "Male", "Female", "Save",
             "A name and gender you enter under More stay on this phone.",
+            "A name and gender you enter under Halqah stay on this phone.",
         ]
         for key in keys {
             XCTAssertNotEqual(urdu.localizedString(forKey: key, value: nil, table: nil), key, key)
@@ -187,5 +188,57 @@ final class PersonalProfileTests: XCTestCase {
         if let englishPath = Bundle.main.path(forResource: "en", ofType: "lproj"), let english = Bundle(path: englishPath) {
             XCTAssertEqual(english.localizedString(forKey: "Gender not set", value: nil, table: nil), "Not set")
         }
+    }
+
+    // MARK: - The privacy line, by the app the person sees
+
+    private static let underMore = "A name and gender you enter under More stay on this phone."
+    private static let underHalqah = "A name and gender you enter under Halqah stay on this phone."
+
+    /// The app's Urdu strings; without them the test is left out.
+    private func urduStrings() throws -> Bundle {
+        let path = Bundle.main.path(forResource: "ur", ofType: "lproj")
+        try XCTSkipIf(path == nil, "The ur strings are not visible to this test host")
+        return try XCTUnwrap(path.flatMap { Bundle(path: $0) })
+    }
+
+    /// Phase 1 (everyone, the switch off or never offered): the line names
+    /// the fifth tab More, «مزید» in Urdu, as the tab itself is named.
+    @MainActor
+    func testInPhaseOneThePrivacyLineNamesMore() throws {
+        for phase in [AppPhase(offered: false, chosen: false), AppPhase(offered: true, chosen: false)] {
+            XCTAssertFalse(phase.showsFullApp)
+            XCTAssertEqual(PersonalProfile.privacyNoteKey(fullApp: phase.showsFullApp), Self.underMore)
+        }
+        let urdu = try urduStrings()
+        let line = urdu.localizedString(forKey: Self.underMore, value: nil, table: nil)
+        XCTAssertNotEqual(line, Self.underMore)
+        XCTAssertTrue(line.contains("«" + urdu.localizedString(forKey: "More", value: nil, table: nil) + "»"), line)
+        XCTAssertFalse(line.contains(urdu.localizedString(forKey: "Halqah", value: nil, table: nil)), line)
+        XCTAssertEqual(line.unicodeScalars.last?.value, 0x06D4)
+    }
+
+    /// The full app (offered and switched on): the fifth tab is Halqah, and
+    /// the line names it so, «حلقہ» in Urdu. Switched off again, the line is
+    /// Phase 1's once more.
+    @MainActor
+    func testInTheFullAppThePrivacyLineNamesHalqah() throws {
+        let phase = AppPhase(offered: true, chosen: true)
+        XCTAssertTrue(phase.showsFullApp)
+        XCTAssertEqual(PersonalProfile.privacyNoteKey(fullApp: phase.showsFullApp), Self.underHalqah)
+        phase.choose(false)
+        XCTAssertEqual(PersonalProfile.privacyNoteKey(fullApp: phase.showsFullApp), Self.underMore)
+        phase.choose(true)
+        XCTAssertEqual(PersonalProfile.privacyNoteKey(fullApp: phase.showsFullApp), Self.underHalqah)
+
+        let urdu = try urduStrings()
+        let line = urdu.localizedString(forKey: Self.underHalqah, value: nil, table: nil)
+        XCTAssertNotEqual(line, Self.underHalqah)
+        XCTAssertTrue(line.contains("«" + urdu.localizedString(forKey: "Halqah", value: nil, table: nil) + "»"), line)
+        XCTAssertFalse(line.contains(urdu.localizedString(forKey: "More", value: nil, table: nil)), line)
+        XCTAssertEqual(line.unicodeScalars.last?.value, 0x06D4)
+        // The rest of the sentence is Phase 1's, word for word.
+        let phaseOne = urdu.localizedString(forKey: Self.underMore, value: nil, table: nil)
+        XCTAssertEqual(Array(line.split(separator: " ").dropFirst()), Array(phaseOne.split(separator: " ").dropFirst()))
     }
 }

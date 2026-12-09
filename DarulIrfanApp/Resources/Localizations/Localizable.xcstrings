@@ -43925,6 +43925,23 @@
           }
         }
       }
+    },
+    "A name and gender you enter under Halqah stay on this phone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A name and gender you enter under Halqah stay on this phone."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«حلقہ» میں درج کیا گیا نام اور جنس اسی فون پر رہتے ہیں۔"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

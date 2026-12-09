@@ -51,8 +51,9 @@ struct PrivacySettingsView: View {
                     systemImage: "internaldrive.fill",
                     titleKey: "Your data is yours",
                     bodyKey: "Bookmarks, prayer records, tasbih counts, and downloads are stored locally. Your phone’s backup or device-transfer settings may retain a copy of some app data after the app is deleted.",
-                    // More > Name (`PersonalProfile`); Docs/PRIVACY.md says the same.
-                    noteKey: "A name and gender you enter under More stay on this phone."
+                    // The Name page (`PersonalProfile`) under the tab the
+                    // person sees; it follows the full app's switch.
+                    noteKey: LocalizedStringKey(PersonalProfile.privacyNoteKey(fullApp: AppPhase.shared.showsFullApp))
                 )
                 .diAppear(delay: 0.24)
 
@@ -130,6 +131,20 @@ private struct PrivacyChoicesCard: View {
                 }
             }
         }
+    }
+}
+
+// MARK: - The name and gender
+
+extension PersonalProfile {
+    /// What the privacy card says of the name and gender, naming the tab the
+    /// Name page is under as the person sees it: More in Phase 1, Halqah in
+    /// the full app (`AppPhase.showsFullApp`), whose fifth tab is named so.
+    /// Docs/PRIVACY.md says both.
+    static func privacyNoteKey(fullApp: Bool) -> String {
+        fullApp
+            ? "A name and gender you enter under Halqah stay on this phone."
+            : "A name and gender you enter under More stay on this phone."
     }
 }
 
