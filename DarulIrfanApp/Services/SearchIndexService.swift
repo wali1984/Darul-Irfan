@@ -798,7 +798,11 @@ struct SearchIndexService: SearchIndexServicing {
     // MARK: - Query building
 
     /// The query's words as the index holds them: double quotes and control
-    /// characters removed, Arabic and Urdu folded (`SearchNormalizer`).
+    /// characters removed, Arabic and Urdu folded (`SearchNormalizer`). A
+    /// word with no letter or digit in it (a lone "-", "—" or "(", or the
+    /// Urdu question mark or full stop standing alone) is left out: the index
+    /// holds no such word, and as a term it would find nothing at all, so a
+    /// title typed in full with its marks would never be found.
     static func searchTerms(from query: String) -> [String] {
         query
             .components(separatedBy: .whitespacesAndNewlines)
@@ -809,7 +813,21 @@ struct SearchIndexService: SearchIndexServicing {
                     }
                 })
             }
-            .filter { !$0.isEmpty }
+            .filter(hasLetterOrDigit)
+    }
+
+    /// Whether a word holds a letter or a digit of any script (Unicode
+    /// general categories L and N), as every platform's search decides it.
+    static func hasLetterOrDigit(_ term: String) -> Bool {
+        term.unicodeScalars.contains { scalar in
+            switch scalar.properties.generalCategory {
+            case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter,
+                 .decimalNumber, .letterNumber, .otherNumber:
+                return true
+            default:
+                return false
+            }
+        }
     }
 
     /// Turns free text into a safe FTS5 expression: each whitespace-separated
@@ -848,7 +866,8 @@ struct SearchIndexService: SearchIndexServicing {
         terms.flatMap { spellings(of: $0) }
     }
 
-    /// The expression the v1 table was queried with: unfolded terms.
+    /// The expression the v1 table was queried with: unfolded terms, those
+    /// with no letter or digit left out as in `searchTerms(from:)`.
     private static func legacyMatchExpression(from query: String) -> String {
         let terms = query
             .components(separatedBy: .whitespacesAndNewlines)
@@ -859,7 +878,7 @@ struct SearchIndexService: SearchIndexServicing {
                     }
                 }
             }
-            .filter { !$0.isEmpty }
+            .filter(hasLetterOrDigit)
         guard !terms.isEmpty else { return "" }
         return terms.map { term in
             let spellings = RomanUrdu.spellings(for: term)
