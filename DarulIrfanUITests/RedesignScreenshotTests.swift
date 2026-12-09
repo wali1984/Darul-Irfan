@@ -1020,7 +1020,9 @@ final class RedesignScreenshotTests: XCTestCase {
         // is on the Zikr tab), then the tools; no Topics section below.
         XCTAssertFalse(app.buttons["personal-zikr-entry"].exists, "Personal Zikr is no longer on Today")
         todayTop()
-        scrollShots("today-below", count: 3)
+        // Today now ends with Today's Light (Topics has left it): one more
+        // screen shows the rest of the page.
+        scrollShots("today-below", count: 1)
         XCTAssertFalse(app.buttons["personal-zikr-entry"].exists, "Personal Zikr is no longer on Today")
         XCTAssertFalse(
             app.descendants(matching: .any).matching(identifier: "today-topics").firstMatch.exists,
@@ -1060,6 +1062,19 @@ final class RedesignScreenshotTests: XCTestCase {
             XCTFail("Today must show the theme of the day under the prayer card")
             return
         }
+        // Held clear of the buttons at the top, with the foot of the prayer
+        // card over it: the taller Urdu page can carry the card up under them.
+        for _ in 0..<10 {
+            let top = theme.frame.minY / app.frame.height
+            if top < 0.16 {
+                nudgeUp(by: -0.06)
+            } else if top > 0.34 {
+                nudgeUp(by: 0.06)
+            } else {
+                break
+            }
+        }
+        pause(1)
         shot("today-top")
         XCTAssertTrue(
             theme.label.localizedCaseInsensitiveContains(label("Theme of the day")),
