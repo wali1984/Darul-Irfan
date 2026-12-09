@@ -117,7 +117,11 @@ final class SearchQueryTermsTests: XCTestCase {
     }
 
     /// Every bundled talk and library item whose title has such a word is
-    /// found by its full title, among all the others.
+    /// found by its full title, among all the others. The search returns
+    /// every match here: each word is a prefix, so a title can match many
+    /// rows ("Al-Murshid TV Program (Episode - 1)" matches the 106 episodes
+    /// whose number begins with 1), and where it ranks among them is not
+    /// what this checks.
     func testEveryBundledTitleWithMarksIsFoundByItsFullTitle() async throws {
         try XCTSkipIf(SeedBundle.manifest() == nil, "SeedData resources are not visible to this test host")
         let talks = SeedBundle.mediaItems()
@@ -125,14 +129,15 @@ final class SearchQueryTermsTests: XCTestCase {
         try await mediaRepository.upsertItems(talks)
         try await contentRepository.upsertItems(items)
         try await service.reindex(domains: [.media, .library])
+        let everyMatch = talks.count + items.count
         var checked = 0
         for talk in talks where Self.hasLetterlessWord(talk.title) {
-            let found = try await service.search(talk.title, domains: [.media], limit: 100)
+            let found = try await service.search(talk.title, domains: [.media], limit: everyMatch)
             XCTAssertTrue(found.contains { $0.itemID == talk.id }, talk.id)
             checked += 1
         }
         for item in items where Self.hasLetterlessWord(item.title) {
-            let found = try await service.search(item.title, domains: [.library], limit: 100)
+            let found = try await service.search(item.title, domains: [.library], limit: everyMatch)
             XCTAssertTrue(found.contains { $0.itemID == item.id }, item.id)
             checked += 1
         }
