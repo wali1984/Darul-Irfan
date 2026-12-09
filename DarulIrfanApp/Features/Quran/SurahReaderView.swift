@@ -647,7 +647,9 @@ struct SurahReaderView: View {
         .onChange(of: listenScope) { if isHere { player.stop() } }
         // Another tab shows another translation: a narration of the one before
         // must not go on under it. The recitation alone plays on.
-        .onChange(of: narratedTranslationEdition) { if isHere && player.content != .arabic { player.stop() } }
+        .onChange(of: narratedTranslationEdition) { before, _ in
+            if before != nil && isHere && player.content != .arabic { player.stop() }
+        }
     }
 
     /// What is heard: the recitation, the translation, or both. The reciter
@@ -656,8 +658,9 @@ struct SurahReaderView: View {
         switch effectiveContent {
         case .arabic: return String(localized: "Recitation")
         case .translation:
-            let narrated = narratedTranslationEdition.flatMap { viewModel.edition(id: $0) } ?? viewModel.translationEdition
-            return String(localized: String.LocalizationValue(narrated?.title ?? "Translation"))
+            // The Asrar tab narrates Asrar's own translation (NarratedTranslation).
+            let title = viewModel.contentMode == .asrarTanzil ? QuranContentMode.asrarTanzil.title : viewModel.translationEdition?.title
+            return String(localized: String.LocalizationValue(title ?? "Translation"))
         case .both: return String(localized: "Recitation, then translation, ayah by ayah")
         }
     }
