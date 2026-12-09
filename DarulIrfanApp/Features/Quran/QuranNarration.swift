@@ -244,16 +244,27 @@ final class TranslationSpeaker {
         isSpeaking = true
     }
 
-    /// Next ayah's translation, while one exists. A tafsir passage plays alone.
+    /// The next narrated ayah's translation, past any ayah that has none, as
+    /// the Listen bar and Android play on; at the surah's end it stops. A
+    /// tafsir passage plays alone.
     private func advance() {
         guard let surah = currentSurah, let edition = currentEdition, currentKind == "translation",
-              let end = passageEnd, end < lastAyahInSurah,
-              NarrationCatalog.shared.has(edition: edition, kind: "translation", surah: surah, start: end + 1, end: end + 1)
+              let end = passageEnd,
+              let next = Self.nextNarrated(after: end, through: lastAyahInSurah, has: { ayah in
+                  NarrationCatalog.shared.has(edition: edition, kind: "translation", surah: surah, start: ayah, end: ayah)
+              })
         else {
             stop()
             return
         }
-        play(edition: edition, kind: "translation", surah: surah, start: end + 1, end: end + 1)
+        play(edition: edition, kind: "translation", surah: surah, start: next, end: next)
+    }
+
+    /// The first ayah after `ayah`, up to `last`, that `has` a narration;
+    /// nil when none has, or `ayah` is already the last.
+    static func nextNarrated(after ayah: Int, through last: Int, has: (Int) -> Bool) -> Int? {
+        guard ayah < last else { return nil }
+        return (ayah + 1...last).first(where: has)
     }
 
     static func keepForOffline(_ remote: URL, at local: URL) {
