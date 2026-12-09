@@ -51,6 +51,11 @@ final class SmokeUITests: XCTestCase {
     func testTodayOpensLocalMoonSightingCorrection() {
         let app = makeApp()
         app.launch()
+        // The tab is kept across launches (root.selectedTab) and the shared
+        // simulator may have been left on another, and an announcement can
+        // stand over the page: choose Today first, as the other tests choose
+        // theirs.
+        openTab("Today", in: app)
         let date = app.buttons["today.hijri-correction"]
         XCTAssertTrue(date.waitForExistence(timeout: 60))
         date.tap()
