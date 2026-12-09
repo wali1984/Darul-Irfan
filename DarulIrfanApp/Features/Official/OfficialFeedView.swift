@@ -12,6 +12,17 @@ enum UpdatesFilter: String, CaseIterable, Identifiable {
     case articles = "Articles"
     case announcements = "Announcements and press"
 
+    /// Whether the Sheikh's posts (Facebook and X) are listed. Off for now
+    /// (owner, 8 December 2026: "Remove Posts for now"): Updates offers no
+    /// Posts filter and lists no post under "All". Set it to true and they
+    /// come back as they were.
+    static let showsPosts = false
+
+    /// The filters Updates offers, in order.
+    static var shown: [UpdatesFilter] {
+        allCases.filter { showsPosts || $0 != .posts }
+    }
+
     var id: String { rawValue }
 
     /// Whether an official update is listed under this filter. Announcements
@@ -368,7 +379,7 @@ struct UpdatesSection: View {
     private var filterBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: DISpacing.sm) {
-                ForEach(UpdatesFilter.allCases) { candidate in
+                ForEach(UpdatesFilter.shown) { candidate in
                     filterChip(candidate)
                 }
             }

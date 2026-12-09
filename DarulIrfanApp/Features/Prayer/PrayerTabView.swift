@@ -40,7 +40,6 @@ struct PrayerTabView: View {
                     TodayHeroView(viewModel: viewModel, dependencies: dependencies, appState: appState)
                         .diAppear()
                     TodayUpcomingCard(dependencies: dependencies, appState: appState, liveShown: liveModel.strip != nil)
-                    PersonalZikrLink()
                     TodayQuickTools(dependencies: dependencies, appState: appState)
                         .diAppear(delay: 0.05)
                     // Offered once: how to put the widgets on the Lock and Home Screens.

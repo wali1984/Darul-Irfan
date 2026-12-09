@@ -2,10 +2,12 @@ import SwiftUI
 import WidgetKit
 
 // "Today's Prayer Times" widget: a medium grid of all six of today's times
-// with the next one highlighted, headed by the Hijri date the app precomputed
-// with the user's offset. The timeline places one entry per remaining prayer
-// transition today (each dated at that prayer's time) so the highlight
-// advances exactly on time; a discretionary reload handles the day rollover.
+// with the prayer the cards show highlighted (`PrayerFocusRule`: the prayer
+// whose time it is while it is Now, else the next; never sunrise), headed by
+// the Hijri date the app precomputed with the user's offset. The timeline
+// places an entry at each prayer and each half point of a window, so the
+// highlight moves exactly on time; a discretionary reload handles the day
+// rollover.
 
 // MARK: - Timeline entry
 
@@ -31,9 +33,9 @@ struct TodayTimesProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<TodayTimesEntry>) -> Void) {
-        // One entry per highlight change (each prayer, sunrise included) and
-        // at each midnight where the place is, so the grid and the Hijri
-        // date turn over on time even if iOS defers the reload.
+        // One entry per highlight change (each prayer and each half point of
+        // a window) and at each midnight where the place is, so the grid and
+        // the Hijri date turn over on time even if iOS defers the reload.
         completion(PrayerTimelines.timeline { TodayTimesEntry(date: $0, snapshot: $1) })
     }
 }
@@ -82,7 +84,7 @@ struct TodayTimesWidgetView: View {
     }
 
     private func content(snapshot: PrayerWidgetSnapshot, times: [WidgetPrayerTime]) -> some View {
-        let nextTime: WidgetPrayerTime? = times.first { $0.time > entry.date }
+        let featured: WidgetPrayerTime? = snapshot.focus(at: entry.date)?.prayer
         let columns: [GridItem] = Array(
             repeating: GridItem(.flexible(), spacing: 6),
             count: 3
@@ -104,7 +106,7 @@ struct TodayTimesWidgetView: View {
             }
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(times, id: \.time) { item in
-                    TodayTimeCell(item: item, isNext: item == nextTime)
+                    TodayTimeCell(item: item, isNext: item == featured)
                 }
             }
             .frame(maxHeight: .infinity)

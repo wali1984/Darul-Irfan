@@ -54,8 +54,12 @@ final class WidgetTimelinePlanTests: XCTestCase {
         let now = karachi(28, 5, 30)
         let dates = WidgetTimelinePlan.dates(for: snapshot(), from: now, phoneTimeZone: karachi)
         XCTAssertEqual(dates.first, now)
-        XCTAssertEqual(Array(dates.dropFirst().prefix(5)), [
-            karachi(28, 6, 21), karachi(28, 11, 57), karachi(28, 15, 54), karachi(28, 17, 33), karachi(28, 18, 50)
+        // Each prayer and sunrise, and the half point of each prayer's window
+        // (PrayerFocusRule): Fajr's runs to sunrise, Isha's to the next Fajr.
+        XCTAssertEqual(Array(dates.dropFirst().prefix(10)), [
+            karachi(28, 5, 41), karachi(28, 6, 21), karachi(28, 11, 57), karachi(28, 13, 55).addingTimeInterval(30),
+            karachi(28, 15, 54), karachi(28, 16, 43).addingTimeInterval(30), karachi(28, 17, 33),
+            karachi(28, 18, 11).addingTimeInterval(30), karachi(28, 18, 50), karachi(28, 23, 55).addingTimeInterval(30)
         ])
         XCTAssertEqual(dates, dates.sorted())
         XCTAssertEqual(Set(dates).count, dates.count)

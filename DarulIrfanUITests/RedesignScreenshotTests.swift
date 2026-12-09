@@ -11,11 +11,13 @@ import XCTest
 /// DI_SCREENSHOTS=shajra only the Shajra. DI_SCREENSHOTS=phase1 takes what
 /// Phase 1 changed, and the switch to the full app. DI_SCREENSHOTS=more-discover
 /// takes the fifth tab, Discover and Today in the owner's order of December
-/// 2026. DI_SCREENSHOTS=posts-notices takes Updates' Articles and Posts with
-/// their samples, and the Encouragement notices with one as it arrives.
-/// DI_SCREENSHOTS=myday takes My Day, Self-accountability, the prayer tracker's
-/// year and the Fasting record. DI_SCREENSHOTS=leader takes Our Sheikh's live
-/// stage with nobody named, then with each leader the platform names.
+/// 2026. DI_SCREENSHOTS=posts-notices takes Updates' Articles with their
+/// samples (Posts are off for now), and the Encouragement notices with one as
+/// it arrives. DI_SCREENSHOTS=myday takes My Day, Self-accountability, the
+/// prayer tracker's year and the Fasting record. DI_SCREENSHOTS=leader takes
+/// Our Sheikh's live stage with nobody named, then with each leader the
+/// platform names. DI_SCREENSHOTS=prayer-focus takes Today's prayer card at
+/// set times: the prayer whose time it is, and the next with the last.
 /// Required routes and reading endpoints assert
 /// their presence; screenshots remain available on failure.
 final class RedesignScreenshotTests: XCTestCase {
@@ -30,7 +32,7 @@ final class RedesignScreenshotTests: XCTestCase {
             "Read in App": "Read in App", "Notifications": "Notifications", "Booklets": "Booklets",
             "Pages": "Pages", "Text": "Text", "Keep reading": "Keep reading",
             "Chain of Transmission": "Chain of Transmission", "Shajra": "Shajra",
-            "Articles": "Articles", "Posts": "Posts",
+            "Articles": "Articles", "Posts": "Posts", "In congregation": "In congregation",
         ],
         "ur": [
             "Quran": "قرآن", "Hadith": "حدیث", "Books": "کتابیں",
@@ -40,7 +42,7 @@ final class RedesignScreenshotTests: XCTestCase {
             "Read in App": "ایپ میں پڑھیں", "Notifications": "اطلاعات", "Booklets": "کتابچے",
             "Pages": "صفحات", "Text": "متن", "Keep reading": "پڑھنا جاری رکھیں",
             "Chain of Transmission": "شجرہ مبارک", "Shajra": "شجرہ",
-            "Articles": "مضامین", "Posts": "پوسٹس",
+            "Articles": "مضامین", "Posts": "پوسٹس", "In congregation": "باجماعت",
         ],
     ]
 
@@ -50,7 +52,7 @@ final class RedesignScreenshotTests: XCTestCase {
 
     override func setUpWithError() throws {
         try XCTSkipUnless(
-            ["1", "books", "shajra", "today", "audit", "silsila", "practice", "pages", "settings", "companion", "companion-fixes", "timezone", "resources", "guide-recovery", "parahs", "reader-controls", "reader-audit", "reader-performance", "reader-position", "halqah-resources", "personal-history", "appearance-controls", "notification-choices", "tasbih-preset", "teaching-resources", "reading-controls", "audio-follow", "audio-transport", "halqah-history", "halqah-duas", "dua-race", "sheikh-stage", "pdf-controls", "halqah-schedule", "picture-refresh", "directory-detail", "recording-library", "playback-choices", "phase1", "more-discover", "posts-notices", "myday", "leader"].contains(ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] ?? ""),
+            ["1", "books", "shajra", "today", "audit", "silsila", "practice", "pages", "settings", "companion", "companion-fixes", "timezone", "resources", "guide-recovery", "parahs", "reader-controls", "reader-audit", "reader-performance", "reader-position", "halqah-resources", "personal-history", "appearance-controls", "notification-choices", "tasbih-preset", "teaching-resources", "reading-controls", "audio-follow", "audio-transport", "halqah-history", "halqah-duas", "dua-race", "sheikh-stage", "pdf-controls", "halqah-schedule", "picture-refresh", "directory-detail", "recording-library", "playback-choices", "phase1", "more-discover", "posts-notices", "myday", "leader", "prayer-focus"].contains(ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] ?? ""),
             "Screenshots run only in the ios-screens workflow"
         )
         continueAfterFailure = true
@@ -345,6 +347,11 @@ final class RedesignScreenshotTests: XCTestCase {
             // A sample of a person's days, written once where the record is empty.
             app.launchArguments.append("--uitesting-my-day-sample")
         }
+        if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "prayer-focus" {
+            // Today's prayer card at a set time (AppClock), half an hour into
+            // Dhuhr where the card is.
+            app.launchArguments.append(focusClock("12:40"))
+        }
         app.launch()
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "playback-choices" {
             playbackChoicesTour()
@@ -499,6 +506,10 @@ final class RedesignScreenshotTests: XCTestCase {
         }
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "myday" {
             myDayTour()
+            return
+        }
+        if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "prayer-focus" {
+            prayerFocusTour()
             return
         }
 
@@ -923,6 +934,108 @@ final class RedesignScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["silsila-teachings"].exists, "The full app shows the Silsila's pages in Discover too")
     }
 
+    // MARK: - Today's prayer card
+
+    /// The clock for the prayer-focus tour: `time` on Rawalpindi's clock (the
+    /// test place) on a day in January 2027 of this run's own, so that one
+    /// run's marks never meet another's. Later than the phone's own clock, as
+    /// the card's countdowns need: they count against it.
+    private func focusClock(_ time: String) -> String {
+        let day = ["en-light": 12, "en-dark": 14, "ur-light": 16, "ur-dark": 18][prefix] ?? 20
+        return String(format: "--uitesting-clock=2027-01-%02dT%@:00+05:00", day, time)
+    }
+
+    /// DI_SCREENSHOTS=prayer-focus: Today's prayer card by the owner's rule
+    /// of 8 December 2026. At 12:40 Dhuhr, not marked, is Now, with the time
+    /// left in its window and "I prayed"; pressed, the card moves on to Asr
+    /// with Dhuhr beside it, prayed. At 16:50, past Asr's half point, Maghrib
+    /// is next with Asr beside it, not marked, whose marks a tap offers. At
+    /// 11:15, between sunrise and Dhuhr, Dhuhr is next with Fajr. Each mark
+    /// the tour makes is taken back on the prayer's chip.
+    private func prayerFocusTour() {
+        selectTab(0)
+        closePopup()
+        guard app.descendants(matching: .any)["today.prayer-focus.now"].waitForExistence(timeout: 30) else {
+            shot("focus-now-missing")
+            XCTFail("At 12:40 Dhuhr, not marked, must be the prayer whose time it is")
+            return
+        }
+        pause(1)
+        shot("focus-now")
+        if tap(app.buttons["today.prayer-focus.prayed"]) {
+            pause(2.5)
+            shot("focus-after-prayed")
+            XCTAssertTrue(
+                app.descendants(matching: .any)["today.prayer-focus.next"].waitForExistence(timeout: 6),
+                "I prayed moves the card on to the next prayer"
+            )
+            XCTAssertTrue(app.descendants(matching: .any)["today.prayer-focus.last"].exists, "with the last prayer beside it")
+            // Prayed, in congregation, qaza, not marked: as it was.
+            cycleChip("dhuhr", times: 3)
+        } else {
+            shot("focus-no-prayed")
+            XCTFail("The prayer whose time it is must offer I prayed")
+        }
+
+        relaunchFocus(at: "16:50")
+        guard app.descendants(matching: .any)["today.prayer-focus.next"].waitForExistence(timeout: 30) else {
+            shot("focus-next-missing")
+            XCTFail("Past Asr's half point the card must show the next prayer")
+            return
+        }
+        pause(1)
+        shot("focus-next")
+        if tap(app.buttons["today.prayer-focus.last"]) {
+            pause(1.5)
+            shot("focus-mark-chooser")
+            if tap(button("In congregation")) {
+                pause(2.5)
+                shot("focus-last-marked")
+                // In congregation, qaza, not marked: as it was.
+                cycleChip("asr", times: 2)
+            } else {
+                shot("focus-no-marks")
+                XCTFail("The last prayer's marks must be offered")
+            }
+        } else {
+            shot("focus-no-last")
+            XCTFail("The last prayer, not marked, must offer its marks")
+        }
+
+        relaunchFocus(at: "11:15")
+        XCTAssertTrue(
+            app.descendants(matching: .any)["today.prayer-focus.next"].waitForExistence(timeout: 30),
+            "Between sunrise and Dhuhr the card must show Dhuhr"
+        )
+        pause(1)
+        shot("focus-after-sunrise")
+    }
+
+    /// Opens the app again with the card's clock at `time`.
+    private func relaunchFocus(at time: String) {
+        app.terminate()
+        app.launchArguments.removeAll { $0.hasPrefix("--uitesting-clock=") }
+        app.launchArguments.append(focusClock(time))
+        app.launch()
+        selectTab(0)
+        closePopup()
+    }
+
+    /// Taps a prayer's chip on Today's card `times` times: each tap moves its
+    /// mark on.
+    private func cycleChip(_ prayer: String, times: Int) {
+        let chip = app.buttons["today.chip.\(prayer)"]
+        if !(chip.waitForExistence(timeout: 4) && chip.isHittable) {
+            app.swipeUp()
+            pause(1)
+        }
+        for _ in 0..<times where chip.exists && chip.isHittable {
+            chip.tap()
+            pause(1.2)
+        }
+        scrollToTop()
+    }
+
     // MARK: - Steps
 
     private var shotNumber = 0
@@ -945,9 +1058,9 @@ final class RedesignScreenshotTests: XCTestCase {
         }
     }
 
-    /// Updates > Articles and Posts with their samples, then the
-    /// Encouragement notices: their switches in Settings, and one as it
-    /// arrives, closed and opened on its buttons.
+    /// Updates > Articles with their samples (and no Posts: they are off for
+    /// now), then the Encouragement notices: their switches in Settings, and
+    /// one as it arrives, closed and opened on its buttons.
     private func postsNoticesTour() {
         selectTab(3)
         pause(4)
@@ -977,24 +1090,11 @@ final class RedesignScreenshotTests: XCTestCase {
             XCTFail("Updates must offer Articles")
         }
 
-        // Posts: the Sheikh's two accounts in one list, and one post.
+        // Posts are off for now (`UpdatesFilter.showsPosts`): Updates
+        // offers no Posts filter, so the sample posts are listed nowhere.
         scrollToTop()
-        if tap(button("Posts")) {
-            pause(2)
-            shot("updates-posts")
-            let post = app.buttons["updates-item-facebook:sample-1"]
-            XCTAssertTrue(post.waitForExistence(timeout: 6), "The sample posts must be listed under Posts")
-            XCTAssertTrue(app.buttons["updates-item-x:sample-2"].exists, "A post from X is listed with the Facebook ones")
-            if tap(post) {
-                pause(3)
-                shot("post")
-                _ = tap(app.buttons[label("Done")].firstMatch)
-                pause(1.5)
-            }
-        } else {
-            shot("no-posts")
-            XCTFail("Updates must offer Posts")
-        }
+        XCTAssertFalse(button("Posts").exists, "Posts are off: Updates must not offer them")
+        XCTAssertFalse(app.buttons["updates-item-facebook:sample-1"].exists, "Posts are off: no post is listed")
 
         // The notices: Settings > Notifications > Encouragement.
         selectTab(4)
@@ -1452,7 +1552,8 @@ final class RedesignScreenshotTests: XCTestCase {
     /// Actual contextual entry points, not a direct test-only destination.
     /// The fresh CI simulator has no personal records; this tour never starts a timer.
     private func contextualResourcesTour() {
-        selectTab(0)
+        // Personal Zikr is on the Zikr tab (it left Today on 8 December 2026).
+        selectTab(2)
         guard seek("personal-zikr-entry") else { return }
         let personalTitle = language == "ur" ? "آپ کا روزانہ ذاتی ذکر" : "Your Daily Personal Zikr"
         XCTAssertTrue(app.navigationBars[personalTitle].waitForExistence(timeout: 10))
@@ -2296,6 +2397,8 @@ final class RedesignScreenshotTests: XCTestCase {
     private func auditTour() {
         selectTab(0)
         shot("audit-today")
+        // Personal Zikr is on the Zikr tab (it left Today on 8 December 2026).
+        selectTab(2)
         if seek("personal-zikr-entry") {
             shot("audit-personal-zikr")
             let shajra = app.buttons["personal-zikr-shajra"]

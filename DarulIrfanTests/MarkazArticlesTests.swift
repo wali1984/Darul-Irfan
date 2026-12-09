@@ -418,7 +418,7 @@ final class MarkazArticlesTests: XCTestCase {
             update("facebook:1", .facebook, day: 7)
         ]
         func ids(_ filter: UpdatesFilter) -> [String] {
-            UpdatesListing.entries(filter: filter, feed: feed, articles: .empty, urdu: false, feedHasMore: false).map(\.id)
+            UpdatesListing.entries(filter: filter, feed: feed, articles: .empty, urdu: false, feedHasMore: false, showsPosts: true).map(\.id)
         }
         XCTAssertEqual(ids(.all), ["update:video-1", "update:website:a", "update:facebook:1"])
         XCTAssertEqual(ids(.articles), ["update:website:a"])
@@ -459,7 +459,7 @@ final class MarkazArticlesTests: XCTestCase {
             article("ar-urdu", day: 4, english: false, urdu: true),
             article("ar-2", day: 2, english: true, urdu: false)
         ])
-        let listed = UpdatesListing.entries(filter: .all, feed: feed, articles: document, urdu: false, feedHasMore: false)
+        let listed = UpdatesListing.entries(filter: .all, feed: feed, articles: document, urdu: false, feedHasMore: false, showsPosts: true)
         XCTAssertEqual(listed.map(\.id), [
             "update:featured",
             "article:ar-10",
@@ -500,7 +500,7 @@ final class MarkazArticlesTests: XCTestCase {
         let feed = [update("video-9", .youtube, day: 9), update("facebook:5", .facebook, day: 5)]
         let document = MarkazArticlesDocument(revision: 4, articles: [article("ar-7", day: 7, english: true, urdu: false)])
         func ids(_ filter: UpdatesFilter) -> [String] {
-            UpdatesListing.entries(filter: filter, feed: feed, articles: document, urdu: false, feedHasMore: false).map(\.id)
+            UpdatesListing.entries(filter: filter, feed: feed, articles: document, urdu: false, feedHasMore: false, showsPosts: true).map(\.id)
         }
         XCTAssertEqual(ids(.videos), ["update:video-9"])
         XCTAssertEqual(ids(.posts), ["update:facebook:5"])

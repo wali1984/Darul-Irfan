@@ -337,7 +337,7 @@ private final class HalqahAuditProtocol: URLProtocol {
         Self.lock.lock()
         defer { Self.lock.unlock() }
         let admin = parts[3] == "admin"
-        let stages = PersonalZikrStage.allCases.map { stage -> [String: Any] in
+        let stages = PersonalZikrStage.allCases.filter { $0 != .latifa1Again }.map { stage -> [String: Any] in
             let id = stage.rawValue.hasPrefix("latifa") ? stage.rawValue.replacingOccurrences(of: "latifa", with: "latifa-") : stage.rawValue
             return ["id": id, "title": stage.title, "titleUr": String(localized: String.LocalizationValue(stage.title)), "isCustom": false]
         } + Self.customStages

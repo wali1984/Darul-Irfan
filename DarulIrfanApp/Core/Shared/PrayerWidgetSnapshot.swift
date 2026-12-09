@@ -27,6 +27,10 @@ struct WidgetPrayerTime: Codable, Sendable, Equatable {
     var displayName: String
     var time: Date
     var isObligatory: Bool
+    /// The tracker day ("yyyy-MM-dd") of the day's times this one belongs
+    /// to, under which its prayer's mark is kept: Isha after midnight still
+    /// belongs to the day before. Nil in snapshots from earlier builds.
+    var dayKey: String? = nil
 }
 
 /// One concrete online-zikr occurrence sent to Apple Watch. Recurrence is
@@ -58,6 +62,12 @@ struct WidgetDevotionalMetrics: Codable, Sendable, Equatable {
     var tasbihTarget: Int?
     var zikrCompletionsToday: Int
     var updatedAt: Date
+    /// The marks of the phone's yesterday and today, by tracker day key,
+    /// then prayer key: each marked prayer's mark (`WidgetPrayerMark`), a
+    /// prayer not marked left out. The prayer cards read them
+    /// (`PrayerFocusRule`); a day not here goes by the time alone. Nil in
+    /// snapshots from earlier builds.
+    var prayerMarks: [String: [String: String]]? = nil
 
     /// Prayers marked on the day of `date`. The counts belong to the day the
     /// app last refreshed them (the phone's own day, as the tracker keeps

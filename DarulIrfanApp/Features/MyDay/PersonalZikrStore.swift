@@ -3,12 +3,17 @@ import Foundation
 import Observation
 import UserNotifications
 
+/// The stages of the Personal Zikr, in their order. After the 7th Latifa
+/// the 1st comes again before Raabta (owner, 8 December 2026):
+/// `latifa1Again` is that step, under the 1st Latifa's name but a stage of
+/// its own, so that a sequence, its minutes and a session's place keep
+/// apart the two times it is done.
 enum PersonalZikrStage: String, Codable, CaseIterable, Identifiable {
-    case latifa1, latifa2, latifa3, latifa4, latifa5, latifa6, latifa7, raabta, ahadiyat, maiyyat, aqrabiyyat
+    case latifa1, latifa2, latifa3, latifa4, latifa5, latifa6, latifa7, latifa1Again, raabta, ahadiyat, maiyyat, aqrabiyyat
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .latifa1: "1st Latifa"
+        case .latifa1, .latifa1Again: "1st Latifa"
         case .latifa2: "2nd Latifa"
         case .latifa3: "3rd Latifa"
         case .latifa4: "4th Latifa"
@@ -34,13 +39,27 @@ struct PersonalZikrStep: Codable, Equatable, Identifiable {
 }
 
 enum PersonalZikrMath {
+    /// The most stages of one's own a sequence holds.
+    static let customLimit = 24
+
     static func valid(_ plan: [PersonalZikrStep]) -> Bool {
-        guard !plan.isEmpty, plan.count <= 35, Set(plan.map(\.id)).count == plan.count,
+        guard !plan.isEmpty, plan.count <= PersonalZikrStage.allCases.count + customLimit, Set(plan.map(\.id)).count == plan.count,
               plan.allSatisfy({ (1...60).contains($0.minutes) && ($0.customID == nil || !($0.customTitle ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }) else { return false }
         return zip(plan, plan.dropFirst()).allSatisfy { a, b in
             if b.customID != nil { return true }
             return a.customID == nil && PersonalZikrStage.allCases.firstIndex(of: a.stage)! < PersonalZikrStage.allCases.firstIndex(of: b.stage)!
         }
+    }
+    /// A sequence saved before the 1st Latifa came again after the 7th,
+    /// given that step: right after the 7th Latifa, for `minutes`. A
+    /// sequence without the 7th Latifa, or with the step already, is left
+    /// as it is; the step is then offered in the list to add.
+    static func withReturnToFirstLatifa(_ plan: [PersonalZikrStep], minutes: Int) -> [PersonalZikrStep] {
+        guard !plan.contains(where: { $0.customID == nil && $0.stage == .latifa1Again }),
+              let seventh = plan.firstIndex(where: { $0.customID == nil && $0.stage == .latifa7 }) else { return plan }
+        var plan = plan
+        plan.insert(PersonalZikrStep(stage: .latifa1Again, minutes: min(60, max(1, minutes))), at: seventh + 1)
+        return plan
     }
     static func total(_ plan: [PersonalZikrStep]) -> TimeInterval { plan.reduce(0) { $0 + Double($1.minutes * 60) } }
     static func position(_ plan: [PersonalZikrStep], elapsed: TimeInterval) -> (index: Int, step: PersonalZikrStep, remaining: TimeInterval)? {
@@ -110,10 +129,22 @@ final class PersonalZikrStore {
     private let alertCenter: any PersonalZikrAlertCenter
     private let defaults: UserDefaults
 
+    /// The version of the saved sequence. 2: the 1st Latifa comes again
+    /// after the 7th (`PersonalZikrMath.withReturnToFirstLatifa`), given to
+    /// a sequence saved before, once; taken out again, it stays out.
+    static let planVersion = 2
+    static let planVersionKey = "personalZikr.planVersion"
+
     init(defaults: UserDefaults = .standard, alertCenter: (any PersonalZikrAlertCenter)? = nil) {
         self.defaults = defaults
         self.alertCenter = alertCenter ?? SystemPersonalZikrAlertCenter()
         if let saved: [PersonalZikrStep] = decode("personalZikr.plan"), saved.isEmpty || PersonalZikrMath.valid(saved) { plan = saved }
+        if defaults.integer(forKey: Self.planVersionKey) < Self.planVersion {
+            // A session under way keeps its own sequence, so its place in it stays right.
+            let given = PersonalZikrMath.withReturnToFirstLatifa(plan, minutes: storedMinutes(.latifa1Again))
+            if PersonalZikrMath.valid(given) { plan = given }
+            defaults.set(Self.planVersion, forKey: Self.planVersionKey)
+        }
         customs = decode("personalZikr.customs") ?? []
         if let saved: PersonalZikrRun = decode("personalZikr.run"), PersonalZikrMath.valid(saved.plan), saved.elapsedBeforeRun >= 0 { run = saved }
         readHistory()
@@ -159,7 +190,7 @@ final class PersonalZikrStore {
     }
     func addCustom(_ title: String) {
         let title = String(title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
-        guard run == nil, !title.isEmpty, customs.count < 24 else { return }
+        guard run == nil, !title.isEmpty, customs.count < PersonalZikrMath.customLimit else { return }
         let step = PersonalZikrStep(stage: .aqrabiyyat, customID: UUID().uuidString, customTitle: title)
         customs.append(step); plan.append(step); save()
     }

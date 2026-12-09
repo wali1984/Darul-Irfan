@@ -35,14 +35,17 @@ enum UpdatesListing {
     ///   - feedHasMore: the feed has pages still to load. An article older
     ///     than every update loaded then waits for the page it belongs
     ///     after, so that a row never moves up the list as pages arrive.
+    ///   - showsPosts: whether posts are listed (`UpdatesFilter.showsPosts`);
+    ///     when they are not, no filter lists one.
     static func entries(
         filter: UpdatesFilter,
         feed: [OfficialFeedItem],
         articles: MarkazArticlesDocument,
         urdu: Bool,
-        feedHasMore: Bool
+        feedHasMore: Bool,
+        showsPosts: Bool = UpdatesFilter.showsPosts
     ) -> [UpdatesEntry] {
-        let feed = withoutRepeatedPosts(feed)
+        let feed = showsPosts ? withoutRepeatedPosts(feed) : feed.filter { !$0.isPost }
         guard articles.standsIn else {
             return feed.filter(filter.includes).map(UpdatesEntry.update)
         }

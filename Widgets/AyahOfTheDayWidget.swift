@@ -3,8 +3,9 @@ import WidgetKit
 
 // "Ayah of the Day": the ayah Today shows, as the app wrote it for each day
 // (the mushaf's Arabic, the Silsila's translation, the full reference), with
-// the next prayer at its foot. Medium and large. It turns over at the
-// phone's midnight, as Today does.
+// the prayer the cards show at the large one's foot (`PrayerFocusRule`), and
+// the last prayer with its mark or when the prayer's window ends. Medium and
+// large. It turns over at the phone's midnight, as Today does.
 
 struct AyahOfTheDayProvider: TimelineProvider {
     func placeholder(in context: Context) -> PrayerOverviewEntry {
@@ -72,22 +73,35 @@ struct AyahOfTheDayWidgetView: View {
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            if family == .systemLarge, let snapshot = entry.snapshot, let next = entry.nextPrayer {
-                HStack(spacing: 6) {
-                    Text("Next Prayer")
-                        .foregroundStyle(WidgetPalette.mutedTone(for: colorScheme))
-                    Text(next.displayName)
-                        .foregroundStyle(WidgetPalette.emeraldTone(for: colorScheme))
-                    Text(next.time, style: .time)
-                        .foregroundStyle(WidgetPalette.textTone(for: colorScheme))
-                    Spacer(minLength: 4)
-                    WidgetCountdown(interval: snapshot.countdownInterval(to: next, at: entry.date))
-                        .foregroundStyle(WidgetPalette.goldTone(for: colorScheme))
-                        .frame(maxWidth: 80, alignment: .trailing)
-                        .widgetAccentable()
+            if family == .systemLarge, let snapshot = entry.snapshot, let focus = entry.focus {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        WidgetFocusHeading(focus: focus)
+                            .foregroundStyle(focus.isNow
+                                ? WidgetPalette.goldTone(for: colorScheme)
+                                : WidgetPalette.mutedTone(for: colorScheme))
+                        Text(focus.prayer.displayName)
+                            .foregroundStyle(WidgetPalette.emeraldTone(for: colorScheme))
+                        Text(focus.prayer.time, style: .time)
+                            .foregroundStyle(WidgetPalette.textTone(for: colorScheme))
+                        Spacer(minLength: 4)
+                        WidgetCountdown(interval: snapshot.countdownInterval(for: focus, at: entry.date))
+                            .foregroundStyle(WidgetPalette.goldTone(for: colorScheme))
+                            .frame(maxWidth: 80, alignment: .trailing)
+                            .widgetAccentable()
+                    }
+                    .font(.caption)
+                    .lineLimit(1)
+                    if focus.isNow, let end = focus.windowEnd {
+                        WidgetFocusEnds(end: end)
+                            .font(.caption2)
+                            .foregroundStyle(WidgetPalette.mutedTone(for: colorScheme))
+                            .lineLimit(1)
+                    } else if let last = focus.last {
+                        WidgetLastPrayerLine(last: last, mark: snapshot.mark(of: last))
+                            .font(.caption2)
+                    }
                 }
-                .font(.caption)
-                .lineLimit(1)
                 .accessibilityElement(children: .combine)
             }
         }
