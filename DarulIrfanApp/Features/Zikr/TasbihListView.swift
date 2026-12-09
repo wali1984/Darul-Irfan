@@ -78,7 +78,7 @@ struct TasbihListView: View {
                                         .frame(width: 44, height: 44)
                                         .background(DIColor.accent.opacity(0.12), in: Circle())
                                 }
-                                .accessibilityLabel(Text("Counter options: \(counter.title)"))
+                                .accessibilityLabel(Text("Counter options: \(PracticeCounters.shownTitle(of: counter))"))
                             }
                         }
                         .diAppear(delay: 0.05 + 0.05 * Double(index))
@@ -172,7 +172,8 @@ private struct TasbihCounterRow: View {
         HStack(spacing: DISpacing.md) {
             countRing
             VStack(alignment: .leading, spacing: DISpacing.xs) {
-                Text(verbatim: counter.title)
+                // A practice's own counter is named in the app's language.
+                Text(verbatim: PracticeCounters.shownTitle(of: counter))
                     .diInterfaceFont(.headline, design: .serif)
                     .foregroundStyle(DIColor.textPrimary)
                 if let target = counter.target {

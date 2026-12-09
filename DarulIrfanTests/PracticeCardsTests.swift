@@ -147,7 +147,7 @@ final class PracticeCardsTests: XCTestCase {
             let first = TestDates.make(year: 2026, month: 12, day: 8, hour: 6, timeZone: TestDates.utc)
 
             // The first time: a counter named after the practice, with no number yet.
-            let made = try await PracticeCounters.counter(for: "istighfar", title: "Istighfar", repository: repository, defaults: defaults, now: first, calendar: utc)
+            let made = try await PracticeCounters.counter(for: "istighfar", repository: repository, defaults: defaults, now: first, calendar: utc)
             XCTAssertEqual(made.title, "Istighfar")
             XCTAssertNil(made.target)
             XCTAssertEqual(made.count, 0)
@@ -162,14 +162,14 @@ final class PracticeCardsTests: XCTestCase {
             counted.count = 40
             counted.updatedAt = first.addingTimeInterval(600)
             try await repository.saveTasbihCounter(counted)
-            let again = try await PracticeCounters.counter(for: "istighfar", title: "Istighfar", repository: repository, defaults: defaults, now: first.addingTimeInterval(3_600), calendar: utc)
+            let again = try await PracticeCounters.counter(for: "istighfar", repository: repository, defaults: defaults, now: first.addingTimeInterval(3_600), calendar: utc)
             XCTAssertEqual(again.id, made.id)
             XCTAssertEqual(again.target, 100)
             XCTAssertEqual(again.count, 40, "the same day carries on where it was")
 
             // The next day: the same counter and its number, the count begun afresh.
             let nextDay = first.addingTimeInterval(86_400)
-            let tomorrow = try await PracticeCounters.counter(for: "istighfar", title: "Istighfar", repository: repository, defaults: defaults, now: nextDay, calendar: utc)
+            let tomorrow = try await PracticeCounters.counter(for: "istighfar", repository: repository, defaults: defaults, now: nextDay, calendar: utc)
             XCTAssertEqual(tomorrow.id, made.id)
             XCTAssertEqual(tomorrow.target, 100)
             XCTAssertEqual(tomorrow.count, 0)
@@ -179,7 +179,7 @@ final class PracticeCardsTests: XCTestCase {
             XCTAssertEqual(saved.first?.count, 0, "the fresh day is saved")
 
             // Durood Sharif has a counter of its own.
-            let durood = try await PracticeCounters.counter(for: "durood", title: "Durood Sharif", repository: repository, defaults: defaults, now: nextDay, calendar: utc)
+            let durood = try await PracticeCounters.counter(for: "durood", repository: repository, defaults: defaults, now: nextDay, calendar: utc)
             XCTAssertNotEqual(durood.id, made.id)
             let kept = await PracticeCounters.kept(repository: repository, defaults: defaults)
             XCTAssertEqual(kept["istighfar"]?.id, made.id)
@@ -187,7 +187,7 @@ final class PracticeCardsTests: XCTestCase {
 
             // Deleted from the Tasbih list: the next card makes a new one.
             try await repository.deleteTasbihCounter(id: made.id)
-            let remade = try await PracticeCounters.counter(for: "istighfar", title: "Istighfar", repository: repository, defaults: defaults, now: nextDay, calendar: utc)
+            let remade = try await PracticeCounters.counter(for: "istighfar", repository: repository, defaults: defaults, now: nextDay, calendar: utc)
             XCTAssertNotEqual(remade.id, made.id)
             XCTAssertEqual(PracticeCounters.counterID(for: "istighfar", defaults: defaults), remade.id)
             XCTAssertNil(PracticeCounters.practiceID(forCounter: made.id, defaults: defaults))
@@ -195,6 +195,89 @@ final class PracticeCardsTests: XCTestCase {
             // Only Istighfar and Durood Sharif keep a counter.
             PracticeCounters.link("tahajjud", to: UUID(), defaults: defaults)
             XCTAssertNil(PracticeCounters.counterID(for: "tahajjud", defaults: defaults))
+            XCTAssertNil(PracticeCounters.practice("tahajjud"))
+            do {
+                _ = try await PracticeCounters.counter(for: "tahajjud", repository: repository, defaults: defaults, now: nextDay, calendar: utc)
+                XCTFail("Tahajjud keeps no counter")
+            } catch {}
+            let all = try await repository.tasbihCounters()
+            XCTAssertEqual(all.count, 2, "no counter is made for a practice that keeps none")
+        }
+    }
+
+    // MARK: - The counter's name
+
+    /// The app's strings in one language; without them the test is left out.
+    private func strings(_ code: String) throws -> Bundle {
+        let path = Bundle.main.path(forResource: code, ofType: "lproj")
+        try XCTSkipIf(path == nil, "The \(code) strings are not visible to this test host")
+        return try XCTUnwrap(path.flatMap { Bundle(path: $0) })
+    }
+
+    /// An Urdu reader must not meet "Istighfar" in English letters because
+    /// the counter happened to be made while the app was in English (9
+    /// December 2026).
+    func testAPracticesCounterFollowsTheLanguageUntilThePersonRenamesIt() async throws {
+        let urdu = try strings("ur")
+        // English is the catalogue's key: a bundle without the key gives it back.
+        let english = Bundle.main.path(forResource: "en", ofType: "lproj").flatMap { Bundle(path: $0) }
+            ?? Bundle(for: PracticeCardsTests.self)
+        try await withDefaults { defaults in
+            let database = try await AppDatabase.inMemory()
+            let repository = TrackerRepository(database: database)
+            let now = TestDates.make(year: 2026, month: 12, day: 9, hour: 6, timeZone: TestDates.utc)
+
+            for practiceID in PracticeCounters.practiceIDs {
+                let practice = try XCTUnwrap(PracticeCounters.practice(practiceID))
+                let inUrdu = urdu.localizedString(forKey: practice.title, value: nil, table: nil)
+                XCTAssertNotEqual(inUrdu, practice.title, "No Urdu for \(practice.title)")
+                XCTAssertTrue(PracticeCounters.ownNames(of: practice).isSuperset(of: [practice.title, inUrdu]))
+
+                // Made by the card: kept under the practice's key, shown in the language in use.
+                let made = try await PracticeCounters.counter(for: practiceID, repository: repository, defaults: defaults, now: now, calendar: utc)
+                XCTAssertEqual(made.title, practice.title)
+                XCTAssertEqual(PracticeCounters.shownTitle(of: made, defaults: defaults, inUse: urdu), inUrdu)
+                XCTAssertEqual(PracticeCounters.shownTitle(of: made, defaults: defaults, inUse: english), practice.title)
+
+                // A counter made earlier, its name kept in the language then in use: not renamed either.
+                var earlier = made
+                earlier.title = inUrdu
+                XCTAssertEqual(PracticeCounters.shownTitle(of: earlier, defaults: defaults, inUse: english), practice.title)
+                XCTAssertEqual(PracticeCounters.shownTitle(of: earlier, defaults: defaults, inUse: urdu), inUrdu)
+
+                // The editor saved with the name left as it was shown: the key is kept.
+                XCTAssertEqual(PracticeCounters.titleToKeep(inUrdu, for: made, defaults: defaults), practice.title)
+                XCTAssertEqual(PracticeCounters.titleToKeep(practice.title, for: earlier, defaults: defaults), practice.title)
+
+                // A name the person types stays theirs, in every language.
+                let typed = "After Fajr " + practice.title
+                XCTAssertEqual(PracticeCounters.titleToKeep(typed, for: made, defaults: defaults), typed)
+                var renamed = made
+                renamed.title = typed
+                XCTAssertNil(PracticeCounters.practiceNaming(renamed, defaults: defaults))
+                XCTAssertEqual(PracticeCounters.shownTitle(of: renamed, defaults: defaults, inUse: urdu), typed)
+                XCTAssertEqual(PracticeCounters.shownTitle(of: renamed, defaults: defaults, inUse: english), typed)
+            }
+
+            // A counter of the person's own that carries a practice's name is
+            // not a practice's counter: it is shown and kept as it is.
+            let istighfar = try XCTUnwrap(PracticeCounters.practice("istighfar"))
+            let inUrdu = urdu.localizedString(forKey: istighfar.title, value: nil, table: nil)
+            let own = TasbihCounter(id: UUID(), title: istighfar.title, target: 100, count: 0, lifetimeCount: 0, updatedAt: now)
+            XCTAssertEqual(PracticeCounters.shownTitle(of: own, defaults: defaults, inUse: urdu), istighfar.title)
+            XCTAssertEqual(PracticeCounters.titleToKeep(inUrdu, for: own, defaults: defaults), inUrdu)
+            // A new counter in the editor: what is typed.
+            XCTAssertEqual(PracticeCounters.titleToKeep(inUrdu, for: nil, defaults: defaults), inUrdu)
+
+            // The language in use is the app's own choice, read when the name is shown.
+            let counters = await PracticeCounters.kept(repository: repository, defaults: defaults)
+            let kept = try XCTUnwrap(counters["istighfar"])
+            let before = LanguageManager.current
+            defer { LanguageManager.apply(before) }
+            LanguageManager.apply(.urdu)
+            XCTAssertEqual(PracticeCounters.shownTitle(of: kept, defaults: defaults), inUrdu)
+            LanguageManager.apply(.english)
+            XCTAssertEqual(PracticeCounters.shownTitle(of: kept, defaults: defaults), istighfar.title)
         }
     }
 

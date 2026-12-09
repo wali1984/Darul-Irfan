@@ -42,7 +42,7 @@ final class DevotionalMetricsSyncService {
             quranSurahNumber: lastRead?.surahNumber,
             quranAyahNumber: lastRead?.ayahNumber,
             tasbihCounterID: activeCounter?.id,
-            tasbihTitle: activeCounter?.title,
+            tasbihTitle: activeCounter.map { PracticeCounters.shownTitle(of: $0) },
             tasbihCount: activeCounter?.count ?? 0,
             tasbihTarget: activeCounter?.target,
             zikrCompletionsToday: zikrHabit?.completedCount ?? 0,

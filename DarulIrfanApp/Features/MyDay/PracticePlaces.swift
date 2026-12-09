@@ -53,6 +53,11 @@ extension Notification.Name {
 /// counter's own reset does. Reaching the number marks the practice for the
 /// day (`PracticeAutoMarker.tasbihTargetReached`). Which counter keeps which
 /// practice is remembered on this phone only.
+///
+/// The counter's name follows the app's language while it is the practice's
+/// own (`shownTitle`): an Urdu reader is not shown "Istighfar" in English
+/// letters because the counter happened to be made while the app was in
+/// English. A name the person types in its place stays as they typed it.
 enum PracticeCounters {
     static let defaultsKey = "myday.practiceCounters"
     /// Where `Notification.Name.tasbihTargetReached` carries the counter.
@@ -98,16 +103,18 @@ enum PracticeCounters {
 
     /// The practice's counter, ready for today: the one kept for it, begun
     /// afresh when its count is from an earlier day; or, the first time (or
-    /// after the person deleted it), a new one named `title` with no number
-    /// set yet.
+    /// after the person deleted it), a new one named after the practice
+    /// with no number set yet. The name kept is the practice's catalogue
+    /// key, whatever language the app is in: `shownTitle` puts it in the
+    /// language in use.
     static func counter(
         for practiceID: String,
-        title: String,
         repository: any TrackerRepositoryProtocol,
         defaults: UserDefaults = .standard,
         now: Date = Date(),
         calendar: Calendar = .current
     ) async throws -> TasbihCounter {
+        guard let practice = Self.practice(practiceID) else { throw CocoaError(.featureUnsupported) }
         let counters = try await repository.tasbihCounters()
         if let id = counterID(for: practiceID, defaults: defaults),
            let kept = counters.first(where: { $0.id == id }) {
@@ -115,10 +122,74 @@ enum PracticeCounters {
             try await repository.saveTasbihCounter(fresh)
             return fresh
         }
-        let made = TasbihCounter(id: UUID(), title: title, target: nil, count: 0, lifetimeCount: 0, updatedAt: now)
+        let made = TasbihCounter(id: UUID(), title: practice.title, target: nil, count: 0, lifetimeCount: 0, updatedAt: now)
         try await repository.saveTasbihCounter(made)
         link(practiceID, to: made.id, defaults: defaults)
         return made
+    }
+
+    // MARK: The counter's name
+
+    /// One of the practices a counter keeps.
+    static func practice(_ practiceID: String) -> AccountabilityPractice? {
+        guard practiceIDs.contains(practiceID) else { return nil }
+        return SelfAccountability.builtIn.first { $0.id == practiceID }
+    }
+
+    /// The practice's name in every language of the app, the catalogue's
+    /// key (the English) among them.
+    static func ownNames(of practice: AccountabilityPractice, app: Bundle = .main) -> Set<String> {
+        var names: Set<String> = [practice.title]
+        for code in app.localizations {
+            guard let path = app.path(forResource: code, ofType: "lproj"), let strings = Bundle(path: path) else { continue }
+            names.insert(strings.localizedString(forKey: practice.title, value: practice.title, table: nil))
+        }
+        return names
+    }
+
+    /// The practice a counter is still named after: the practice it keeps,
+    /// while its name is that practice's own in any language of the app. So
+    /// a counter made when the name was kept in the language then in use
+    /// counts as well. Nil for every other counter, and once the person has
+    /// given this one a name of their own.
+    static func practiceNaming(
+        _ counter: TasbihCounter,
+        as name: String? = nil,
+        defaults: UserDefaults = .standard,
+        app: Bundle = .main
+    ) -> AccountabilityPractice? {
+        guard let kept = Self.practiceID(forCounter: counter.id, defaults: defaults),
+              let practice = Self.practice(kept) else { return nil }
+        let held = (name ?? counter.title).trimmingCharacters(in: .whitespacesAndNewlines)
+        return ownNames(of: practice, app: app).contains(held) ? practice : nil
+    }
+
+    /// The counter's name as it is shown: the practice's name in the
+    /// language in use while the counter is still named after its practice,
+    /// and otherwise the name it holds (any other counter; a name the
+    /// person typed).
+    static func shownTitle(
+        of counter: TasbihCounter,
+        defaults: UserDefaults = .standard,
+        app: Bundle = .main,
+        inUse: Bundle = .main
+    ) -> String {
+        guard let practice = practiceNaming(counter, defaults: defaults, app: app) else { return counter.title }
+        return inUse.localizedString(forKey: practice.title, value: practice.title, table: nil)
+    }
+
+    /// The name to keep when the counter's editor is saved with `typed` in
+    /// its name: the practice's catalogue key while the name is still the
+    /// practice's own (the editor shows it in the language in use, and it
+    /// must go on following the language), and otherwise what was typed.
+    static func titleToKeep(
+        _ typed: String,
+        for counter: TasbihCounter?,
+        defaults: UserDefaults = .standard,
+        app: Bundle = .main
+    ) -> String {
+        guard let counter, let practice = practiceNaming(counter, as: typed, defaults: defaults, app: app) else { return typed }
+        return practice.title
     }
 
     /// The counters kept for the practices, by practice: what their cards
