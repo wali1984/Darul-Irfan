@@ -502,11 +502,9 @@ struct SurahReaderView: View {
 
     // MARK: - Listen
 
-    /// The translation on screen, when its narration exists.
-    private var narratedTranslationEdition: String? {
-        let edition = viewModel.translationEdition?.id
-        return QuranListenPlayer.hasTranslation(edition: edition) ? edition : nil
-    }
+    /// The translation on screen, when its narration exists (in the Asrar tab,
+    /// Asrar's own: never Akram-ut-Tarajum's).
+    private var narratedTranslationEdition: String? { viewModel.narratedTranslationEditionID }
 
     private var canPlayTranslation: Bool { narratedTranslationEdition != nil }
 
@@ -647,6 +645,9 @@ struct SurahReaderView: View {
         .shadow(color: DIColor.primaryDeep.opacity(0.35), radius: 14, x: 0, y: 8)
         .onChange(of: listenContent) { if isHere { player.stop() } }
         .onChange(of: listenScope) { if isHere { player.stop() } }
+        // Another tab shows another translation: a narration of the one before
+        // must not go on under it. The recitation alone plays on.
+        .onChange(of: narratedTranslationEdition) { if isHere && player.content != .arabic { player.stop() } }
     }
 
     /// What is heard: the recitation, the translation, or both. The reciter
@@ -654,7 +655,9 @@ struct SurahReaderView: View {
     private var listenSubtitle: String {
         switch effectiveContent {
         case .arabic: return String(localized: "Recitation")
-        case .translation: return String(localized: String.LocalizationValue(viewModel.translationEdition?.title ?? "Translation"))
+        case .translation:
+            let narrated = narratedTranslationEdition.flatMap { viewModel.edition(id: $0) } ?? viewModel.translationEdition
+            return String(localized: String.LocalizationValue(narrated?.title ?? "Translation"))
         case .both: return String(localized: "Recitation, then translation, ayah by ayah")
         }
     }
@@ -1253,7 +1256,7 @@ private struct AyahCardView: View {
 
     @ViewBuilder
     private var playButton: some View {
-        if viewModel.recitation != nil || QuranListenPlayer.hasTranslation(edition: viewModel.translationEdition?.id) {
+        if viewModel.recitation != nil || viewModel.narratedTranslationEditionID != nil {
             Button {
                 if isSounding {
                     player.pause()

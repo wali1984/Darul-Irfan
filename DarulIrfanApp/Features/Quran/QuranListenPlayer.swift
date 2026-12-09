@@ -217,8 +217,7 @@ final class QuranListenPlayer {
 
     /// Whether the translation in `edition` can be played for any ayah.
     static func hasTranslation(edition: String?) -> Bool {
-        guard let edition else { return false }
-        return NarrationCatalog.shared.manifest?.editions[edition]?["translation"]?.isEmpty == false
+        NarratedTranslation.isListed(edition, in: NarrationCatalog.shared.manifest)
     }
 
     func start(from ayah: ListenAyah, content: QuranListenContent, scope: QuranListenScope, translationEdition: String?) {

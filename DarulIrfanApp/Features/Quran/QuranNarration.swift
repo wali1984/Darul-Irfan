@@ -34,6 +34,30 @@ extension NarrationManifest {
     }
 }
 
+/// Which narrated translation the reader's Listen plays: the translation on
+/// screen. The Asrar-at-Tanzil tab shows Asrar's own translation, so only
+/// Asrar's narration may play there, never Akram-ut-Tarajum's in its place;
+/// while the manifest lists none, that tab offers the recitation alone. The
+/// other tabs show, and play, the translation edition chosen.
+enum NarratedTranslation {
+    static func editionID(mode: QuranContentMode, chosen: String?, readingLanguage: String) -> String? {
+        mode == .asrarTanzil ? "asrar-at-tanzil-\(readingLanguage)" : chosen
+    }
+
+    /// Whether the manifest lists a narration of `edition`'s translation.
+    static func isListed(_ edition: String?, in manifest: NarrationManifest?) -> Bool {
+        guard let edition else { return false }
+        return manifest?.editions[edition]?["translation"]?.isEmpty == false
+    }
+
+    /// `editionID`, when the manifest lists its narration; nil otherwise.
+    static func playable(mode: QuranContentMode, chosen: String?, readingLanguage: String,
+                         in manifest: NarrationManifest?) -> String? {
+        let edition = editionID(mode: mode, chosen: chosen, readingLanguage: readingLanguage)
+        return isListed(edition, in: manifest) ? edition : nil
+    }
+}
+
 /// The Silsila's narrated translations and tafsir. One MP3 per ayah (or per
 /// tafsir passage), so playback starts and stops on ayah ends. The manifest
 /// is fetched from the server and kept on disk, so new narrations reach the
