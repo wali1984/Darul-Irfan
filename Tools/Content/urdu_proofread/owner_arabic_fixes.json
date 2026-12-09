@@ -1,0 +1,127 @@
+{
+ "about": "Arabic changed by the owner's approval, item by item: 9 December 2026, ~15:15 New York, \"Go with recommendations\" to items 1-5 of the report of 13:00 (each place and its new wording were shown). Each change names its file and place, the text there before content 70 (old), the text after (new) and how many times it stands. Nothing else of the Arabic changes; an approval here is for these places only, never for a like slip elsewhere. Written by fix_owner_arabic.py; built by outputs/darul-urdu-recheck-2026-12-09/work/f30_build_owner_arabic.py.",
+ "approved": "2026-12-09T15:15-05:00",
+ "changes": [
+  {
+   "item": 1,
+   "file": "book_pages.json",
+   "book": "asrar-2-ur",
+   "page": 46,
+   "old": "وَاقْتُلُوْٓا اَنْفُسَكُمْ",
+   "new": "فَاقْتُلُوْٓا اَنْفُسَكُمْ",
+   "count": 1,
+   "why": "2:54: the print has «وَ» for the Qur'an's «فَ»"
+  },
+  {
+   "item": 1,
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 61,
+   "old": "﴿۱۳۰﴾ وَاِذَا جَآءَتْهُمُ الْحَسَنَةُ",
+   "new": "﴿۱۳۰﴾ فَاِذَا جَآءَتْهُمُ الْحَسَنَةُ",
+   "count": 1,
+   "why": "7:131: the print has «وَ» for the Qur'an's «فَ»"
+  },
+  {
+   "item": 2,
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-nisbat-owaisiah",
+   "page": 153,
+   "old": "وَقُلُوبُهُمْ عَنْ ذِكْرِ اللّٰهِ",
+   "new": "وَقُلُوبُهُمْ اِلٰى ذِكْرِ اللّٰهِ",
+   "count": 1,
+   "why": "39:23: «عَنْ» for the Qur'an's «اِلٰى»"
+  },
+  {
+   "item": 2,
+   "file": "library_items.json",
+   "id": "the-need-for-zikr-ur",
+   "field": "bodyPlainText",
+   "old": "وَقُلُوبُهُمْ عَنْ ذِكْرِ اللّٰهِ",
+   "new": "وَقُلُوبُهُمْ اِلٰى ذِكْرِ اللّٰهِ",
+   "count": 1,
+   "why": "39:23: «عَنْ» for the Qur'an's «اِلٰى» (the same passage as Tareeq-e-Nisbat-e-Owaisiah p153)"
+  },
+  {
+   "item": 2,
+   "file": "library_items.json",
+   "id": "the-need-for-zikr-ur",
+   "field": "bodyHtml",
+   "old": "وَقُلُوبُهُمْ عَنْ ذِكْرِ اللّٰهِ",
+   "new": "وَقُلُوبُهُمْ اِلٰى ذِكْرِ اللّٰهِ",
+   "count": 1,
+   "why": "39:23: «عَنْ» for the Qur'an's «اِلٰى» (the same passage as Tareeq-e-Nisbat-e-Owaisiah p153)"
+  },
+  {
+   "item": 2,
+   "file": "library_items.json",
+   "id": "the-need-for-zikr-ur",
+   "field": "bodyPlainText",
+   "old": "قُلُوْبُهُمْ عَلٰى ذِكْرِ اللّٰهِ",
+   "new": "قُلُوْبُهُمْ اِلٰى ذِكْرِ اللّٰهِ",
+   "count": 1,
+   "why": "39:23: «عَلٰى» for the Qur'an's «اِلٰى»"
+  },
+  {
+   "item": 2,
+   "file": "library_items.json",
+   "id": "the-need-for-zikr-ur",
+   "field": "bodyHtml",
+   "old": "قُلُوْبُهُمْ عَلٰى ذِكْرِ اللّٰهِ",
+   "new": "قُلُوْبُهُمْ اِلٰى ذِكْرِ اللّٰهِ",
+   "count": 1,
+   "why": "39:23: «عَلٰى» for the Qur'an's «اِلٰى»"
+  },
+  {
+   "item": 3,
+   "file": "book_pages.json",
+   "book": "book-ocr-zikr-allah",
+   "page": 3,
+   "old": "الْغٰفِلِيْنَ ⑳⑤",
+   "new": "الْغٰفِلِيْنَ ۲۰۵",
+   "count": 1,
+   "why": "the number of 7:205 after the ayah: one printed 205, not 20 and 5"
+  },
+  {
+   "item": 4,
+   "file": "book_pages.json",
+   "book": "book-ocr-lataif-aur-tazkiya-e-nafs",
+   "page": 9,
+   "old": "يُحِبُّوْنَه‘",
+   "new": "يُحِبُّوْنَهٗ",
+   "count": 2,
+   "why": "the sign on «ه» misread as a quotation mark; «يُحِبُّوْنَهٗ» as in 5:54"
+  },
+  {
+   "item": 5,
+   "file": "book_pages.json",
+   "book": "asrar-6-ur",
+   "page": 101,
+   "old": "يَصْدِفُوْنَ ﴿۱۵۷﴾",
+   "new": "يَصْدِفُوْنَ ﴿۱۵۸﴾",
+   "count": 1,
+   "why": "the print's number for 6:157 (it numbers this page one ahead: 158)"
+  },
+  {
+   "item": 5,
+   "file": "book_pages.json",
+   "book": "asrar-6-ur",
+   "page": 101,
+   "old": "مُنْتَظِرُوْنَ ﴿۱۵۸﴾",
+   "new": "مُنْتَظِرُوْنَ ﴿۱۵۹﴾",
+   "count": 1,
+   "why": "the print's number for 6:158 (159)"
+  },
+  {
+   "item": 5,
+   "file": "book_links.json",
+   "book": "asrar-6-ur",
+   "page": 101,
+   "target": "q:6:157",
+   "old": "يَصْدِفُوْنَ ﴿۱۵۷﴾",
+   "new": "يَصْدِفُوْنَ ﴿۱۵۸﴾",
+   "count": 1,
+   "why": "the link's words end in the ayah's printed number, which changes with the page; it still opens 6:157"
+  }
+ ]
+}

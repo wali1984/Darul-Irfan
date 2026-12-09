@@ -85,12 +85,23 @@ writes with `--write`, and each leaves the seed alone where it is not as the ste
    print carries on to the next page ("they are the dwell-"). The print's own slips keep the word
    meant ("upon" for its "u on"); the print's older wording ("Say you:", "He it is Who") is not in
    it. The print's honorific marks (AS, SAW; 8 in 7 ayat) are written out as the app writes them
-   everywhere else: (Alaihi as-Salam), (Alaihim as-Salam), (Sall Allah-o Alaihi wa Sallam). An ayah is written only where its text is still the one read. Built by
+   everywhere else: (Alaihi as-Salam), (Alaihim as-Salam), (Sall Allah-o Alaihi wa Sallam).
+   An ayah is written only where its text is still the one read. Built by
    `outputs/darul-urdu-recheck-2026-12-09/work/f22_scan_check.py` with `f22_decide.py` and
    `f26_carry_walk.py`. Writes `quran_translations.json` only, and `verify_arabic.py` lets that
    file change in exactly those ayat, from their old text to their new one.
+9. `fix_owner_arabic.py` - Arabic the owner approved place by place on 9 December 2026 (content 70;
+   `owner_arabic_fixes.json`): 2:54 and 7:131 where the print has «وَ» for the Qur'an's «فَ»; 39:23
+   quoted with «عَنْ» or «عَلٰى» for the Qur'an's «اِلٰى» (Tareeq-e-Nisbat-e-Owaisiah p153 and the teaching
+   "The Need for Zikr", plain body and HTML copy); the number of 7:205 on Zikr Allah p3; a misread
+   sign on «يُحِبُّوْنَهٗ» (Lataif aur Tazkiya-e-Nafs p9); the print's numbers for two ayat on Asrar
+   Al-An'aam (Urdu) p101, with the one link whose words end in such a number. Each change names its
+   place, its old and new text and how often the old stands there; nothing is written unless every
+   place is as listed. Writes `book_pages.json`, `library_items.json` and `book_links.json`, and
+   `verify_arabic.py` lets them change there only. A like slip elsewhere waits for its own approval
+   (Tareeq-e-Nisbat-e-Owaisiah p160 has the same «عَلٰى»: not approved yet).
 
-Steps 3, 4, 5, 6, 7 and 8 can be run again on their own result: they say all is in and write nothing.
+Steps 3, 4, 5, 6, 7, 8 and 9 can be run again on their own result: they say all is in and write nothing.
 Run again after a later step, an earlier one finds some of its links changed (step 7 makes whole
 links of pieces that steps 4 and 6 put) and writes nothing: to build again, run them all in this
 order from the register. Then
