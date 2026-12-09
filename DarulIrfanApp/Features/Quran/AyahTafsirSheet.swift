@@ -9,6 +9,8 @@ import SwiftUI
 /// printed pages), that volume is the commentary. The last work and language
 /// chosen are remembered, so a reader who studies one tafsir lands on it each
 /// time; until one is chosen, the sheet opens in the language being read.
+/// The two switches, the work and the language, stay under the title while
+/// the commentary scrolls beneath them (owner, 9 December 2026).
 @MainActor
 struct AyahTafsirSheet: View {
     let ayah: QuranAyah
@@ -21,10 +23,14 @@ struct AyahTafsirSheet: View {
     @AppStorage("ayahTafsir.work") private var storedWork = ""
     @AppStorage("ayahTafsir.language") private var storedLanguage = ""
     @ScaledMetric(relativeTo: .body) private var bodyBaseSize: CGFloat = 17
-    /// The volume that holds the ayah, opened at the ayah's page, by the id
-    /// of the volume as listed (at the surah's start). Kept while the sheet
-    /// is open, so going back to a work or language finds it at once.
+    /// The volume that holds the ayah, opened at the ayah's page, by
+    /// `placeKey`: the volume as listed (at the surah's start) and the ayah.
+    /// Kept while the sheet is open, so going back to a work or language
+    /// finds it at once.
     @State private var placed: [String: TafsirVolume] = [:]
+    /// The height of the two switches at the text size in use, once laid
+    /// out (`pinsSwitches`).
+    @State private var switchesHeight: CGFloat = 0
 
     private static let works: [QuranContentMode] = [.akramTafaseer, .asrarTanzil]
 
@@ -66,53 +72,102 @@ struct AyahTafsirSheet: View {
         TafsirAyahPage.holdingVolume(volumes, surah: ayah.surahNumber, ayah: ayah.ayahNumber)
     }
 
+    /// What the found page is kept by (`placeKey(volume:surah:ayah:)`); nil
+    /// when no volume holds the ayah.
+    private var placeKey: String? {
+        Self.placeKey(volume: holdingVolume, surah: ayah.surahNumber, ayah: ayah.ayahNumber)
+    }
+
+    /// The key of an ayah's page in the volume that holds it: the volume and
+    /// the ayah. The ayah is part of it because the sheet's ayah can change
+    /// while it stays open (Today puts the new day's ayah in its place), and a
+    /// page kept by the volume alone would then be the previous ayah's.
+    nonisolated static func placeKey(volume: TafsirVolume?, surah: Int, ayah: Int) -> String? {
+        volume.map { "\($0.id)|\(surah):\(ayah)" }
+    }
+
     /// The volume buttons: the one volume that holds the ayah, at the ayah's
     /// page, or nil while that page is being found. Where no volume holds
     /// it, every volume of the surah, where the surah begins, as before.
     private var shownVolumes: [TafsirVolume]? {
-        guard let holding = holdingVolume else { return volumes }
-        return placed[holding.id].map { [$0] }
+        guard let key = placeKey else { return volumes }
+        return placed[key].map { [$0] }
     }
 
     private var otherLanguage: String { language == "ur" ? "en" : "ur" }
 
+    /// Whether the switches stay fixed under the title, the commentary
+    /// scrolling beneath them. Not when, at the text size in use, they and
+    /// the space above them would take more than about a third of the
+    /// sheet's height: then they scroll with the commentary, as before. Until
+    /// they are measured they stay.
+    nonisolated static func pinsSwitches(height: CGFloat, in available: CGFloat) -> Bool {
+        height <= 0 || available <= 0 || height + DISpacing.md <= available / 3
+    }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DISpacing.md) {
-                DISegmentedControl(items: Self.works.map { $0.rawValue }, title: { value in
-                    LocalizedStringKey(Self.works.first { $0.rawValue == value }?.shortTitle ?? value)
-                }, selection: workBinding)
-                .accessibilityLabel(Text("Tafsir"))
-                DISegmentedControl(items: ["ur", "en"], title: { $0 == "ur" ? "اردو" : "English" }, selection: languageBinding)
-                .accessibilityLabel(Text("Language"))
-
-                Text.ayah(verbatim: ayah.textArabic, scale: 0.85 * fontScale)
-                    .foregroundStyle(DIColor.scripture)
-                    .multilineTextAlignment(.center)
-                    .lineSpacing(6)
-                    .frame(maxWidth: .infinity)
-                    .padding(DISpacing.md)
-                    .background(
-                        RoundedRectangle(cornerRadius: DIRadius.md, style: .continuous)
-                            .fill(DIColor.primary.opacity(0.07))
-                    )
-                    .environment(\.layoutDirection, .rightToLeft)
-
-                let found = entries(language: language)
-                if found.isEmpty {
-                    emptyNote
-                } else {
-                    ForEach(found) { entry in entryView(entry) }
+        GeometryReader { box in
+            let pinned = Self.pinsSwitches(height: switchesHeight, in: box.size.height)
+            VStack(spacing: 0) {
+                if pinned {
+                    switches
+                        .padding([.horizontal, .top], DISpacing.md)
                 }
-                volumeLinks
+                ScrollView {
+                    VStack(alignment: .leading, spacing: DISpacing.md) {
+                        if !pinned {
+                            switches
+                        }
+
+                        Text.ayah(verbatim: ayah.textArabic, scale: 0.85 * fontScale)
+                            .foregroundStyle(DIColor.scripture)
+                            .multilineTextAlignment(.center)
+                            .lineSpacing(6)
+                            .frame(maxWidth: .infinity)
+                            .padding(DISpacing.md)
+                            .background(
+                                RoundedRectangle(cornerRadius: DIRadius.md, style: .continuous)
+                                    .fill(DIColor.primary.opacity(0.07))
+                            )
+                            .environment(\.layoutDirection, .rightToLeft)
+
+                        let found = entries(language: language)
+                        if found.isEmpty {
+                            emptyNote
+                        } else {
+                            ForEach(found) { entry in entryView(entry) }
+                        }
+                        volumeLinks
+                    }
+                    .padding(DISpacing.md)
+                }
             }
-            .padding(DISpacing.md)
+            .frame(width: box.size.width, height: box.size.height, alignment: .top)
+        }
+        .onPreferenceChange(TafsirSwitchesHeight.self) { height in
+            Task { @MainActor in switchesHeight = height }
         }
         .diScreenBackground()
         .navigationTitle(Text("Tafsir of \(ayah.surahNumber):\(ayah.ayahNumber)"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        .task(id: holdingVolume?.id) { await placeVolume() }
+        .task(id: placeKey) { await placeVolume() }
+    }
+
+    /// The two switches, the work and then the language, read after the
+    /// title and before the commentary.
+    private var switches: some View {
+        VStack(alignment: .leading, spacing: DISpacing.md) {
+            DISegmentedControl(items: Self.works.map { $0.rawValue }, title: { value in
+                LocalizedStringKey(Self.works.first { $0.rawValue == value }?.shortTitle ?? value)
+            }, selection: workBinding)
+            .accessibilityLabel(Text("Tafsir"))
+            DISegmentedControl(items: ["ur", "en"], title: { $0 == "ur" ? "اردو" : "English" }, selection: languageBinding)
+            .accessibilityLabel(Text("Language"))
+        }
+        .background(GeometryReader { inner in
+            Color.clear.preference(key: TafsirSwitchesHeight.self, value: inner.size.height)
+        })
     }
 
     /// Finds the ayah's page in the volume that holds it. The first time,
@@ -123,7 +178,8 @@ struct AyahTafsirSheet: View {
         let surah = ayah.surahNumber
         let number = ayah.ayahNumber
         guard let holding = TafsirAyahPage.holdingVolume(all, surah: surah, ayah: number),
-              placed[holding.id] == nil else { return }
+              let key = Self.placeKey(volume: holding, surah: surah, ayah: number),
+              placed[key] == nil else { return }
         let next = TafsirVolumeProvider.shared.nextSurahStart(after: surah, bookID: holding.bookID)
         let found = await Task.detached(priority: .userInitiated) {
             TafsirAyahPage.place(
@@ -133,7 +189,7 @@ struct AyahTafsirSheet: View {
         }.value
         var opened = holding
         opened.page = found.page
-        placed[holding.id] = opened
+        placed[key] = opened
     }
 
     @ViewBuilder
@@ -236,4 +292,10 @@ struct AyahTafsirSheet: View {
             }
         }
     }
+}
+
+/// The height the Tafsir sheet's two switches take, as laid out.
+private struct TafsirSwitchesHeight: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }

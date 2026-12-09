@@ -93,6 +93,9 @@ struct TodayDailySection: View {
                     dependencies: dependencies,
                     appState: appState
                 )
+                // A new day's ayah put in place while the sheet is open is a
+                // sheet of its own: its surah loaded, its page found afresh.
+                .id("\(ayah.surah):\(ayah.ayahStart)")
             }
         }
     }

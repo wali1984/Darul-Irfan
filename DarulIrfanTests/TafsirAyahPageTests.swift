@@ -271,6 +271,43 @@ final class TafsirAyahPageTests: XCTestCase {
         XCTAssertNil(TafsirAyahPage.holdingVolume([], surah: 2, ayah: 1))
     }
 
+    // MARK: - The sheet
+
+    /// The sheet keeps the page it found by the volume and the ayah. Today
+    /// puts a new day's ayah in place under an open sheet: 2:153 after 2:238,
+    /// both in parah 2's volume. Kept by the volume alone, the button opened
+    /// 2:238's page under 2:153; by the ayah too, 2:153's page is found.
+    func testTheSheetKeepsAPageByItsVolumeAndItsAyah() throws {
+        let volume = TafsirVolume(edition: "akram-ut-tafaseer-ur", bookID: "tafaseer-parah-2", page: 21)
+        let other = TafsirVolume(edition: "akram-ut-tafaseer-ur", bookID: "tafaseer-parah-3", page: 14)
+        let yesterday = try XCTUnwrap(AyahTafsirSheet.placeKey(volume: volume, surah: 2, ayah: 238))
+        let today = try XCTUnwrap(AyahTafsirSheet.placeKey(volume: volume, surah: 2, ayah: 153))
+        var placed: [String: TafsirVolume] = [:]
+        placed[yesterday] = TafsirVolume(edition: volume.edition, bookID: volume.bookID, page: 120)
+        XCTAssertNil(placed[today], "the new ayah's page is found again, not taken from the ayah before")
+        XCTAssertEqual(today, AyahTafsirSheet.placeKey(volume: volume, surah: 2, ayah: 153))
+        XCTAssertNotEqual(today, AyahTafsirSheet.placeKey(volume: other, surah: 2, ayah: 153))
+        XCTAssertNotEqual(
+            AyahTafsirSheet.placeKey(volume: volume, surah: 2, ayah: 15),
+            AyahTafsirSheet.placeKey(volume: volume, surah: 21, ayah: 5)
+        )
+        XCTAssertNil(AyahTafsirSheet.placeKey(volume: nil, surah: 2, ayah: 153))
+    }
+
+    /// The work and language switches stay under the sheet's title unless,
+    /// with the space above them, they would take more than a third of its
+    /// height (the largest text sizes, a phone on its side): then they
+    /// scroll with the commentary, as before. Until measured they stay.
+    func testTheSwitchesStayUnderTheTitleUnlessTheyTakeAThird() {
+        XCTAssertTrue(AyahTafsirSheet.pinsSwitches(height: 128, in: 700))
+        XCTAssertFalse(AyahTafsirSheet.pinsSwitches(height: 128, in: 330))
+        XCTAssertFalse(AyahTafsirSheet.pinsSwitches(height: 260, in: 700))
+        XCTAssertTrue(AyahTafsirSheet.pinsSwitches(height: 84, in: 300))
+        XCTAssertFalse(AyahTafsirSheet.pinsSwitches(height: 85, in: 300))
+        XCTAssertTrue(AyahTafsirSheet.pinsSwitches(height: 0, in: 700))
+        XCTAssertTrue(AyahTafsirSheet.pinsSwitches(height: 128, in: 0))
+    }
+
     // MARK: - The bundled books
 
     /// The ayat checked against the printed volumes open at their own page
