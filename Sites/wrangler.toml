@@ -22,6 +22,9 @@ routes = [
   { pattern = "app-demo.wajidali.us", custom_domain = true },
   { pattern = "reporting.wajidali.us", custom_domain = true },
   { pattern = "markaz.wajidali.us", custom_domain = true },
+  # The North America Evening Zikr's own domain (owner 2026-12-09); www. sends visitors to the bare name.
+  { pattern = "northamericazikr.us", custom_domain = true },
+  { pattern = "www.northamericazikr.us", custom_domain = true },
 ]
 
 # app-demo.'s showcase files (PowerPoint, screenshots, admin screens) are served
@@ -39,6 +42,15 @@ bucket_name = "darul-irfan-media"
 crons = ["*/5 * * * *"]
 
 [vars]
+# The North America site's home (owner 2026-12-09): north-america.wajidali.us and namerica. send their pages
+# there, while what an open page still asks for keeps answering. Empty: both names serve the site again.
+NORTH_AMERICA_HOME = "northamericazikr.us"
+# Where the North America /admin console offers Google and Apple sign-in: the addresses registered with them
+# (Google: an authorised JavaScript origin of the Web client; Apple: a domain + return URL <address>/admin of
+# the Services ID). Add https://northamericazikr.us to each once it is registered there; /admin on the old
+# name moves to the new one by itself when the new one offers both.
+ADMIN_GOOGLE_ORIGINS = "https://north-america.wajidali.us"
+ADMIN_APPLE_ORIGINS = "https://north-america.wajidali.us"
 # Domains whose sites answer "Not found" (routes and data kept): naqshbandiaowaisiah.us until production.
 CLOSED_DOMAINS = "naqshbandiaowaisiah.us"
 HOME_VPN_HOST = "vpn.wajidali.us"

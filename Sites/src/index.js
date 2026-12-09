@@ -16,7 +16,7 @@ import { zikrPage } from "./zikr-page.js";
 import { methodPage, shajraPage } from "./content.js";
 import { demoFile, demoPage, SHOWCASE } from "./demo.js";
 import { reportingRequest } from "./reporting/server.js";
-import { adminRequest } from "./admin/server.js";
+import { adminRequest, sameSignIn } from "./admin/server.js";
 import { markazRequest } from "./markaz/server.js";
 import LOGO from "../assets/logo.webp";
 // The seal uncut, as the main website serves it: the pages draw the logo's badge around it.
@@ -31,8 +31,16 @@ import QURAN_FACE from "../assets/indopak-quran.woff2";
 export const DOMAINS = ["wajidali.us", "naqshbandiaowaisiah.us"];
 export const SHARED_DOMAIN = DOMAINS[0];
 
+// The North America Evening Zikr's own domain (owner 2026-12-09: "we want north-america.wajidali.us to
+// host at this new site with all the functionalities ... as well as create and migrate ... /admin").
+// It is the north-america site in full: its Zikr page, Method of Zikr, Shajra and /admin. www. goes to
+// the bare name. With NORTH_AMERICA_HOME set to it, north-america.wajidali.us and namerica. send their
+// pages there (see movedHome).
+export const NORTH_AMERICA_DOMAIN = "northamericazikr.us";
+
 /** The subdomain name and the domain a request came in on (workers.dev: no name, the shared domain). */
 function place(url) {
+  if (url.hostname === NORTH_AMERICA_DOMAIN || url.hostname === `www.${NORTH_AMERICA_DOMAIN}`) return { name: "north-america", domain: NORTH_AMERICA_DOMAIN };
   const [name, ...rest] = url.hostname.split(".");
   const domain = rest.join(".");
   return DOMAINS.includes(domain) ? { name, domain } : { name: null, domain: SHARED_DOMAIN };
@@ -73,6 +81,28 @@ const ZIKR_PAGE = new Set(["north-america"]);
 // Owner 2026-11-17: namerica. sends its visitors to north-america. (the North America site's one
 // address). A temporary redirect, so it can be undone; the other sites link north-america. directly.
 export const MOVED = { namerica: "north-america" };
+
+// What a page already open on an old name still asks for, so it is never cut off mid-Zikr: the live data,
+// the stage picture for the stream, the files a page loads, and the admin console's own calls (its
+// session cookie belongs to the name it was opened on).
+const KEPT_ON_OLD_NAME = /^\/(data\.json|broadcast|seal\.webp|logo\.webp|favicon\.(ico|svg)|robots\.txt|fonts\/[^/]+|pictures\/[^/]+|admin\/(api|auth)\/.*|admin\/app\.(js|css))$/;
+const ADMIN_PAGE = /^\/admin\/?$/i;
+
+/** Where a page asked for on an old name of the North America site lives now (NORTH_AMERICA_HOME), or null. */
+function movedHome(env, url, name) {
+  const home = String(env.NORTH_AMERICA_HOME ?? "").trim().toLowerCase();
+  if (!home || (name !== "north-america" && name !== "namerica") || url.hostname === home) return null;
+  if (KEPT_ON_OLD_NAME.test(url.pathname)) return null;
+  const to = new URL(`https://${home}`);
+  // The admin console moves once the new address offers every way of signing in the old one does
+  // (Google and Apple need the address registered with them first): until then it stays where it is.
+  if (ADMIN_PAGE.test(url.pathname)) {
+    if (!sameSignIn(env, url.origin, to.origin)) return null;
+    to.pathname = "/admin";
+  } else to.pathname = url.pathname;
+  to.search = url.search;
+  return to.toString();
+}
 
 function siteFor(url) {
   const { name } = place(url);
@@ -209,6 +239,16 @@ export default {
     // captures oursheikh.wajidali.us/broadcast).
     if (name !== null && (env.CLOSED_DOMAINS ?? "").split(",").map(d => d.trim()).includes(domain)) {
       return new Response("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
+    }
+    // The North America domain answers on https and on its bare name only.
+    if (domain === NORTH_AMERICA_DOMAIN && (url.protocol !== "https:" || url.hostname !== NORTH_AMERICA_DOMAIN) && (request.method === "GET" || request.method === "HEAD")) {
+      const to = new URL(url); to.protocol = "https:"; to.hostname = NORTH_AMERICA_DOMAIN; to.port = "";
+      return new Response(null, { status: 302, headers: { location: to.toString(), "cache-control": "no-store" } });
+    }
+    // The North America site's old names send their pages to its own domain (owner 2026-12-09).
+    if (request.method === "GET" || request.method === "HEAD") {
+      const home = movedHome(env, url, name);
+      if (home) return new Response(null, { status: 302, headers: { location: home, "cache-control": "no-store" } });
     }
     const hostOf = key => `${MOVED[key] ?? key}.${domain}`;
     // markaz.: the Silsila Markaz's console (its text review), signed in from the app, with Google or Apple.

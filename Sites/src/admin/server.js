@@ -38,11 +38,30 @@ const GOOGLE_HOST = "https://accounts.google.com";
  *  APPLE_SERVICES_ID / APPLE_REDIRECT_URI override them; APPLE_SERVICES_ID "off" hides the button. */
 export const APPLE_SERVICES_ID = "us.naqshbaniaowaisiah.web";
 export const APPLE_REDIRECT_URI = "https://north-america.wajidali.us/admin";
+/** The addresses the console is registered at with Google (an authorised JavaScript origin of the Web
+ *  client) and with Apple (a domain and return URL of the Services ID). Elsewhere (northamericazikr.us
+ *  until the owner registers it) that button is not offered: Google would draw nothing and Apple would
+ *  refuse. ADMIN_GOOGLE_ORIGINS / ADMIN_APPLE_ORIGINS (comma-separated) name more. */
+export const REGISTERED_ORIGINS = "https://north-america.wajidali.us";
 
-function config(env) {
-  const google = env.GOOGLE_WEB_CLIENT_ID === "off" ? "" : (env.GOOGLE_WEB_CLIENT_ID || GOOGLE_WEB_CLIENT_ID);
-  const apple = env.APPLE_SERVICES_ID === "off" ? "" : String(env.APPLE_SERVICES_ID || APPLE_SERVICES_ID).trim();
-  return { google, apple, appleRedirect: String(env.APPLE_REDIRECT_URI || APPLE_REDIRECT_URI).trim() };
+const origins = value => String(value || REGISTERED_ORIGINS).split(",").map(o => o.trim().replace(/\/+$/, "").toLowerCase()).filter(Boolean);
+
+function config(env, origin) {
+  const here = String(origin).toLowerCase();
+  const googleID = env.GOOGLE_WEB_CLIENT_ID === "off" ? "" : (env.GOOGLE_WEB_CLIENT_ID || GOOGLE_WEB_CLIENT_ID);
+  const appleID = env.APPLE_SERVICES_ID === "off" ? "" : String(env.APPLE_SERVICES_ID || APPLE_SERVICES_ID).trim();
+  const google = googleID && origins(env.ADMIN_GOOGLE_ORIGINS).includes(here) ? googleID : "";
+  const apple = appleID && origins(env.ADMIN_APPLE_ORIGINS).includes(here) ? appleID : "";
+  // Apple returns to the console at this very address (each address is registered with its own return URL).
+  let appleRedirect = `${origin}/admin`;
+  try { if (env.APPLE_REDIRECT_URI && new URL(env.APPLE_REDIRECT_URI).origin.toLowerCase() === here) appleRedirect = String(env.APPLE_REDIRECT_URI).trim(); } catch { /* keep this address */ }
+  return { google, apple, appleRedirect };
+}
+
+/** True when the console at `to` offers every way of signing in that it offers at `from`. */
+export function sameSignIn(env, from, to) {
+  const a = config(env, from), b = config(env, to);
+  return (!a.google || !!b.google) && (!a.apple || !!b.apple);
 }
 
 function headers({ google, apple }) {
@@ -134,7 +153,7 @@ const page = ({ google, apple, appleRedirect }) => `<!doctype html>
 export async function adminRequest(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
-  const cfg = config(env);
+  const cfg = config(env, url.origin);
   const head = headers(cfg);
   const json = (status, body, extra = {}) => respond(JSON.stringify(body), "application/json; charset=utf-8", status, head, extra);
 
