@@ -26,6 +26,8 @@ final class ContentItemDetailViewModel {
     private var hasLoaded = false
     /// Plain-text paragraphs of the body; empty when native text is unavailable.
     private(set) var bodyParagraphs: [String] = []
+    /// The paragraphs that are the page's own headings (`LibraryHTMLText.headingParagraphs`).
+    private(set) var headingParagraphs: Set<Int> = []
     /// Saved scroll fraction from a previous reading session (0...1).
     private(set) var initialReadingFraction: Double = 0
     /// Download state per remote URL string.
@@ -86,6 +88,7 @@ final class ContentItemDetailViewModel {
         if let item {
             await Task.detached(priority: .utility) { QuranQuotation.warmUp() }.value
             bodyParagraphs = LibraryHTMLText.articleParagraphs(plain: item.bodyPlainText, html: item.bodyHtml)
+            headingParagraphs = LibraryHTMLText.headingParagraphs(bodyParagraphs, html: item.bodyHtml)
             bookPageCount = (try? await contentRepository.bookPageCount(bookID: item.id)) ?? 0
             if let progress = try? await contentRepository.readingProgress(contentItemID: item.id) {
                 initialReadingFraction = min(max(progress.fraction, 0), 1)

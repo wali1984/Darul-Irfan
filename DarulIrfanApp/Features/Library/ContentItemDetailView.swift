@@ -764,7 +764,9 @@ struct ContentItemDetailView: View {
             VStack(alignment: .leading, spacing: DISpacing.md) {
                 ForEach(Array(viewModel.bodyParagraphs.enumerated()), id: \.offset) { index, paragraph in
                     FormattedBookPage(
-                        page: BookPageFormatter.articleParagraph(paragraph, itemID: item.id),
+                        page: viewModel.headingParagraphs.contains(index)
+                            ? BookPageFormatter.articleHeading(paragraph)
+                            : BookPageFormatter.articleParagraph(paragraph, itemID: item.id),
                         scale: appState.settings.readerFontScale.rawValue,
                         place: .article,
                         language: item.language

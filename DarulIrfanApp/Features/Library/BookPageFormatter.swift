@@ -46,6 +46,11 @@ enum BookPageFormatter {
         return Page(isContents: false, blocks: citations + [block])
     }
 
+    /// One of an article's own headings, as its markup marks it.
+    static func articleHeading(_ text: String) -> Page {
+        Page(isContents: false, blocks: [.heading(text)])
+    }
+
     private static let articleArabic = Dictionary(uniqueKeysWithValues: SeedBundle.quranAyahs().map {
         ("\($0.surahNumber):\($0.ayahNumber)", $0.textArabic)
     })

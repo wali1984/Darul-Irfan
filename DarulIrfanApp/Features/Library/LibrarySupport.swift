@@ -470,6 +470,33 @@ enum LibraryHTMLText {
         return decodeEntities(in: text)
     }
 
+    /// The texts of a page's own headings (`<h1>` to `<h6>` in its markup),
+    /// each as one line with its spaces closed up: the paragraphs that match
+    /// one are drawn as headings. Pages from the site have none.
+    static func headings(fromHTML html: String?) -> Set<String> {
+        guard let html, !html.isEmpty,
+              let regex = try? NSRegularExpression(pattern: "<h[1-6][^>]*>([\\s\\S]*?)</h[1-6]>", options: [.caseInsensitive])
+        else { return [] }
+        let ns = html as NSString
+        var found = Set<String>()
+        for match in regex.matches(in: html, range: NSRange(location: 0, length: ns.length)) {
+            let text = closedUp(plainText(fromHTML: ns.substring(with: match.range(at: 1))))
+            if !text.isEmpty { found.insert(text) }
+        }
+        return found
+    }
+
+    /// The places of the paragraphs that are the page's headings.
+    static func headingParagraphs(_ paragraphs: [String], html: String?) -> Set<Int> {
+        let names = headings(fromHTML: html)
+        guard !names.isEmpty else { return [] }
+        return Set(paragraphs.indices.filter { names.contains(closedUp(paragraphs[$0])) })
+    }
+
+    private static func closedUp(_ text: String) -> String {
+        text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
     /// An article's paragraphs, as on desktop: its plain text cut at blank
     /// lines, each keeping its own line breaks. Where it has no blank line,
     /// the paragraphs of its markup if they are the same words, otherwise
