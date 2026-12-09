@@ -142,7 +142,8 @@ final class SearchViewModel {
     private static let debounceNanoseconds: UInt64 = 300_000_000
     /// Results per section. Each section has its own limit, so under "All" a
     /// common word's Qur'an hits cannot crowd out the books and lectures.
-    private static let resultLimit = 25
+    /// A title typed in full comes first in its section, within the limit.
+    nonisolated static let resultLimit = 25
 
     init(
         searchIndex: any SearchIndexServicing,

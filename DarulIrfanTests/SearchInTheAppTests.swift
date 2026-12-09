@@ -41,6 +41,22 @@ final class SearchInTheAppTests: XCTestCase {
         }
     }
 
+    /// A screen's name typed in full lists that screen first, as a title
+    /// typed in full comes first in every section of the search; the others
+    /// whose names hold it follow.
+    func testANameTypedInFullListsItsScreenFirst() {
+        let english: (SearchAppDestination) -> [String] = { $0.nameKeys }
+        var checked = 0
+        for destination in SearchAppDestination.allCases where destination.isAvailable(fullApp: true) {
+            for name in destination.nameKeys {
+                XCTAssertEqual(SearchAppDestination.matches(for: name, names: english).first, destination, name)
+                checked += 1
+            }
+        }
+        XCTAssertGreaterThan(checked, SearchAppDestination.allCases.count)
+        XCTAssertEqual(SearchAppDestination.matches(for: "privacy", names: english), [.privacy, .officialAlerts])
+    }
+
     /// An Urdu name is found however it was typed: an Arabic keyboard's
     /// letters, or a vowel mark.
     func testInTheAppFindsUrduNamesHoweverTyped() {

@@ -135,7 +135,9 @@ enum SearchAppDestination: String, CaseIterable, Identifiable {
     /// language or in Urdu, however it was typed: any case, with or without
     /// accents or harakat, on an Arabic or an Urdu keyboard. Two letters at
     /// least, so one letter does not list half the app. `fullApp` is false
-    /// in Phase 1, which leaves the Halqah section's pages out.
+    /// in Phase 1, which leaves the Halqah section's pages out. A name typed
+    /// in full puts its screen first, as a title typed in full comes first in
+    /// every section of the search (`SearchIndexService.typedTitlesFirst`).
     static func matches(
         for query: String,
         fullApp: Bool = true,
@@ -143,9 +145,14 @@ enum SearchAppDestination: String, CaseIterable, Identifiable {
     ) -> [SearchAppDestination] {
         let needle = fold(query)
         guard needle.count >= 2 else { return [] }
-        return allCases.filter { destination in
+        let found = allCases.filter { destination in
             destination.isAvailable(fullApp: fullApp) && names(destination).contains { fold($0).contains(needle) }
         }
+        let typed = SearchIndexService.typedTitle(of: needle)
+        let named = found.filter { destination in
+            names(destination).contains { SearchIndexService.typedTitle(of: fold($0)) == typed }
+        }
+        return named + found.filter { !named.contains($0) }
     }
 
     /// Its names as written in the catalogue, in the app's language and in

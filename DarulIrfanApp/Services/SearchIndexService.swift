@@ -546,7 +546,9 @@ struct SearchIndexService: SearchIndexServicing {
     /// Searches each domain with its own `limit`. The Qur'an also returns
     /// matching tafsir passages, and the library matching pages of the books'
     /// text, after the domain's own rows. The hadith come from their own
-    /// index.
+    /// index. In every section a result whose title is the query typed in
+    /// full (`typedTitle(of:)`) comes first, found wherever it ranks; the
+    /// rest keep their order.
     func search(
         _ query: String,
         domains: [SearchDomain],
@@ -567,7 +569,7 @@ struct SearchIndexService: SearchIndexServicing {
             if domain == .hadith {
                 hits = await hadithHits(matching: query, limit: perDomain, highlight: highlight)
             } else if ready.contains(domain) {
-                hits = await rows(matching: expression, domain: domain, limit: perDomain, highlight: highlight)
+                hits = await rows(matching: expression, terms: terms, domain: domain, limit: perDomain, highlight: highlight)
             } else {
                 // Built at the next content import; until then the v1 table
                 // still answers, and the section is built now in the
@@ -583,7 +585,7 @@ struct SearchIndexService: SearchIndexServicing {
             case .hadith, .media, .events:
                 break
             }
-            results += hits
+            results += Self.typedTitlesFirst(hits, terms: terms)
         }
         if !unbuilt.isEmpty {
             let service = self
@@ -593,12 +595,23 @@ struct SearchIndexService: SearchIndexServicing {
         return results
     }
 
+    /// The section's rows by rank, those titled as the query was typed in
+    /// full first wherever they rank, so the section's limit never leaves
+    /// them out.
     private func rows(
         matching expression: String,
+        terms: [String],
         domain: SearchDomain,
         limit: Int,
         highlight: [String]
     ) async -> [SearchResult] {
+        let titled = await rowids(titledAs: terms, domain: domain, limit: limit)
+        let first = titled.isEmpty
+            ? ""
+            : "rowid IN (" + Array(repeating: "?", count: titled.count).joined(separator: ", ") + ") DESC, "
+        var parameters: [SQLValue] = [.text(expression), .text(domain.rawValue)]
+        parameters += titled.map(SQLValue.integer)
+        parameters.append(.int(limit))
         let found: [SQLRow]
         do {
             found = try await database.connection.query(
@@ -606,10 +619,10 @@ struct SearchIndexService: SearchIndexServicing {
                 SELECT item_id, display_title, display_body, language
                 FROM search_fts
                 WHERE search_fts MATCH ? AND domain = ?
-                ORDER BY rank
+                ORDER BY \(first)rank
                 LIMIT ?
                 """,
-                [.text(expression), .text(domain.rawValue), .int(limit)]
+                parameters
             )
         } catch {
             // A query the FTS parser rejects should read as "no results",
@@ -629,6 +642,34 @@ struct SearchIndexService: SearchIndexServicing {
             ))
         }
         return results
+    }
+
+    /// The rowids of the section's rows whose title is the query typed in
+    /// full (`typedTitle(of:)`), best ranked first, `limit` at most. The
+    /// index narrows them to the rows whose title holds each of the query's
+    /// words whole; their titles are then compared here.
+    private func rowids(titledAs terms: [String], domain: SearchDomain, limit: Int) async -> [Int64] {
+        let typed = Self.typedTitle(terms)
+        guard !typed.isEmpty else { return [] }
+        // Each word a phrase of its own in the title column. The words carry
+        // no double quote (`searchTerms(from:)` removes them), so quoting
+        // them keeps every operator out.
+        let expression = terms.map { "title : \"\($0)\"" }.joined(separator: " AND ")
+        let rows = (try? await database.connection.query(
+            """
+            SELECT rowid AS rid, display_title
+            FROM search_fts
+            WHERE search_fts MATCH ? AND domain = ?
+            ORDER BY rank
+            """,
+            [.text(expression), .text(domain.rawValue)]
+        )) ?? []
+        let titled = rows.compactMap { row -> Int64? in
+            guard let rowid = row.int64("rid"), let title = row.text("display_title"),
+                  Self.typedTitle(of: title) == typed else { return nil }
+            return rowid
+        }
+        return Array(titled.prefix(max(0, limit)))
     }
 
     /// Preserve the language and original-verse identity of the displayed snippet.
@@ -814,6 +855,36 @@ struct SearchIndexService: SearchIndexServicing {
                 })
             }
             .filter(hasLetterOrDigit)
+    }
+
+    /// A title, or a query, as the words the search matches, in one line:
+    /// each word as `searchTerms(from:)` keeps it (folded, a word with no
+    /// letter or digit left out), joined by one space. A result whose title
+    /// reads as the query does is that title typed in full, and comes first
+    /// in its section (`typedTitlesFirst`).
+    static func typedTitle(of text: String) -> String {
+        typedTitle(searchTerms(from: text))
+    }
+
+    private static func typedTitle(_ terms: [String]) -> String {
+        terms.joined(separator: " ")
+    }
+
+    /// A section's results with those titled as the query was typed in full
+    /// first, and the rest after them in the order they came.
+    static func typedTitlesFirst(_ results: [SearchResult], terms: [String]) -> [SearchResult] {
+        let typed = typedTitle(terms)
+        guard !typed.isEmpty else { return results }
+        var titled: [SearchResult] = []
+        var rest: [SearchResult] = []
+        for result in results {
+            if typedTitle(of: result.title) == typed {
+                titled.append(result)
+            } else {
+                rest.append(result)
+            }
+        }
+        return titled + rest
     }
 
     /// Whether a word holds a letter or a digit of any script (Unicode

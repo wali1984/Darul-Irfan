@@ -117,11 +117,10 @@ final class SearchQueryTermsTests: XCTestCase {
     }
 
     /// Every bundled talk and library item whose title has such a word is
-    /// found by its full title, among all the others. The search returns
-    /// every match here: each word is a prefix, so a title can match many
-    /// rows ("Al-Murshid TV Program (Episode - 1)" matches the 106 episodes
-    /// whose number begins with 1), and where it ranks among them is not
-    /// what this checks.
+    /// among the matches of its full title. The search is asked here for
+    /// every match, so this says nothing of where the title ranks or whether
+    /// the Search screen, with its limit a section, shows it:
+    /// `testEveryStoredTitleTypedInFullIsWithinTheScreensLimit` checks that.
     func testEveryBundledTitleWithMarksIsFoundByItsFullTitle() async throws {
         try XCTSkipIf(SeedBundle.manifest() == nil, "SeedData resources are not visible to this test host")
         let talks = SeedBundle.mediaItems()
@@ -142,5 +141,106 @@ final class SearchQueryTermsTests: XCTestCase {
             checked += 1
         }
         XCTAssertGreaterThan(checked, 0)
+    }
+
+    // MARK: - A title typed in full comes first
+
+    /// A title reads as a query does: its words folded, a word with no letter
+    /// or digit left out, the rest joined by one space.
+    func testATitleReadsAsItsWordsJoinedByOneSpace() {
+        XCTAssertEqual(SearchIndexService.typedTitle(of: "Islam  -  Love (1)"), "Islam Love (1)")
+        XCTAssertEqual(
+            SearchIndexService.typedTitle(of: "Islam \(Self.emDash) Love \(Self.urduQuestionMark)"),
+            SearchIndexService.typedTitle(of: "Islam Love")
+        )
+        XCTAssertEqual(SearchIndexService.typedTitle(of: "- " + Self.urduFullStop), "")
+    }
+
+    /// In a section the results titled as typed come first, and the rest
+    /// after them in the order they came.
+    func testResultsTitledAsTypedComeFirst() {
+        func result(_ id: String, _ title: String) -> SearchResult {
+            SearchResult(domain: .media, itemID: id, title: title, snippet: nil, language: "en")
+        }
+        let results = [
+            result("a", "Episode - 10"), result("b", "Episode - 11"), result("c", "Episode - 1"), result("d", "Episode 1"),
+        ]
+        XCTAssertEqual(
+            SearchIndexService.typedTitlesFirst(results, terms: SearchIndexService.searchTerms(from: "Episode - 1")).map(\.itemID),
+            ["c", "d", "a", "b"]
+        )
+        XCTAssertEqual(
+            SearchIndexService.typedTitlesFirst(results, terms: SearchIndexService.searchTerms(from: "Episode")).map(\.itemID),
+            ["a", "b", "c", "d"]
+        )
+    }
+
+    /// Every title the search holds, typed in full, is on the Search screen.
+    /// In each section searched by title (the Qur'an's ayat, the library, the
+    /// lectures and the programmes) the first result is titled as typed, and
+    /// an item with that very title is within the screen's limit a section
+    /// (`SearchViewModel.resultLimit`). The titles are read back from the
+    /// index as it holds them. The hadith are found by their text, not by the
+    /// title their results are given, so they are not among these sections.
+    func testEveryStoredTitleTypedInFullIsWithinTheScreensLimit() async throws {
+        try XCTSkipIf(SeedBundle.manifest() == nil, "SeedData resources are not visible to this test host")
+        let quran = QuranRepository(database: database)
+        try await quran.upsertSurahs(SeedBundle.quranSurahs())
+        try await quran.upsertAyahs(SeedBundle.quranAyahs())
+        try await quran.upsertEditions(SeedBundle.quranEditions())
+        try await quran.upsertTranslations(SeedBundle.quranTranslations())
+        try await contentRepository.upsertItems(SeedBundle.libraryItems())
+        try await mediaRepository.upsertItems(SeedBundle.mediaItems())
+        try await EventsRepository(database: database).upsertEvents(SeedBundle.events())
+        let sections: [SearchDomain] = [.quran, .library, .media, .events]
+        try await service.reindex(domains: sections)
+        let limit = SearchViewModel.resultLimit
+        for domain in sections {
+            let stored = try await database.connection.query(
+                "SELECT DISTINCT display_title FROM search_fts WHERE domain = ?", [.text(domain.rawValue)]
+            ).compactMap { $0.text("display_title") }
+            XCTAssertFalse(stored.isEmpty, domain.rawValue)
+            for title in stored {
+                let label = "\(domain.rawValue): \(title)"
+                let shown = try await service.search(title, domains: [domain], limit: limit).prefix(limit)
+                XCTAssertEqual(
+                    shown.first.map { SearchIndexService.typedTitle(of: $0.title) },
+                    SearchIndexService.typedTitle(of: title),
+                    label
+                )
+                XCTAssertTrue(shown.contains { $0.title == title }, label)
+            }
+        }
+    }
+
+    /// The first episodes of the catalogue's largest series of numbered
+    /// talks, typed in full, come first among the lectures. Typed in full, a
+    /// title of the series matches every episode whose number begins with
+    /// its own, all ranked alike, and the first episode came last of them.
+    func testTheFirstEpisodesOfTheLargestSeriesComeFirst() async throws {
+        try XCTSkipIf(SeedBundle.manifest() == nil, "SeedData resources are not visible to this test host")
+        let talks = SeedBundle.mediaItems()
+        try await mediaRepository.upsertItems(talks)
+        try await service.reindex(domains: [.media])
+        let series = Self.largestNumberedSeries(talks)
+        XCTAssertGreaterThan(series.count, SearchViewModel.resultLimit)
+        for number in [1, 2] {
+            let talk = try XCTUnwrap(series[number], "episode \(number)")
+            let found = try await service.search(talk.title, domains: [.media], limit: SearchViewModel.resultLimit)
+            XCTAssertEqual(found.first?.title, talk.title)
+        }
+    }
+
+    /// The talks of the largest series of titles alike but for the number
+    /// they end with, by that number.
+    private static func largestNumberedSeries(_ talks: [MediaItem]) -> [Int: MediaItem] {
+        var series: [String: [Int: MediaItem]] = [:]
+        for talk in talks {
+            var words = SearchIndexService.typedTitle(of: talk.title).components(separatedBy: " ")
+            guard let last = words.popLast(), !last.contains(where: \.isLetter),
+                  let number = Int(String(last.filter { $0.isASCII && $0.isNumber })) else { continue }
+            series[words.joined(separator: " "), default: [:]][number] = talk
+        }
+        return series.values.max { $0.count < $1.count } ?? [:]
     }
 }
