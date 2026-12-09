@@ -1,0 +1,102 @@
+"""Arabic the owner approved item by item (content 70, 9 December 2026).
+
+    python Tools/Content/urdu_proofread/fix_owner_arabic.py            report only
+    python Tools/Content/urdu_proofread/fix_owner_arabic.py --write    write the seed files it names
+
+Arabic quoted in the books and articles changes only where the owner has seen that very place and its new
+wording and approved it ("An earlier approval of similar slips is not an approval of this one", README).
+`owner_arabic_fixes.json` holds the places the owner approved on 9 December 2026 (~15:15 New York, "Go with
+recommendations" to items 1-5 of the report of 13:00): two slips of the print in the Qur'an's words (2:54,
+7:131: «وَ» for the Qur'an's «فَ»), 39:23 quoted with «عَنْ» or «عَلٰى» where the Qur'an has «اِلٰى» (Tareeq-e-
+Nisbat-e-Owaisiah p153 and the teaching "The Need for Zikr", plain body and HTML copy), the number of 7:205 on
+Zikr Allah p3 read as two circled numbers, a sign on «يُحِبُّوْنَهٗ» misread as a quotation mark (Lataif aur
+Tazkiya-e-Nafs p9), and the print's own numbers for two ayat on Asrar Al-An'aam (Urdu) p101, with the one
+link whose words end in such a number. The new words of 2:54, 7:131 and 39:23 are the mushaf's own letters.
+
+Each change names its file (book_pages.json, library_items.json or book_links.json), its place (a page; an
+article and its field; a page's link by the ayah it opens), the text there before ("old"), the text after
+("new") and how many times the old text stands there ("count"). A place is written only where the old text
+stands exactly that many times; one that already reads "new" that many times (and "old" no more) is counted as
+done; anything else is a problem, and then nothing is written. Every other byte of the files stays: they are
+written back as the seed writes them (compact JSON). Built by
+`outputs/darul-urdu-recheck-2026-12-09/work/f30_build_owner_arabic.py`.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SEED = HERE.parents[2] / "DarulIrfanApp" / "Resources" / "SeedData"
+FILES = ("book_pages.json", "library_items.json", "book_links.json")
+
+
+def dump(obj) -> bytes:
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
+def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
+    data, problems = {}, []
+    for name in FILES:
+        raw = (SEED / name).read_bytes()
+        data[name] = json.loads(raw)
+        if dump(data[name]) != raw:
+            problems.append(f"{name} is not written the way this tool writes it")
+    if problems:
+        print("\n".join(problems) + "\nnothing done")
+        return 1
+    pages = {(row["bookID"], row["page"]): row for row in data["book_pages.json"]}
+    items = {item["id"]: item for item in data["library_items.json"]}
+    links = data["book_links.json"]["books"]
+    changes = json.loads(HERE.joinpath("owner_arabic_fixes.json").read_text(encoding="utf-8"))["changes"]
+    done = already = 0
+    touched = set()
+    for change in changes:
+        file, old, new, count = change["file"], change["old"], change["new"], change["count"]
+        if file == "book_pages.json":
+            holder, field = pages.get((change["book"], change["page"])), "text"
+            where = f"{change['book']} p{change['page']}"
+        elif file == "library_items.json":
+            holder, field = items.get(change["id"]), change["field"]
+            where = f"{change['id']} {field}"
+        elif file == "book_links.json":
+            found = [link for link in links.get(change["book"], {}).get(str(change["page"]), []) if link["t"] == change["target"]]
+            holder, field = (found[0] if len(found) == 1 else None), "m"
+            where = f"{change['book']} p{change['page']} link {change['target']}"
+        else:
+            problems.append(f"{file}: not a file this tool writes")
+            continue
+        if holder is None or not isinstance(holder.get(field), str):
+            problems.append(f"{where}: no such place")
+            continue
+        if not old or old == new or count < 1:
+            problems.append(f"{where}: the change is empty")
+            continue
+        text = holder[field]
+        if text.count(old) == count:
+            holder[field] = text.replace(old, new)
+            touched.add(file)
+            done += 1
+        elif text.count(old) == 0 and text.count(new) >= count:
+            already += 1
+        else:
+            problems.append(f"{where}: {old!r} stands {text.count(old)} times, not {count}")
+    for line in problems:
+        print(line)
+    print(f"changes listed: {len(changes)} | to write: {done} | already in: {already} | problems: {len(problems)}")
+    if problems:
+        print("nothing written")
+        return 1
+    if "--write" in sys.argv and done:
+        for name in FILES:
+            if name in touched:
+                (SEED / name).write_bytes(dump(data[name]))
+                print(f"wrote {SEED / name}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

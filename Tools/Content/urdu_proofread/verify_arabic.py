@@ -18,6 +18,11 @@ byte for byte what they were, but for the Asrar English ayat that
 `asrar_english_fixes.json` lists (content 69), each changed from its "old"
 text to its "new" one and nothing else.
 
+Arabic the owner approved place by place (`owner_arabic_fixes.json`, content
+70) may change there only: on a listed page the words its old text had may go,
+every listed place must read as listed, and `library_items.json` may differ
+from the commit only in the listed places of its articles.
+
     python Tools/Content/urdu_proofread/verify_arabic.py [commit]
 """
 
@@ -72,6 +77,50 @@ def added_pages() -> dict[tuple[str, int], str]:
     pages = {(item["book"], item["page"]): "\n\n".join(block["text"] for block in item["blocks"]) for item in data["pages"]}
     pages.update({(item["book"], item["page"]): "" for item in data["withoutText"]})
     return pages
+
+
+def owner_changes() -> list[dict]:
+    """The places of Arabic the owner approved one by one (fix_owner_arabic.py, content 70)."""
+    record = Path(__file__).with_name("owner_arabic_fixes.json")
+    return json.loads(record.read_text(encoding="utf-8"))["changes"] if record.exists() else []
+
+
+def library_owner_only(before: bytes, now: bytes, changes: list[dict]) -> list[str]:
+    """library_items.json may differ from the commit only in the article places owner_arabic_fixes.json lists,
+    each from its old text to its new one; every other item, field and byte stays. Every listed place must read
+    as listed. The problems found, [] for none."""
+    old_items, new_items = json.loads(before), json.loads(now)
+    if [item.get("id") for item in old_items] != [item.get("id") for item in new_items]:
+        return ["the items are not the same ones, in the same order"]
+    listed: dict[tuple[str, str], list[dict]] = {}
+    for change in changes:
+        if change["file"] == "library_items.json":
+            listed.setdefault((change["id"], change["field"]), []).append(change)
+    wrong: list[str] = []
+    for a, b in zip(old_items, new_items):
+        for field in sorted(set(a) | set(b)):
+            if a.get(field) == b.get(field):
+                continue
+            mine = listed.get((a["id"], field))
+            if not mine or not isinstance(a.get(field), str) or not isinstance(b.get(field), str):
+                wrong.append(f"{a['id']} {field}: changed, and owner_arabic_fixes.json does not list it")
+                continue
+            text = a[field]
+            for change in mine:
+                if text.count(change["old"]) != change["count"]:
+                    wrong.append(f"{a['id']} {field}: {change['old']!r} did not stand {change['count']} times before")
+                text = text.replace(change["old"], change["new"])
+            if text != b[field]:
+                wrong.append(f"{a['id']} {field}: changed otherwise than owner_arabic_fixes.json says")
+    shown = {item.get("id"): item for item in new_items}
+    for (ident, field), mine in listed.items():
+        value = shown.get(ident, {}).get(field)
+        for change in mine:
+            if not isinstance(value, str) or change["old"] in value or value.count(change["new"]) < change["count"]:
+                wrong.append(f"{ident} {field}: listed, but does not read as owner_arabic_fixes.json says")
+    if json.dumps(new_items, ensure_ascii=False, separators=(",", ":")).encode("utf-8") != now:
+        wrong.append("not written the way the seed is written")
+    return wrong
 
 
 def english_fixes_only(before: bytes, now: bytes) -> list[str] | None:
@@ -164,6 +213,26 @@ def main() -> int:
                             and unicodedata.normalize("NFC", bare(word)) not in in_mushaf:
                         problems += 1
                         print(f"page_text_fixes.json {page['book']} p{page['page']}: {bare(word)} is not a word of the mushaf")
+    # Arabic the owner approved place by place (fix_owner_arabic.py): on its page, the words the
+    # approved place had may go; the place must then read as approved (checked below).
+    owner = owner_changes()
+    owner_words: dict[tuple[str, int], set[str]] = {}
+    if any(change["file"] == "book_pages.json" for change in owner):
+        before_pages = {(r["bookID"], r["page"]): r["text"] for r in json.loads(at(commit, "book_pages.json"))}
+        for change in owner:
+            if change["file"] != "book_pages.json":
+                continue
+            words = owner_words.setdefault((change["book"], change["page"]), set())
+            words.update(vowelled(change["old"]))
+            # The place may stand inside a longer word as printed ("وَيُحِبُّوْنَه‘"): that whole word may go.
+            page, start = before_pages.get((change["book"], change["page"]), ""), -1
+            while (start := page.find(change["old"], start + 1)) != -1:
+                left, right = start, start + len(change["old"])
+                while left and page[left - 1] not in BREAKS:
+                    left -= 1
+                while right < len(page) and page[right] not in BREAKS:
+                    right += 1
+                words.update(vowelled(page[left:right]))
     keys = {
         "book_pages.json": lambda r: (r["bookID"], r["page"]),
         "quran_tafsir.json": lambda r: (r["editionID"], r["surahNumber"], r["ayahStart"], r["ayahEnd"]),
@@ -216,7 +285,8 @@ def main() -> int:
                 # owner had taken out (23 November 2026) may go, on their own page only.
                 lost = [word for word in gone if sum(c in HARAKAT for c in word) >= 3 and word not in approved
                         and word not in OUTSIDE_TRANSLATION_WORDS.get(key(a), ())
-                        and word not in ayah_words_replaced.get(key(a), ())]
+                        and word not in ayah_words_replaced.get(key(a), ())
+                        and word not in owner_words.get(key(a), ())]
                 print(f"{name} {key(a)}: was {dict(gone)} now {dict(came)}" + ("  <-- ARABIC LOST" if lost else ""))
                 problems += bool(lost)
                 listed += 1
@@ -224,6 +294,15 @@ def main() -> int:
                 problems += 1
                 print(f"{name} {key(a)}: {len(b['layout'])} layout letters for {b['text'].count(chr(10) * 2) + 1} parts")
         print(f"{name}: {changed} rows changed; {compared} vowelled words compared; {listed} rows listed above")
+        if name == "book_pages.json":
+            reads = {key(row): row["text"] for row in new}
+            for change in owner:
+                if change["file"] != name:
+                    continue
+                text = reads.get((change["book"], change["page"]))
+                if text is None or change["old"] in text or text.count(change["new"]) < change["count"]:
+                    problems += 1
+                    print(f"{name} {change['book']} p{change['page']}: listed in owner_arabic_fixes.json, but does not read so")
     for name in ("quran_ayahs.json", "quran_translations.json"):
         same = hashlib.sha256(at(commit, name)).digest() == hashlib.sha256((SEED / name).read_bytes()).digest()
         if not same and name == "quran_translations.json":
@@ -235,6 +314,13 @@ def main() -> int:
                 continue
         print(f"{name}: {'unchanged' if same else 'CHANGED'}")
         problems += not same
+    before, now = at(commit, "library_items.json"), (SEED / "library_items.json").read_bytes()
+    wrong = library_owner_only(before, now, owner)
+    for line in wrong:
+        print(f"library_items.json: {line}")
+    problems += len(wrong)
+    if not wrong:
+        print(f"library_items.json: {'unchanged' if before == now else 'changed only where owner_arabic_fixes.json says'}")
     print(f"problems: {problems}")
     return 1 if problems else 0
 
