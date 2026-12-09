@@ -47,10 +47,10 @@ crons = ["*/5 * * * *"]
 NORTH_AMERICA_HOME = "northamericazikr.us"
 # Where the North America /admin console offers Google and Apple sign-in: the addresses registered with them
 # (Google: an authorised JavaScript origin of the Web client; Apple: a domain + return URL <address>/admin of
-# the Services ID). Add https://northamericazikr.us to each once it is registered there; /admin on the old
-# name moves to the new one by itself when the new one offers both.
-ADMIN_GOOGLE_ORIGINS = "https://north-america.wajidali.us"
-ADMIN_APPLE_ORIGINS = "https://north-america.wajidali.us"
+# the Services ID). https://northamericazikr.us was registered with both by the owner on 2026-12-09, so /admin
+# on the old name now moves to the new one (it does so only while the new one offers every way the old one does).
+ADMIN_GOOGLE_ORIGINS = "https://north-america.wajidali.us,https://northamericazikr.us"
+ADMIN_APPLE_ORIGINS = "https://north-america.wajidali.us,https://northamericazikr.us"
 # Domains whose sites answer "Not found" (routes and data kept): naqshbandiaowaisiah.us until production.
 CLOSED_DOMAINS = "naqshbandiaowaisiah.us"
 HOME_VPN_HOST = "vpn.wajidali.us"
