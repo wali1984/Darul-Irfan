@@ -51,6 +51,39 @@ final class BookLinkTests: XCTestCase {
         XCTAssertEqual(pieces.map(\.link), [nil, 0, nil])
     }
 
+    func testALinkIsNeverPlacedWhereItsWordsEndInsideAWord() {
+        // «… رضی اللہ عنہما» honours two: the name of one is not a link there,
+        // only where it stands alone.
+        let ali = [BookLink(m: "حضرت علی رضی اللہ عنہ", t: "n:5722")]
+        let text = "حضرت ابوبکر صدیق اور حضرت علی رضی اللہ عنہما کو روانہ فرمایا، پھر حضرت علی رضی اللہ عنہ کو بھیجا"
+        let pieces = BookLinkMatcher.pieces(of: text, links: ali)
+        XCTAssertEqual(pieces.map(\.text), [
+            "حضرت ابوبکر صدیق اور حضرت علی رضی اللہ عنہما کو روانہ فرمایا، پھر ",
+            "حضرت علی رضی اللہ عنہ",
+            " کو بھیجا",
+        ])
+        XCTAssertEqual(pieces.map(\.link), [nil, 0, nil])
+        let latin = BookLinkMatcher.pieces(of: "abc abcd", links: [BookLink(m: "abc", t: "n:1")])
+        XCTAssertEqual(latin.map(\.text), ["abc", " abcd"])
+        XCTAssertEqual(latin.map(\.link), [0, nil])
+        // A letter outside the Basic Multilingual Plane is still a letter.
+        XCTAssertEqual(BookLinkMatcher.pieces(of: "abc𝐀", links: [BookLink(m: "abc", t: "n:1")]).map(\.link), [nil])
+        // A mark on the last letter is no letter: the honour sign after a name.
+        let abbas = BookLinkMatcher.pieces(of: "حضرت ابن عباسؓ نے فرمایا", links: [BookLink(m: "حضرت ابن عباس", t: "n:4883")])
+        XCTAssertEqual(abbas.map(\.link), [0, nil])
+        // A sign that stands for words (ﷺ), a number glued to the words, or
+        // words that end in a bracket go on to no word.
+        XCTAssertEqual(BookLinkMatcher.pieces(of: "حضورﷺ نے فرمایا", links: [BookLink(m: "حضور", t: "n:1")]).map(\.link), [0, nil])
+        let ayah = BookLinkMatcher.pieces(of: "عَلَيْهَا مَلٰٓئِكَةٌ۶ جس پر", links: [BookLink(m: "عَلَيْهَا مَلٰٓئِكَةٌ", t: "q:66:6")])
+        XCTAssertEqual(ayah.map(\.link), [0, nil])
+        let cited = BookLinkMatcher.pieces(of: "(البقرہ:165)یعنی مومن", links: [BookLink(m: "(البقرہ:165)", t: "q:2:165")])
+        XCTAssertEqual(cited.map(\.text), ["(البقرہ:165)", "یعنی مومن"])
+        // A shorter link inside the words passed over still takes its place.
+        let shorter = BookLinkMatcher.pieces(of: "حضرت علی رضی اللہ عنہما", links: ali + [BookLink(m: "حضرت علی", t: "n:5722")])
+        XCTAssertEqual(shorter.map(\.text), ["حضرت علی", " رضی اللہ عنہما"])
+        XCTAssertEqual(shorter.map(\.link), [1, nil])
+    }
+
     func testATargetIsReadFromItsText() {
         XCTAssertEqual(BookLinkTarget("q:2:255"), .ayah(surah: 2, ayah: 255))
         XCTAssertEqual(BookLinkTarget("q:2:255-257"), .ayah(surah: 2, ayah: 255))

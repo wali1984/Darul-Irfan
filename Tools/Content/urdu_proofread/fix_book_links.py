@@ -2,6 +2,12 @@
 
     python Tools/Content/urdu_proofread/fix_book_links.py            report only
     python Tools/Content/urdu_proofread/fix_book_links.py --write    write book_links.json
+    python Tools/Content/urdu_proofread/fix_book_links.py --record range_link_splits.json [--write]
+
+`--record` names another list of the same shape. `range_link_splits.json` cuts a link over a range of
+ayat into one link per ayah wherever every cut could be checked against the mushaf (built by
+`outputs/darul-urdu-recheck-2026-12-09/work/build_range_splits.py`); it runs after fix_page_text.py,
+whose pins hold each page's links as that step found them.
 
 A page's words open an ayah when tapped (`book_links.json`). Where the same words stand in more than one
 ayah, the link had been given the first place found, and the mushaf's own spelling hid some places
@@ -50,7 +56,9 @@ def state(entries: list[dict], fix: dict) -> str:
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
-    fixes = json.loads((HERE / "book_link_fixes.json").read_text(encoding="utf-8"))["fixes"]
+    record = sys.argv[sys.argv.index("--record") + 1] if "--record" in sys.argv else "book_link_fixes.json"
+    print("record:", record)
+    fixes = json.loads((HERE / record).read_text(encoding="utf-8"))["fixes"]
     links, layout = seed_layout((SEED / "book_links.json").read_bytes())
     text = {(row["bookID"], row["page"]): row["text"] for row in json.loads((SEED / "book_pages.json").read_text(encoding="utf-8"))}
     books = links["books"]

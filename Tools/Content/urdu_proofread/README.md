@@ -36,7 +36,7 @@ Run from the iOS checkout (`pw/i-proof`, branch `claude/urdu-proofread`).
 
 ## After the build
 
-Five steps follow `apply_proofread.py --write` (step 5), in this order. Each reports by default and
+Six steps follow `apply_proofread.py --write` (step 5), in this order. Each reports by default and
 writes with `--write`, and each leaves the seed alone where it is not as the step expects.
 
 1. `apply_layout_fixes.py` - layout letters and printed words the text had left out
@@ -57,8 +57,16 @@ writes with `--write`, and each leaves the seed alone where it is not as the ste
    mushaf. Each page is pinned by the digest of its text, layout and links before and after; the
    step refuses a page that is neither, and refuses a change that would touch any other words of
    the page. Writes `book_pages.json` and `book_links.json`.
+6. `fix_book_links.py --record range_link_splits.json` - a verse link over a range of ayat cut
+   into one link per ayah, so that each ayah's words open that ayah (2,208 links into 10,799),
+   wherever every cut can be checked against the mushaf: the words of each piece are its ayah's,
+   no cut falls inside a word, and each piece stands once on its page. Three surah openings that
+   joined the Basmala to the surah's first ayah as "1:1-2" are put right the same way, and one
+   range link that was never shown (a longer one with the same words took its place) goes. Runs
+   after step 5, whose pins hold each page's links as step 5 found them. Writes `book_links.json`
+   only.
 
-Steps 3, 4 and 5 can be run again on their own result: they say all is in and write nothing. Then
+Steps 3, 4, 5 and 6 can be run again on their own result: they say all is in and write nothing. Then
 the checks of step 6 (`verify_arabic.py` takes the added pages from `added_pages.json`: a page that
 was not there before must be one of them, with the very text listed; and from `page_text_fixes.json`
 the words of ayat it replaced, which may go on their own page only, while every vowelled word it put

@@ -553,9 +553,12 @@ final class BookLayoutRulesTests: XCTestCase {
     }
 
     func testALinkAcrossTheCutOfAQuotationIsFound() throws {
-        let bookID = "asrar-10-ur"
-        let laid = BookPageFormatter.format(page: try page(bookID, 2))
-        let links = try XCTUnwrap(BookLinkProvider.shared.links(bookID: bookID)[2])
+        // The link over 17:35-38 runs across both cuts of this quotation. (Asrar
+        // Yunus p2 held one until content 67 cut its passage into one link an
+        // ayah: each of those stands inside one piece.)
+        let bookID = "asrar-17-ur"
+        let laid = BookPageFormatter.format(page: try page(bookID, 18))
+        let links = try XCTUnwrap(BookLinkProvider.shared.links(bookID: bookID)[18])
         var alone = 0
         var whole = 0
         for (index, block) in laid.blocks.enumerated() {

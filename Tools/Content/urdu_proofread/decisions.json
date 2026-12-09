@@ -163816,8 +163816,9 @@
   "note": "list number out of sequence between 33 and 35; 3/4 look-alike"
  },
  "UR-ZIKRALLAH-P003-205": {
-  "action": "hold",
-  "note": "arabic: ayah number in a quotation changes"
+  "action": "apply",
+  "firm": true,
+  "note": "print audit 2026-12-09: one circled 205 after 7:205 in the print; the reference only"
  },
  "UR-ZIKRALLAH-P009-EXTRA-JO": {
   "action": "apply",
