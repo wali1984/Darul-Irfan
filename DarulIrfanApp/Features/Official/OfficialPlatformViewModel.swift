@@ -57,11 +57,19 @@ final class OfficialPlatformViewModel {
 
     /// Whether more should be read before a list is shown: something read
     /// was left unlisted, and what is listed is less than a screenful. With
-    /// nothing left unlisted (the full app, or a page with no recordings) a
-    /// read is exactly the one page it always was.
+    /// nothing left unlisted (the full app, or a page with no recordings and,
+    /// while posts are off, no posts) a read is exactly the one page it
+    /// always was.
     private func needsMore(_ items: [OfficialFeedItem]) -> Bool {
-        let listed = PhaseOneRoutes.updates(items, fullApp: showsFullApp).count
+        let listed = listable(items).count
         return listed < items.count && listed < Self.listedAtFirst
+    }
+
+    /// What Updates can list of `items`: all but what Phase 1 leaves out
+    /// (`PhaseOneRoutes.updates`) and, while posts are off
+    /// (`UpdatesFilter.showsPosts`), the posts.
+    private func listable(_ items: [OfficialFeedItem]) -> [OfficialFeedItem] {
+        PhaseOneRoutes.updates(items, fullApp: showsFullApp).filter { UpdatesFilter.showsPosts || !$0.isPost }
     }
 
     func load(forceRefresh: Bool = false) async {
@@ -82,8 +90,9 @@ final class OfficialPlatformViewModel {
                 var items = Self.deduplicated(page.items)
                 var cursor = page.nextCursor
                 // The channel uploads the daily Zikr every day, so most of a
-                // page can be recordings Phase 1 does not list: read on, a
-                // few pages at most, until there is a screenful.
+                // page can be recordings Phase 1 does not list (or posts,
+                // while they are off): read on, a few pages at most, until
+                // there is a screenful.
                 var readOn = 0
                 while !page.isFromCache, readOn < Self.pagesReadOn, let next = cursor, needsMore(items) {
                     guard let more = try? await feedService.feed(after: next, forceRefresh: forceRefresh) else { break }
@@ -127,11 +136,12 @@ final class OfficialPlatformViewModel {
             guard requestGeneration == generation else { return }
             var added = page.items
             var following = page.nextCursor
-            // A page of nothing but recordings adds nothing to a Phase 1
-            // list: read on, a few pages at most, until something is listed.
+            // A page of nothing but recordings (or posts, while they are
+            // off) adds nothing to the list: read on, a few pages at most,
+            // until something is listed.
             var readOn = 0
             while readOn < Self.pagesReadOn, let next = following, !added.isEmpty,
-                  PhaseOneRoutes.updates(added, fullApp: showsFullApp).isEmpty {
+                  listable(added).isEmpty {
                 guard let more = try? await feedService.feed(after: next, forceRefresh: true) else { break }
                 try Task.checkCancellation()
                 guard requestGeneration == generation else { return }

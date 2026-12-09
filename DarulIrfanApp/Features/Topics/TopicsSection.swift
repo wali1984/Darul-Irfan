@@ -13,17 +13,17 @@ enum ThemeOfTheDay {
     }
 }
 
-/// The Topics, as Today's last section and on the Topics page (they were a
-/// section of Discover until December 2026): the theme of the day, then the
-/// themes, the first few with the rest one tap away. Each opens its verses,
-/// hadith, books and bayans.
+/// The Topics on their page (a section of Discover, then of Today, until
+/// December 2026; Today keeps the theme of the day alone,
+/// `TodayThemeOfTheDay`): the theme of the day, then the themes, the first
+/// few with the rest one tap away. Each opens its verses, hadith, books and
+/// bayans.
 @MainActor
 struct TopicsSection: View {
     let viewModel: TopicsBrowseViewModel
     let dependencies: AppDependencies
     let appState: AppState
-    /// How many themes are listed before "All themes": ten on the Topics
-    /// page, fewer on Today (`TodayTopics.previewCount`).
+    /// How many themes are listed before "All themes".
     var previewCount = 10
     @State private var showsAll = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -108,8 +108,9 @@ struct TopicsSection: View {
     }
 }
 
-/// The theme of the day on the emerald hero, with its glyph lit in gold.
-private struct ThemeOfTheDayCard: View {
+/// The theme of the day on the emerald hero, with its glyph lit in gold, on
+/// the Topics page and on Today (`TodayThemeOfTheDay`).
+struct ThemeOfTheDayCard: View {
     let topic: Topic
     let language: AppLanguage
 

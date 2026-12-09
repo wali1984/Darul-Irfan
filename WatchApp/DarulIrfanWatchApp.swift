@@ -285,16 +285,42 @@ private struct WatchAzanCard: View {
 
     var body: some View {
         VStack(spacing: 3) {
-            if let next = snapshot.nextPrayer(after: date) {
-                Label(next.displayName, systemImage: "moon.stars.fill")
+            // The prayer cards' rule (`PrayerFocusRule`): the prayer whose time
+            // it is while it is Now, else the next prayer with the last one.
+            // The Watch keeps no marks of its own: it goes by the marks the
+            // iPhone last sent with the times, and by the time alone for a day
+            // the iPhone sent none for.
+            if let focus = snapshot.focus(at: date) {
+                let clock = Date.FormatStyle(date: .omitted, time: .shortened, timeZone: snapshot.timeZone)
+                if focus.isNow {
+                    Label {
+                        Text("Now: \(focus.prayer.displayName)")
+                    } icon: {
+                        Image(systemName: "moon.stars.fill")
+                    }
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(WatchTheme.gold)
-                // Stops at 0:00 at the azan rather than counting up.
-                Text(timerInterval: snapshot.countdownInterval(to: next, at: date), countsDown: true)
+                } else {
+                    Label(focus.prayer.displayName, systemImage: "moon.stars.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(WatchTheme.gold)
+                }
+                // Stops at 0:00 at the azan (or the window's end) rather than
+                // counting up.
+                Text(timerInterval: snapshot.countdownInterval(for: focus, at: date), countsDown: true)
                     .font(.system(.title2, design: .rounded).weight(.medium).monospacedDigit())
-                Text("until azan · \(next.time.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: snapshot.timeZone)))")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                if focus.isNow, let end = focus.windowEnd {
+                    Text("Ends \(end.formatted(clock))")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("until azan · \(focus.prayer.time.formatted(clock))")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    if let last = focus.last {
+                        WatchLastPrayerLine(last: last, mark: snapshot.mark(of: last), clock: clock)
+                    }
+                }
             } else {
                 Text("Open the iPhone app to refresh prayer times.")
                     .font(.caption)
@@ -312,6 +338,37 @@ private struct WatchAzanCard: View {
                 .stroke(WatchTheme.gold.opacity(0.42), lineWidth: 1)
         )
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The last prayer before the next one, with the mark the iPhone last sent
+/// for it (none when it sent no marks for its day).
+private struct WatchLastPrayerLine: View {
+    let last: WidgetPrayerTime
+    let mark: WidgetPrayerMark?
+    let clock: Date.FormatStyle
+
+    var body: some View {
+        HStack(spacing: 3) {
+            if let mark {
+                Image(systemName: mark.symbolName ?? "circle")
+                    .foregroundStyle(mark.isMarked ? WatchTheme.gold : Color.secondary)
+                    .accessibilityHidden(true)
+            }
+            Text(verbatim: last.displayName)
+            Text(verbatim: last.time.formatted(clock))
+                .monospacedDigit()
+            if let mark {
+                Text(verbatim: "·")
+                    .accessibilityHidden(true)
+                Text(LocalizedStringKey(mark.word))
+            }
+        }
+        .font(.caption2)
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .padding(.top, 2)
     }
 }
 

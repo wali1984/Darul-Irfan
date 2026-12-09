@@ -97,14 +97,11 @@ final class MoreDiscoverTodayTests: XCTestCase {
 
     // MARK: - Today
 
-    /// The Topics on Today: six themes, then the rest one tap away.
-    func testTodayListsSixThemesBeforeTheRest() throws {
-        XCTAssertEqual(TodayTopics.previewCount, 6)
+    /// Today keeps the Theme of the day alone (owner, 2026-12-08), and the
+    /// bundled themes always give it one.
+    func testTodayHasAThemeOfTheDay() throws {
         try XCTSkipIf(SeedBundle.manifest() == nil, "SeedData resources are not visible to this test host")
-        XCTAssertGreaterThan(
-            SeedBundle.topics().count, TodayTopics.previewCount,
-            "Today must have themes left for its All themes button"
-        )
+        XCTAssertNotNil(ThemeOfTheDay.topic(from: SeedBundle.topics()), "Today must have a theme of the day to show")
     }
 
     /// Today's Light names its fifth card Tasbih; the other five keep theirs.

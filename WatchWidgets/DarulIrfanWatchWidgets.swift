@@ -21,7 +21,13 @@ struct WatchPrayerEntry: TimelineEntry {
     var date: Date
     var snapshot: PrayerWidgetSnapshot?
 
-    var nextPrayer: WidgetPrayerTime? { snapshot?.nextPrayer(after: date) }
+    /// What the prayer complications show, by the prayer cards' rule
+    /// (`PrayerFocusRule`): the prayer whose time it is while it is Now, else
+    /// the next prayer with the last one. The Watch keeps no marks of its
+    /// own: it reads the marks the iPhone last sent with the times, so a day
+    /// the iPhone sent none for, or a mark made since its last update reached
+    /// the Watch, goes by the time alone.
+    var focus: PrayerFocus? { snapshot?.focus(at: date) }
 }
 
 struct WatchPrayerProvider: TimelineProvider {
@@ -38,8 +44,9 @@ struct WatchPrayerProvider: TimelineProvider {
             completion(Timeline(entries: [entry], policy: .after(now.addingTimeInterval(WidgetTimelinePlan.emptyWait))))
             return
         }
-        // An entry at each prayer, zikr boundary and midnight, so the faces
-        // turn over on time; a new timeline when it runs out.
+        // An entry at each prayer, each half point of a prayer's window, each
+        // zikr boundary and midnight, so the faces turn over on time; a new
+        // timeline when it runs out.
         let dates = WidgetTimelinePlan.dates(for: snapshot, from: now)
         completion(Timeline(
             entries: dates.map { WatchPrayerEntry(date: $0, snapshot: snapshot) },
@@ -99,6 +106,43 @@ private extension View {
     }
 }
 
+/// The last prayer before the next one: the mark's symbol (from the marks
+/// the iPhone last sent; none when it sent none for the prayer's day), the
+/// prayer and its time, and the mark's word where it fits.
+private struct ComplicationLastPrayer: View {
+    let last: WidgetPrayerTime
+    let mark: WidgetPrayerMark?
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            line(withWord: true)
+            line(withWord: false)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func line(withWord: Bool) -> some View {
+        HStack(spacing: 3) {
+            if let mark {
+                Image(systemName: mark.symbolName ?? "circle")
+                    .imageScale(.small)
+                    .widgetAccentable()
+                    .accessibilityHidden(true)
+            }
+            Text(verbatim: last.displayName)
+            Text(last.time, style: .time)
+                .monospacedDigit()
+            if withWord, let mark {
+                Text(verbatim: "·")
+                    .accessibilityHidden(true)
+                Text(LocalizedStringKey(mark.word))
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+    }
+}
+
 // MARK: - Next Prayer
 
 struct NextPrayerComplication: Widget {
@@ -113,23 +157,33 @@ struct NextPrayerComplication: Widget {
     }
 }
 
+/// The prayer the cards show and its time: "Now" over the prayer whose time
+/// it is (with when its window ends on the rectangular face), else the next
+/// prayer, with the last prayer and its mark on the rectangular face.
 private struct NextPrayerComplicationView: View {
     @Environment(\.widgetFamily) private var family
     let entry: WatchPrayerEntry
 
     var body: some View {
-        if let next = entry.nextPrayer {
+        if let focus = entry.focus {
+            let prayer = focus.prayer
             switch family {
             case .accessoryCircular:
                 ZStack {
                     AccessoryWidgetBackground()
                     VStack(spacing: 0) {
-                        Text(next.displayName)
+                        if focus.isNow {
+                            Text("Now")
+                                .font(.system(size: 9, weight: .semibold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                        }
+                        Text(prayer.displayName)
                             .font(.system(size: 11, weight: .semibold))
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                             .widgetAccentable()
-                        Text(next.time, style: .time)
+                        Text(prayer.time, style: .time)
                             .font(.system(size: 12, weight: .medium, design: .rounded))
                             .lineLimit(1)
                             .minimumScaleFactor(0.5)
@@ -140,11 +194,19 @@ private struct NextPrayerComplicationView: View {
                 ComplicationSeal()
                     .padding(4)
                     .widgetLabel {
-                        Text("\(next.displayName) \(next.time, style: .time)")
+                        if focus.isNow {
+                            Text("Now: \(prayer.displayName)")
+                        } else {
+                            Text("\(prayer.displayName) \(prayer.time, style: .time)")
+                        }
                     }
             case .accessoryInline:
                 Label {
-                    Text("\(next.displayName) \(next.time, style: .time)")
+                    if focus.isNow {
+                        Text("Now: \(prayer.displayName)")
+                    } else {
+                        Text("\(prayer.displayName) \(prayer.time, style: .time)")
+                    }
                 } icon: {
                     Image(systemName: "moon.stars.fill")
                 }
@@ -152,24 +214,49 @@ private struct NextPrayerComplicationView: View {
                 HStack(spacing: 6) {
                     ComplicationSeal()
                         .frame(width: 30, height: 30)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(next.displayName)
-                            .font(.headline)
-                            .widgetAccentable()
-                        Text(next.time, style: .time)
-                            .font(.body.monospacedDigit())
-                        if let snapshot = entry.snapshot {
-                            Text(verbatim: snapshot.hijriText(on: entry.date))
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
+                    ViewThatFits(in: .vertical) {
+                        rectangularLines(focus, hijri: true)
+                        rectangularLines(focus, hijri: false)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         } else {
             EmptyComplicationView()
+        }
+    }
+
+    private func rectangularLines(_ focus: PrayerFocus, hijri: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if focus.isNow {
+                Text("Now: \(focus.prayer.displayName)")
+                    .font(.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .widgetAccentable()
+                if let end = focus.windowEnd {
+                    Text("Ends \(end, style: .time)")
+                        .font(.body.monospacedDigit())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+            } else {
+                Text(focus.prayer.displayName)
+                    .font(.headline)
+                    .widgetAccentable()
+                Text(focus.prayer.time, style: .time)
+                    .font(.body.monospacedDigit())
+                if let last = focus.last, let snapshot = entry.snapshot {
+                    ComplicationLastPrayer(last: last, mark: snapshot.mark(of: last))
+                        .font(.caption2)
+                }
+            }
+            if hijri, let snapshot = entry.snapshot {
+                Text(verbatim: snapshot.hijriText(on: entry.date))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
         }
     }
 }
@@ -188,17 +275,19 @@ struct PrayerCountdownComplication: Widget {
     }
 }
 
+/// The time left: until the next prayer, or, while a prayer is Now, until
+/// its window ends (the ring and bar emptying as it runs out).
 private struct PrayerCountdownComplicationView: View {
     @Environment(\.widgetFamily) private var family
     let entry: WatchPrayerEntry
 
     var body: some View {
-        if let snapshot = entry.snapshot, let next = entry.nextPrayer {
-            let interval = snapshot.countdownInterval(to: next, at: entry.date)
+        if let snapshot = entry.snapshot, let focus = entry.focus {
+            let interval = snapshot.countdownInterval(for: focus, at: entry.date)
             switch family {
             case .accessoryCircular:
                 ProgressView(timerInterval: interval, countsDown: true) {
-                    Text(next.displayName)
+                    title(focus)
                 } currentValueLabel: {
                     Text(timerInterval: interval, countsDown: true)
                         .monospacedDigit()
@@ -211,37 +300,82 @@ private struct PrayerCountdownComplicationView: View {
                     .widgetCurvesContent()
                     .widgetLabel {
                         ProgressView(timerInterval: interval, countsDown: true) {
-                            Text(next.displayName)
+                            title(focus)
                         } currentValueLabel: {
                             EmptyView()
                         }
                     }
             case .accessoryInline:
-                Text("\(next.displayName) \(Text(timerInterval: interval, countsDown: true))")
-            default:
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 4) {
-                        Text(next.displayName)
-                            .font(.headline)
-                            .widgetAccentable()
-                        Text(next.time, style: .time)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    Text(timerInterval: interval, countsDown: true)
-                        .font(.title3.monospacedDigit())
-                    ProgressView(timerInterval: interval, countsDown: true) {
-                        EmptyView()
-                    } currentValueLabel: {
-                        EmptyView()
-                    }
-                    .widgetAccentable()
+                if focus.isNow {
+                    Text("Now: \(focus.prayer.displayName) \(Text(timerInterval: interval, countsDown: true))")
+                } else {
+                    Text("\(focus.prayer.displayName) \(Text(timerInterval: interval, countsDown: true))")
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            default:
+                ViewThatFits(in: .vertical) {
+                    rectangular(snapshot: snapshot, focus: focus, interval: interval, extra: true)
+                    rectangular(snapshot: snapshot, focus: focus, interval: interval, extra: false)
+                }
             }
         } else {
             EmptyComplicationView()
         }
+    }
+
+    @ViewBuilder
+    private func title(_ focus: PrayerFocus) -> some View {
+        if focus.isNow {
+            Text("Now: \(focus.prayer.displayName)")
+        } else {
+            Text(focus.prayer.displayName)
+        }
+    }
+
+    /// The prayer, the time left and its bar; under them, where it fits,
+    /// when the window ends (Now) or the last prayer with its mark (Next).
+    private func rectangular(
+        snapshot: PrayerWidgetSnapshot,
+        focus: PrayerFocus,
+        interval: ClosedRange<Date>,
+        extra: Bool
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                if focus.isNow {
+                    Text("Now: \(focus.prayer.displayName)")
+                        .font(.headline)
+                        .widgetAccentable()
+                } else {
+                    Text(focus.prayer.displayName)
+                        .font(.headline)
+                        .widgetAccentable()
+                    Text(focus.prayer.time, style: .time)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            Text(timerInterval: interval, countsDown: true)
+                .font(.title3.monospacedDigit())
+            ProgressView(timerInterval: interval, countsDown: true) {
+                EmptyView()
+            } currentValueLabel: {
+                EmptyView()
+            }
+            .widgetAccentable()
+            if extra {
+                if focus.isNow, let end = focus.windowEnd {
+                    Text("Ends \(end, style: .time)")
+                        .font(.caption2)
+                        .lineLimit(1)
+                } else if let last = focus.last {
+                    ComplicationLastPrayer(last: last, mark: snapshot.mark(of: last))
+                        .font(.caption2)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

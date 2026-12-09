@@ -8,6 +8,9 @@ final class DevotionalMetricsSyncService {
     private let quranRepository: any QuranRepositoryProtocol
     private let trackerRepository: any TrackerRepositoryProtocol
     private let watchSync: WatchSyncService
+    /// The Live Activity, told when the marks change so that it shows what
+    /// Today's card shows (set by `AppDependencies`; nil in tests).
+    var liveActivity: PrayerLiveActivityCoordinator?
 
     init(
         quranRepository: any QuranRepositoryProtocol,
@@ -21,7 +24,12 @@ final class DevotionalMetricsSyncService {
 
     func refresh(reference: Date = Date()) async {
         let dayKey = DayKey.make(from: reference)
-        let prayerRows = (try? await trackerRepository.prayerLog(dayKeys: [dayKey])) ?? []
+        // Yesterday's marks too: its Isha is the prayer cards' prayer after
+        // midnight until Fajr.
+        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: reference) ?? reference.addingTimeInterval(-86_400)
+        let yesterdayKey = DayKey.make(from: yesterday)
+        let markedRows = try? await trackerRepository.prayerLog(dayKeys: [yesterdayKey, dayKey])
+        let prayerRows = (markedRows ?? []).filter { $0.dayKey == dayKey }
         let summary = try? await trackerRepository.streakSummary(endingAt: dayKey, windowDays: 30)
         let lastRead = try? await quranRepository.lastReadPosition()
         let counters = (try? await trackerRepository.tasbihCounters()) ?? []
@@ -46,10 +54,25 @@ final class DevotionalMetricsSyncService {
             tasbihCount: activeCounter?.count ?? 0,
             tasbihTarget: activeCounter?.target,
             zikrCompletionsToday: zikrHabit?.completedCount ?? 0,
-            updatedAt: reference
+            updatedAt: reference,
+            // Left out when the marks could not be read: the cards then go
+            // by the time alone.
+            prayerMarks: markedRows.map { Self.prayerMarks($0, days: [yesterdayKey, dayKey]) }
         )
         snapshot.save()
         watchSync.send(snapshot)
         WidgetCenter.shared.reloadAllTimelines()
+        await liveActivity?.marksChanged(in: snapshot)
+    }
+
+    /// The marks the prayer cards read, by day, then prayer: each marked
+    /// prayer's mark. Every day asked for is there, one with no mark empty.
+    static func prayerMarks(_ rows: [PrayerLogEntry], days: [String]) -> [String: [String: String]] {
+        var marks: [String: [String: String]] = [:]
+        for day in days { marks[day] = [:] }
+        for row in rows where row.completion != .unmarked && marks[row.dayKey] != nil {
+            marks[row.dayKey]?[row.prayer.rawValue] = row.completion.rawValue
+        }
+        return marks
     }
 }

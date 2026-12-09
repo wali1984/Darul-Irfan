@@ -109,6 +109,30 @@ final class PostsFeedTests: XCTestCase {
         XCTAssertFalse(UpdatesFilter.posts.includes(feed[0]))
     }
 
+    /// Posts are off for now (owner, 8 December 2026: "Remove Posts for
+    /// now"): Updates offers no Posts filter and no filter lists a post,
+    /// with the Markaz's articles standing in or not. The rest is listed
+    /// as before.
+    func testPostsAreOffForNow() {
+        XCTAssertFalse(UpdatesFilter.showsPosts)
+        XCTAssertEqual(UpdatesFilter.shown, [.all, .videos, .articles, .announcements])
+        let feed = [
+            post("youtube:a", .youtube, "Bayan", day: 7),
+            post("x:1", .x, "On X.", day: 6),
+            post("facebook:1", .facebook, "On Facebook.", day: 5),
+            post("announcement:1", .announcement, "Announcement", day: 4),
+        ]
+        let standing = MarkazArticlesDocument(revision: 1, articles: [])
+        for articles in [MarkazArticlesDocument.empty, standing] {
+            func listed(_ filter: UpdatesFilter) -> [String] {
+                UpdatesListing.entries(filter: filter, feed: feed, articles: articles, urdu: false, feedHasMore: false).map(\.id)
+            }
+            XCTAssertEqual(listed(.all), ["update:youtube:a", "update:announcement:1"])
+            XCTAssertEqual(listed(.videos), ["update:youtube:a"])
+            XCTAssertEqual(listed(.posts), [])
+        }
+    }
+
     /// An X post opens its sheet as a Facebook post does: the text alone
     /// when the title only repeats how it begins.
     func testAnXPostsTitleThatRepeatsItsWordsIsNotShownTwice() {
@@ -222,8 +246,9 @@ final class PostsFeedTests: XCTestCase {
         return calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour)) ?? .distantPast
     }
 
+    /// What a filter lists with posts on, as when they come back.
     private func ids(_ filter: UpdatesFilter, _ feed: [OfficialFeedItem]) -> [String] {
-        UpdatesListing.entries(filter: filter, feed: feed, articles: .empty, urdu: false, feedHasMore: false).map(\.id)
+        UpdatesListing.entries(filter: filter, feed: feed, articles: .empty, urdu: false, feedHasMore: false, showsPosts: true).map(\.id)
     }
 
     private func query(_ url: URL) -> [String: String] {

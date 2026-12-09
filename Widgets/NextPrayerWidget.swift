@@ -1,30 +1,38 @@
 import SwiftUI
 import WidgetKit
 
-// "Next Prayer" widget: the upcoming obligatory prayer with a live countdown.
-// Home Screen small/medium plus Lock Screen circular/rectangular/inline.
-// The timeline places one entry per prayer transition, dated at the moment the
-// previous prayer arrives, so the widget flips to the new prayer exactly on
-// time without any background refresh.
+// "Next Prayer" widget: the prayer the cards show (`PrayerFocusRule`) with a
+// live countdown: the prayer whose time it is while it is Now (the time left
+// in its window), else the next prayer. Home Screen small/medium plus Lock
+// Screen circular/rectangular/inline; medium and rectangular add the last
+// prayer with its mark. The timeline places an entry at every moment the
+// widget changes by itself (each prayer, each half point of a window, see
+// WidgetTimelinePlan), so it turns over exactly on time without any
+// background refresh; the app reloads it whenever a prayer is marked.
 
 // MARK: - Timeline entry
 
 struct NextPrayerEntry: TimelineEntry {
     let date: Date
     let snapshot: PrayerWidgetSnapshot?
-    /// The obligatory prayer this entry features, nil when no data is available.
-    let nextPrayer: WidgetPrayerTime?
+
+    /// What the entry shows, nil when no data is available.
+    var focus: PrayerFocus? { snapshot?.focus(at: date) }
 
     var relevance: TimelineEntryRelevance? {
-        guard let nextPrayer else { return nil }
-        let interval = nextPrayer.time.timeIntervalSince(date)
+        guard let focus else { return nil }
+        if focus.isNow, let halfway = focus.halfway {
+            // The prayer's time is on: most relevant until its half point.
+            return TimelineEntryRelevance(score: 90, duration: max(halfway.timeIntervalSince(date), 60))
+        }
+        let interval = focus.prayer.time.timeIntervalSince(date)
         guard interval >= 0 else { return nil }
         let score = Float(max(10, 90 - min(interval / 60, 80)))
         return TimelineEntryRelevance(score: score, duration: min(max(interval, 15 * 60), 2 * 60 * 60))
     }
 }
 
-/// A Ramadan moment ("Suhoor ends" / "Iftar") relevant to the featured prayer.
+/// A Ramadan moment ("Suhoor ends" / "Iftar") relevant to the next prayer.
 struct RamadanMoment {
     enum Kind {
         case suhoorEnds
@@ -39,7 +47,7 @@ extension NextPrayerEntry {
     /// Suhoor caption when the next prayer is Fajr, Iftar caption when it is
     /// Maghrib — only while the moment is still ahead of this entry's date.
     var ramadanMoment: RamadanMoment? {
-        guard let snapshot, let next = nextPrayer else { return nil }
+        guard let snapshot, let next = snapshot.nextPrayer(after: date) else { return nil }
         if next.prayerKey == "fajr", let suhoor = snapshot.suhoorEndsAt, suhoor >= date {
             return RamadanMoment(kind: .suhoorEnds, time: suhoor)
         }
@@ -49,12 +57,13 @@ extension NextPrayerEntry {
         return nil
     }
 
-    /// Today's times still ahead of this entry, excluding the featured prayer
-    /// (used by the medium family's bottom row).
+    /// Today's times still ahead of this entry, excluding the prayer it
+    /// shows (used by the medium family's bottom row).
     var remainingToday: [WidgetPrayerTime] {
         guard let snapshot else { return [] }
+        let shown = focus?.prayer
         return snapshot.times(onSameDayAs: date).filter { item in
-            item.time > date && item != nextPrayer
+            item.time > date && item != shown
         }
     }
 }
@@ -64,29 +73,24 @@ extension NextPrayerEntry {
 struct NextPrayerProvider: TimelineProvider {
     func placeholder(in context: Context) -> NextPrayerEntry {
         let now = Date()
-        let sample = PrayerWidgetSnapshot.sample(referenceDate: now)
-        return NextPrayerEntry(date: now, snapshot: sample, nextPrayer: sample.nextPrayer(after: now))
+        return NextPrayerEntry(date: now, snapshot: PrayerWidgetSnapshot.sample(referenceDate: now))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (NextPrayerEntry) -> Void) {
         let now = Date()
         if context.isPreview {
-            let sample = PrayerWidgetSnapshot.sample(referenceDate: now)
-            completion(NextPrayerEntry(date: now, snapshot: sample, nextPrayer: sample.nextPrayer(after: now)))
+            completion(NextPrayerEntry(date: now, snapshot: PrayerWidgetSnapshot.sample(referenceDate: now)))
             return
         }
-        let snapshot = PrayerWidgetSnapshot.load()
-        completion(NextPrayerEntry(date: now, snapshot: snapshot, nextPrayer: snapshot?.nextPrayer(after: now)))
+        completion(NextPrayerEntry(date: now, snapshot: PrayerWidgetSnapshot.load()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<NextPrayerEntry>) -> Void) {
         // An entry at each prayer (sunrise included, for the medium row of
-        // the rest of today), each zikr boundary and each midnight; each
-        // features the first obligatory prayer after its own date, so the
-        // widget flips to the new prayer exactly on time.
-        completion(PrayerTimelines.timeline { date, snapshot in
-            NextPrayerEntry(date: date, snapshot: snapshot, nextPrayer: snapshot?.nextPrayer(after: date))
-        })
+        // the rest of today), each half point of a prayer's window, each zikr
+        // boundary and each midnight; each shows what the cards show at its
+        // own date, so the widget turns over exactly on time.
+        completion(PrayerTimelines.timeline { NextPrayerEntry(date: $0, snapshot: $1) })
     }
 }
 
@@ -121,26 +125,34 @@ struct NextPrayerWidgetView: View {
 
     var body: some View {
         Group {
-            if let snapshot = entry.snapshot, let next = entry.nextPrayer {
+            if let snapshot = entry.snapshot, let focus = entry.focus {
                 switch family {
                 case .systemMedium:
-                    NextPrayerMediumView(entry: entry, snapshot: snapshot, next: next)
+                    NextPrayerMediumView(entry: entry, snapshot: snapshot, focus: focus)
                 case .accessoryCircular:
-                    NextPrayerCircularView(next: next, interval: snapshot.countdownInterval(to: next, at: entry.date))
+                    NextPrayerCircularView(
+                        focus: focus,
+                        interval: snapshot.countdownInterval(for: focus, at: entry.date)
+                    )
                 case .accessoryRectangular:
                     NextPrayerRectangularView(
-                        next: next,
-                        interval: snapshot.countdownInterval(to: next, at: entry.date),
+                        snapshot: snapshot,
+                        focus: focus,
+                        interval: snapshot.countdownInterval(for: focus, at: entry.date),
                         moment: entry.ramadanMoment
                     )
                 case .accessoryInline:
                     Label {
-                        Text("\(next.displayName) \(next.time, style: .time)")
+                        if focus.isNow {
+                            Text("Now: \(focus.prayer.displayName)")
+                        } else {
+                            Text("\(focus.prayer.displayName) \(focus.prayer.time, style: .time)")
+                        }
                     } icon: {
                         Image(systemName: "moon.stars.fill")
                     }
                 default:
-                    NextPrayerSmallView(entry: entry, snapshot: snapshot, next: next)
+                    NextPrayerSmallView(entry: entry, snapshot: snapshot, focus: focus)
                 }
             } else {
                 WidgetEmptyStateView()
@@ -176,30 +188,35 @@ private struct RamadanCaptionView: View {
     }
 }
 
+/// Small: the prayer the cards show alone. Now: its start, the time left in
+/// its window and when the window ends. Next: its time, the countdown and the
+/// place.
 private struct NextPrayerSmallView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     let entry: NextPrayerEntry
     let snapshot: PrayerWidgetSnapshot
-    let next: WidgetPrayerTime
+    let focus: PrayerFocus
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 5) {
                 WidgetSeal(size: 24)
-                Text("Next Prayer")
-                    .font(.caption2)
-                    .foregroundStyle(WidgetPalette.mutedTone(for: colorScheme))
+                WidgetFocusHeading(focus: focus)
+                    .font(.caption2.weight(focus.isNow ? .semibold : .regular))
+                    .foregroundStyle(focus.isNow
+                        ? WidgetPalette.goldTone(for: colorScheme)
+                        : WidgetPalette.mutedTone(for: colorScheme))
             }
-            Text(next.displayName)
+            Text(focus.prayer.displayName)
                 .font(.system(.title3, design: .serif).weight(.semibold))
                 .foregroundStyle(WidgetPalette.emeraldTone(for: colorScheme))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            Text(next.time, style: .time)
+            Text(focus.prayer.time, style: .time)
                 .font(.title3.weight(.medium))
                 .foregroundStyle(WidgetPalette.textTone(for: colorScheme))
-            WidgetCountdown(interval: snapshot.countdownInterval(to: next, at: entry.date))
+            WidgetCountdown(interval: snapshot.countdownInterval(for: focus, at: entry.date))
                 .font(.caption)
                 .foregroundStyle(WidgetPalette.goldTone(for: colorScheme))
                 .widgetAccentable()
@@ -207,22 +224,32 @@ private struct NextPrayerSmallView: View {
                 RamadanCaptionView(moment: moment)
             }
             Spacer(minLength: 0)
-            Text(snapshot.placeName)
-                .font(.caption2)
-                .foregroundStyle(WidgetPalette.mutedTone(for: colorScheme))
-                .lineLimit(1)
+            if focus.isNow, let end = focus.windowEnd {
+                WidgetFocusEnds(end: end)
+                    .font(.caption2)
+                    .foregroundStyle(WidgetPalette.mutedTone(for: colorScheme))
+                    .lineLimit(1)
+            } else {
+                Text(snapshot.placeName)
+                    .font(.caption2)
+                    .foregroundStyle(WidgetPalette.mutedTone(for: colorScheme))
+                    .lineLimit(1)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .combine)
     }
 }
 
+/// Medium: the prayer the cards show and its countdown; beside the
+/// countdown, when its window ends (Now) or the last prayer with its mark
+/// (Next); the rest of today's times below.
 private struct NextPrayerMediumView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     let entry: NextPrayerEntry
     let snapshot: PrayerWidgetSnapshot
-    let next: WidgetPrayerTime
+    let focus: PrayerFocus
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -230,26 +257,38 @@ private struct NextPrayerMediumView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         WidgetSeal(size: 28)
-                        Text("Next Prayer")
-                            .font(.caption2)
-                            .foregroundStyle(WidgetPalette.mutedTone(for: colorScheme))
+                        WidgetFocusHeading(focus: focus)
+                            .font(.caption2.weight(focus.isNow ? .semibold : .regular))
+                            .foregroundStyle(focus.isNow
+                                ? WidgetPalette.goldTone(for: colorScheme)
+                                : WidgetPalette.mutedTone(for: colorScheme))
                     }
-                    Text(next.displayName)
+                    Text(focus.prayer.displayName)
                         .font(.system(.title2, design: .serif).weight(.semibold))
                         .foregroundStyle(WidgetPalette.emeraldTone(for: colorScheme))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
-                    Text(next.time, style: .time)
+                    Text(focus.prayer.time, style: .time)
                         .font(.title3.weight(.medium))
                         .foregroundStyle(WidgetPalette.textTone(for: colorScheme))
                 }
+                .accessibilityElement(children: .combine)
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2) {
-                    WidgetCountdown(interval: snapshot.countdownInterval(to: next, at: entry.date))
+                    WidgetCountdown(interval: snapshot.countdownInterval(for: focus, at: entry.date))
                         .font(.title3.weight(.light))
                         .foregroundStyle(WidgetPalette.goldTone(for: colorScheme))
                         .multilineTextAlignment(.trailing)
                         .widgetAccentable()
+                    if focus.isNow, let end = focus.windowEnd {
+                        WidgetFocusEnds(end: end)
+                            .font(.caption2)
+                            .foregroundStyle(WidgetPalette.textTone(for: colorScheme))
+                            .lineLimit(1)
+                    } else if let last = focus.last {
+                        WidgetLastPrayerLine(last: last, mark: snapshot.mark(of: last))
+                            .font(.caption2)
+                    }
                     if let moment = entry.ramadanMoment {
                         RamadanCaptionView(moment: moment)
                     }
@@ -294,10 +333,11 @@ private struct NextPrayerMediumView: View {
     }
 }
 
-/// Lock Screen circular: a ring that empties as the prayer draws near,
+/// Lock Screen circular: a ring that empties as the next prayer draws near,
+/// or, while a prayer is Now, as its window runs out ("Now" over its name),
 /// with the prayer's name and the time left inside.
 private struct NextPrayerCircularView: View {
-    let next: WidgetPrayerTime
+    let focus: PrayerFocus
     let interval: ClosedRange<Date>
 
     var body: some View {
@@ -305,7 +345,13 @@ private struct NextPrayerCircularView: View {
             AccessoryWidgetBackground()
             WidgetCountdownRing(interval: interval)
             VStack(spacing: 0) {
-                Text(next.displayName)
+                if focus.isNow {
+                    Text("Now")
+                        .font(.system(size: 8, weight: .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                Text(focus.prayer.displayName)
                     .font(.system(size: 10, weight: .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -321,41 +367,67 @@ private struct NextPrayerCircularView: View {
     }
 }
 
-/// Lock Screen rectangular: the seal beside the prayer, its time and the
-/// time left.
+/// Lock Screen rectangular: the seal beside the prayer and the time left.
+/// Now: "Now: Dhuhr" and when its window ends. Next: the prayer and its
+/// time, and the last prayer with its mark; the Suhoor or Iftar line under
+/// them where it fits.
 private struct NextPrayerRectangularView: View {
-    let next: WidgetPrayerTime
+    let snapshot: PrayerWidgetSnapshot
+    let focus: PrayerFocus
     let interval: ClosedRange<Date>
     let moment: RamadanMoment?
 
     var body: some View {
         HStack(spacing: 6) {
             WidgetSeal(size: 34)
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 4) {
-                    Text(next.displayName)
-                        .font(.headline)
-                        .widgetAccentable()
-                    Text(next.time, style: .time)
-                        .font(.caption)
-                }
-                .lineLimit(1)
-                WidgetCountdown(interval: interval)
-                    .font(.caption)
-                    .lineLimit(1)
-                if let moment {
-                    switch moment.kind {
-                    case .suhoorEnds:
-                        Text("Suhoor ends \(moment.time, style: .time)")
-                            .font(.caption2)
-                    case .iftar:
-                        Text("Iftar \(moment.time, style: .time)")
-                            .font(.caption2)
-                    }
-                }
+            ViewThatFits(in: .vertical) {
+                lines(withMoment: true)
+                lines(withMoment: false)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+
+    private func lines(withMoment: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if focus.isNow {
+                Text("Now: \(focus.prayer.displayName)")
+                    .font(.headline)
+                    .widgetAccentable()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            } else {
+                HStack(spacing: 4) {
+                    Text(focus.prayer.displayName)
+                        .font(.headline)
+                        .widgetAccentable()
+                    Text(focus.prayer.time, style: .time)
+                        .font(.caption)
+                }
+                .lineLimit(1)
+            }
+            WidgetCountdown(interval: interval)
+                .font(.caption)
+                .lineLimit(1)
+            if focus.isNow, let end = focus.windowEnd {
+                WidgetFocusEnds(end: end)
+                    .font(.caption2)
+                    .lineLimit(1)
+            } else if let last = focus.last {
+                WidgetLastPrayerLine(last: last, mark: snapshot.mark(of: last), prefersLabel: false)
+                    .font(.caption2)
+            }
+            if withMoment, let moment {
+                switch moment.kind {
+                case .suhoorEnds:
+                    Text("Suhoor ends \(moment.time, style: .time)")
+                        .font(.caption2)
+                case .iftar:
+                    Text("Iftar \(moment.time, style: .time)")
+                        .font(.caption2)
+                }
+            }
+        }
     }
 }

@@ -215,15 +215,21 @@ final class AppState {
     }
 
     private func writeWidgetSnapshot(schedules: [PrayerDaySchedule], place: PlaceCoordinate, settings: AppSettings) {
+        // Each time under its own day, where its prayer's mark is kept (the
+        // tracker's day, the phone being where the place is): Isha after
+        // midnight belongs to the day before.
         let upcoming: [WidgetPrayerTime] = schedules
-            .flatMap { $0.orderedTimes }
-            .sorted { $0.time < $1.time }
-            .map { entry in
+            .flatMap { schedule in
+                schedule.orderedTimes.map { (entry: $0, dayKey: Self.dayKey(of: schedule.date)) }
+            }
+            .sorted { $0.entry.time < $1.entry.time }
+            .map { item in
                 WidgetPrayerTime(
-                    prayerKey: entry.prayer.rawValue,
-                    displayName: String(localized: String.LocalizationValue(entry.prayer.englishName)),
-                    time: entry.time,
-                    isObligatory: entry.prayer.isObligatory
+                    prayerKey: item.entry.prayer.rawValue,
+                    displayName: String(localized: String.LocalizationValue(item.entry.prayer.englishName)),
+                    time: item.entry.time,
+                    isObligatory: item.entry.prayer.isObligatory,
+                    dayKey: item.dayKey
                 )
             }
 
@@ -306,12 +312,16 @@ final class AppState {
         }
         Task {
             await dependencies.prayerLiveActivity.update(
-                upcoming: upcoming,
-                placeName: place.name,
-                timeZoneIdentifier: place.timeZoneIdentifier,
+                snapshot: snapshot,
                 enabled: settings.liveActivitiesEnabled
             )
         }
+    }
+
+    /// The tracker key ("yyyy-MM-dd") of a schedule's day.
+    static func dayKey(of day: DateComponents) -> String? {
+        guard let year = day.year, let month = day.month, let date = day.day else { return nil }
+        return String(format: "%04d-%02d-%02d", year, month, date)
     }
 }
 

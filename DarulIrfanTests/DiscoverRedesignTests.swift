@@ -189,6 +189,8 @@ final class DiscoverRedesignTests: XCTestCase {
             feedItem("event", .event, at: now),
         ]
         XCTAssertEqual(UpdatesFilter.allCases.map(\.rawValue), ["All", "Videos", "Posts", "Articles", "Announcements and press"])
+        // Posts are off for now: Updates offers the others.
+        XCTAssertEqual(UpdatesFilter.shown.map(\.rawValue), ["All", "Videos", "Articles", "Announcements and press"])
         XCTAssertEqual(items.filter { UpdatesFilter.all.includes($0) }.count, 5)
         XCTAssertEqual(items.filter { UpdatesFilter.videos.includes($0) }.map(\.id), ["video"])
         XCTAssertEqual(items.filter { UpdatesFilter.posts.includes($0) }.map(\.id), ["post"])

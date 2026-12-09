@@ -2,11 +2,13 @@ import SwiftUI
 import WidgetKit
 
 // "Prayer Overview": the Home Screen and StandBy widget that gathers the day.
-// Small: the seal, the next prayer and its live countdown, the Hijri date.
-// Medium: that, beside the five prayers with the next one highlighted.
-// Large: all of it, with Daily Zikr's status and the Ayah of the Day.
-// One entry per moment that changes what it shows (WidgetTimelinePlan), so it
-// turns over at each prayer and at midnight without the app running.
+// Small: the seal, the prayer the cards show (`PrayerFocusRule`: the prayer
+// whose time it is while it is Now, else the next) with its live countdown,
+// and the Hijri date. Medium: that and the last prayer with its mark, beside
+// the five prayers with the shown one highlighted. Large: all of it, with
+// Daily Zikr's status and the Ayah of the Day. One entry per moment that
+// changes what it shows (WidgetTimelinePlan), so it turns over at each
+// prayer, each half point of a window and midnight without the app running.
 
 // MARK: - Timeline
 
@@ -14,15 +16,20 @@ struct PrayerOverviewEntry: TimelineEntry {
     let date: Date
     let snapshot: PrayerWidgetSnapshot?
 
-    var nextPrayer: WidgetPrayerTime? { snapshot?.nextPrayer(after: date) }
+    /// What the entry shows (`PrayerFocusRule`), nil when no data is available.
+    var focus: PrayerFocus? { snapshot?.focus(at: date) }
 
     var relevance: TimelineEntryRelevance? {
         guard let snapshot else { return nil }
         if snapshot.currentOrNextZikr(at: date)?.isActive(at: date) == true {
             return TimelineEntryRelevance(score: 100, duration: 30 * 60)
         }
-        guard let next = nextPrayer else { return nil }
-        let wait = next.time.timeIntervalSince(date)
+        guard let focus else { return nil }
+        if focus.isNow, let halfway = focus.halfway {
+            // The prayer's time is on: most relevant until its half point.
+            return TimelineEntryRelevance(score: 90, duration: max(halfway.timeIntervalSince(date), 60))
+        }
+        let wait = focus.prayer.time.timeIntervalSince(date)
         let score = Float(max(10, 90 - min(wait / 60, 80)))
         return TimelineEntryRelevance(score: score, duration: min(max(wait, 15 * 60), 2 * 60 * 60))
     }
@@ -91,14 +98,14 @@ struct PrayerOverviewWidgetView: View {
 
     var body: some View {
         Group {
-            if let snapshot = entry.snapshot, let next = entry.nextPrayer {
+            if let snapshot = entry.snapshot, let focus = entry.focus {
                 switch family {
                 case .systemLarge:
-                    OverviewLargeView(entry: entry, snapshot: snapshot, next: next)
+                    OverviewLargeView(entry: entry, snapshot: snapshot, focus: focus)
                 case .systemMedium:
-                    OverviewMediumView(entry: entry, snapshot: snapshot, next: next)
+                    OverviewMediumView(entry: entry, snapshot: snapshot, focus: focus)
                 default:
-                    OverviewSmallView(entry: entry, snapshot: snapshot, next: next)
+                    OverviewSmallView(entry: entry, snapshot: snapshot, focus: focus)
                 }
             } else {
                 WidgetEmptyStateView()
@@ -112,12 +119,13 @@ struct PrayerOverviewWidgetView: View {
     }
 }
 
-/// The seal, "Next Prayer" and the prayer's name, time and countdown.
+/// The seal, "Now" or "Next Prayer", and the prayer's name, countdown and
+/// time; while it is Now, the time left in its window and when it ends.
 private struct OverviewNextBlock: View {
     @Environment(\.colorScheme) private var colorScheme
 
     let snapshot: PrayerWidgetSnapshot
-    let next: WidgetPrayerTime
+    let focus: PrayerFocus
     let date: Date
     var sealSize: CGFloat = 26
     var nameFont: Font = .system(.title3, design: .serif).weight(.semibold)
@@ -127,26 +135,36 @@ private struct OverviewNextBlock: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
                 WidgetSeal(size: sealSize)
-                Text("Next Prayer")
-                    .font(.caption2)
-                    .foregroundStyle(WidgetPalette.mutedTone(for: colorScheme))
+                WidgetFocusHeading(focus: focus)
+                    .font(.caption2.weight(focus.isNow ? .semibold : .regular))
+                    .foregroundStyle(focus.isNow
+                        ? WidgetPalette.goldTone(for: colorScheme)
+                        : WidgetPalette.mutedTone(for: colorScheme))
                     .lineLimit(1)
             }
-            Text(next.displayName)
+            Text(focus.prayer.displayName)
                 .font(nameFont)
                 .foregroundStyle(WidgetPalette.emeraldTone(for: colorScheme))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .widgetAccentable()
-            WidgetCountdown(interval: snapshot.countdownInterval(to: next, at: date))
+            WidgetCountdown(interval: snapshot.countdownInterval(for: focus, at: date))
                 .font(countdownFont)
                 .foregroundStyle(WidgetPalette.goldTone(for: colorScheme))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .widgetAccentable()
-            Text(next.time, style: .time)
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(WidgetPalette.textTone(for: colorScheme))
+            if focus.isNow, let end = focus.windowEnd {
+                WidgetFocusEnds(end: end)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(WidgetPalette.textTone(for: colorScheme))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            } else {
+                Text(focus.prayer.time, style: .time)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(WidgetPalette.textTone(for: colorScheme))
+            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -157,11 +175,11 @@ private struct OverviewSmallView: View {
 
     let entry: PrayerOverviewEntry
     let snapshot: PrayerWidgetSnapshot
-    let next: WidgetPrayerTime
+    let focus: PrayerFocus
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            OverviewNextBlock(snapshot: snapshot, next: next, date: entry.date)
+            OverviewNextBlock(snapshot: snapshot, focus: focus, date: entry.date)
             Spacer(minLength: 0)
             Text(verbatim: snapshot.hijriText(on: entry.date))
                 .font(.system(.caption2, design: .serif).weight(.semibold))
@@ -182,23 +200,40 @@ private struct OverviewMediumView: View {
 
     let entry: PrayerOverviewEntry
     let snapshot: PrayerWidgetSnapshot
-    let next: WidgetPrayerTime
+    let focus: PrayerFocus
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                OverviewNextBlock(snapshot: snapshot, next: next, date: entry.date)
-                Spacer(minLength: 0)
-                Text(verbatim: snapshot.hijriText(on: entry.date))
-                    .font(.system(.caption2, design: .serif).weight(.semibold))
-                    .foregroundStyle(WidgetPalette.emeraldTone(for: colorScheme))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                OverviewNextBlock(snapshot: snapshot, focus: focus, date: entry.date)
+                // The last prayer with its mark, where it fits above the date.
+                ViewThatFits(in: .vertical) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        if let last = focus.last {
+                            WidgetLastPrayerLine(last: last, mark: snapshot.mark(of: last))
+                                .font(.caption2)
+                        }
+                        Spacer(minLength: 0)
+                        hijri
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Spacer(minLength: 0)
+                        hijri
+                    }
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            WidgetFivePrayers(prayers: snapshot.fivePrayers(on: entry.date), date: entry.date)
+            WidgetFivePrayers(prayers: snapshot.fivePrayers(on: entry.date), featured: focus.prayer)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    private var hijri: some View {
+        Text(verbatim: snapshot.hijriText(on: entry.date))
+            .font(.system(.caption2, design: .serif).weight(.semibold))
+            .foregroundStyle(WidgetPalette.emeraldTone(for: colorScheme))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
     }
 }
 
@@ -207,7 +242,7 @@ private struct OverviewLargeView: View {
 
     let entry: PrayerOverviewEntry
     let snapshot: PrayerWidgetSnapshot
-    let next: WidgetPrayerTime
+    let focus: PrayerFocus
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -232,28 +267,42 @@ private struct OverviewLargeView: View {
             }
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Next Prayer")
-                        .font(.caption2)
-                        .foregroundStyle(WidgetPalette.mutedTone(for: colorScheme))
-                    Text(next.displayName)
+                    WidgetFocusHeading(focus: focus)
+                        .font(.caption2.weight(focus.isNow ? .semibold : .regular))
+                        .foregroundStyle(focus.isNow
+                            ? WidgetPalette.goldTone(for: colorScheme)
+                            : WidgetPalette.mutedTone(for: colorScheme))
+                    Text(focus.prayer.displayName)
                         .font(.system(.title2, design: .serif).weight(.semibold))
                         .foregroundStyle(WidgetPalette.emeraldTone(for: colorScheme))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .widgetAccentable()
-                    WidgetCountdown(interval: snapshot.countdownInterval(to: next, at: entry.date))
+                    WidgetCountdown(interval: snapshot.countdownInterval(for: focus, at: entry.date))
                         .font(.title.weight(.medium))
                         .foregroundStyle(WidgetPalette.goldTone(for: colorScheme))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .widgetAccentable()
-                    Text(next.time, style: .time)
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(WidgetPalette.textTone(for: colorScheme))
+                    if focus.isNow, let end = focus.windowEnd {
+                        WidgetFocusEnds(end: end)
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(WidgetPalette.textTone(for: colorScheme))
+                            .lineLimit(1)
+                    } else {
+                        Text(focus.prayer.time, style: .time)
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(WidgetPalette.textTone(for: colorScheme))
+                    }
+                    if let last = focus.last {
+                        WidgetLastPrayerLine(last: last, mark: snapshot.mark(of: last))
+                            .font(.caption2)
+                            .padding(.top, 2)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
-                WidgetFivePrayers(prayers: snapshot.fivePrayers(on: entry.date), date: entry.date)
+                WidgetFivePrayers(prayers: snapshot.fivePrayers(on: entry.date), featured: focus.prayer)
                     .frame(maxWidth: .infinity)
             }
             if let zikr = snapshot.currentOrNextZikr(at: entry.date) {

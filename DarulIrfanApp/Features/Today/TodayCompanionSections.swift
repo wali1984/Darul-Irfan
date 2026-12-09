@@ -7,13 +7,13 @@ import UserNotifications
 // Understand and Upcoming left Today in the October 2026 redesign (to the
 // My Day orb, the Theme of the day and the Zikr tab); their cards are kept
 // here for the screens that take them up. The Theme of the day came back to
-// Today with the Topics in December 2026 (`TodayTopicsSection`).
+// Today in December 2026, alone under the prayer card (`TodayThemeOfTheDay`).
 
 // MARK: - Quick tools
 
-/// The tool orbs: Duas, Qibla, Tasbih and My Day, one tap each, then every
-/// other tool (Focus, Notes, Fasting, the timetable) behind the gold "All
-/// tools". The Quran is the Read tab's.
+/// The tool orbs: My Day first (owner, 8 December 2026), then Duas, Qibla
+/// and Tasbih, one tap each, then every other tool (Focus, Notes, Fasting,
+/// the timetable) behind the gold "All tools". The Quran is the Read tab's.
 @MainActor
 struct TodayQuickTools: View {
     let dependencies: AppDependencies
@@ -41,12 +41,12 @@ struct TodayQuickTools: View {
 
     @ViewBuilder
     private var orbs: some View {
+        orb("My Day", "checklist") { MyDayView(dependencies: dependencies, appState: appState) }
         orb("Duas", "hands.and.sparkles") { DuasView() }
         orb("Qibla", "location.north.line") { QiblaCompassView(dependencies: dependencies, appState: appState) }
         orb("Tasbih", "hand.tap") {
             TasbihListView(trackerRepository: dependencies.trackerRepository, devotionalMetrics: dependencies.devotionalMetrics)
         }
-        orb("My Day", "checklist") { MyDayView(dependencies: dependencies, appState: appState) }
         orb("All tools", "square.grid.2x2", gold: true) { ToolsView(dependencies: dependencies, appState: appState) }
     }
 

@@ -50,7 +50,10 @@ extension PrayerWidgetSnapshot {
 
     /// The locale the widgets write times and dates in: the app's language,
     /// always with Western digits (owner's rule), or nil for the phone's.
-    var displayLocale: Locale? {
+    var displayLocale: Locale? { Self.displayLocale(for: languageCode) }
+
+    /// `languageCode`'s locale with Western digits; nil for nil.
+    static func displayLocale(for languageCode: String?) -> Locale? {
         guard let languageCode else { return nil }
         var components = Locale.Components(locale: Locale(identifier: languageCode))
         components.numberingSystem = Locale.NumberingSystem("latn")
@@ -65,9 +68,11 @@ extension PrayerWidgetSnapshot {
 
 /// When the widgets and complications must show something new, so iOS and
 /// watchOS can switch entries on time without the app running: every prayer
-/// time (sunrise included, for the highlighted row), each zikr session's
-/// start and end, midnight where the place is (today's grid and the Hijri
-/// date) and midnight where the phone is (the day's ayah and today's counts).
+/// time (sunrise included, for the highlighted row), the half point of each
+/// prayer's window (where a prayer not marked gives way to the next,
+/// `PrayerFocusRule`), each zikr session's start and end, midnight where the
+/// place is (today's grid and the Hijri date) and midnight where the phone is
+/// (the day's ayah and today's counts).
 enum WidgetTimelinePlan {
     /// How far ahead one timeline reaches.
     static let horizon: TimeInterval = 48 * 60 * 60
@@ -87,6 +92,7 @@ enum WidgetTimelinePlan {
     ) -> [Date] {
         let end = now.addingTimeInterval(horizon)
         var moments: [Date] = snapshot.upcomingTimes.map(\.time)
+        moments += PrayerFocusRule.halfPoints(in: snapshot.upcomingTimes)
         for session in snapshot.zikrSessions ?? [] {
             moments.append(session.startsAt)
             moments.append(session.endsAt)

@@ -35,7 +35,8 @@ struct DevotionalDashboardEntry: TimelineEntry {
         if snapshot.currentOrNextZikr(at: date)?.isActive(at: date) == true {
             return TimelineEntryRelevance(score: 100, duration: 30 * 60)
         }
-        if let next = snapshot.nextPrayer(after: date), next.time.timeIntervalSince(date) <= 60 * 60 {
+        if let focus = snapshot.focus(at: date),
+           focus.isNow || focus.prayer.time.timeIntervalSince(date) <= 60 * 60 {
             return TimelineEntryRelevance(score: 80, duration: 60 * 60)
         }
         return TimelineEntryRelevance(score: 20, duration: 60 * 60)
@@ -70,6 +71,11 @@ struct DevotionalDashboardProvider: AppIntentTimelineProvider {
         let snapshot = PrayerWidgetSnapshot.load()
         var dates = [now]
         if let nextPrayer = snapshot?.nextPrayer(after: now) { dates.append(nextPrayer.time) }
+        // Where the corner's prayer changes by itself (`PrayerFocusRule`):
+        // the half points of the windows ahead.
+        if let snapshot {
+            dates += PrayerFocusRule.halfPoints(in: snapshot.upcomingTimes).filter { $0 > now }.prefix(2)
+        }
         if let zikr = snapshot?.currentOrNextZikr(at: now) {
             if zikr.startsAt > now { dates.append(zikr.startsAt) }
             dates.append(zikr.endsAt)
@@ -151,12 +157,31 @@ private struct DevotionalDashboardWidgetView: View {
                         .foregroundStyle(WidgetPalette.mutedTone(for: colorScheme))
                 }
                 Spacer()
-                if let next = snapshot.nextPrayer(after: entry.date) {
+                // The prayer the cards show (`PrayerFocusRule`), and the last
+                // prayer's mark under it.
+                if let focus = snapshot.focus(at: entry.date) {
                     VStack(alignment: .trailing, spacing: 0) {
-                        Text(next.displayName).font(.caption.weight(.semibold))
-                        WidgetCountdown(interval: snapshot.countdownInterval(to: next, at: entry.date))
+                        Group {
+                            if focus.isNow {
+                                Text("Now: \(focus.prayer.displayName)")
+                            } else {
+                                Text(focus.prayer.displayName)
+                            }
+                        }
+                        .font(.caption.weight(.semibold))
+                        .lineLimit(1)
+                        WidgetCountdown(interval: snapshot.countdownInterval(for: focus, at: entry.date))
                             .font(.caption2)
                             .frame(maxWidth: 70, alignment: .trailing)
+                        if let last = focus.last {
+                            WidgetLastPrayerLine(
+                                last: last,
+                                mark: snapshot.mark(of: last),
+                                prefersLabel: false,
+                                showsTime: false
+                            )
+                            .font(.caption2)
+                        }
                     }
                 }
             }

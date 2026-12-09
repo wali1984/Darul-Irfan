@@ -14,9 +14,11 @@ struct RamadanCountdownTarget: Equatable {
 }
 
 /// Drives Today's prayer card and the Prayer times page it opens: today's
-/// schedule, the next prayer, Ramadan countdowns, and the gentle prayer
-/// tracker, a week at a time back from today. Reads the active place and
-/// settings from `AppState`; never persists settings itself.
+/// schedule, the prayer the card shows (`PrayerFocusRule`: the prayer whose
+/// time it is, or the next with the last before it), Ramadan countdowns, and
+/// the gentle prayer tracker, a week at a time back from today. Reads the
+/// active place and settings from `AppState`; never persists settings
+/// itself. Goes by `AppClock`, the phone's clock outside DEBUG test runs.
 @Observable
 @MainActor
 final class PrayerViewModel {
@@ -48,6 +50,10 @@ final class PrayerViewModel {
     private(set) var ramadanCountdown: RamadanCountdownTarget?
     private(set) var todayCompletions: [Prayer: PrayerCompletion] = [:]
     private(set) var streakSummary: PrayerStreakSummary?
+    /// The times the card's rule reads: yesterday's (its Isha runs on after
+    /// midnight until Fajr), today's and tomorrow's, sunrise included,
+    /// earliest first, each under the tracker day its mark is kept on.
+    private(set) var focusTimes: [WidgetPrayerTime] = []
     private(set) var isRequestingLocation = false
     private(set) var locationRequestFailed = false
 
@@ -93,7 +99,7 @@ final class PrayerViewModel {
     /// Recomputes the schedule and reloads the tracker. Called on appear,
     /// on foreground, when settings change, and when a prayer time passes.
     func refresh() async {
-        let now = Date()
+        let now = AppClock.now()
         recomputeSchedule(now: now)
         await reloadTracker(now: now)
     }
@@ -121,6 +127,7 @@ final class PrayerViewModel {
         guard let place = appState.activePlace else {
             todaySchedule = nil
             tomorrowSchedule = nil
+            focusTimes = []
             nextPrayer = nil
             currentPrayer = nil
             ramadanCountdown = nil
@@ -137,6 +144,18 @@ final class PrayerViewModel {
         )
         todaySchedule = twoDays.first
         tomorrowSchedule = twoDays.count > 1 ? twoDays[1] : nil
+        var placeCalendar = Calendar(identifier: .gregorian)
+        placeCalendar.timeZone = placeTimeZone
+        let yesterdaySchedule = placeCalendar.date(byAdding: .day, value: -1, to: now).flatMap { day in
+            prayerCalculation.schedules(forDaysStarting: day, days: 1, at: place, preferences: settings.calculation).first
+        }
+        focusTimes = Self.focusTimes(
+            yesterday: yesterdaySchedule,
+            today: todaySchedule,
+            tomorrow: tomorrowSchedule,
+            now: now,
+            calendar: trackerCalendar
+        )
         nextPrayer = prayerCalculation.nextPrayer(
             after: now,
             at: place,
@@ -211,6 +230,58 @@ final class PrayerViewModel {
         let timeZone = appState.activePlace?.timeZone ?? TimeZone.current
         let style = Date.FormatStyle(date: .omitted, time: .shortened, timeZone: timeZone)
         return date.formatted(style)
+    }
+
+    // MARK: - The prayer the card shows
+
+    /// The times for the card's rule, from the three days' schedules: each
+    /// under the phone's day its marks are kept on, as Today's chips keep
+    /// today's marks under the phone's today.
+    static func focusTimes(
+        yesterday: PrayerDaySchedule?,
+        today: PrayerDaySchedule?,
+        tomorrow: PrayerDaySchedule?,
+        now: Date,
+        calendar: Calendar
+    ) -> [WidgetPrayerTime] {
+        let days: [(schedule: PrayerDaySchedule?, offset: Int)] = [(yesterday, -1), (today, 0), (tomorrow, 1)]
+        return days.flatMap { schedule, offset -> [WidgetPrayerTime] in
+            guard let schedule, let day = calendar.date(byAdding: .day, value: offset, to: now) else { return [] }
+            let key = DayKey.make(from: day, timeZone: calendar.timeZone)
+            return schedule.orderedTimes.map { entry in
+                WidgetPrayerTime(
+                    prayerKey: entry.prayer.rawValue,
+                    displayName: entry.prayer.englishName,
+                    time: entry.time,
+                    isObligatory: entry.prayer.isObligatory,
+                    dayKey: key
+                )
+            }
+        }
+        .sorted { $0.time < $1.time }
+    }
+
+    /// What the prayer card shows at `now` (`PrayerFocusRule`): the prayer
+    /// whose time it is, or the next one with the last before it.
+    func focus(at now: Date) -> PrayerFocus? {
+        PrayerFocusRule.focus(at: now, times: focusTimes) { mark(of: $0).map { $0 != .unmarked } }
+    }
+
+    /// The mark of one of the card's times: nil while its day's marks have
+    /// not been read.
+    func mark(of time: WidgetPrayerTime) -> PrayerCompletion? {
+        guard let key = time.dayKey, let prayer = Prayer(rawValue: time.prayerKey) else { return nil }
+        if key == todayLoadedKey { return todayCompletions[prayer] ?? .unmarked }
+        guard trackerLoadedKeys.contains(key) else { return nil }
+        return trackerMarks[key]?[prayer] ?? .unmarked
+    }
+
+    /// Marks one of the card's prayers ("I prayed", or the chooser of the
+    /// last prayer) on the day its mark is kept.
+    func setMark(_ mark: PrayerCompletion, for time: WidgetPrayerTime) async {
+        guard let key = time.dayKey, let prayer = Prayer(rawValue: time.prayerKey),
+              let day = EncouragementCenter.day(forKey: key) else { return }
+        await setCompletion(mark, for: prayer, on: day)
     }
 
     /// True when this row is the upcoming prayer (matches both prayer and
@@ -292,7 +363,7 @@ final class PrayerViewModel {
     /// Cycles today's mark for one prayer (Today's prayer card):
     /// unmarked -> prayed -> jamaat -> qaza -> unmarked, and persists.
     func cycleCompletion(for prayer: Prayer) async {
-        await cycleCompletion(for: prayer, on: Date())
+        await cycleCompletion(for: prayer, on: AppClock.now())
     }
 
     /// Cycles one prayer's mark on any day up to today, and persists it
@@ -301,7 +372,7 @@ final class PrayerViewModel {
     /// a day's stored marks are read first, so a tap can never put "prayed"
     /// over a congregation or qaza mark that was not on screen yet.
     func cycleCompletion(for prayer: Prayer, on day: Date) async {
-        let now = Date()
+        let now = AppClock.now()
         guard PrayerTrackerCalendar.isMarkable(day, today: now, calendar: trackerCalendar) else { return }
         let todayKey = DayKey.make(from: now)
         guard await readMarksIfNeeded(forKey: DayKey.make(from: day), todayKey: todayKey) else { return }
@@ -311,6 +382,30 @@ final class PrayerViewModel {
             on: day,
             now: now
         ) else { return }
+        await save(entry, todayKey: todayKey, now: now)
+    }
+
+    /// Gives one prayer a mark on a day up to today, read first as a cycle
+    /// is. "I prayed" never takes a congregation mark down, as the notice's
+    /// button does not.
+    func setCompletion(_ mark: PrayerCompletion, for prayer: Prayer, on day: Date) async {
+        let now = AppClock.now()
+        guard PrayerTrackerCalendar.isMarkable(day, today: now, calendar: trackerCalendar) else { return }
+        let todayKey = DayKey.make(from: now)
+        guard await readMarksIfNeeded(forKey: DayKey.make(from: day), todayKey: todayKey) else { return }
+        let current = completion(for: prayer, on: day)
+        let given: PrayerCompletion = mark == .prayed && current == .jamaat ? .jamaat : mark
+        guard given != current else { return }
+        await save(
+            PrayerLogEntry(dayKey: DayKey.make(from: day), prayer: prayer, completion: given, updatedAt: now),
+            todayKey: todayKey,
+            now: now
+        )
+    }
+
+    /// Shows a mark at once and saves it, as the tracker always has.
+    private func save(_ entry: PrayerLogEntry, todayKey: String, now: Date) async {
+        let prayer = entry.prayer
         markRevisions[entry.dayKey, default: 0] += 1
         if entry.dayKey == todayKey {
             todayCompletions[prayer] = entry.completion
@@ -338,7 +433,7 @@ final class PrayerViewModel {
     /// has read.
     func completion(for prayer: Prayer, on day: Date) -> PrayerCompletion {
         let key = DayKey.make(from: day)
-        if key == DayKey.make(from: Date()), todayLoadedKey == key {
+        if key == DayKey.make(from: AppClock.now()), todayLoadedKey == key {
             return completion(for: prayer)
         }
         return trackerMarks[key]?[prayer] ?? .unmarked
@@ -349,7 +444,7 @@ final class PrayerViewModel {
     func isTrackerDayLoaded(_ day: Date) -> Bool {
         let key = DayKey.make(from: day)
         return trackerLoadedKeys.contains(key)
-            || (key == DayKey.make(from: Date()) && todayLoadedKey == key)
+            || (key == DayKey.make(from: AppClock.now()) && todayLoadedKey == key)
     }
 
     /// Reads one day's stored marks when they have not been read yet. False
@@ -395,7 +490,7 @@ final class PrayerViewModel {
 
     /// The seven days of the week shown, Saturday first.
     var trackerWeekDays: [Date] {
-        PrayerTrackerCalendar.days(weekOffset: trackerWeekOffset, today: Date(), calendar: trackerCalendar)
+        PrayerTrackerCalendar.days(weekOffset: trackerWeekOffset, today: AppClock.now(), calendar: trackerCalendar)
     }
 
     /// The day whose five prayers the tracker shows.
@@ -403,7 +498,7 @@ final class PrayerViewModel {
         PrayerTrackerCalendar.shownDay(
             selected: trackerSelectedDay,
             weekOffset: trackerWeekOffset,
-            today: Date(),
+            today: AppClock.now(),
             calendar: trackerCalendar
         )
     }
@@ -415,12 +510,12 @@ final class PrayerViewModel {
 
     /// Any day up to today can be marked; later days wait.
     func isTrackerDayMarkable(_ day: Date) -> Bool {
-        PrayerTrackerCalendar.isMarkable(day, today: Date(), calendar: trackerCalendar)
+        PrayerTrackerCalendar.isMarkable(day, today: AppClock.now(), calendar: trackerCalendar)
     }
 
     /// Whether `day` is today, where the phone is.
     func isTrackerToday(_ day: Date) -> Bool {
-        PrayerTrackerCalendar.isSameDay(day, Date(), calendar: trackerCalendar)
+        PrayerTrackerCalendar.isSameDay(day, AppClock.now(), calendar: trackerCalendar)
     }
 
     /// Shows the week `offset` weeks from the current one (never later than
@@ -443,7 +538,7 @@ final class PrayerViewModel {
     /// never clears these, and a day marked while the read was in flight
     /// keeps its newer mark.
     func reloadTrackerWeek() async {
-        let keys = PrayerTrackerCalendar.dayKeys(weekOffset: trackerWeekOffset, today: Date(), calendar: trackerCalendar)
+        let keys = PrayerTrackerCalendar.dayKeys(weekOffset: trackerWeekOffset, today: AppClock.now(), calendar: trackerCalendar)
         let revisionsBefore = markRevisions
         do {
             let entries = try await trackerRepository.prayerLog(dayKeys: keys)
@@ -463,17 +558,29 @@ final class PrayerViewModel {
 
     private func reloadTracker(now: Date) async {
         let dayKey = DayKey.make(from: now)
+        // Yesterday's too: its Isha is the card's prayer after midnight.
+        let yesterdayKey = trackerCalendar.date(byAdding: .day, value: -1, to: now).map { DayKey.make(from: $0) }
         let revisionBefore = markRevisions[dayKey] ?? 0
+        let yesterdayRevisionBefore = yesterdayKey.map { markRevisions[$0] ?? 0 }
         do {
-            let entries = try await trackerRepository.prayerLog(dayKeys: [dayKey])
+            let entries = try await trackerRepository.prayerLog(dayKeys: [yesterdayKey, dayKey].compactMap { $0 })
             var map: [Prayer: PrayerCompletion] = [:]
+            var yesterday: [Prayer: PrayerCompletion] = [:]
             for entry in entries {
-                map[entry.prayer] = entry.completion
+                if entry.dayKey == dayKey {
+                    map[entry.prayer] = entry.completion
+                } else if entry.dayKey == yesterdayKey {
+                    yesterday[entry.prayer] = entry.completion
+                }
             }
             // A mark made while this read was in flight is newer: keep it.
             if (markRevisions[dayKey] ?? 0) == revisionBefore {
                 todayCompletions = map
                 todayLoadedKey = dayKey
+            }
+            if let yesterdayKey, (markRevisions[yesterdayKey] ?? 0) == yesterdayRevisionBefore {
+                trackerMarks[yesterdayKey] = yesterday
+                trackerLoadedKeys.insert(yesterdayKey)
             }
             streakSummary = try await trackerRepository.streakSummary(
                 endingAt: dayKey,

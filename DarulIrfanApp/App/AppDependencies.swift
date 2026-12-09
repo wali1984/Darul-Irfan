@@ -128,6 +128,7 @@ final class AppDependencies {
             trackerRepository: trackerRepository,
             watchSync: watchSync
         )
+        devotionalMetrics.liveActivity = prayerLiveActivity
 
         return AppDependencies(
             database: database,

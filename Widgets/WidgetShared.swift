@@ -114,19 +114,20 @@ enum WidgetFonts {
 
 // MARK: - Shared rows
 
-/// The five prayers of the day, the next one on a gold ground.
+/// The five prayers of the day, the one the cards show (`PrayerFocusRule`:
+/// Now or Next) on a gold ground.
 struct WidgetFivePrayers: View {
     @Environment(\.colorScheme) private var colorScheme
 
     let prayers: [WidgetPrayerTime]
-    let date: Date
+    /// The prayer the cards show; none is lit when it is not among them.
+    let featured: WidgetPrayerTime?
     var rowFont: Font = .caption
 
     var body: some View {
-        let next = prayers.first { $0.time > date }
         VStack(spacing: 2) {
             ForEach(prayers, id: \.time) { prayer in
-                let isNext = prayer == next
+                let isNext = prayer == featured
                 HStack(spacing: 6) {
                     Text(prayer.displayName)
                         .foregroundStyle(isNext
