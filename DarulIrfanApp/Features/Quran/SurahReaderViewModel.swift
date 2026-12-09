@@ -299,6 +299,16 @@ final class SurahReaderViewModel {
         return translation
     }
 
+    /// The translation Listen plays: the one `translation(for:)` shows, when
+    /// its narration is published. In the Asrar tab that is Asrar's own; with
+    /// none published the tab offers the recitation alone. The Arabic-only
+    /// display shows no translation and no tabs: there the chosen one plays.
+    func narratedTranslationEditionID(showsTranslation: Bool) -> String? {
+        NarratedTranslation.playable(mode: contentMode, showsTranslation: showsTranslation,
+                                     chosen: translationEdition?.id, readingLanguage: readingLanguage,
+                                     in: NarrationCatalog.shared.manifest)
+    }
+
     /// Stored tafsir entries whose ayah range covers `ayahNumber`, in the
     /// language being read.
     ///
