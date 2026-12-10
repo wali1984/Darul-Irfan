@@ -210,21 +210,22 @@ final class HalqahSectionAdminTests: XCTestCase {
         }
     }
 
-    func testDeletingTheAccountForgetsTheAdmin() async throws {
-        try await withDefaults { defaults in
+    /// Also when the Our Sheikh visitor's key cannot be taken off the phone
+    /// (the unsigned test host has no keychain): the account and its sign-in
+    /// are gone all the same.
+    func testDeletingTheAccountForgetsTheAdmin() async {
+        await withDefaults { defaults in
             let phase = AppPhase(defaults: defaults)
             let (model, store) = makeModel(groups: Fixture.visitorAdministratorGroups, profile: Fixture.visitorAdministratorProfile, phase: phase)
             await model.refresh()
             XCTAssertTrue(phase.isHalqahAdmin)
             await model.deleteAccount()
-            if case .failed = model.phase, store.load() == nil {
-                // The account went; only the visitor's own keychain item could
-                // not be removed in this test host.
-                throw XCTSkip("The test host's keychain refused to remove the visitor item")
-            }
+            XCTAssertNil(store.load())
             XCTAssertEqual(model.phase, .signedOut)
+            XCTAssertFalse(model.isHalqahAdmin)
             XCTAssertFalse(phase.isHalqahAdmin)
             XCTAssertFalse(defaults.bool(forKey: AppPhase.runsHalqahsKey))
+            XCTAssertEqual(MoreTabView.top(phase), .nothing)
         }
     }
 

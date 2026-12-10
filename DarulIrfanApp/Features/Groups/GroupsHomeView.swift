@@ -301,7 +301,17 @@ final class GroupsModel {
         } catch is CancellationError {
             return
         } catch {
-            if !Task.isCancelled { phase = .failed(error.localizedDescription) }
+            guard !Task.isCancelled else { return }
+            // The account and its sign-in are gone, and only the Our Sheikh
+            // visitor's key could not be taken off the phone: nobody is
+            // signed in here any more, so what the account left goes too.
+            let stillSignedIn = await service.isSignedIn
+            guard stillSignedIn else {
+                clearAccount()
+                noticesModel.reset()
+                return
+            }
+            phase = .failed(error.localizedDescription)
         }
     }
 
