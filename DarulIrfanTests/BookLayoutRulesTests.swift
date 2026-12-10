@@ -28,6 +28,7 @@ final class BookLayoutRulesTests: XCTestCase {
         "book-ocr-sai-hafta-course",
         "book-ocr-shajarah-e-silsilah-e-nisbaat-e-owaisiah",
         "tafaseer-parah-1",
+        "tafaseer-parah-20",
         "tafaseer-parah-28",
         "tafaseer-parah-4",
         "tafaseer-parah-9",
