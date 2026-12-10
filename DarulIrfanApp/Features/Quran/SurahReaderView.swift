@@ -46,6 +46,11 @@ struct SurahReaderView: View {
     @State private var showsGoToAyah = false
     @State private var goToAyahText = ""
     @State private var pendingScrollAyah: Int?
+    /// The ayah the reader itself last scrolled to (the place it was opened
+    /// at, Go to ayah, the ayah playing), until the person scrolls: that
+    /// ayah at the top of the screen is not the person's own place
+    /// (`ReaderJump`).
+    @State private var jumpTarget: Int?
 
     init(
         surah: QuranSurah,
@@ -326,6 +331,8 @@ struct SurahReaderView: View {
             advanceToNextSurah()
         }
         .scrollPosition(id: $topAyah, anchor: .top)
+        // The person's own scroll ends the reader's jump (iOS 18 and later).
+        .modifier(ReaderScrolledByHand { jumpTarget = nil })
         .alert("Bayan", isPresented: Binding(get: { bayanError != nil }, set: { if !$0 { bayanError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -333,6 +340,10 @@ struct SurahReaderView: View {
         }
         .onChange(of: topAyah) { _, ayah in
             guard let ayah else { return }
+            // The ayah the reader jumped to is not read, nor the surah
+            // entered, until the person has scrolled.
+            jumpTarget = ReaderJump.target(jumpTarget, afterTopChangedTo: ayah, scrollPhaseTells: ReaderJump.scrollPhaseTells)
+            guard ReaderJump.counts(ayah, target: jumpTarget) else { return }
             if ayah > 1 { hasScrolledIntoSurah = true }
             viewModel.topAyahChanged(ayah)
         }
@@ -348,10 +359,14 @@ struct SurahReaderView: View {
             await Task.yield()
             guard !Task.isCancelled else { return }
             hasAppliedInitialFocus = true
-            if let target, target > 1 { proxy.scrollTo(target, anchor: .top) }
+            if let target, target > 1 {
+                jumpTarget = target
+                proxy.scrollTo(target, anchor: .top)
+            }
         }
         .onChange(of: pendingScrollAyah) { _, ayah in
             guard let ayah else { return }
+            jumpTarget = ayah
             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) {
                 proxy.scrollTo(ayah, anchor: .top)
             }
@@ -1691,5 +1706,50 @@ struct ReaderVisibleFrames: PreferenceKey {
         guard !end.isEmpty, !viewport.isEmpty else { return false }
         let overlap = viewport.intersection(end)
         return !overlap.isNull && overlap.height >= min(44, end.height)
+    }
+}
+
+/// The reader's own jumps are not the person's reading. When the reader
+/// scrolls by itself (to the ayah it was opened at, the one typed in Go to
+/// ayah, the ayah playing), that ayah reaching the top of the screen neither
+/// keeps the person's place nor enters the surah (so it ticks no goal and
+/// opens no next surah) until the person has scrolled since. iOS 18 and
+/// later say when a hand moves the reader (`onScrollPhaseChange`); before
+/// that, the top moving off the jump's ayah stands for it.
+enum ReaderJump {
+    /// Whether the ayah now at the top is the person's own place: any ayah
+    /// but the one the reader jumped to while the person has not scrolled.
+    static func counts(_ ayah: Int, target: Int?) -> Bool {
+        ayah != target
+    }
+
+    /// The jump's ayah after the top of the screen changed to `ayah`: kept
+    /// where the scroll phase tells a hand on the screen, and while the top
+    /// is that ayah; forgotten once the top has moved off it otherwise.
+    static func target(_ target: Int?, afterTopChangedTo ayah: Int, scrollPhaseTells: Bool) -> Int? {
+        scrollPhaseTells || ayah == target ? target : nil
+    }
+
+    /// Whether this iOS tells when a hand moves a scroll view.
+    static var scrollPhaseTells: Bool {
+        if #available(iOS 18.0, *) { return true }
+        return false
+    }
+}
+
+/// Calls `action` when the person moves the reader by hand: iOS 18 and later
+/// (`ReaderJump.scrollPhaseTells`); earlier versions are not told.
+private struct ReaderScrolledByHand: ViewModifier {
+    let action: () -> Void
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.onScrollPhaseChange { _, phase in
+                if phase == .interacting { action() }
+            }
+        } else {
+            content
+        }
     }
 }
