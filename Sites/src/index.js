@@ -129,7 +129,7 @@ async function data(env, key, withTimes = false, withSource = false) {
     api(env, `/v1/public/live?ids=${site.halqahs.map(h => h.id).join(",")}${withTimes ? "&times=1&playback=1" : ""}`),
     api(env, "/v1/live"),
     api(env, "/v1/public/sheikh-stage"),
-    withSource ? liveSource(env) : null,
+    withSource ? keptLiveSource(env) : null,
   ]);
   const ok = halqahs.status === 200 && Array.isArray(halqahs.body?.halqahs);
   const found = new Map((ok ? halqahs.body.halqahs : []).map(h => [h.id, h]));
@@ -150,6 +150,17 @@ async function data(env, key, withTimes = false, withSource = false) {
     // Where Our Sheikh's sound comes from now, asked for by /broadcast?source=live alone.
     ...(withSource ? { source } : {}),
   };
+}
+
+// Every viewer of /broadcast?source=live asks for the source every 3 s; the live feed is asked once
+// in SOURCE_KEPT_MS by each running copy of this Worker, whoever asks (owner of the feed's cost:
+// automation-65's review, 10 December). A question on its way is shared, not asked again.
+const SOURCE_KEPT_MS = 3000;
+let sourceKept = null;
+function keptLiveSource(env) {
+  const now = Date.now();
+  if (!sourceKept || now - sourceKept.at >= SOURCE_KEPT_MS || now < sourceKept.at) sourceKept = { at: now, answer: liveSource(env) };
+  return sourceKept.answer;
 }
 
 /** Where Our Sheikh's live sound comes from now: "paltalk" (the relay carries the Paltalk room), "app"

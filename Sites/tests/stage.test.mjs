@@ -130,7 +130,11 @@ test("the \"live from\" box at the foot of Our Sheikh's picture: drawn only when
 
 test("the apps' stage: ?source=live follows the live feed's source, ?fit=1 holds the page at 1920x1080 in a frame of any size (owner 2026-12-10)", async () => {
   // The live feed's state, as the listener key reads it: what the box follows.
-  const real = globalThis.fetch, asked = [];
+  const real = globalThis.fetch, realNow = Date.now, asked = [];
+  // The answer is kept 3 s: each step below is 3 s after the last.
+  let clock = 2_000_000_000_000;
+  Date.now = () => clock;
+  const later = () => { clock += 3000; };
   let feed = { active: { source: "app" } };
   globalThis.fetch = async (input, init) => {
     const address = String(input instanceof Request ? input.url : input);
@@ -143,11 +147,19 @@ test("the apps' stage: ?source=live follows the live feed's source, ?fit=1 holds
     const json = async (host, path) => (await sites.worker.fetch(new Request(`https://${host}${path}`), platform.env)).json();
     assert.equal((await json("oursheikh.wajidali.us", "/data.json?source=1")).source, "app");
     assert.deepEqual(asked, [{ address: "https://feed.invalid/api/state", key: "fixture-only" }]);
+    // Within 3 s every viewer gets the same answer, the feed asked once; then it is asked again.
     feed = { active: { source: "paltalk" } };
+    clock += 2999;
+    const together = await Promise.all([1, 2, 3].map(() => json("oursheikh.wajidali.us", "/data.json?source=1")));
+    assert.deepEqual(together.map(now => now.source), ["app", "app", "app"]);
+    assert.equal(asked.length, 1);
+    clock += 1;
     assert.equal((await json("oursheikh.wajidali.us", "/data.json?source=1")).source, "paltalk");
+    assert.equal(asked.length, 2);
     for (const [answer, why] of [[{ active: { source: null } }, "nothing on air"], [{ active: { source: "elsewhere" } }, "a source with no box"],
       [{}, "no state"], [new Error("feed down"), "the feed unreachable"]]) {
       feed = answer;
+      later();
       const now = await json("oursheikh.wajidali.us", "/data.json?source=1");
       assert.equal(now.source, null, why); assert.equal(now.ok, true, why);
     }
@@ -193,6 +205,7 @@ test("the apps' stage: ?source=live follows the live feed's source, ?fit=1 holds
     assert.doesNotMatch(quoted, /"><script>/);
   } finally {
     globalThis.fetch = real;
+    Date.now = realNow;
   }
 });
 
