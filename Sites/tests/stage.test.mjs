@@ -185,15 +185,19 @@ test("the apps' stage: ?source=live follows the live feed's source, ?fit=1 holds
     const reply = await sites.worker.fetch(new Request("https://oursheikh.wajidali.us/broadcast?fit=1&leader=live&source=live"), platform.env);
     assert.equal(reply.status, 200);
     const fit = await reply.text();
-    assert.ok(fit.includes('<iframe id="stage" src="/broadcast?leader=live&amp;source=live&amp;halqah=our-sheikh" title="The Zikr&#39;s stage" scrolling="no"></iframe>')
-      || fit.includes('<iframe id="stage" src="/broadcast?leader=live&amp;source=live&amp;halqah=our-sheikh" title="The Zikr\'s stage" scrolling="no"></iframe>'), fit.slice(fit.indexOf("<iframe"), fit.indexOf("</iframe>")));
+    // The frame's two addresses, the page's own: the 1920x1080 picture and the tall one (owner 2026-12-10);
+    // its script sets the one its box wants.
+    const frameTag = '<iframe id="stage" data-wide="/broadcast?leader=live&amp;source=live&amp;halqah=our-sheikh" data-tall="/broadcast?leader=live&amp;source=live&amp;halqah=our-sheikh&amp;tall=1" title="The Zikr';
+    assert.ok(fit.includes(frameTag), fit.slice(fit.indexOf("<iframe"), fit.indexOf("</iframe>")));
+    assert.doesNotMatch(fit.slice(fit.indexOf("<iframe"), fit.indexOf("</iframe>")), / src=/);
     assert.match(fit, /iframe\{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0\}/);
     assert.match(fit, /<meta name="viewport" content="width=device-width,initial-scale=1">/);
     // The frame sits in a box fixed to the view that clips it, and is scaled to that box: a phone's web
     // view the size of a 16:9 box must not widen to the frame's 1920 dots (it zoomed in on a corner).
     assert.match(fit, /#fit\{position:fixed;left:0;top:0;right:0;bottom:0;overflow:hidden\}/);
     assert.match(fit, /<div id="fit"><iframe id="stage" /);
-    assert.match(fit, /const w = box\.clientWidth, h = box\.clientHeight, s = Math\.min\(w \/ 1920, h \/ 1080\);/);
+    assert.match(fit, /const w = box\.clientWidth, h = box\.clientHeight, tall = h > w;/);
+    assert.match(fit, /const W = tall \? 1080 : 1920, H = tall \? 1920 : 1080, s = Math\.min\(w \/ W, h \/ H\);/);
     assert.doesNotMatch(fit, /fonts\.googleapis|class="stage"|<audio|<video/);
     for (const code of scripts(fit)) assert.doesNotThrow(() => new Function(code));
     const policy = reply.headers.get("content-security-policy");
@@ -233,6 +237,40 @@ test("the apps' stage after 72's review (2026-12-10): a sky of 1920x1080 dots at
   // ?fit=1 passes on its own frame's heartbeat, and nothing else.
   const fit = await get("oursheikh.wajidali.us", "/broadcast?fit=1&leader=live&source=live");
   assert.ok(fit.includes('if (e.source === frame.contentWindow && e.data && e.data.type === "darul-irfan-stage" && parent !== window) parent.postMessage(e.data, "*");'));
+  for (const code of scripts(fit)) assert.doesNotThrow(() => new Function(code));
+});
+
+test("the tall picture for a phone (owner 2026-12-10: \"1 card on top and 2nd down\"): 1080x1920, chosen by the frame's box, the 1920x1080 picture untouched", async () => {
+  const wide = await get("oursheikh.wajidali.us", "/broadcast?halqah=our-sheikh&leader=live&source=live");
+  const tall = await get("oursheikh.wajidali.us", "/broadcast?halqah=our-sheikh&leader=live&source=live&tall=1");
+  // The tall page: its own size and class, its style added to the picture's own; the rest is the same page.
+  assert.match(tall, /<meta name="viewport" content="width=1080,height=1920">/);
+  assert.match(tall, /<body class="sheikh tall">/);
+  assert.match(tall, /html,body\{width:1080px;height:1920px\}/);
+  assert.match(tall, /\.tall\.sheikh \.stage \.photo\{left:60px;top:300px;translate:none;width:960px\}/);
+  assert.match(tall, /\.tall \.mast\{top:48px;height:auto;flex-direction:column;gap:18px\}/);
+  assert.ok(tall.includes('<div class="source" id="b-source" hidden></div>') && tall.includes('<div class="leader" hidden>'));
+  for (const code of scripts(tall)) assert.doesNotThrow(() => new Function(code));
+  // The 1920x1080 picture (YouTube's, the relay's, ?stage=, ?strip=) carries none of it.
+  for (const page of [wide, await get("oursheikh.wajidali.us", "/broadcast?stage=latifa-2"), await get("oursheikh.wajidali.us", "/broadcast?strip=source-app&on=black")]) {
+    assert.doesNotMatch(page, /\.tall|class="[^"]*tall|width=1080,height=1920/);
+  }
+  assert.match(wide, /<meta name="viewport" content="width=1920,height=1080">/);
+  assert.match(wide, /<body class="sheikh">/);
+  // Apart from its size, its class and its added style, the tall page is the wide page itself.
+  assert.equal(tall.replace('<meta name="viewport" content="width=1080,height=1920">', "").replace(/\nhtml,body\{width:1080px;height:1920px\}[\s\S]*?<\/style>/, "</style>").replace(' class="sheikh tall"', ' class="sheikh"'),
+    wide.replace('<meta name="viewport" content="width=1920,height=1080">', ""));
+  // Another Halqah's tall page: its own class alone.
+  assert.match(await get("north-america.wajidali.us", "/broadcast?halqah=north-america-evening-zikr&tall=1"), /<body class="tall">/);
+  // The frame picks the shape from its box: taller than wide holds the tall page at 1080x1920, any other the
+  // 1920x1080 one; a box that turns swaps the address and the size. The address itself names neither.
+  const fit = await get("oursheikh.wajidali.us", "/broadcast?fit=1&leader=live&source=live&tall=1");
+  assert.ok(fit.includes('data-wide="/broadcast?leader=live&amp;source=live&amp;halqah=our-sheikh" data-tall="/broadcast?leader=live&amp;source=live&amp;halqah=our-sheikh&amp;tall=1"'));
+  assert.ok(fit.includes('if (shape !== (tall ? "tall" : "wide")) {'));
+  assert.ok(fit.includes('frame.style.width = W + "px"; frame.style.height = H + "px";'));
+  assert.ok(fit.includes("frame.src = frame.dataset[shape];"));
+  // The heartbeat still passes through whichever page the frame holds.
+  assert.ok(fit.includes('e.source === frame.contentWindow && e.data && e.data.type === "darul-irfan-stage"'));
   for (const code of scripts(fit)) assert.doesNotThrow(() => new Function(code));
 });
 

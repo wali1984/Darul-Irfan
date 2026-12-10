@@ -419,6 +419,71 @@ try {
     await big.context().close();
   });
 
+  await check("the tall picture (owner 2026-12-10: \"1 card on top and 2nd down\"): a box taller than wide holds 1080x1920 with the two cards one above the other; a wide box the 1920x1080 picture; turning swaps them", async () => {
+    state.live = true; go("latifa-3"); state.leader = "ghazi-faiz";
+    // The "live from" box's source, from the live feed as the Worker asks it: faked here, never asked for real.
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async (input, init) => String(input instanceof Request ? input.url : input).startsWith("https://feed.invalid/")
+      ? Response.json({ active: { source: "app" } }) : realFetch(input, init);
+    try {
+      const address = `${oursheikh.base}/broadcast?fit=1&halqah=our-sheikh&leader=live&source=live`;
+      // A phone's web view at 3x: the box fills the app's window, which the test turns.
+      const context = await browser.newContext({ viewport: { width: 390, height: 700 }, deviceScaleFactor: 3 });
+      const app = await context.newPage();
+      app.on("pageerror", e => errors.push(`tall app: ${e.message}`));
+      await app.addInitScript(() => { window.WebSocket = class { constructor() { this.readyState = 1; } send() {} close() {} }; });
+      await app.setContent(`<style>html,body{margin:0;height:100%}iframe{border:0;display:block;width:100vw;height:100vh}</style><iframe id="app" src="${address}"></iframe>`);
+      const inner = () => app.frames().find(f => /\/broadcast\?(?!.*fit=1)/.test(f.url()));
+      await app.waitForTimeout(4200);
+      let stage = inner();
+      assert.match(stage.url(), /[?&]tall=1(&|$)/, stage.url());
+      const facts = await stage.evaluate(() => {
+        const r = sel => { const e = document.querySelector(sel); const b = e && e.getBoundingClientRect(); return b && b.width ? { l: b.left, t: b.top, r: b.right, b: b.bottom } : null; };
+        return { size: [innerWidth, innerHeight], scroll: [document.scrollingElement.scrollWidth, document.scrollingElement.scrollHeight],
+          sky: [document.getElementById("sky").width, document.getElementById("sky").height], dpr: devicePixelRatio,
+          mast: r(".mast"), photo: r("#b-stage .photo"), card: r("#b-stage .card"), leader: r("#b-stage .leader"), source: r("#b-source"),
+          name: document.querySelector("#b-stage .leader .who").textContent, from: document.getElementById("b-source").textContent };
+      });
+      assert.deepEqual([facts.size, facts.scroll], [[1080, 1920], [1080, 1920]], JSON.stringify(facts));
+      // The sky stays one 1920x1080 picture's worth of dots on a 3x phone.
+      assert.deepEqual([facts.dpr, facts.sky], [3, [1080, 1920]]);
+      // Top to bottom, nothing touching and nothing outside: the name, the picture, the stage, the leader, the box.
+      const order = ["mast", "photo", "card", "leader", "source"].map(k => [k, facts[k]]);
+      for (const [k, b] of order) { assert.ok(b, `${k} shown`); assert.ok(b.l >= 0 && b.t >= 0 && b.r <= 1080 && b.b <= 1920, `${k} inside: ${JSON.stringify(b)}`); }
+      for (let i = 1; i < order.length; i++) assert.ok(order[i - 1][1].b <= order[i][1].t, `${order[i - 1][0]} above ${order[i][0]}: ${JSON.stringify(facts)}`);
+      // The two cards one above the other, on one centre line.
+      assert.ok(Math.abs((facts.photo.l + facts.photo.r) / 2 - (facts.card.l + facts.card.r) / 2) <= 1, JSON.stringify(facts));
+      assert.equal(facts.name, "Ghazi Faiz"); assert.match(facts.from, /Live from the Darul Irfan/);
+      // The frame fills the box: 390 wide, scaled from 1080.
+      const held = await app.frames().find(f => /fit=1/.test(f.url())).evaluate(() => { const f = document.getElementById("stage"); return [f.style.width, f.style.height, f.getBoundingClientRect().width]; });
+      assert.deepEqual(held.slice(0, 2), ["1080px", "1920px"]); assert.ok(Math.abs(held[2] - 390) < 1, String(held));
+      await shot(app, "16-app-tall-390x700");
+      // Turned sideways: the 1920x1080 picture, the same page otherwise.
+      await app.setViewportSize({ width: 700, height: 390 });
+      await app.waitForTimeout(1500);
+      stage = inner();
+      assert.doesNotMatch(stage.url(), /tall=1/);
+      assert.deepEqual(await stage.evaluate(() => [innerWidth, innerHeight, document.getElementById("sky").width]), [1920, 1080, 1920]);
+      // And back.
+      await app.setViewportSize({ width: 390, height: 700 });
+      await app.waitForTimeout(1500);
+      assert.match(inner().url(), /tall=1/);
+      await context.close();
+      // Wide boxes (a phone's 16:9 box, a computer's) keep the 1920x1080 picture.
+      for (const [w, h] of [[390, 219], [1440, 810]]) {
+        const wide = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+        const page = await wide.newPage();
+        await page.addInitScript(() => { window.WebSocket = class { constructor() { this.readyState = 1; } send() {} close() {} }; });
+        await page.goto(address); await page.waitForTimeout(1200);
+        const f = await page.evaluate(() => { const f = document.getElementById("stage"); return [f.style.width, f.style.height, f.getAttribute("src")]; });
+        assert.deepEqual(f.slice(0, 2), ["1920px", "1080px"], `${w}x${h}`); assert.doesNotMatch(f[2], /tall/);
+        await wide.close();
+      }
+    } finally {
+      globalThis.fetch = realFetch; state.leader = null;
+    }
+  });
+
   assert.deepEqual(errors, []);
   console.log(`\n${passed.length} checks passed; screenshots in ${shots}`);
 } finally {

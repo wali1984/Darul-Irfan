@@ -144,6 +144,32 @@ html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#04150f
 .source[hidden]{display:none}
 `;
 
+// The tall picture (owner 2026-12-10, of the apps on a phone: "half of the screen empty. We can put 1 card on
+// top and 2nd down"): 1080x1920, for a frame taller than wide (?fit=1 picks it, or ?tall=1). Top to bottom:
+// the Silsila's name, Hazrat ji's picture, the stage's card, the leader's line and the "live from" box.
+// The 1920x1080 picture (YouTube's, the relay's) is untouched: this is added only to the tall page.
+const TALL = { mast: 48, photo: 300, card: 870, cardEnd: 1600, leader: 1636, source: 48, roll: 370 };
+const TALL_STYLE = `
+html,body{width:1080px;height:1920px}
+.tall .stage{padding:80px 60px;align-content:center}
+.tall .stage.duo,.tall.sheikh .stage.on{grid-template-columns:minmax(0,1fr);padding:${TALL.card}px 60px ${1920 - TALL.cardEnd}px}
+.tall .now .card,.tall .stage.duo .now .card{width:960px;padding:52px 36px}
+.tall .now .title{font-size:120px}
+.tall.sheikh .stage .photo{left:60px;top:${TALL.photo}px;translate:none;width:960px}
+.tall.sheikh .now .roll{max-height:${TALL.roll}px}
+.tall .mast{top:${TALL.mast}px;height:auto;flex-direction:column;gap:18px}
+.tall .mast .emblem{--s:96px!important}
+.tall .mast .words{flex-direction:column;gap:18px}
+.tall .mast .bar,.tall .mast .rule{display:none}
+.tall .mast small{display:flex;align-items:center;gap:24px;padding-left:.44em}
+.tall .mast small::before,.tall .mast small::after{content:"";width:110px;height:1px;background:linear-gradient(90deg,rgba(217,181,106,0),rgba(217,181,106,.8))}
+.tall .mast small::after{transform:scaleX(-1)}
+.tall .stage .leader{top:${TALL.leader}px;padding:0 60px}
+.tall .leader .rank::before,.tall .leader .rank::after{width:80px}
+.tall .source{bottom:${TALL.source}px}
+.tall .brandline{bottom:64px;padding:0 60px;line-height:1.7}
+`;
+
 /** The "live from" box itself (SOURCES), or "" for a source with no box. */
 function sourceBox(source) {
   const words = SOURCES[source];
@@ -159,7 +185,7 @@ const SKY_DOTS = "const r = devicePixelRatio || 1;";
 if (SKY_SCRIPT.split(SKY_DOTS).length !== 2) throw new Error("the sky's dots are not where they were");
 const STAGE_SKY = SKY_SCRIPT.replace(SKY_DOTS, "const r = Math.min(devicePixelRatio || 1, Math.max(1, Math.sqrt(2073600 / Math.max(1, innerWidth * innerHeight))));");
 
-export function broadcastPage(site, initial, halqahID, preview = null, leader = null, source = null) {
+export function broadcastPage(site, initial, halqahID, preview = null, leader = null, source = null, tall = false) {
   const sheikh = halqahID === "our-sheikh";
   // "\\u003c" as on the home page: a title can never close the script tag it travels in.
   const state = JSON.stringify({ ...initial, halqahID }).replace(/</g, "\\u003c");
@@ -167,11 +193,11 @@ export function broadcastPage(site, initial, halqahID, preview = null, leader = 
   // every picture it drew ahead of the Zikr carries it), a named leader (?leader=<key>, to look at
   // one), or the session's own as the platform tells it (?leader=live).
   const who = JSON.stringify(leader === "live" ? undefined : leader ?? null)?.replace(/</g, "\\u003c") ?? "undefined";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920,height=1080">
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="${tall ? "width=1080,height=1920" : "width=1920,height=1080"}">
 <title>Stage · ${esc(site.region)}</title><meta name="robots" content="noindex">
 ${sheikh && (initial.picture || initial.pictureFallback) ? `<link rel="preload" as="image" href="${esc(initial.picture || initial.pictureFallback)}" fetchpriority="high">` : ""}
 ${FACES}
-<style>${BROADCAST_STYLE}</style></head><body${sheikh ? ' class="sheikh"' : ""}>
+<style>${BROADCAST_STYLE}${tall ? TALL_STYLE : ""}</style></head><body${sheikh || tall ? ` class="${sheikh ? "sheikh" : ""}${sheikh && tall ? " " : ""}${tall ? "tall" : ""}"` : ""}>
 <div class="aurora"></div><canvas id="sky"></canvas>
 ${stageScreen("b-stage", "", { rail: false })}
 ${sheikh ? `<header class="mast"><i class="rule"></i>${animatedLogo(`${MAST.logo}px`)}<div class="words"><b>Silsila Naqshbandia Owaisiah</b><span class="bar"></span><small>${esc(site.region)}</small></div><i class="rule r"></i></header>` : ""}
@@ -253,24 +279,33 @@ ${sheikh ? `<header class="mast"><i class="rule"></i>${animatedLogo(`${MAST.logo
 </script></body></html>`;
 }
 
-/** /broadcast?fit=1: the live stage page (`inner`, its own address) in a frame at its own 1920x1080,
+/** /broadcast?fit=1: the live stage page (`inner`, its own address) in a frame at its own size,
  *  scaled to fit whatever holds it and centred on the stage's dark green - for the apps, which show
  *  the stage YouTube shows (owner 2026-12-10). Inside the frame the page is drawn exactly as the
- *  relay captures it; its viewport meta alone would not do, as phones stop shrinking at a quarter. */
+ *  relay captures it; its viewport meta alone would not do, as phones stop shrinking at a quarter.
+ *  A box taller than wide holds the tall picture (1080x1920, `inner` + &tall=1: the two cards one
+ *  above the other, owner 2026-12-10); any other box the 1920x1080 one. A box that turns swaps them. */
 export function fitPage(site, inner) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Stage · ${esc(site.region)}</title><meta name="robots" content="noindex">
 <style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04150f}
 #fit{position:fixed;left:0;top:0;right:0;bottom:0;overflow:hidden}
 iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0}</style></head>
-<body><div id="fit"><iframe id="stage" src="${esc(inner)}" title="The Zikr's stage" scrolling="no"></iframe></div>
+<body><div id="fit"><iframe id="stage" data-wide="${esc(inner)}" data-tall="${esc(`${inner}&tall=1`)}" title="The Zikr's stage" scrolling="no"></iframe></div>
 <script>(() => {
-  // The 1920x1080 page held in a box that clips it (#fit, fixed to the view): a phone's web view the
-  // size of a 16:9 box never widens its page to the frame's own 1920 dots and zooms in on a corner.
+  // The page held in a box that clips it (#fit, fixed to the view): a phone's web view the size of
+  // a 16:9 box never widens its page to the frame's own 1920 dots and zooms in on a corner.
   const box = document.getElementById("fit"), frame = document.getElementById("stage");
+  let shape = "";
   function fit() {
-    const w = box.clientWidth, h = box.clientHeight, s = Math.min(w / 1920, h / 1080);
-    frame.style.transform = "translate(" + (w - 1920 * s) / 2 + "px," + (h - 1080 * s) / 2 + "px) scale(" + s + ")";
+    const w = box.clientWidth, h = box.clientHeight, tall = h > w;
+    const W = tall ? 1080 : 1920, H = tall ? 1920 : 1080, s = Math.min(w / W, h / H);
+    if (shape !== (tall ? "tall" : "wide")) {
+      shape = tall ? "tall" : "wide";
+      frame.style.width = W + "px"; frame.style.height = H + "px";
+      frame.src = frame.dataset[shape];
+    }
+    frame.style.transform = "translate(" + (w - W * s) / 2 + "px," + (h - H * s) / 2 + "px) scale(" + s + ")";
   }
   fit();
   addEventListener("resize", fit);

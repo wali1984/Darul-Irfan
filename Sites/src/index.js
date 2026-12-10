@@ -374,12 +374,16 @@ export default {
       // time, so the relay has every picture ready and swaps it the moment
       // the stage changes (owner 2026-11-11: the stream's picture lagged).
       const want = url.searchParams.get("stage");
+      // ?tall=1: the tall picture, 1080x1920, the two cards one above the other (owner 2026-12-10, phones).
+      const tall = url.searchParams.get("tall") === "1";
       // ?fit=1: the live picture for a frame of any size (the apps, owner 2026-12-10: everyone sees the
       // stage YouTube shows). The page itself, at its own 1920x1080 in a frame scaled to fit, so it is
       // drawn exactly as the relay captures it; the rest of the address is the page's.
       if (url.searchParams.get("fit") === "1" && want === null) {
         const inner = new URLSearchParams(url.searchParams);
         inner.delete("fit");
+        // The frame picks the shape from its box (owner 2026-12-10): the address names neither.
+        inner.delete("tall");
         inner.set("halqah", halqah);
         return html(fitPage(site, `/broadcast?${inner}`), 0, FIT_FRAME);
       }
@@ -389,9 +393,9 @@ export default {
         const now = await data(env, key);
         now.halqahs = now.halqahs.map(h => h.id === halqah ? { ...h, live: { kind: "zikr", title: "Preview", startedAt: "preview" }, stage } : h);
         const roll = Math.min(1, Math.max(0, Number(url.searchParams.get("roll")) || 0));
-        return html(broadcastPage(site, now, halqah, { roll }, leader, source), 0, STAGE);
+        return html(broadcastPage(site, now, halqah, { roll }, leader, source, tall), 0, STAGE);
       }
-      return html(broadcastPage(site, await data(env, key), halqah, null, leader, source), 0, STAGE);
+      return html(broadcastPage(site, await data(env, key), halqah, null, leader, source, tall), 0, STAGE);
     }
     if (url.pathname === "/method-of-zikr") return html(methodPage(site, others, { footer: !zikrInterface }), 3600);
     if (url.pathname === "/shajra") return html(shajraPage(site, others, { footer: !zikrInterface }), 3600);
