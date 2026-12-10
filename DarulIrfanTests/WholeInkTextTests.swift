@@ -47,31 +47,46 @@ final class WholeInkTextTests: XCTestCase {
                                  "The renderer draws the head as far right as an uncut picture")
     }
 
-    /// A sign drawn alone, from a font that lacks it (the salawat sign in the
-    /// system font), shrunk to fit a narrow frame: under a renderer it keeps
-    /// its full size, so by default the modifier leaves a text that may
-    /// shrink to SwiftUI's own drawing. The control shows the capture can
-    /// tell the two apart. (The Shajra's node no longer draws the sign so:
-    /// see testTheProphetsSignFitsItsStarOnEveryRoute.)
+    /// A text that may shrink, its factor set outside the modifier: by
+    /// default `.diWholeInk()` sees the factor and leaves the text to
+    /// SwiftUI's own drawing, because under a renderer a sign drawn alone
+    /// from a font that lacks it keeps its full size (measured on the
+    /// simulator's screen, 10 December 2026: the salawat sign by itself, in
+    /// the system font and in both Nastaliq faces). A capture of a window
+    /// inside a test does not show that difference (measured the same day:
+    /// the sign, shrunk, was drawn the same with and without the renderer),
+    /// but it does show a word's first letter cut or whole, so an Urdu word
+    /// stands in for the sign here. Marked as words, the text gets the
+    /// renderer. (The Shajra's node no longer draws the sign alone in the
+    /// system font: see testTheProphetsSignFitsItsStarOnEveryRoute.)
     @MainActor
-    func testASignAloneThatMayShrinkIsLeftToSwiftUIsDrawing() throws {
+    func testATextThatMayShrinkIsLeftToSwiftUIsDrawingUnlessMarkedAsWords() throws {
         guard #available(iOS 18.0, *) else { throw XCTSkip("Text renderers start with iOS 18") }
-        let sign = Text(verbatim: "\u{FDFA}").font(.system(size: 17, weight: .semibold))
+        let name = try Self.nastaliq()
+        let word = Text(verbatim: Self.word).font(.custom(name, fixedSize: 40))
+        let full = try Self.picture(of: word.fixedSize())
+        let fullBox = try XCTUnwrap(Self.inkBox(in: full), "The word is drawn")
+        let squeeze = (CGFloat(full.width - 2 * Self.margin) * 0.7).rounded()
         func squeezed<V: View>(_ text: V) -> some View {
             text
                 .lineLimit(1)
-                .minimumScaleFactor(0.4)
-                .frame(width: 26, height: 36)
+                .minimumScaleFactor(0.5)
+                .frame(width: squeeze)
         }
-        let plain = try Self.screenImage(of: squeezed(sign))
-        let aside = try Self.screenImage(of: squeezed(sign.diWholeInk()))
-        let control = try Self.screenImage(of: squeezed(sign.textRenderer(WholeInkTextRenderer())))
-        let ink = Self.inkPixels(in: plain, columns: 0..<plain.width)
-        XCTAssertGreaterThan(ink, 0, "The sign is on screen")
-        XCTAssertLessThan(ink, plain.width * plain.height / 4, "The capture is not all ink")
-        XCTAssertTrue(Self.pixels(of: aside) == Self.pixels(of: plain), "The shrinking sign is drawn as before")
-        XCTAssertFalse(Self.pixels(of: control) == Self.pixels(of: plain),
-                       "Under the renderer the sign keeps its full size (if not, it shrinks there too, and standing aside may not be needed)")
+        let shrunk = try XCTUnwrap(Self.inkBox(in: Self.picture(of: squeezed(word))), "The shrunk word is drawn")
+        XCTAssertLessThan(Double(shrunk.height), Double(fullBox.height) * 0.85, "The frame makes the word shrink")
+        let plain = try Self.screenImage(of: squeezed(word))
+        let aside = try Self.screenImage(of: squeezed(word.diWholeInk()))
+        let marked = try Self.screenImage(of: squeezed(word.diWholeInk(evenWhenShrinking: true)))
+        let control = try Self.screenImage(of: squeezed(word.textRenderer(WholeInkTextRenderer())))
+        let plainTip = try XCTUnwrap(Self.lastInkColumn(in: plain), "The word is on screen")
+        let controlTip = try XCTUnwrap(Self.lastInkColumn(in: control), "The word is on screen under the renderer")
+        XCTAssertGreaterThan(controlTip, plainTip + 3,
+                             "The capture tells the two drawings apart: under the renderer the head of the first letter is not cut")
+        XCTAssertTrue(Self.pixels(of: aside) == Self.pixels(of: plain),
+                      "By default the modifier sees the factor and leaves the text to SwiftUI's drawing")
+        XCTAssertTrue(Self.pixels(of: marked) == Self.pixels(of: control),
+                      "Marked as words, the text gets the renderer though it may shrink")
     }
 
     /// The renderer draws every line where SwiftUI laid it out. Pictures are
