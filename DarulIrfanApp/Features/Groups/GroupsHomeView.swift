@@ -104,6 +104,28 @@ final class GroupsModel {
     /// without its Halqahs or its place on the full app's list.
     var isPlainVisitor: Bool { isVisitor && !isHalqahAdmin && !appPhase.isOffered }
 
+    /// Whether Sign out asks first: only for an account the Our Sheikh
+    /// visitor sign-in made, which has no other way to sign in, so nobody can
+    /// open it again once it is signed out. An account signed in with Apple
+    /// signs out with no question.
+    nonisolated static func asksBeforeSignOut(isVisitor: Bool) -> Bool { isVisitor }
+
+    /// The question before a visitor-made account signs out is on screen
+    /// (`requestSignOut`, `View.signOutQuestion(for:)`).
+    var isConfirmingSignOut = false
+
+    /// Every Sign out button of the account: an account the visitor sign-in
+    /// made is asked first and signs out only from the question's own Sign
+    /// out; any other account signs out at once.
+    func requestSignOut() async {
+        guard !endingSession else { return }
+        if Self.asksBeforeSignOut(isVisitor: isVisitor) {
+            isConfirmingSignOut = true
+            return
+        }
+        await signOut()
+    }
+
     func start() async { await refresh() }
 
     /// For the Halqah tab, which shows the groups at its root. The first
@@ -131,6 +153,7 @@ final class GroupsModel {
         memberID = nil
         displayName = nil
         isVisitor = false
+        isConfirmingSignOut = false
         role = .member
         offerNotices = false
         phase = .signedOut

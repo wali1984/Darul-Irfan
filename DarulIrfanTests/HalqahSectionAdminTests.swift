@@ -361,6 +361,90 @@ final class HalqahSectionAdminTests: XCTestCase {
         }
     }
 
+    // MARK: - Signing out an account the visitor sign-in made
+
+    /// Only an account the Our Sheikh visitor sign-in made is asked: it has
+    /// no other way to sign in.
+    func testOnlyAVisitorMadeAccountIsAskedBeforeSigningOut() {
+        XCTAssertTrue(GroupsModel.asksBeforeSignOut(isVisitor: true))
+        XCTAssertFalse(GroupsModel.asksBeforeSignOut(isVisitor: false))
+    }
+
+    /// Sign out on a visitor-made admin's account asks first and signs
+    /// nothing out; Cancel keeps it; the question's own Sign out signs out.
+    func testAVisitorMadeAdminIsAskedAndStaysSignedInUntilTheySaySo() async {
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            let (model, store) = makeModel(groups: Fixture.visitorAdministratorGroups, profile: Fixture.visitorAdministratorProfile, phase: phase)
+            await model.refresh()
+            XCTAssertTrue(model.isVisitor)
+            await model.requestSignOut()
+            XCTAssertTrue(model.isConfirmingSignOut, "Asked first")
+            XCTAssertNotNil(store.load(), "Nothing is signed out by the question")
+            XCTAssertEqual(model.phase, .ready)
+            XCTAssertTrue(AdminAccessView.offersHalqahSection(model, phase: phase))
+
+            model.isConfirmingSignOut = false // Cancel
+            XCTAssertNotNil(store.load())
+            XCTAssertTrue(phase.isHalqahAdmin)
+
+            await model.requestSignOut()
+            XCTAssertTrue(model.isConfirmingSignOut)
+            await model.signOut() // the question's Sign out
+            XCTAssertNil(store.load())
+            XCTAssertEqual(model.phase, .signedOut)
+            XCTAssertFalse(model.isConfirmingSignOut)
+            XCTAssertFalse(phase.isHalqahAdmin)
+        }
+    }
+
+    /// A plain visitor of Our Sheikh, signing out from More, is asked too.
+    func testAPlainVisitorIsAskedBeforeSigningOut() async {
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            let (model, store) = makeModel(groups: Fixture.visitorGroups, profile: Fixture.visitorProfile, phase: phase)
+            await model.refresh()
+            XCTAssertTrue(model.showsAccount, "More's account section, with its Sign out")
+            await model.requestSignOut()
+            XCTAssertTrue(model.isConfirmingSignOut)
+            XCTAssertNotNil(store.load())
+        }
+    }
+
+    /// An account signed in with Apple signs out at once, with no question.
+    func testAnAppleAccountSignsOutWithNoQuestion() async {
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            let (model, store) = makeModel(groups: Fixture.adminGroups, profile: Fixture.adminProfile, phase: phase)
+            await model.refresh()
+            XCTAssertFalse(model.isVisitor)
+            XCTAssertTrue(phase.isHalqahAdmin)
+            await model.requestSignOut()
+            XCTAssertFalse(model.isConfirmingSignOut)
+            XCTAssertNil(store.load())
+            XCTAssertEqual(model.phase, .signedOut)
+            XCTAssertFalse(phase.isHalqahAdmin)
+        }
+    }
+
+    /// The question and its words are in Urdu too.
+    func testTheQuestionHasItsUrdu() throws {
+        let path = Bundle.main.path(forResource: "ur", ofType: "lproj")
+        try XCTSkipIf(path == nil, "The Urdu strings are not visible to this test host")
+        let urdu = try XCTUnwrap(path.flatMap { Bundle(path: $0) })
+        let keys = [
+            "Sign out of this account?",
+            "This account was made when you joined Our Sheikh's Zikr on this phone. It has no other way to sign in, so after you sign out you cannot open it again.",
+            "Sign out", "Cancel",
+        ]
+        let fullStop: UInt32 = 0x06D4
+        for key in keys {
+            let value = urdu.localizedString(forKey: key, value: nil, table: nil)
+            XCTAssertNotEqual(value, key, "No Urdu for \(key)")
+            XCTAssertEqual(value.unicodeScalars.last?.value == fullStop, key.hasSuffix("."), key)
+        }
+    }
+
     // MARK: - Links to a Halqah
 
     /// In Phase 1 an admin's Halqah links open the Halqah, as the full app

@@ -25,6 +25,11 @@ app shows two faces (`DarulIrfanApp/App/AppPhase.swift`; on the server `Server/s
   else: not on More, for anyone, and an account offered the full app is not shown it for that. Signing out,
   deleting the account or a refused session takes it away at once, and the Full Halqah section page closes by
   itself (`FullHalqahSectionView.staysOpen`).
+- **Signing out an account the Our Sheikh visitor sign-in made asks first.** Such an account has no other way
+  to sign in, so once signed out nobody can open it again. Every Sign out it can reach (the Admin sign-in page,
+  the account section of More, of the Halqah tab and of the Full Halqah section) asks "Sign out of this
+  account?" with Sign out and Cancel (`GroupsModel.requestSignOut`, `View.signOutQuestion(for:)`). An account
+  signed in with Apple signs out with no question.
 - **Links.** A link or a notice that names a Halqah opens it in the full app. In Phase 1 Our Sheikh's goes to
   the live stage on the Zikr tab, an admin of the Halqah section's opens the Halqah as in the full app, and any
   other lands on the More tab (`PhaseOneRoutes`). Search leaves the private groups' page out of Phase 1, and

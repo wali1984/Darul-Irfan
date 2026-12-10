@@ -240,14 +240,16 @@ struct AdminAccessView: View {
                 }
             }
 
+            // An account the Our Sheikh visitor sign-in made is asked first.
             Button {
-                Task { await model.signOut() }
+                Task { await model.requestSignOut() }
             } label: {
                 Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(DISecondaryButtonStyle())
             .accessibilityIdentifier("admin-sign-out")
+            .signOutQuestion(for: model)
         }
     }
 

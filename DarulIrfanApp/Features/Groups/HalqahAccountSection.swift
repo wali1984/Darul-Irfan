@@ -49,8 +49,9 @@ struct HalqahAccountSection: View {
                 }
                 .buttonStyle(.plain)
                 HalqahRowDivider()
+                // An account the Our Sheikh visitor sign-in made is asked first.
                 Button {
-                    Task { await model.signOut() }
+                    Task { await model.requestSignOut() }
                 } label: {
                     HalqahListRowLabel(
                         titleKey: "Sign out",
@@ -60,6 +61,7 @@ struct HalqahAccountSection: View {
                     )
                 }
                 .buttonStyle(.plain)
+                .signOutQuestion(for: model)
                 HalqahRowDivider()
                 // Apple requires an account made in the app to be deletable
                 // inside it, and a member should not have to hunt for it.
@@ -151,5 +153,33 @@ struct HalqahNameEditor: View {
         let name = trimmedDraft
         guard !model.isSavingName, !name.isEmpty, name != model.displayName else { return }
         Task { await model.rename(name) }
+    }
+}
+
+/// The question an account the Our Sheikh visitor sign-in made is asked
+/// before it signs out (`GroupsModel.requestSignOut`): it has no other way
+/// to sign in, so once signed out it cannot be opened again. Sign out, or
+/// Cancel, which keeps it signed in.
+@MainActor
+private struct SignOutQuestion: ViewModifier {
+    @Bindable var model: GroupsModel
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog("Sign out of this account?", isPresented: $model.isConfirmingSignOut, titleVisibility: .visible) {
+            Button("Sign out", role: .destructive) { Task { await model.signOut() } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This account was made when you joined Our Sheikh's Zikr on this phone. It has no other way to sign in, so after you sign out you cannot open it again.")
+        }
+    }
+}
+
+extension View {
+    /// On every Sign out button of the account: the Admin sign-in page, the
+    /// account section of More, of the Halqah tab and of the Full Halqah
+    /// section.
+    @MainActor
+    func signOutQuestion(for model: GroupsModel) -> some View {
+        modifier(SignOutQuestion(model: model))
     }
 }

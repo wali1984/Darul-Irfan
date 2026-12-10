@@ -17693,6 +17693,40 @@
         }
       }
     },
+    "Sign out of this account?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out of this account?"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اس اکاؤنٹ سے سائن آؤٹ کریں؟"
+          }
+        }
+      }
+    },
+    "This account was made when you joined Our Sheikh's Zikr on this phone. It has no other way to sign in, so after you sign out you cannot open it again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This account was made when you joined Our Sheikh's Zikr on this phone. It has no other way to sign in, so after you sign out you cannot open it again."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یہ اکاؤنٹ اس وقت بنا تھا جب آپ اس فون پر ہمارے شیخ کے ذکر میں شامل ہوئے تھے۔ اس میں سائن اِن کا کوئی اور طریقہ نہیں، اس لیے سائن آؤٹ کے بعد آپ اسے دوبارہ نہیں کھول سکیں گے۔"
+          }
+        }
+      }
+    },
     "Spiritual": {
       "extractionState": "manual",
       "localizations": {
