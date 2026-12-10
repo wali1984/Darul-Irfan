@@ -1,3 +1,4 @@
+import Observation
 import SwiftUI
 import UIKit
 
@@ -15,11 +16,12 @@ enum DiscoverSection: String, CaseIterable, Identifiable, Hashable {
 
     var id: String { rawValue }
 
-    /// The key the last choice is kept under, across launches. It is new
-    /// with the December 2026 order, so everyone meets Silsila, the new first
-    /// section, once: a choice kept under the older key ("discover.section")
-    /// is left behind.
-    static let storageKey = "discover.section.2026-12"
+    /// The section Discover opens on each time the app is started (owner,
+    /// 10 December 2026: "under discover when open bayans tab should be
+    /// default open page"). A section chosen while the app is open stays
+    /// chosen until it is started again (`DiscoverChoice`); nothing is kept
+    /// across launches.
+    static let atStart: DiscoverSection = .bayans
 
     var titleKey: LocalizedStringKey {
         switch self {
@@ -27,22 +29,6 @@ enum DiscoverSection: String, CaseIterable, Identifiable, Hashable {
         case .bayans: return "Bayans"
         case .updates: return "Updates"
         }
-    }
-
-    /// The section Discover opens on: the last one chosen, and Silsila, its
-    /// first, until one is. A value this build does not know (the Events and
-    /// Topics sections of the layout before, the Library or Media chip of the
-    /// one before that) also opens Silsila.
-    static func remembered(_ stored: String?) -> DiscoverSection {
-        if let stored, let section = DiscoverSection(rawValue: stored) {
-            return section
-        }
-        return .silsila
-    }
-
-    /// The same, read from `defaults`; the tab keeps it in the standard ones.
-    static func remembered(in defaults: UserDefaults) -> DiscoverSection {
-        remembered(defaults.string(forKey: storageKey))
     }
 }
 
@@ -61,6 +47,42 @@ extension DiscoverSection {
     }
 }
 
+/// The Discover section chosen while the app is open: Bayans at each start
+/// (`DiscoverSection.atStart`), then the last one chosen, on the switch or by
+/// a link or notification that names a section. Held for this run only,
+/// outside the views, so another tab and back, or a change of language
+/// (which rebuilds the tabs), keeps it, and the next start opens on Bayans
+/// again. Nothing about it is stored.
+@MainActor
+@Observable
+final class DiscoverChoice {
+    static let shared = DiscoverChoice()
+
+    private(set) var section: DiscoverSection = DiscoverSection.atStart
+    /// The link request last followed (`follow`), so each one chooses its
+    /// section once.
+    @ObservationIgnored private var followedRequest = -1
+
+    func choose(_ section: DiscoverSection) {
+        guard section != self.section else { return }
+        self.section = section
+    }
+
+    /// A link or notification, the router's request number `request`, asked
+    /// for `section`: it becomes the choice once per request. A section
+    /// picked after it stays picked when Discover is shown again while the
+    /// request still waits for the update or programme it names (one
+    /// removed, no connection, or left before it loaded), also after a
+    /// change of language. True for a request not followed before, for which
+    /// Discover goes back to its first page.
+    func follow(_ section: DiscoverSection, request: Int) -> Bool {
+        guard request != followedRequest else { return false }
+        followedRequest = request
+        choose(section)
+        return true
+    }
+}
+
 // MARK: - Discover
 
 /// The Discover tab: one large title with Search, and one switch for
@@ -71,14 +93,12 @@ struct ExploreTabView: View {
     let dependencies: AppDependencies
     let appState: AppState
 
-    /// The last section chosen; Silsila until one is.
-    @AppStorage(DiscoverSection.storageKey) private var storedSection: String = ""
+    /// The section chosen while the app is open; Bayans at each start.
+    private var choice: DiscoverChoice { .shared }
     @State private var showsSearch = false
     /// Changed to bring Discover back to its first page when a link asks
     /// for one of its sections.
     @State private var stackID = UUID()
-    /// The link request already followed, so each one moves the page once.
-    @State private var followedRequest = -1
     // Each section's state lives here, so a look at another section neither
     // loads it again nor forgets the updates read so far.
     @State private var media: MediaViewModel
@@ -113,13 +133,13 @@ struct ExploreTabView: View {
     }
 
     private var section: DiscoverSection {
-        DiscoverSection.remembered(storedSection)
+        choice.section
     }
 
     private var sectionBinding: Binding<DiscoverSection> {
         Binding(
             get: { section },
-            set: { storedSection = $0.rawValue }
+            set: { choice.choose($0) }
         )
     }
 
@@ -199,18 +219,17 @@ struct ExploreTabView: View {
         }
     }
 
-    /// A notification or a link asked for one of Discover's sections. The
-    /// tab goes back to its first page once per request, so the section
-    /// shows what was asked for; an event or an update it names is opened
-    /// by that section.
+    /// A notification or a link asked for one of Discover's sections. Once
+    /// per request (`DiscoverChoice.follow`), the tab goes back to its first
+    /// page and the section asked for becomes the one chosen while the app is
+    /// open; a section picked after that stays picked, though the request may
+    /// still wait. An event or an update it names is opened by that section.
     private func followRoute() {
         let router = DeepLinkRouter.shared
         guard let route = router.pending, let target = DiscoverSection(route: route) else { return }
-        if followedRequest != router.requestCount {
-            followedRequest = router.requestCount
+        if choice.follow(target, request: router.requestCount) {
             stackID = UUID()
         }
-        storedSection = target.rawValue
         if route.eventID == nil && route.updateID == nil { router.clear(route) }
     }
 }

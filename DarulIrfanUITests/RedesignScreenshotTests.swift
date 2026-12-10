@@ -572,21 +572,21 @@ final class RedesignScreenshotTests: XCTestCase {
         shot("zikr")
         scrollShots("zikr", count: 3)
 
-        // Discover: each section, ending on Silsila, its first.
+        // Discover: each section, from Bayans, where it opens, and back to it.
         selectTab(3)
         pause(4)
-        shot("discover-silsila")
-        scrollShots("discover-silsila", count: 2)
-        for section in ["Bayans", "Updates"] {
+        shot("discover-bayans")
+        scrollShots("discover-bayans", count: 1)
+        for (section, screens) in [("Silsila", 2), ("Updates", 1)] {
             scrollToTop()
             if tap(button(section)) {
                 pause(4)
                 shot("discover-\(section.lowercased())")
-                scrollShots("discover-\(section.lowercased())", count: 1)
+                scrollShots("discover-\(section.lowercased())", count: screens)
             }
         }
         scrollToTop()
-        _ = tap(button("Silsila"))
+        _ = tap(button("Bayans"))
 
         // The fifth tab (More; Halqah in the full app), and its one Notifications screen.
         selectTab(4)
@@ -892,11 +892,12 @@ final class RedesignScreenshotTests: XCTestCase {
 
     /// The owner's order of 2026-12-08, as the app shows it: the fifth tab
     /// without the practice and Silsila groups, About Darul Irfan App first
-    /// in Settings; Discover's switch as Silsila, Bayans, Updates, with
-    /// Silsila from top to bottom (the centre, the Silsila's pages, the
-    /// programmes); and Today with Tasbih in Today's Light, the Theme of the
-    /// day alone below it, and no Topics section. Then
-    /// the full app, whose Halqah tab let go of the same two groups.
+    /// in Settings; Discover's switch as Silsila, Bayans, Updates, opening on
+    /// Bayans (owner, 10 December 2026), with Silsila from top to bottom (the
+    /// centre, the Silsila's pages, the programmes); and Today with Tasbih in
+    /// Today's Light, the Theme of the day alone below it, and no Topics
+    /// section. Then the full app, whose Halqah tab let go of the same two
+    /// groups, and whose Discover opens on Bayans too.
     private func moreDiscoverTour() {
         // The fifth tab.
         selectTab(4)
@@ -924,14 +925,15 @@ final class RedesignScreenshotTests: XCTestCase {
             goBack()
         }
 
-        // Discover: it opens on Silsila, shown from top to bottom.
+        // Discover: it opens on Bayans; Silsila, one tap away, is shown from
+        // top to bottom.
         selectTab(3)
         pause(4)
-        shot("discover-silsila")
+        shot("discover-bayans")
         let silsila = button("Silsila")
         let bayans = button("Bayans")
         let updates = button("Updates")
-        XCTAssertTrue(silsila.exists && silsila.isSelected, "Discover opens on Silsila, its first section")
+        XCTAssertTrue(bayans.exists && bayans.isSelected, "Discover opens on Bayans")
         if silsila.exists && bayans.exists && updates.exists {
             // The switch starts at the leading edge: the left in English. In
             // Urdu the three stay in one run, from either edge.
@@ -944,6 +946,9 @@ final class RedesignScreenshotTests: XCTestCase {
         for old in ["Events", "Topics"] {
             XCTAssertFalse(app.buttons[label(old)].exists, "\(old) must have left Discover's switch")
         }
+        XCTAssertTrue(tap(silsila), "Silsila must be one tap away")
+        pause(4)
+        shot("discover-silsila")
         let centre = app.buttons["discover-centre"]
         let firstRow = app.buttons["silsila-aboutSilsila"]
         XCTAssertTrue(centre.exists, "The centre's card must be in Silsila")
@@ -1011,8 +1016,9 @@ final class RedesignScreenshotTests: XCTestCase {
             "The Topics section left Today"
         )
 
-        // The full app: its Halqah tab let go of the same two groups, and
-        // Discover shows the Silsila's pages there too.
+        // The full app, started again: its Halqah tab let go of the same two
+        // groups, its Discover opens on Bayans, and its Silsila shows the
+        // Silsila's pages too.
         app.terminate()
         app.launchArguments.append("--uitesting-full-app")
         app.launch()
@@ -1031,6 +1037,10 @@ final class RedesignScreenshotTests: XCTestCase {
         scrollShots("full-app-halqah", count: 1)
         selectTab(3)
         pause(4)
+        shot("full-app-discover-bayans")
+        XCTAssertTrue(button("Bayans").isSelected, "The full app's Discover opens on Bayans too")
+        XCTAssertTrue(tap(button("Silsila")), "Silsila must be one tap away")
+        pause(3)
         shot("full-app-discover-silsila")
         XCTAssertTrue(app.buttons["silsila-teachings"].exists, "The full app shows the Silsila's pages in Discover too")
     }

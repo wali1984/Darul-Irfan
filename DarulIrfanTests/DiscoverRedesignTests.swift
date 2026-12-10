@@ -10,39 +10,79 @@ final class DiscoverRedesignTests: XCTestCase {
 
     // MARK: - Section
 
-    /// Silsila, the first section, on the first visit; then the last section
-    /// chosen.
-    func testSilsilaOnTheFirstVisitThenTheLastChoice() throws {
-        let suite = "DiscoverRedesignTests.\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-
-        XCTAssertEqual(DiscoverSection.remembered(in: defaults), .silsila)
-        defaults.set(DiscoverSection.bayans.rawValue, forKey: DiscoverSection.storageKey)
-        XCTAssertEqual(DiscoverSection.remembered(in: defaults), .bayans)
-        defaults.set(DiscoverSection.updates.rawValue, forKey: DiscoverSection.storageKey)
-        XCTAssertEqual(DiscoverSection.remembered(in: defaults), .updates)
-
-        // The sections of the layouts before are not sections any more:
-        // Events and Topics (until December 2026), the Library and Media chips.
-        for stale in ["events", "topics", "library", "media", "Topics", ""] {
-            XCTAssertEqual(DiscoverSection.remembered(stale), .silsila, stale)
-        }
-        XCTAssertEqual(DiscoverSection.remembered(nil), .silsila)
+    /// Bayans each time the app is started (owner, 10 December 2026); a
+    /// section chosen while it is open stays chosen; the switch keeps its
+    /// order.
+    @MainActor
+    func testBayansAtEachStartThenTheChoiceWhileTheAppIsOpen() {
+        XCTAssertEqual(DiscoverSection.atStart, .bayans)
+        let run = DiscoverChoice()
+        XCTAssertEqual(run.section, .bayans)
+        run.choose(.updates)
+        XCTAssertEqual(run.section, .updates)
+        run.choose(.silsila)
+        XCTAssertEqual(run.section, .silsila)
+        run.choose(.silsila)
+        XCTAssertEqual(run.section, .silsila, "Choosing the section on screen again keeps it")
+        XCTAssertEqual(DiscoverChoice().section, .bayans, "The next start")
         XCTAssertEqual(DiscoverSection.allCases, [.silsila, .bayans, .updates])
     }
 
-    /// The December 2026 order keeps the last choice under a key of its own,
-    /// so a choice kept under the older key does not decide where Discover
-    /// opens: everyone meets Silsila, the new first section, once.
-    func testAChoiceKeptBeforeTheNewOrderIsLeftBehind() throws {
-        let suite = "DiscoverRedesignTests.\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+    /// Nothing kept by an earlier run decides where Discover opens: neither
+    /// key the last choice was kept under, nor any storage in the tab. A link
+    /// or notification that names a section still opens it, as the run's
+    /// choice, once per request (`DiscoverChoice.follow`).
+    @MainActor
+    func testAChoiceKeptByAnEarlierRunIsLeftBehind() throws {
+        let defaults = UserDefaults.standard
+        let keys = ["discover.section", "discover.section.2026-12"]
+        let before = keys.map { defaults.object(forKey: $0) }
+        defer { for (key, value) in zip(keys, before) { defaults.set(value, forKey: key) } }
+        for key in keys { defaults.set("updates", forKey: key) }
+        XCTAssertEqual(DiscoverChoice().section, .bayans)
 
-        XCTAssertNotEqual(DiscoverSection.storageKey, "discover.section")
-        defaults.set("updates", forKey: "discover.section")
-        XCTAssertEqual(DiscoverSection.remembered(in: defaults), .silsila)
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let tab = try String(
+            contentsOf: root.appendingPathComponent("DarulIrfanApp/Features/Official/ExploreTabView.swift"), encoding: .utf8
+        )
+        for kept in ["@AppStorage", "@SceneStorage", "UserDefaults"] {
+            XCTAssertFalse(tab.contains(kept), "Discover keeps no section across launches: \(kept)")
+        }
+        XCTAssertTrue(
+            tab.contains("choice.follow(target, request: router.requestCount)"),
+            "A link's section becomes the one chosen, once per request"
+        )
+    }
+
+    /// A link or notification chooses its section once per request. A
+    /// section picked after it stays picked when Discover is shown again
+    /// while the link still waits for the update or programme it names (one
+    /// removed, no connection, or left before it loaded); the next link
+    /// chooses again, also the section already on screen.
+    @MainActor
+    func testALinkChoosesItsSectionOncePerRequest() {
+        let router = DeepLinkRouter()
+        let run = DiscoverChoice()
+        router.open(.updates(itemID: "removed"))
+        XCTAssertEqual(router.pending.flatMap { DiscoverSection(route: $0) }, .updates)
+        XCTAssertTrue(run.follow(.updates, request: router.requestCount))
+        XCTAssertEqual(run.section, .updates)
+
+        // The update is gone, so the link still waits. Bayans is picked, then
+        // Discover is shown again after another tab.
+        run.choose(.bayans)
+        XCTAssertEqual(router.pending, .updates(itemID: "removed"))
+        XCTAssertFalse(run.follow(.updates, request: router.requestCount), "The same request again")
+        XCTAssertEqual(run.section, .bayans)
+
+        router.open(.events(eventID: nil))
+        XCTAssertTrue(run.follow(.silsila, request: router.requestCount))
+        XCTAssertEqual(run.section, .silsila)
+        router.open(.events(eventID: nil))
+        XCTAssertTrue(run.follow(.silsila, request: router.requestCount), "Asked for again: its first page")
+        XCTAssertEqual(run.section, .silsila)
+
+        XCTAssertTrue(DiscoverChoice().follow(.updates, request: 1), "The next start counts its links afresh")
     }
 
     /// Links and notifications still open the right section. A link to the

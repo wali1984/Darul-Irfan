@@ -70,11 +70,11 @@ final class MoreDiscoverTodayTests: XCTestCase {
 
     // MARK: - Discover
 
-    /// Silsila, Bayans, Updates: Silsila first, where Discover opens.
+    /// Silsila, Bayans, Updates: Silsila first; Discover opens on Bayans.
     func testDiscoverIsSilsilaThenBayansThenUpdates() {
         XCTAssertEqual(DiscoverSection.allCases, [.silsila, .bayans, .updates])
         XCTAssertEqual(DiscoverSection.allCases.map(\.titleKey), ["Silsila", "Bayans", "Updates"])
-        XCTAssertEqual(DiscoverSection.remembered(nil), DiscoverSection.allCases.first)
+        XCTAssertEqual(DiscoverSection.atStart, .bayans)
     }
 
     /// A link to the events, or to one of them, opens Silsila; a link to the

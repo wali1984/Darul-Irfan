@@ -370,11 +370,13 @@ final class SmokeUITests: XCTestCase {
 
     // MARK: - Discover and Today (the owner's order of December 2026)
 
-    /// Discover's switch is Silsila, Bayans, Updates, and it opens on
-    /// Silsila: the centre's card first, then the Silsila's pages, which left
-    /// the fifth tab, then the programmes. Events and Topics are no longer
-    /// in the switch.
-    func testDiscoverOpensOnSilsilaWithTheCentreFirst() {
+    /// Discover's switch is Silsila, Bayans, Updates, and it opens on Bayans
+    /// each time the app is started (owner, 10 December 2026). A section
+    /// chosen stays chosen while the app is open, also after another tab.
+    /// Silsila shows the centre's card first, then the Silsila's pages, which
+    /// left the fifth tab, then the programmes. Events and Topics are no
+    /// longer in the switch.
+    func testDiscoverOpensOnBayansAndKeepsAChoiceWhileOpen() {
         let app = makeApp()
         app.launch()
         openTab("Discover", in: app)
@@ -384,11 +386,20 @@ final class SmokeUITests: XCTestCase {
         XCTAssertTrue(silsila.waitForExistence(timeout: 10), "Discover must offer Silsila")
         XCTAssertTrue(bayans.exists, "Discover must offer Bayans")
         XCTAssertTrue(updates.exists, "Discover must offer Updates")
-        XCTAssertTrue(silsila.isSelected, "Discover opens on Silsila, its first section")
+        XCTAssertTrue(bayans.isSelected, "Discover opens on Bayans")
         XCTAssertLessThan(silsila.frame.minX, bayans.frame.minX, "Silsila comes before Bayans")
         XCTAssertLessThan(bayans.frame.minX, updates.frame.minX, "Bayans comes before Updates")
         XCTAssertFalse(app.buttons["Events"].exists, "Events was renamed Silsila")
         XCTAssertFalse(app.buttons["Topics"].exists, "The Topics moved to Today")
+
+        // A section chosen stays chosen while the app is open, also after
+        // another tab.
+        silsila.tap()
+        waitSelected(silsila, true)
+        openTab("Today", in: app)
+        openTab("Discover", in: app)
+        waitSelected(silsila, true)
+        XCTAssertFalse(bayans.isSelected, "Silsila stays chosen after another tab")
 
         let centre = app.buttons["discover-centre"]
         let aboutSilsila = app.buttons["silsila-aboutSilsila"]
@@ -413,6 +424,14 @@ final class SmokeUITests: XCTestCase {
         teachings.tap()
         XCTAssertTrue(app.navigationBars["Teachings"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["silsila-tasawwuf"].waitForExistence(timeout: 10), "Teachings must list its pages")
+
+        // The next start opens on Bayans again: nothing is kept for it.
+        app.terminate()
+        app.launch()
+        openTab("Discover", in: app)
+        XCTAssertTrue(bayans.waitForExistence(timeout: 10), "Discover must offer Bayans after a new start")
+        waitSelected(bayans, true)
+        XCTAssertFalse(silsila.isSelected, "The section chosen in the run before is not kept")
     }
 
     /// Today: the tools, My Day first; Today's Light, which names its zikr

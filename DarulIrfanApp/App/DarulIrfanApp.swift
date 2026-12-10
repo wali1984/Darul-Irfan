@@ -152,13 +152,11 @@ struct DarulIrfanApp: App {
             await MyDaySample.nameIfAsked(appState: appState)
             if launchArguments.contains(where: { $0.hasPrefix("--uitesting") }) {
                 // The Read tab reopens on the reader last used, which would
-                // make "does Read offer both?" depend on whatever a previous
-                // run left behind. Clear it so each run starts at the cards.
+                // make "does Read offer all three?" depend on whatever a
+                // previous run left behind. Clear it so each run opens Read on
+                // the Quran. (Discover needs no such step: it keeps nothing
+                // across launches and opens on Bayans at each start.)
                 UserDefaults.standard.removeObject(forKey: "read.lastSection")
-                // Discover reopens on the section last chosen in the same
-                // way. Clear it so each run opens Discover on Silsila, its
-                // first section.
-                UserDefaults.standard.removeObject(forKey: DiscoverSection.storageKey)
             }
             #endif
             await dependencies.officialPlatform.setConsent(appState.settings.diagnosticsConsent)
