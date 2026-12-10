@@ -1,5 +1,5 @@
 {
- "about": "Arabic changed in the books and articles, place by place. Content 70: by the owner's approval, item by item: 9 December 2026, ~15:15 New York, \"Go with recommendations\" to items 1-5 of the report of 13:00 (each place and its new wording were shown); that approval is for those places only, never for a like slip elsewhere. Content 71 (\"content\": 71): on the owner's word of 9 December 2026, ~19:05 New York (\"dont ask me for approval its your job to validate and correct\"): pause signs the books typed as letters inside quoted ayat, each replaced by the signs the app's Qur'an (quran_ayahs.json) has at that very place, or, where it has another sign there, by the small sign the book typed; the links whose words hold them; and 39:23 on Tareeq-e-Nisbat-e-Owaisiah p160 («عَلٰى» for the Qur'an's «اِلٰى», as on p153). Each place was found in the app's Qur'an by the words on both sides and checked: only the typed letter goes, only spacing and the signs the app's Qur'an has there come in. Each change names its file and place, the text there before (old), the text after (new) and how many times it stands (count); a link change marked whole names the link's words entire, and copies how many links to that ayah on the page have them. The changes of a page never overlap. Nothing else of the Arabic changes. Written by fix_owner_arabic.py; built by outputs/darul-urdu-recheck-2026-12-09/work/f30_build_owner_arabic.py (content 70) and work/f31/f31_build_71.py with f31_owner_fixes.py (content 71, checked by work/f31/validate_71.py).",
+ "about": "Arabic changed in the books and articles, place by place. Content 70: by the owner's approval, item by item: 9 December 2026, ~15:15 New York, \"Go with recommendations\" to items 1-5 of the report of 13:00 (each place and its new wording were shown); that approval is for those places only, never for a like slip elsewhere. Content 71 (\"content\": 71): on the owner's word of 9 December 2026, ~19:05 New York (\"dont ask me for approval its your job to validate and correct\"): pause signs the books typed as letters inside quoted ayat, each replaced by the signs the app's Qur'an (quran_ayahs.json) has at that very place, or, where it has another sign there, by the small sign the book typed; the links whose words hold them; and 39:23 on Tareeq-e-Nisbat-e-Owaisiah p160 («عَلٰى» for the Qur'an's «اِلٰى», as on p153). Each place was found in the app's Qur'an by the words on both sides and checked: only the typed letter goes, only spacing and the signs the app's Qur'an has there come in. Each change names its file and place, the text there before (old), the text after (new) and how many times it stands (count); a link change marked whole names the link's words entire, and copies how many links to that ayah on the page have them. The changes of a page never overlap. Nothing else of the Arabic changes. Written by fix_owner_arabic.py; built by outputs/darul-urdu-recheck-2026-12-09/work/f30_build_owner_arabic.py (content 70) and work/f31/f31_build_71.py with f31_owner_fixes.py (content 71, checked by work/f31/validate_71.py). Content 73 (\"content\": 73), on that standing word and the owner's ask of 10 December 2026 (~10:55 New York, \"There are still so many formatting and styling issues in publications and books. Make sure we fix those\"): a space the books' text has inside a word of quoted Arabic (an ayah, a hadith, a saying), 114 places on 100 pages of 22 books, is taken out, or, where it stands a letter off, moved to the word's end; with the 3 links whose words hold such a place. Letters and signs stay as they are, in their order (each page less its spaces is the same before and after, and its parts are the same). Left as printed: words the app's Qur'an itself writes apart at that ayah («كَاَ لْفِ» 22:47, «ذٰ لِكَ» 47:4, «ضا لا» 93:7), «وَ» and «فَ» set apart, the interrogative and the vocative set apart, and «لَوْ لَا», «بَعْدَ مَا», «اَيْنَ مَا», «كُلَّ مَا» as printed. Built by outputs/darul-format-2026-12-10/work/arabic-spacing/build73.py and gen73.py.",
  "approved": "2026-12-09T15:15-05:00",
  "delegated": "2026-12-09T19:05-05:00",
  "changes": [
@@ -6728,6 +6728,1524 @@
    "new": "وَ قُلُوْبُهُمْ اِلٰى ذِكْرِ اللّٰهِ",
    "count": 1,
    "why": "39:23: «عَلٰى» for the Qur'an's «اِلٰى», as on p153"
+  },
+  {
+   "content": 73,
+   "items": [
+    1
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-2-ur",
+   "page": 61,
+   "old": "فذ بحوھا",
+   "new": "فذبحوھا",
+   "count": 1,
+   "why": "2:71: a space inside «فذبحوھا» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    2
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-2-ur",
+   "page": 76,
+   "old": "جاء هم",
+   "new": "جاءهم",
+   "count": 1,
+   "why": "2:89: a space inside «جاءهم» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    3
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-3-ur",
+   "page": 13,
+   "old": "بالا سحار",
+   "new": "بالاسحار",
+   "count": 1,
+   "why": "3:17: a space inside «بالاسحار» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    4
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 10,
+   "old": "ذَکَرْنَا هَا",
+   "new": "ذَکَرْنَاهَا",
+   "count": 1,
+   "why": "an Arabic passage: a space inside «ذَکَرْنَاهَا» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    5
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 17,
+   "old": "نا صبنی",
+   "new": "ناصبنی",
+   "count": 1,
+   "why": "a hadith: a space inside «ناصبنی» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    6
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 26,
+   "old": "اَخْرِجُوْ ا",
+   "new": "اَخْرِجُوْا",
+   "count": 1,
+   "why": "6:93: a space inside «اَخْرِجُوْا» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    7
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 26,
+   "old": "لَّا زِبٌ.",
+   "new": "لَّازِبٌ.",
+   "count": 1,
+   "why": "37:11: a space inside «لَّازِبٌ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    8
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 32,
+   "old": "مَا ذَاتَریٰ",
+   "new": "مَاذَا تَریٰ",
+   "count": 1,
+   "why": "37:102: «مَا ذَاتَریٰ» read «مَاذَا تَریٰ», the space moved to the word's end"
+  },
+  {
+   "content": 73,
+   "items": [
+    9
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 43,
+   "old": "فَاخْبِرْ نَا",
+   "new": "فَاخْبِرْنَا",
+   "count": 1,
+   "why": "a hadith: a space inside «فَاخْبِرْنَا» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    10
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 61,
+   "old": "الذ کر",
+   "new": "الذکر",
+   "count": 1,
+   "why": "an Arabic passage: a space inside «الذکر» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    11
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 66,
+   "old": "بَعْدَ هَا",
+   "new": "بَعْدَهَا",
+   "count": 1,
+   "why": "an Arabic passage: a space inside «بَعْدَهَا» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    12
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 73,
+   "old": "عِنْدَ نَا",
+   "new": "عِنْدَنَا",
+   "count": 1,
+   "why": "an Arabic passage: a space inside «عِنْدَنَا» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    13
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 75,
+   "old": "وَرَاءِ ھَا",
+   "new": "وَرَاءِھَا",
+   "count": 1,
+   "why": "an Arabic passage: a space inside «وَرَاءِھَا» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    14
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 84,
+   "old": "حذ وهم",
+   "new": "حذوهم",
+   "count": 1,
+   "why": "an Arabic passage: a space inside «حذوهم» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    15
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 85,
+   "old": "هنا لک",
+   "new": "هنالک",
+   "count": 1,
+   "why": "an Arabic passage: a space inside «هنالک» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    16
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 92,
+   "old": "فَصُرْ هُنَّ",
+   "new": "فَصُرْهُنَّ",
+   "count": 1,
+   "why": "2:260: a space inside «فَصُرْهُنَّ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    17
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 92,
+   "old": "جُزْءً ا",
+   "new": "جُزْءًا",
+   "count": 1,
+   "why": "2:260: a space inside «جُزْءًا» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    17
+   ],
+   "file": "book_links.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 92,
+   "target": "q:2:260",
+   "whole": true,
+   "copies": 1,
+   "old": "اِلَیْکَ ثُمَّ اجْعَلْ عَلیٰ کُلِّ جَبَلٍ مِّنْهُنَّ جُزْءً ا ثُمَّ ادْعُهُنَّ یَاْتِیْنَکَ سَعْیًا.",
+   "new": "اِلَیْکَ ثُمَّ اجْعَلْ عَلیٰ کُلِّ جَبَلٍ مِّنْهُنَّ جُزْءًا ثُمَّ ادْعُهُنَّ یَاْتِیْنَکَ سَعْیًا.",
+   "count": 1,
+   "why": "the link's words hold 2:260: a space inside «جُزْءًا» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    18
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 112,
+   "old": "لا وثر",
+   "new": "لاوثر",
+   "count": 1,
+   "why": "an Arabic report: a space inside «لاوثر» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    19
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 118,
+   "old": "الا تقی",
+   "new": "الاتقی",
+   "count": 1,
+   "why": "an Arabic passage: a space inside «الاتقی» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    20
+   ],
+   "file": "book_pages.json",
+   "book": "book-hayyat-e-tayyabah-i",
+   "page": 173,
+   "old": "و صی",
+   "new": "وصی",
+   "count": 1,
+   "why": "an Arabic narration: a space inside «وصی» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    21
+   ],
+   "file": "book_pages.json",
+   "book": "book-hayyat-e-tayyabah-i",
+   "page": 433,
+   "old": "عِصَا بَتَانِ",
+   "new": "عِصَابَتَانِ",
+   "count": 1,
+   "why": "a hadith: a space inside «عِصَابَتَانِ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    22
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-hasht-roza-course",
+   "page": 32,
+   "old": "اَبْنَآءَ هُمْ",
+   "new": "اَبْنَآءَهُمْ",
+   "count": 1,
+   "why": "6:20: a space inside «اَبْنَآءَهُمْ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    23
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-hasht-roza-course",
+   "page": 161,
+   "old": "اَكْذَ بُ",
+   "new": "اَكْذَبُ",
+   "count": 1,
+   "why": "a hadith: a space inside «اَكْذَبُ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    24
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-hasht-roza-course",
+   "page": 162,
+   "old": "\"اِیَّا کُمْ",
+   "new": "\"اِیَّاکُمْ",
+   "count": 1,
+   "why": "a hadith: a space inside «اِیَّاکُمْ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    25
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-hasht-roza-course",
+   "page": 193,
+   "old": "اَلْقُرْ اٰنُ",
+   "new": "اَلْقُرْاٰنُ",
+   "count": 1,
+   "why": "an Arabic sentence: a space inside «اَلْقُرْاٰنُ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    26
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-lataif-aur-tazkiya-e-nafs",
+   "page": 11,
+   "old": "وَالْاِ کْرَام۔",
+   "new": "وَالْاِکْرَام۔",
+   "count": 1,
+   "why": "55:27: a space inside «وَالْاِکْرَام» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    27
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 111,
+   "old": "الْمُسْتَھْزِءِ یْن",
+   "new": "الْمُسْتَھْزِءِیْن",
+   "count": 1,
+   "why": "15:95: a space inside «الْمُسْتَھْزِءِیْن» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    28
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 197,
+   "old": "أَسْوَا قُهَا\"",
+   "new": "أَسْوَاقُهَا\"",
+   "count": 1,
+   "why": "a hadith: a space inside «أَسْوَاقُهَا» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    29
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 226,
+   "old": "یَذْ کُرِ",
+   "new": "یَذْکُرِ",
+   "count": 1,
+   "why": "a hadith: a space inside «یَذْکُرِ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    30
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 228,
+   "old": "لَاَ مَرْتُهُمْ",
+   "new": "لَاَمَرْتُهُمْ",
+   "count": 1,
+   "why": "a hadith: a space inside «لَاَمَرْتُهُمْ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    31
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 232,
+   "old": "تَتَّخِذُوْ ھَا",
+   "new": "تَتَّخِذُوْھَا",
+   "count": 1,
+   "why": "a hadith: a space inside «تَتَّخِذُوْھَا» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    32
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 237,
+   "old": "وَالْاِ لْتِفَاتَ",
+   "new": "وَالْاِلْتِفَاتَ",
+   "count": 1,
+   "why": "a hadith: a space inside «وَالْاِلْتِفَاتَ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    33
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 319,
+   "old": "الْاِ طَاعَةِ وَمَنْ اَطَا عَ اللّٰهَ وَرَ سُوْلَهٗ",
+   "new": "الْاِطَاعَةِ وَمَنْ اَطَاعَ اللّٰهَ وَرَسُوْلَهٗ",
+   "count": 1,
+   "why": "an Arabic sermon: the spaces inside «الْاِطَاعَةِ», «اَطَاعَ», «وَرَسُوْلَهٗ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    34
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-shajarah-e-silsilah-e-nisbaat-e-owaisiah",
+   "page": 3,
+   "old": "اَوْلِيَآءُ هُمُ",
+   "new": "اَوْلِيَآءُهُمُ",
+   "count": 1,
+   "why": "2:257: a space inside «اَوْلِيَآءُهُمُ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    35
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 123,
+   "old": "اَبْنَآءَ کُمْ وَیَسْتَحْیُوْنَ نِسَآءَ کُمْ",
+   "new": "اَبْنَآءَکُمْ وَیَسْتَحْیُوْنَ نِسَآءَکُمْ",
+   "count": 1,
+   "why": "2:49: the spaces inside «اَبْنَآءَکُمْ», «نِسَآءَکُمْ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    36
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 286,
+   "old": "جَآءَ کُمْ",
+   "new": "جَآءَکُمْ",
+   "count": 1,
+   "why": "3:81: a space inside «جَآءَکُمْ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    37
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-8",
+   "page": 107,
+   "old": "لِشُرَ كَآئِنَا ۚ فَمَا كَانَ لِشُرَ كَآئِهِمْ",
+   "new": "لِشُرَكَآئِنَا ۚ فَمَا كَانَ لِشُرَكَآئِهِمْ",
+   "count": 1,
+   "why": "6:136: the spaces inside «لِشُرَكَآئِنَا», «لِشُرَكَآئِهِمْ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    38
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-8",
+   "page": 107,
+   "old": "اِلٰى شُرَ كَآئِهِمْ",
+   "new": "اِلٰى شُرَكَآئِهِمْ",
+   "count": 1,
+   "why": "6:136: a space inside «شُرَكَآئِهِمْ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    39
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 17,
+   "old": "اَخۡبَارِ کُمۡ",
+   "new": "اَخۡبَارِکُمۡ",
+   "count": 1,
+   "why": "9:94: a space inside «اَخۡبَارِکُمۡ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    40
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 106,
+   "old": "جَآءَ كُمْ",
+   "new": "جَآءَكُمْ",
+   "count": 1,
+   "why": "9:128: a space inside «جَآءَكُمْ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    41
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 107,
+   "old": "جَآءَ کُمْ",
+   "new": "جَآءَکُمْ",
+   "count": 1,
+   "why": "9:128: a space inside «جَآءَکُمْ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    42,
+    44
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 297,
+   "old": "جَآءَ کُمُ",
+   "new": "جَآءَکُمُ",
+   "count": 2,
+   "why": "10:108: a space inside «جَآءَکُمُ» taken out (2 times on the page)"
+  },
+  {
+   "content": 73,
+   "items": [
+    43
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 297,
+   "old": "جَآءَ کُمْ",
+   "new": "جَآءَکُمْ",
+   "count": 1,
+   "why": "10:108: a space inside «جَآءَکُمْ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    45
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 23,
+   "old": "لِیَبْلُوَ کُمْ",
+   "new": "لِیَبْلُوَکُمْ",
+   "count": 1,
+   "why": "11:7: a space inside «لِیَبْلُوَکُمْ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    46
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 210,
+   "old": "اَحَدُ کُمَا",
+   "new": "اَحَدُکُمَا",
+   "count": 1,
+   "why": "12:41: a space inside «اَحَدُکُمَا» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    47
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-15",
+   "page": 98,
+   "old": "لَّا تَّخَذُوْكَ",
+   "new": "لَّاتَّخَذُوْكَ",
+   "count": 1,
+   "why": "17:73: a space inside «لَّاتَّخَذُوْكَ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    48
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-17",
+   "page": 67,
+   "old": "اَحَدُ کُمْ",
+   "new": "اَحَدُکُمْ",
+   "count": 1,
+   "why": "a hadith: a space inside «اَحَدُکُمْ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    49
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-17",
+   "page": 133,
+   "old": "اَحَدُ کُمْ",
+   "new": "اَحَدُکُمْ",
+   "count": 1,
+   "why": "a hadith: a space inside «اَحَدُکُمْ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    50
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-19",
+   "page": 87,
+   "old": "اَحَدُ كُمْ",
+   "new": "اَحَدُكُمْ",
+   "count": 1,
+   "why": "a hadith: a space inside «اَحَدُكُمْ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    51
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-20",
+   "page": 36,
+   "old": "اَحَدُ کُمْ",
+   "new": "اَحَدُکُمْ",
+   "count": 1,
+   "why": "a hadith: a space inside «اَحَدُکُمْ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    52
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-israr-ul-harmain",
+   "page": 7,
+   "old": "وجنود ہ",
+   "new": "وجنودہ",
+   "count": 1,
+   "why": "an Arabic passage: a space inside «وجنودہ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    53
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-israr-ul-harmain",
+   "page": 58,
+   "old": "دنیا ھم",
+   "new": "دنیاھم",
+   "count": 1,
+   "why": "an Arabic passage: a space inside «دنیاھم» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    54
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-israr-ul-harmain",
+   "page": 62,
+   "old": "البصار ۃ",
+   "new": "البصارۃ",
+   "count": 1,
+   "why": "an Arabic passage: a space inside «البصارۃ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    55
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-mahafil-e-sheikh",
+   "page": 135,
+   "old": "یبا یعونک انما یبا یعون",
+   "new": "یبایعونک انما یبایعون",
+   "count": 1,
+   "why": "48:10: the spaces inside «یبایعونک», «یبایعون» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    56
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-mahafil-e-sheikh",
+   "page": 135,
+   "old": "او فی بما عھد علیہ اللہ فسیو تیہ",
+   "new": "اوفی بما عھد علیہ اللہ فسیوتیہ",
+   "count": 1,
+   "why": "48:10: the spaces inside «اوفی», «فسیوتیہ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    56
+   ],
+   "file": "book_links.json",
+   "book": "uploads-books-mahafil-e-sheikh",
+   "page": 135,
+   "target": "q:48:10",
+   "whole": true,
+   "copies": 1,
+   "old": "و من او فی بما عھد علیہ اللہ",
+   "new": "و من اوفی بما عھد علیہ اللہ",
+   "count": 1,
+   "why": "the link's words hold 48:10: a space inside «اوفی» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    57
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-naqoosh-e-haq",
+   "page": 6,
+   "old": "و جد نا آ باءنا",
+   "new": "وجدنا آباءنا",
+   "count": 1,
+   "why": "26:74: the spaces inside «وجدنا» (twice), «آباءنا» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    58
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-naqoosh-e-haq",
+   "page": 6,
+   "old": "الا رض",
+   "new": "الارض",
+   "count": 1,
+   "why": "2:22: a space inside «الارض» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    59
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-naqoosh-e-haq",
+   "page": 7,
+   "old": "الا نھٰر",
+   "new": "الانھٰر",
+   "count": 1,
+   "why": "2:25: a space inside «الانھٰر» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    60
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-naqoosh-e-haq",
+   "page": 7,
+   "old": "جاء کم",
+   "new": "جاءکم",
+   "count": 1,
+   "why": "9:128: a space inside «جاءکم» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    61
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-naqoosh-e-haq",
+   "page": 8,
+   "old": "یو من احد کم۔۔۔",
+   "new": "یومن احدکم۔۔۔",
+   "count": 1,
+   "why": "a hadith: the spaces inside «یومن», «احدکم» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    62
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-naqoosh-e-haq",
+   "page": 9,
+   "old": "الا نسان",
+   "new": "الانسان",
+   "count": 1,
+   "why": "95:4: a space inside «الانسان» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    63
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-naqoosh-e-haq",
+   "page": 10,
+   "old": "موٰ دة",
+   "new": "موٰدة",
+   "count": 1,
+   "why": "30:21: a space inside «موٰدة» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    64
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-naqoosh-e-haq",
+   "page": 11,
+   "old": "الشا کرین",
+   "new": "الشاکرین",
+   "count": 1,
+   "why": "7:144: a space inside «الشاکرین» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    65
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-naqoosh-e-haq",
+   "page": 12,
+   "old": "فاذ کرونی اذ کر کم",
+   "new": "فاذکرونی اذکرکم",
+   "count": 1,
+   "why": "2:152: the spaces inside «فاذکرونی», «اذکرکم» (twice) taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    66
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-naqoosh-e-haq",
+   "page": 15,
+   "old": "المو منین",
+   "new": "المومنین",
+   "count": 1,
+   "why": "an Arabic saying: a space inside «المومنین» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    67
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-naqoosh-e-haq",
+   "page": 17,
+   "old": "با لتی",
+   "new": "بالتی",
+   "count": 1,
+   "why": "23:96: a space inside «بالتی» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    68
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-naqoosh-e-haq",
+   "page": 18,
+   "old": "جا ھد و فینا لنھد ینھم",
+   "new": "جاھدو فینا لنھدینھم",
+   "count": 1,
+   "why": "29:69: the spaces inside «جاھدو» (twice), «لنھدینھم» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    69
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-naqoosh-e-haq",
+   "page": 96,
+   "old": "جَآءَ کُمْ",
+   "new": "جَآءَکُمْ",
+   "count": 1,
+   "why": "9:128: a space inside «جَآءَکُمْ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    70
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-naqoosh-e-haq",
+   "page": 96,
+   "old": "رَءُ وْفٌ",
+   "new": "رَءُوْفٌ",
+   "count": 1,
+   "why": "9:128: a space inside «رَءُوْفٌ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    71
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-naqoosh-e-haq",
+   "page": 121,
+   "old": "اَرَءَ یْتَ",
+   "new": "اَرَءَیْتَ",
+   "count": 1,
+   "why": "25:43: a space inside «اَرَءَیْتَ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    72
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 12,
+   "old": "وَکَا نَ",
+   "new": "وَکَانَ",
+   "count": 1,
+   "why": "a hadith: a space inside «وَکَانَ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    73
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 23,
+   "old": "ویز کیهم",
+   "new": "ویزکیهم",
+   "count": 1,
+   "why": "3:164: a space inside «ویزکیهم» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    74
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 31,
+   "old": "واموا لکم",
+   "new": "واموالکم",
+   "count": 1,
+   "why": "a hadith: a space inside «واموالکم» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    75
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 34,
+   "old": "والد خول",
+   "new": "والدخول",
+   "count": 1,
+   "why": "an Arabic saying: a space inside «والدخول» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    76
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 35,
+   "old": "افر ایت من ا تخذ",
+   "new": "افرایت من اتخذ",
+   "count": 1,
+   "why": "45:23: the spaces inside «افرایت», «اتخذ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    77
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 40,
+   "old": "یتد برون",
+   "new": "یتدبرون",
+   "count": 1,
+   "why": "47:24: a space inside «یتدبرون» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    78
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 66,
+   "old": "عندناو علما",
+   "new": "عندنا وعلما",
+   "count": 1,
+   "why": "18:65: «عندناو علما» read «عندنا وعلما», the space moved to the word's end"
+  },
+  {
+   "content": 73,
+   "items": [
+    79
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 80,
+   "old": "احد کم",
+   "new": "احدکم",
+   "count": 1,
+   "why": "a hadith: a space inside «احدکم» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    80
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 81,
+   "old": "الد نیا",
+   "new": "الدنیا",
+   "count": 1,
+   "why": "28:77: a space inside «الدنیا» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    81
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 109,
+   "old": "فا نه",
+   "new": "فانه",
+   "count": 1,
+   "why": "a hadith: a space inside «فانه» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    82
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 116,
+   "old": "للا سلام",
+   "new": "للاسلام",
+   "count": 1,
+   "why": "39:22: a space inside «للاسلام» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    83
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 143,
+   "old": "اکر مکم",
+   "new": "اکرمکم",
+   "count": 1,
+   "why": "49:13: a space inside «اکرمکم» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    84
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 144,
+   "old": "جاء کم",
+   "new": "جاءکم",
+   "count": 1,
+   "why": "9:128: a space inside «جاءکم» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    85
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 148,
+   "old": "جاء ہ الا عمی",
+   "new": "جاءہ الاعمی",
+   "count": 1,
+   "why": "80:2: the spaces inside «جاءہ», «الاعمی» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    86
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 151,
+   "old": "ذکر نا و ا تبع ھو اہ",
+   "new": "ذکرنا و اتبع ھواہ",
+   "count": 1,
+   "why": "18:28: the spaces inside «ذکرنا», «اتبع», «ھواہ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    87
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 156,
+   "old": "یؤ تی رخصه کما یحب ان یؤ تی",
+   "new": "یؤتی رخصه کما یحب ان یؤتی",
+   "count": 1,
+   "why": "a hadith: the spaces inside «یؤتی» (twice) taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    88
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 157,
+   "old": "وا مر",
+   "new": "وامر",
+   "count": 1,
+   "why": "7:199: a space inside «وامر» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    89
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 161,
+   "old": "ابتغو اا لیہ الو سیلة",
+   "new": "ابتغوا الیہ الوسیلة",
+   "count": 1,
+   "why": "5:35: «ابتغو اا لیہ الو سیلة» read «ابتغوا الیہ الوسیلة», the space moved to the word's end"
+  },
+  {
+   "content": 73,
+   "items": [
+    90
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 162,
+   "old": "ذكر نا وا تبع هوا ه وكا ن",
+   "new": "ذكرنا واتبع هواه وكان",
+   "count": 1,
+   "why": "18:28: the spaces inside «ذكرنا», «واتبع», «هواه», «وكان» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    91
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 162,
+   "old": "فا سئلوا",
+   "new": "فاسئلوا",
+   "count": 1,
+   "why": "16:43: a space inside «فاسئلوا» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    92
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 166,
+   "old": "یبا یعونک",
+   "new": "یبایعونک",
+   "count": 1,
+   "why": "48:10: a space inside «یبایعونک» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    93
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 166,
+   "old": "فا نما",
+   "new": "فانما",
+   "count": 1,
+   "why": "48:10: a space inside «فانما» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    94
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 166,
+   "old": "فسیو تیہ",
+   "new": "فسیوتیہ",
+   "count": 1,
+   "why": "48:10: a space inside «فسیوتیہ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    95
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 170,
+   "old": "شفا عته",
+   "new": "شفاعته",
+   "count": 1,
+   "why": "a hadith: a space inside «شفاعته» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    96
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 173,
+   "old": "قو مہ",
+   "new": "قومہ",
+   "count": 1,
+   "why": "an Arabic saying: a space inside «قومہ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    97
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 178,
+   "old": "اتخذو نی",
+   "new": "اتخذونی",
+   "count": 1,
+   "why": "5:116: a space inside «اتخذونی» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    98
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 178,
+   "old": "امر تنی",
+   "new": "امرتنی",
+   "count": 1,
+   "why": "5:117: a space inside «امرتنی» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    99
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 191,
+   "old": "للنا س",
+   "new": "للناس",
+   "count": 1,
+   "why": "3:110: a space inside «للناس» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    100
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 197,
+   "old": "یو ا دون من حاد اللّٰہ و رسو لہ",
+   "new": "یوادون من حاد اللّٰہ و رسولہ",
+   "count": 1,
+   "why": "58:22: the spaces inside «یوادون» (twice), «رسولہ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    101
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 200,
+   "old": "ملا ئکۃ",
+   "new": "ملائکۃ",
+   "count": 1,
+   "why": "17:95: a space inside «ملائکۃ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    102
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 223,
+   "old": "یؤجر کم",
+   "new": "یؤجرکم",
+   "count": 1,
+   "why": "46:31: a space inside «یؤجرکم» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    103
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 237,
+   "old": "الذ ین",
+   "new": "الذین",
+   "count": 1,
+   "why": "49:1: a space inside «الذین» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    104
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 239,
+   "old": "دعآ ء",
+   "new": "دعآء",
+   "count": 1,
+   "why": "24:63: a space inside «دعآء» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    105
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 243,
+   "old": "احد کم",
+   "new": "احدکم",
+   "count": 1,
+   "why": "a hadith: a space inside «احدکم» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    106
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 245,
+   "old": "ینا دونک من ورآء الحجرات اکثر ھم",
+   "new": "ینادونک من ورآء الحجرات اکثرھم",
+   "count": 1,
+   "why": "49:4: the spaces inside «ینادونک», «اکثرھم» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    107
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 246,
+   "old": "صبر و احتی",
+   "new": "صبروا حتی",
+   "count": 1,
+   "why": "49:5: «صبر و احتی» read «صبروا حتی», the space moved to the word's end"
+  },
+  {
+   "content": 73,
+   "items": [
+    108
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 246,
+   "old": "صبر وا",
+   "new": "صبروا",
+   "count": 1,
+   "why": "49:5: a space inside «صبروا» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    109
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 252,
+   "old": "لتو منو با للہ ورسولہ وتعزر وہ",
+   "new": "لتومنو باللہ ورسولہ وتعزروہ",
+   "count": 1,
+   "why": "48:9: the spaces inside «لتومنو», «باللہ», «وتعزروہ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    110
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 270,
+   "old": "اطا ع",
+   "new": "اطاع",
+   "count": 1,
+   "why": "4:80: a space inside «اطاع» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    111
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 272,
+   "old": "یا تیک",
+   "new": "یاتیک",
+   "count": 1,
+   "why": "15:99: a space inside «یاتیک» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    112
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-nisbat-owaisiah",
+   "page": 13,
+   "old": "کَالْاَ نْعَامِ",
+   "new": "کَالْاَنْعَامِ",
+   "count": 1,
+   "why": "7:179: a space inside «کَالْاَنْعَامِ» taken out"
+  },
+  {
+   "content": 73,
+   "items": [
+    113
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-nisbat-owaisiah",
+   "page": 87,
+   "old": "جَاھَدُوْ افِینَا لَنَھدِ یَنَّھُم",
+   "new": "جَاھَدُوْا فِینَا لَنَھدِیَنَّھُم",
+   "count": 1,
+   "why": "29:69: «جَاھَدُوْ افِینَا لَنَھدِ یَنَّھُم» read «جَاھَدُوْا فِینَا لَنَھدِیَنَّھُم», the space moved to the word's end"
+  },
+  {
+   "content": 73,
+   "items": [
+    113
+   ],
+   "file": "book_links.json",
+   "book": "uploads-books-tareeq-nisbat-owaisiah",
+   "page": 87,
+   "target": "q:29:69",
+   "whole": true,
+   "copies": 1,
+   "old": "وَالَّذِینَ جَاھَدُوْ افِینَا",
+   "new": "وَالَّذِینَ جَاھَدُوْا فِینَا",
+   "count": 1,
+   "why": "the link's words hold 29:69: «جَاھَدُوْ افِینَا» read «جَاھَدُوْا فِینَا», the space moved to the word's end"
+  },
+  {
+   "content": 73,
+   "items": [
+    114
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tasawwuf-aur-tameer-e-seraat",
+   "page": 36,
+   "old": "اِذْ هَبْ",
+   "new": "اِذْهَبْ",
+   "count": 1,
+   "why": "20:24: a space inside «اِذْهَبْ» taken out"
   }
  ]
 }

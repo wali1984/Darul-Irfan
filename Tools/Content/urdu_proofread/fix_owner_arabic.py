@@ -1,5 +1,6 @@
 """Arabic changed place by place in the books and articles: content 70 (the owner approved item by item) and
-content 71 (on the owner's word to validate and correct), 9 December 2026.
+content 71 (on the owner's word to validate and correct), 9 December 2026; content 73 (spaces inside words of
+quoted Arabic), 10 December 2026.
 
     python Tools/Content/urdu_proofread/fix_owner_arabic.py            report only
     python Tools/Content/urdu_proofread/fix_owner_arabic.py --write    write the seed files it names
@@ -23,6 +24,16 @@ typed; the links whose words hold them; and 39:23 on Tareeq-e-Nisbat-e-Owaisiah 
 p153). No word of an ayah changes but that one. Each place was found in the app's Qur'an by the words on both
 sides and checked (only the typed letter goes; only spacing and the signs the app's Qur'an has there come in):
 `outputs/darul-urdu-recheck-2026-12-09/work/f31/` (f31_build_71.py, validate_71.py, content-71-changes.html).
+
+Content 73 (marked "content": 73), on that same word and the owner's ask of 10 December 2026 (~10:55 New York)
+to put right the formatting of the books: 114 places on 100 pages of 22 books where the text has a space inside
+a word of quoted Arabic (an ayah, a hadith, a saying: «فذ بحوھا», «جَآءَ کُمْ», «یبا یعونک»), each taken out, or,
+where it stands a letter off («مَا ذَاتَریٰ»), moved to the word's end; with the 3 links whose words hold such a
+place. No letter or sign changes, nor their order: each page less its spaces is the same before and after.
+Words the app's Qur'an itself writes apart at that ayah stay apart («كَاَ لْفِ» 22:47, «ذٰ لِكَ» 47:4, «ضا لا»
+93:7), and so do «وَ» and «فَ» set apart. Built and checked by `outputs/darul-format-2026-12-10/work/arabic-spacing/`
+(build73.py, gen73.py): applied in this order, every place reads as built, every earlier change still reads as
+written, and every link on those pages still finds its words at the same place.
 
 Each change names its file (book_pages.json, library_items.json or book_links.json), its place (a page; an
 article and its field; a page's link by the ayah it opens), the text there before ("old"), the text after

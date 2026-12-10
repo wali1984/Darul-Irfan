@@ -101,7 +101,12 @@ writes with `--write`, and each leaves the seed alone where it is not as the ste
    replaced by the signs the app's Qur'an has at that very place (or, where it has another sign there,
    by the small sign the book typed), with the 47 links whose words hold them; and 39:23 on
    Tareeq-e-Nisbat-e-Owaisiah p160 («عَلٰى» → «اِلٰى», as on p153). Built and checked place by place by
-   `outputs/darul-urdu-recheck-2026-12-09/work/f31/f31_build_71.py` and `validate_71.py`. Each change
+   `outputs/darul-urdu-recheck-2026-12-09/work/f31/f31_build_71.py` and `validate_71.py`. Content 73, on
+   the owner's ask of 10 December 2026 to put right the books' formatting: 114 places on 100 pages of 22 books
+   where a space stood inside a word of quoted Arabic (an ayah, a hadith, a saying), each taken out or moved
+   to the word's end, with the 3 links whose words hold such a place; no letter or sign changes, and words
+   the app's Qur'an itself writes apart stay apart (built by
+   `outputs/darul-format-2026-12-10/work/arabic-spacing/build73.py` and `gen73.py`). Each change
    names its place, its old and new text and how often the old stands there; nothing is written unless
    every place is as listed. Writes `book_pages.json`, `library_items.json` and `book_links.json`, and
    `verify_arabic.py` lets them change there only.
