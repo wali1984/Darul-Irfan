@@ -299,7 +299,10 @@ test("every other site is unchanged; North America only swaps its Halqah (and it
       const request = () => new Request(`https://${host}${path}`);
       const [now, then] = await Promise.all([sites.worker.fetch(request(), platform.env), base.worker.fetch(request(), platform.env)]);
       assert.equal(now.status, then.status, `${host}${path} status`);
-      assert.equal(headersOf(now), headersOf(then), `${host}${path} headers`);
+      // Owner 2026-12-10, on purpose: the stage picture's policy lets in no font host (its faces are the
+      // site's own; stage.test.mjs holds it); the deployed side is read as that for /broadcast alone.
+      const stagePolicy = text => path.startsWith("/broadcast") ? text.replace(" https://fonts.googleapis.com", "").replace(" https://fonts.gstatic.com", "") : text;
+      assert.equal(headersOf(now), stagePolicy(headersOf(then)), `${host}${path} headers`);
       let [a, b] = [withoutLeader(lf(await now.text())), lf(await then.text())];
       if (northAmerica) {
         if (a.includes(OLD)) assert.ok(a.includes(NEW), `${host}${path} names the new Halqah`);

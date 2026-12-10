@@ -222,8 +222,13 @@ const SECURITY = {
 const html = (body, maxAge = 60, headers = {}) => new Response(body, {
   headers: { "content-type": "text/html; charset=utf-8", "cache-control": `public, max-age=${maxAge}`, ...SECURITY, ...headers },
 });
+// The stage picture (/broadcast, its strips and ?fit=1) draws its faces from the site itself
+// (src/faces.js), so its policy lets in no font host; every other page keeps Google's.
+const STAGE_POLICY = SECURITY["content-security-policy"]
+  .replace(" https://fonts.googleapis.com", "").replace(" https://fonts.gstatic.com", "");
+const STAGE = { "content-security-policy": STAGE_POLICY };
 // /broadcast?fit=1 holds the stage page itself in a frame (its own address, nothing else).
-const FIT_FRAME = { "content-security-policy": SECURITY["content-security-policy"].replace("frame-src ", "frame-src 'self' ") };
+const FIT_FRAME = { "content-security-policy": STAGE_POLICY.replace("frame-src ", "frame-src 'self' ") };
 // The Zikr page plays its Halqah's YouTube video, so that player may start by itself.
 const VIDEO_PERMISSIONS = { "permissions-policy": 'camera=(), microphone=(), geolocation=(), autoplay=(self "https://www.youtube-nocookie.com")' };
 const jsonResponse = (status, body) => new Response(JSON.stringify(body), {
@@ -351,7 +356,7 @@ export default {
       if (halqah === "our-sheikh" && strip !== null && strip.startsWith("source-")) {
         const from = strip.slice("source-".length);
         if (!Object.hasOwn(SOURCES, from)) return new Response("Unknown source", { status: 404, headers: { "cache-control": "no-store" } });
-        return html(sourceStripPage(from, url.searchParams.get("on") === "white" ? "white" : "black"), 0);
+        return html(sourceStripPage(from, url.searchParams.get("on") === "white" ? "white" : "black"), 0, STAGE);
       }
       // ?source=live follows the live feed (data.json's source), as the relay's box does.
       const askedSource = url.searchParams.get("source");
@@ -363,7 +368,7 @@ export default {
           .find(l => l && l.key === (strip ?? named) && typeof l.name === "string" && l.name);
         if (!known) return new Response("Unknown leader", { status: 404, headers: { "cache-control": "no-store" } });
         leader = { heading: String(known.heading ?? ""), name: known.name, suffix: String(known.suffix ?? "") };
-        if (strip !== null) return html(leaderStripPage(leader, url.searchParams.get("on") === "white" ? "white" : "black"), 0);
+        if (strip !== null) return html(leaderStripPage(leader, url.searchParams.get("on") === "white" ? "white" : "black"), 0, STAGE);
       }
       // ?stage=<id> (&roll=0..1 for the Shajra): that stage drawn ahead of
       // time, so the relay has every picture ready and swaps it the moment
@@ -384,9 +389,9 @@ export default {
         const now = await data(env, key);
         now.halqahs = now.halqahs.map(h => h.id === halqah ? { ...h, live: { kind: "zikr", title: "Preview", startedAt: "preview" }, stage } : h);
         const roll = Math.min(1, Math.max(0, Number(url.searchParams.get("roll")) || 0));
-        return html(broadcastPage(site, now, halqah, { roll }, leader, source), 0);
+        return html(broadcastPage(site, now, halqah, { roll }, leader, source), 0, STAGE);
       }
-      return html(broadcastPage(site, await data(env, key), halqah, null, leader, source), 0);
+      return html(broadcastPage(site, await data(env, key), halqah, null, leader, source), 0, STAGE);
     }
     if (url.pathname === "/method-of-zikr") return html(methodPage(site, others, { footer: !zikrInterface }), 3600);
     if (url.pathname === "/shajra") return html(shajraPage(site, others, { footer: !zikrInterface }), 3600);

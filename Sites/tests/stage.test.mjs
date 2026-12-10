@@ -220,6 +220,16 @@ test("the stage picture's faces come from the site itself, Google's own files an
     for (const family of ["Cormorant Garamond", "Inter", "Amiri", "Noto Nastaliq Urdu"]) assert.ok(body.includes(`font-family:'${family}'`), `${path} ${family}`);
     for (const m of body.matchAll(/src:url\(\/fonts\/([a-z0-9-]+\.woff2)\) format\('woff2'\)/g)) faces.add(m[1]);
   }
+  // Its policy lets in no font host either (the fit frame's too); the other pages keep Google's.
+  for (const path of [...pages, "/broadcast?fit=1&leader=live&source=live"]) {
+    const policy = (await sites.worker.fetch(new Request(`https://oursheikh.wajidali.us${path}`), platform.env)).headers.get("content-security-policy");
+    assert.doesNotMatch(policy, /fonts\.googleapis|fonts\.gstatic/, path);
+    assert.match(policy, /font-src 'self' data:/, path);
+    assert.match(policy, /default-src 'self'/, path);
+  }
+  const home = (await sites.worker.fetch(new Request("https://oursheikh.wajidali.us/method-of-zikr"), platform.env)).headers.get("content-security-policy");
+  assert.match(home, /style-src 'self' 'unsafe-inline' https:\/\/fonts\.googleapis\.com/);
+  assert.match(home, /font-src 'self' https:\/\/fonts\.gstatic\.com data:/);
   assert.equal(faces.size, 13);
   for (const name of faces) {
     const reply = await sites.worker.fetch(new Request(`https://oursheikh.wajidali.us/fonts/${name}`), platform.env);
