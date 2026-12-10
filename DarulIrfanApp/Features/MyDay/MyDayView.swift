@@ -16,7 +16,10 @@ import SwiftUI
 /// Friday) and the streak; the Fasting record; the day's tasks; the way to
 /// Private notes. Each part opens its full page from its card. A new day
 /// slides in from the side time moves to (it fades under Reduce Motion).
-/// Works with no account and keeps everything on this device.
+/// Each time the page comes on the screen the head's ring draws afresh, and
+/// the head drifts as the page scrolls past it (owner's list of 9 December
+/// 2026, item 4: "My Day page over all is static and has no effects or
+/// animations"). Works with no account and keeps everything on this device.
 @MainActor
 struct MyDayView: View {
     let dependencies: AppDependencies
@@ -38,7 +41,16 @@ struct MyDayView: View {
     @State private var isAdding = false
     @State private var showsSuggestions = false
     @State private var isSharingReport = false
+    /// The page has been on the screen before: coming back, its head's ring
+    /// draws afresh (owner's list of 9 December 2026, item 4).
+    @State private var hasAppeared = false
+    @State private var returns = 0
+    /// The page is on the screen now.
+    @State private var onScreen = false
     @Namespace private var zoom
+    /// The chosen day's capsule in the prayer card's week, which slides from
+    /// one day's card to the next.
+    @Namespace private var weekPill
     @Environment(\.locale) private var locale
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.scenePhase) private var scenePhase
@@ -145,7 +157,12 @@ struct MyDayView: View {
         .onAppear {
             store.loadIfNeeded()
             refreshToday()
+            // Back after leaving the screen (not a second call on the way in).
+            if hasAppeared && !onScreen { returns += 1 }
+            hasAppeared = true
+            onScreen = true
         }
+        .onDisappear { onScreen = false }
         .task {
             await load()
             // From now on a day chosen comes in with its day, not in turns.
@@ -230,6 +247,8 @@ struct MyDayView: View {
         let rises = !introduced
         return VStack(alignment: .leading, spacing: DISpacing.md) {
             hero(proxy)
+                // Drifts and fades as the page scrolls past it.
+                .diParallaxHero()
                 .myDayArrive(delay: 0.04, rises: rises)
             MyDayPracticeCard(
                 store: store,
@@ -250,6 +269,7 @@ struct MyDayView: View {
                 editable: editable,
                 schedule: prayerSchedule(on: noon(of: day)),
                 zoom: zoom,
+                weekPill: weekPill,
                 onSelect: { choose($0) }
             )
             .id(MyDayPart.prayers)
@@ -308,6 +328,9 @@ struct MyDayView: View {
             practicesTotal: store.practices.count,
             prayed: prayers.prayedCount(on: chosenDay),
             fast: store.fast(on: chosenDay),
+            replay: returns,
+            isOnScreen: onScreen,
+            settled: introduced,
             onOpen: { part in
                 if reduceMotion {
                     proxy.scrollTo(part, anchor: .top)

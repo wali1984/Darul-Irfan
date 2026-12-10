@@ -557,6 +557,35 @@ struct MyDayLockedNote: View {
     }
 }
 
+// MARK: - The chosen day's capsule
+
+/// The names the chosen day's capsule is matched by, so that it slides from
+/// day to day: one name for the whole strip of days, and one for each week
+/// of the prayer card (a day of another week comes in with its own week).
+/// Under Reduce Motion every day has a name of its own, and nothing slides.
+enum MyDayPillID {
+    static func strip(dayKey: String, reduceMotion: Bool) -> String {
+        reduceMotion ? "my-day-strip-pill-" + dayKey : "my-day-strip-pill"
+    }
+
+    static func week(dayKey: String, weekKey: String, reduceMotion: Bool) -> String {
+        reduceMotion ? "my-day-week-pill-day-" + dayKey : "my-day-week-pill-" + weekKey
+    }
+}
+
+extension View {
+    /// The chosen day's capsule, matched by `id`; with no namespace it
+    /// stands where it is.
+    @ViewBuilder
+    func myDayMatched(_ id: String, in namespace: Namespace.ID?) -> some View {
+        if let namespace {
+            matchedGeometryEffect(id: id, in: namespace)
+        } else {
+            self
+        }
+    }
+}
+
 // MARK: - From a card to its full page
 
 extension View {

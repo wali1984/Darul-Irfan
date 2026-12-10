@@ -173,6 +173,9 @@ struct MyDayPrayerCard: View {
     /// The chosen day's prayer times at the person's place; nil with no place.
     let schedule: PrayerDaySchedule?
     let zoom: Namespace.ID
+    /// The page's own: the week's capsule slides from this day's card to the
+    /// next one's.
+    var weekPill: Namespace.ID? = nil
     let onSelect: (Date) -> Void
 
     @State private var showsInfo = false
@@ -206,7 +209,7 @@ struct MyDayPrayerCard: View {
             if complete && isToday {
                 MyDayDoneLine(text: Text("MashaAllah — a full day of prayer. Keep going gently."))
             }
-            MyDayPrayerWeek(model: model, day: day, today: today, onSelect: onSelect)
+            MyDayPrayerWeek(model: model, day: day, today: today, pill: weekPill, onSelect: onSelect)
             if let summary = model.summary, summary.currentStreakDays > 0 {
                 MyDayStreakChip(days: summary.currentStreakDays)
                     .transition(.opacity)
@@ -397,24 +400,36 @@ struct PrayerBeads: View {
 /// The chosen day's week, Saturday to Friday, closing on Jumu'ah: each day
 /// with its date and its five prayers as dots, Fajr at the top. A tap chooses
 /// that day for the whole page; a day after today, or older than the days
-/// that can be changed (`MyDayReach`), is shown and not chosen.
+/// that can be changed (`MyDayReach`), is shown and not chosen. The chosen
+/// day's emerald capsule slides to a day chosen in the same week (owner's
+/// list of 9 December 2026, item 4); under Reduce Motion it does not move.
 @MainActor
 struct MyDayPrayerWeek: View {
     let model: MyDayPrayerModel
     let day: Date
     let today: Date
+    /// What the capsule is matched in, from one day's card to the next; nil,
+    /// it stands where it is.
+    var pill: Namespace.ID? = nil
     let onSelect: (Date) -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let calendar = model.calendar
+        let pillID = MyDayPillID.week(
+            dayKey: DayKey.make(from: day, timeZone: calendar.timeZone),
+            weekKey: DayKey.make(from: MyDayCalendar.weekStart(containing: day, calendar: calendar), timeZone: calendar.timeZone),
+            reduceMotion: reduceMotion
+        )
         HStack(spacing: 4) {
             ForEach(MyDayCalendar.week(containing: day, calendar: calendar), id: \.self) { weekDay in
-                column(weekDay, calendar: calendar)
+                column(weekDay, calendar: calendar, pillID: pillID)
             }
         }
     }
 
-    private func column(_ weekDay: Date, calendar: Calendar) -> some View {
+    private func column(_ weekDay: Date, calendar: Calendar, pillID: String) -> some View {
         let selected = calendar.isDate(weekDay, inSameDayAs: day)
         let isToday = calendar.isDate(weekDay, inSameDayAs: today)
         let open = MyDayReach.isEditable(weekDay, today: today, calendar: calendar)
@@ -448,7 +463,15 @@ struct MyDayPrayerWeek: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
-            .background(selected ? AnyShapeStyle(TodayGradients.emerald) : AnyShapeStyle(TodayPalette.chipFill), in: shape)
+            .background {
+                if selected {
+                    shape
+                        .fill(TodayGradients.emerald)
+                        .myDayMatched(pillID, in: pill)
+                } else {
+                    shape.fill(TodayPalette.chipFill)
+                }
+            }
             .overlay(shape.strokeBorder(isToday && !selected ? TodayPalette.accent : Color.clear, lineWidth: 1.5))
             .contentShape(shape)
         }
