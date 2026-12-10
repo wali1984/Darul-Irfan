@@ -63,9 +63,32 @@ picture = sp.StagePicture("https://example.invalid/broadcast", "https://platform
 drawn: list[tuple[str, str]] = []
 
 
+def picture_of(light: bool) -> bytes:
+    """A 1920x1080 PNG: the stage's dark green with a light card on a fifth
+    of it (as Hazrat ji's card), or a white page with a grey band (as the
+    firewall's "Sorry, you have been blocked")."""
+    import io
+
+    from PIL import Image
+    if light:
+        image = Image.new("RGB", (1920, 1080), (255, 255, 255))
+        image.paste((235, 235, 235), (0, 176, 1920, 690))
+        image.paste((190, 35, 40), (880, 416, 1040, 576))
+    else:
+        image = Image.new("RGB", (1920, 1080), (4, 21, 15))
+        image.paste((245, 245, 240), (96, 258, 936, 728))
+        image.paste((10, 59, 44), (1010, 205, 1830, 790))
+    out = io.BytesIO()
+    image.save(out, format="PNG")
+    return out.getvalue()
+
+
+STAGE_PNG, BLOCKED_PNG = picture_of(False), picture_of(True)
+
+
 def fake_capture(url: str, out: Path, priority: str = "below") -> bool:
     drawn.append((out.stem, priority))
-    out.write_bytes(b"png")
+    out.write_bytes(STAGE_PNG)
     return True
 
 
@@ -167,6 +190,48 @@ fresh.capture("https://example.invalid", folder / "y.png")
 idle, below = getattr(subprocess, "IDLE_PRIORITY_CLASS", 0), getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
 check(len(flags) == 2 and flags[0] & idle and flags[1] & below and not flags[1] & idle,
       "Edge started at idle priority for ready pictures, below normal for the live page")
+
+# A light capture is no stage picture (10 December: the new relay server was
+# outside the sites' firewall and every ready picture was its block page).
+check(sp.looks_like_stage(STAGE_PNG) and not sp.looks_like_stage(BLOCKED_PNG) and not sp.looks_like_stage(b"not a picture"),
+      "the stage (dark, its light card included) can be the stage; a white page or no picture cannot")
+shots = {"png": STAGE_PNG}
+said_lines: list[str] = []
+fresh.log = said_lines.append
+fresh.page_status = lambda url: 403
+
+
+class WritingEdge(FakeEdge):
+    """Edge as far as its screenshot: writes shots["png"] where it is told."""
+
+    def __init__(self, args, **kwargs):  # noqa: ANN001, ANN003
+        super().__init__(args, **kwargs)
+        shot = next(a for a in args if a.startswith("--screenshot=")).split("=", 1)[1]
+        Path(shot).write_bytes(shots["png"])
+
+
+fresh.subprocess.Popen = WritingEdge
+kept = folder / "kept.png"
+check(fresh.capture("https://example.invalid", kept) and kept.read_bytes() == STAGE_PNG, "a stage capture is kept")
+shots["png"] = BLOCKED_PNG
+check(not fresh.capture("https://example.invalid", kept) and kept.read_bytes() == STAGE_PNG
+      and any("no stage picture" in line and "403" in line for line in said_lines),
+      f"a light capture is refused, the last picture kept, and the page's answer said: {said_lines[-1:]}")
+shots["png"] = STAGE_PNG
+
+# A light picture already among the ready ones is never shown, and is drawn again as missing.
+light = sp.StagePicture("https://example.invalid/broadcast", "https://platform.invalid", "our-sheikh", folder / "stage.png")
+light.ready_dir.mkdir(exist_ok=True)
+for name, _ in light._ready_items():
+    (light.ready_dir / f"{name}.png").write_bytes(STAGE_PNG)
+(light.ready_dir / "latifa-2.png").write_bytes(BLOCKED_PNG)
+check(light.ready("latifa-2") is None and light.ready("latifa-1") == STAGE_PNG, "a light ready picture is not shown; a stage one is")
+drawn.clear()
+sp.capture = fake_capture
+sp.in_session_hours = lambda now=None: True
+light.prepare()
+check(drawn == [("latifa-2", "idle")] and light.ready("latifa-2") == STAGE_PNG,
+      f"in the Zikr's hours the light one is drawn again as missing, and shown once it is the stage: {drawn}")
 
 # The Shajra: 57 s (measured on the recordings), a line every 4 s.
 check(sp.SHAJRA_SECONDS == 57.0, f"SHAJRA_SECONDS is 57 s ({sp.SHAJRA_SECONDS})")

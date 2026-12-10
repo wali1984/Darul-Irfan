@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -21,6 +22,13 @@ USER_AGENT = "DarulIrfanRelay/1.0"
 REFRESH_EVERY = 600  # re-capture anyway, in case the page's look changed
 RETRY_AFTER = 300  # after a failed capture: Edge is the heaviest thing on the server
 MIN_COMMIT_MB = 2500  # Edge is never started with less memory than this left
+# A capture lighter than this (its mean grey, 0-255) is no stage picture and
+# never goes to the stream: the stage is drawn on dark green (every stage
+# measured 55-58, Hazrat ji's light card included), while a browser's error
+# page or the sites' firewall page is white - "Sorry, you have been blocked"
+# measured 245 (10 December: the new relay server was outside the firewall's
+# list, and all 32 ready pictures were that page).
+LIGHTEST_STAGE = 140
 
 # Every stage's picture drawn ahead of time (/broadcast?stage=<id>), so the
 # stream's picture changes the moment the stage does: a capture after the
@@ -179,10 +187,47 @@ def capture(url: str, out: Path, priority: str = "below") -> bool:
         if not shot.exists() or shot.stat().st_size < 1000:
             log("capture produced no picture")
             return False
+        png = shot.read_bytes()
+        if not looks_like_stage(png):
+            log(f"capture is no stage picture (a light page: the page answers this server {page_status(url)}): "
+                "not used, the last picture stays")
+            return False
         temp = out.with_suffix(".tmp.png")
-        temp.write_bytes(shot.read_bytes())
+        temp.write_bytes(png)
         temp.replace(out)
     return True
+
+
+def looks_like_stage(png: bytes) -> bool:
+    """Whether a capture can be the stage: no lighter than LIGHTEST_STAGE.
+    A capture that is no picture at all cannot be; with no way to look
+    (Pillow missing), every picture can, as before."""
+    try:
+        import io
+
+        from PIL import Image, ImageStat
+    except ImportError:
+        return True
+    try:
+        with Image.open(io.BytesIO(png)) as image:
+            grey = image.convert("L").resize((64, 36))
+        return ImageStat.Stat(grey).mean[0] <= LIGHTEST_STAGE
+    except Exception:  # noqa: BLE001 - not a picture
+        return False
+
+
+def page_status(url: str) -> int | str:
+    """What the page answers this server (its HTTP status, or why there is
+    none): said beside a capture that is no stage, to tell the firewall from
+    an error."""
+    try:
+        request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(request, timeout=15) as response:
+            return response.status
+    except urllib.error.HTTPError as error:
+        return error.code
+    except Exception as error:  # noqa: BLE001 - only for the log
+        return type(error).__name__
 
 
 def _priority_flag(priority: str) -> int:
@@ -216,6 +261,14 @@ class StagePicture:
         self.slot_done: str | None = None  # the prepare slot already drawn ("YYYY-MM-DD HH")
         self.scheduled = False
 
+    def _usable(self, path: Path) -> bool:
+        """A ready picture that can be the stage; one that cannot (drawn
+        before light captures were refused) counts as missing."""
+        try:
+            return looks_like_stage(path.read_bytes())
+        except OSError:
+            return False
+
     def _ready_items(self) -> list[tuple[str, dict]]:
         items = []
         for stage in READY_STAGES:
@@ -238,6 +291,8 @@ class StagePicture:
         if cached and cached[0] == mtime:
             return cached[1]
         png = path.read_bytes()
+        if not looks_like_stage(png):
+            png = None  # a page drawn before the light ones were refused: the live page is captured instead
         self.ready_cache[name] = (mtime, png)
         return png
 
@@ -258,7 +313,7 @@ class StagePicture:
             drawn = 0
             for name, params in self._ready_items():
                 path = self.ready_dir / f"{name}.png"
-                if path.exists() and (only_missing or time.time() - path.stat().st_mtime < limit):
+                if path.exists() and (only_missing or time.time() - path.stat().st_mtime < limit) and self._usable(path):
                     continue
                 if not only_missing and (in_session_hours() or self.live()):
                     # A Zikr began while a fresh set was being drawn: the
