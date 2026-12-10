@@ -97,6 +97,37 @@ test("/broadcast?strip= is the leader's heading alone on black or white, for the
   }
 });
 
+test("the \"live from\" box at the foot of Our Sheikh's picture: drawn only when asked, its strips alone on black or white (owner 2026-12-10)", async () => {
+  const BOX = '<div class="source"><i></i><span>Live from the Paltalk room</span><span>·</span><b>Our Sheikh</b></div>';
+  // The relay lays it on, as the leader's heading: the picture itself carries none unless asked.
+  for (const path of ["/broadcast", "/broadcast?stage=latifa-2", "/broadcast?stage=latifa-2&leader=sheikh", "/broadcast?source=nowhere"]) {
+    assert.doesNotMatch(await get("oursheikh.wajidali.us", path), /class="source"/, path);
+  }
+  const looked = await get("oursheikh.wajidali.us", "/broadcast?stage=latifa-2&leader=ghazi-faiz&source=paltalk");
+  assert.ok(looked.includes(BOX));
+  assert.match(looked, /const leader = \{"heading":"Zikr led by Khalifa-e-Majaz","name":"Ghazi Faiz","suffix":""\};/);
+  assert.ok((await get("oursheikh.wajidali.us", "/broadcast?source=app")).includes('<div class="source"><i></i><span>Live from the Darul Irfan</span><span>·</span><b>Our Sheikh</b></div>'));
+  // The band and the leader's line stand 30 dots higher for it; the box sits at the foot.
+  assert.match(looked, /\.sheikh \.stage\.on\{padding-top:130px;padding-bottom:204px\}/);
+  assert.match(looked, /\.stage \.leader\{position:fixed;left:0;right:0;top:888px;/);
+  assert.match(looked, /\.source\{position:fixed;z-index:4;left:50%;bottom:14px;/);
+  for (const [on, colour] of [["black", "#000"], ["white", "#fff"], ["", "#000"]]) {
+    const reply = await sites.worker.fetch(new Request(`https://oursheikh.wajidali.us/broadcast?strip=source-paltalk${on ? `&on=${on}` : ""}`), platform.env);
+    assert.equal(reply.status, 200);
+    const body = await reply.text();
+    assert.ok(body.includes(`html,body{background:${colour}}</style>`), on);
+    assert.ok(body.includes(BOX));
+    assert.doesNotMatch(body, /class="photo"|class="now"|class="mast"|class="leader"|id="sky"|class="aurora"|class="brandline"|<script/);
+  }
+  const unknown = await sites.worker.fetch(new Request("https://oursheikh.wajidali.us/broadcast?strip=source-nowhere"), platform.env);
+  assert.equal(unknown.status, 404); assert.equal(await unknown.text(), "Unknown source");
+  // Another Halqah's picture never carries it.
+  platform.state.otherLive = "north-america-evening-zikr";
+  try {
+    assert.doesNotMatch(await get(PREVIEW, "/broadcast?site=namerica&halqah=north-america-evening-zikr&source=paltalk"), /class="source"/);
+  } finally { platform.state.otherLive = null; }
+});
+
 test("the websites' own stage keeps the leader's place under both cards, before the order of the Zikr; another Halqah's picture is as it was", async () => {
   const body = await get("oursheikh.wajidali.us");
   for (const id of ["sheikh-stage", "p-stage"]) {

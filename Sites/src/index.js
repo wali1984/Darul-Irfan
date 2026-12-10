@@ -9,7 +9,7 @@
 // no link to another site); a Halqah's own Zikr is in the app. north-america. is
 // the one page that is a Halqah's own (owner 2026-11-17), reached only by its
 // own address.
-import { broadcastPage, homePage, leaderStripPage } from "./home.js";
+import { SOURCES, broadcastPage, homePage, leaderStripPage, sourceStripPage } from "./home.js";
 import { previewStage } from "./stage.js";
 import { nextZikr, schedule } from "./times.js";
 import { zikrPage } from "./zikr-page.js";
@@ -305,6 +305,16 @@ export default {
       // follows the session's own. The texts are the platform's (its sheikh-stage answer).
       let leader = null;
       const strip = url.searchParams.get("strip"), named = url.searchParams.get("leader");
+      // The "live from" box at the foot of Our Sheikh's picture (owner 2026-12-10): laid on by the
+      // relay as the leader's heading is, from ?strip=source-<source>&on=black|white;
+      // ?source=<source> draws a picture with it, to look at one.
+      if (halqah === "our-sheikh" && strip !== null && strip.startsWith("source-")) {
+        const from = strip.slice("source-".length);
+        if (!Object.hasOwn(SOURCES, from)) return new Response("Unknown source", { status: 404, headers: { "cache-control": "no-store" } });
+        return html(sourceStripPage(from, url.searchParams.get("on") === "white" ? "white" : "black"), 0);
+      }
+      const askedSource = url.searchParams.get("source");
+      const source = halqah === "our-sheikh" && askedSource !== null && Object.hasOwn(SOURCES, askedSource) ? askedSource : null;
       if (halqah === "our-sheikh" && named === "live" && strip === null) leader = "live";
       else if (halqah === "our-sheikh" && (strip !== null || named !== null)) {
         const sheikh = await api(env, "/v1/public/sheikh-stage");
@@ -324,9 +334,9 @@ export default {
         const now = await data(env, key);
         now.halqahs = now.halqahs.map(h => h.id === halqah ? { ...h, live: { kind: "zikr", title: "Preview", startedAt: "preview" }, stage } : h);
         const roll = Math.min(1, Math.max(0, Number(url.searchParams.get("roll")) || 0));
-        return html(broadcastPage(site, now, halqah, { roll }, leader), 0);
+        return html(broadcastPage(site, now, halqah, { roll }, leader, source), 0);
       }
-      return html(broadcastPage(site, await data(env, key), halqah, null, leader), 0);
+      return html(broadcastPage(site, await data(env, key), halqah, null, leader, source), 0);
     }
     if (url.pathname === "/method-of-zikr") return html(methodPage(site, others, { footer: !zikrInterface }), 3600);
     if (url.pathname === "/shajra") return html(shajraPage(site, others, { footer: !zikrInterface }), 3600);

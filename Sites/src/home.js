@@ -63,8 +63,18 @@ dialog h3{font-size:28px;margin-bottom:6px}
 // (the Shajra's card is the tallest: its window of rolling lines is as tall as the band allows), and
 // where the leader's line begins under them.
 const MAST = { top: 24, height: 88, logo: 84 };
-const BAND = { top: 130, bottom: 906, roll: 370 };
-const LEADER_TOP = 918;
+// The band and the leader's line stand 30 dots higher than on 8 December, for the "live from" box at
+// the foot of the picture (owner, 10 December: "a small box at the bottom middle").
+const BAND = { top: 130, bottom: 876, roll: 370 };
+const LEADER_TOP = 888;
+const SOURCE_BOTTOM = 14;
+/** Where the stream's Zikr comes from, in the box at the foot of Our Sheikh's picture (owner,
+ *  10 December: "Live Zikr feed from Paltalk room Our Sheikh (or something similar but better)";
+ *  run from the app: "LIVE FROM THE DARUL IRFAN · OUR SHEIKH", the owner's own words). */
+export const SOURCES = {
+  paltalk: ["Live from the Paltalk room", "Our Sheikh"],
+  app: ["Live from the Darul Irfan", "Our Sheikh"],
+};
 
 const COUNTRIES = "US,CA,GB,PK,IN,AE,SA,QA,KW,BH,OM,AU,NZ,DE,FR,NL,BE,NO,SE,DK,IE,IT,ES,TR,MY,SG,ZA,KE,NG,EG,BD,AF,IR,IQ,JO,MA,DZ,TN,LY,SD,ID,JP,CN,HK,BR,MX,AR,CH,AT,PL,PT,GR,FI,RU,UA";
 
@@ -125,10 +135,22 @@ html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#04150f
 .leader .rank{font-size:24px;line-height:1;letter-spacing:.4em;gap:24px;white-space:nowrap}
 .leader .rank::before,.leader .rank::after{width:120px}
 .leader .name{font-size:68px;line-height:1.12;margin-top:14px;filter:drop-shadow(0 0 22px rgba(243,220,157,.3))}
+.source{position:fixed;z-index:4;left:50%;bottom:${SOURCE_BOTTOM}px;translate:-50% 0;display:flex;align-items:center;gap:16px;
+  padding:9px 26px 9px 22px;border:1px solid rgba(217,181,106,.55);border-radius:999px;background:rgba(4,21,15,.78);
+  color:var(--gold);font:600 19px/1 var(--sans);letter-spacing:.3em;text-transform:uppercase;white-space:nowrap}
+.source i{flex:none;width:11px;height:11px;border-radius:50%;background:#e24a3b;box-shadow:0 0 10px rgba(226,74,59,.9)}
+.source b{font-weight:600;color:#f3dc9d}
 `;
+
+/** The "live from" box itself (SOURCES), or "" for a source with no box. */
+function sourceBox(source) {
+  const words = SOURCES[source];
+  if (!words) return "";
+  return `<div class="source"><i></i><span>${esc(words[0])}</span>${words[1] ? `<span>·</span><b>${esc(words[1])}</b>` : ""}</div>`;
+}
 const FACES = `<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@500;600&family=Amiri:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">`;
 
-export function broadcastPage(site, initial, halqahID, preview = null, leader = null) {
+export function broadcastPage(site, initial, halqahID, preview = null, leader = null, source = null) {
   const sheikh = halqahID === "our-sheikh";
   // "\\u003c" as on the home page: a title can never close the script tag it travels in.
   const state = JSON.stringify({ ...initial, halqahID }).replace(/</g, "\\u003c");
@@ -144,7 +166,7 @@ ${FACES}
 <div class="aurora"></div><canvas id="sky"></canvas>
 ${stageScreen("b-stage", "", { rail: false })}
 ${sheikh ? `<header class="mast"><i class="rule"></i>${animatedLogo(`${MAST.logo}px`)}<div class="words"><b>Silsila Naqshbandia Owaisiah</b><span class="bar"></span><small>${esc(site.region)}</small></div><i class="rule r"></i></header>` : ""}
-<div class="brandline">${sheikh ? "Silsila " : ""}Naqshbandia Owaisiah · ${esc(site.region)}</div>
+<div class="brandline">${sheikh ? "Silsila " : ""}Naqshbandia Owaisiah · ${esc(site.region)}</div>${sheikh && sourceBox(source) ? `\n${sourceBox(source)}` : ""}
 <script type="application/json" id="initial">${state}</script>
 <script>${SKY_SCRIPT}${STAGE_SCRIPT}
 (() => {
@@ -180,6 +202,17 @@ ${sheikh ? `<header class="mast"><i class="rule"></i>${animatedLogo(`${MAST.logo
  *  From the two the relay's strips are made (Tools/LiveRelay/tools/leader_strips.py):
  *  what differs between them is how much of each dot the heading covers, so the
  *  heading can be laid on any picture exactly as the page itself would draw it. */
+/** /broadcast?strip=source-<source>&on=black|white: the "live from" box alone, where the picture
+ *  carries it, for the relay's source strips (as leaderStripPage for the leader's heading). */
+export function sourceStripPage(source, on) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920,height=1080">
+<title>Source</title><meta name="robots" content="noindex">
+${FACES}
+<style>${BROADCAST_STYLE}html,body{background:${on === "white" ? "#fff" : "#000"}}</style></head><body class="sheikh">
+${sourceBox(source)}
+</body></html>`;
+}
+
 export function leaderStripPage(leader, on) {
   const who = JSON.stringify(leader).replace(/</g, "\\u003c");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920,height=1080">

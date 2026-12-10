@@ -9,7 +9,7 @@
 //
 //   $env:DARUL_PLAYWRIGHT_MODULE = 'C:/path/to/playwright/index.mjs'
 //   $env:DARUL_STRIPS_BASE = 'https://oursheikh.wajidali.us'   # optional
-//   node Sites/tests/leader-strips.mjs C:/path/to/out [sheikh ghazi-faiz haleem]
+//   node Sites/tests/leader-strips.mjs C:/path/to/out [sheikh ghazi-faiz haleem source-paltalk source-app]
 //
 // Also written, to check the strips by: <key>-check.png, the same heading on the
 // page's own green (#0a3b2c), which neither of the two pictures holds.
@@ -51,8 +51,11 @@ try {
       if (on === "check") await page.addStyleTag({ content: "html,body{background:#0a3b2c!important}" });
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(800);
-      const said = await page.evaluate(() => [...document.querySelectorAll(".leader .rank, .leader .who, .leader small")].map(el => el.textContent));
-      if (!said[1]) throw new Error(`${key}: the page shows no name`);
+      // A source-<source> key is the "live from" box (owner 2026-12-10), not a leader's heading.
+      const said = key.startsWith("source-")
+        ? await page.evaluate(() => [...document.querySelectorAll(".source span, .source b")].map(el => el.textContent))
+        : await page.evaluate(() => [...document.querySelectorAll(".leader .rank, .leader .who, .leader small")].map(el => el.textContent));
+      if (!(key.startsWith("source-") ? said[0] : said[1])) throw new Error(`${key}: the page shows no ${key.startsWith("source-") ? "box" : "name"}`);
       await page.screenshot({ path: join(out, `${key}-${on}.png`) });
       if (on === "black") console.log(key, JSON.stringify(said));
       await context.close();
