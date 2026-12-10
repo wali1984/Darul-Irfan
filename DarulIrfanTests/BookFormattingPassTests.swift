@@ -6,7 +6,7 @@ import XCTest
 /// quotation over its translation, a verse line cut in two halves rather
 /// than leaving a word alone, and an article's credit set apart. The same
 /// rules hold on Android (BookFormattingPassTest) and on desktop
-/// (tests/book-formatting-pass.test.mjs).
+/// (scripts/book-formatting-pass.test.mjs).
 final class BookFormattingPassTests: XCTestCase {
     private static let books: Set<String> = [
         "asrar-1-en",
