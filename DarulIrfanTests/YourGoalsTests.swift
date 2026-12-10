@@ -496,7 +496,19 @@ final class YourGoalsTests: XCTestCase {
                 value.unicodeScalars.contains { (0x0660...0x0669).contains($0.value) || (0x06F0...0x06F9).contains($0.value) },
                 key
             )
+            // "Tap" is دبائیں in the app's Urdu (pw/tools/urdu_ui/STYLE.md).
+            for word in ["ٹیپ", "تھپتھپائیں", "چھوئیں"] {
+                XCTAssertFalse(value.contains(word), "\(key): \(value)")
+            }
         }
+    }
+
+    /// An empty day asks, in Urdu, to press +: "+ دبائیں".
+    func testAnEmptyDayAsksToPressPlusInUrdu() throws {
+        let urdu = try strings("ur")
+        let value = urdu.localizedString(forKey: "Nothing planned for today. Tap + to add a goal.", value: nil, table: nil)
+        XCTAssertTrue(value.contains("+ دبائیں"), value)
+        XCTAssertFalse(value.contains("ٹیپ"), value)
     }
 
     // MARK: - The way to the Qur'an
