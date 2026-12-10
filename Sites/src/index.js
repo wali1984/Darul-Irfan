@@ -11,6 +11,7 @@
 // own address.
 import { SOURCES, broadcastPage, fitPage, homePage, leaderStripPage, sourceStripPage } from "./home.js";
 import { previewStage } from "./stage.js";
+import { FACE_FILES } from "./faces.js";
 import { nextZikr, schedule } from "./times.js";
 import { zikrPage } from "./zikr-page.js";
 import { methodPage, shajraPage } from "./content.js";
@@ -318,6 +319,11 @@ export default {
     }
     if (url.pathname === "/logo.webp") {
       return new Response(LOGO, { headers: { "content-type": "image/webp", "cache-control": "public, max-age=604800" } });
+    }
+    // The stage picture's own faces (src/faces.js): the files never change under a name.
+    const face = /^\/fonts\/([a-z0-9-]+\.woff2)$/.exec(url.pathname);
+    if (face && Object.hasOwn(FACE_FILES, face[1])) {
+      return new Response(FACE_FILES[face[1]], { headers: { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable" } });
     }
     if (url.pathname === "/fonts/indopak-quran.woff2") {
       return new Response(QURAN_FACE, { headers: { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable" } });

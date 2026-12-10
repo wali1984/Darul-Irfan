@@ -289,7 +289,11 @@ test("every other site is unchanged; North America only swaps its Halqah (and it
     // source, for the apps (stage.test.mjs holds it); with no ?source the page asks for nothing new.
     .replace(/  \/\/ \?source=live: the "live from" box follows[\s\S]*?(?=  function show\(\) \{)/, "")
     .replace("    showSource(data.source);\n", "")
-    .replace('fetch(sources ? "/data.json?source=1" : "/data.json", ', 'fetch("/data.json", ');
+    .replace('fetch(sources ? "/data.json?source=1" : "/data.json", ', 'fetch("/data.json", ')
+    // Owner 2026-12-10, on purpose: the stage picture's faces come from the site itself (src/faces.js), not
+    // from Google; the same faces, the same rules (stage.test.mjs holds the files to that).
+    .replace(/<style>\/\* The stage picture's faces, from the site itself \*\/[\s\S]*?<\/style>/,
+      '<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@500;600&family=Amiri:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">');
   for (const [host, paths, northAmerica] of pages) {
     for (const path of paths) {
       const request = () => new Request(`https://${host}${path}`);

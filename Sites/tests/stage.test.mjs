@@ -209,6 +209,37 @@ test("the apps' stage: ?source=live follows the live feed's source, ?fit=1 holds
   }
 });
 
+test("the stage picture's faces come from the site itself, Google's own files and rules: nothing from a third party (owner's apps, 2026-12-10)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const pages = ["/broadcast", "/broadcast?leader=live&source=live", "/broadcast?stage=latifa-2", "/broadcast?strip=sheikh", "/broadcast?strip=source-app"];
+  const faces = new Set();
+  for (const path of pages) {
+    const body = await get("oursheikh.wajidali.us", path);
+    assert.doesNotMatch(body, /fonts\.googleapis|fonts\.gstatic|https:\/\/[^"' )]*\.woff2/, path);
+    assert.match(body, /<style>\/\* The stage picture's faces, from the site itself \*\//, path);
+    for (const family of ["Cormorant Garamond", "Inter", "Amiri", "Noto Nastaliq Urdu"]) assert.ok(body.includes(`font-family:'${family}'`), `${path} ${family}`);
+    for (const m of body.matchAll(/src:url\(\/fonts\/([a-z0-9-]+\.woff2)\) format\('woff2'\)/g)) faces.add(m[1]);
+  }
+  assert.equal(faces.size, 13);
+  for (const name of faces) {
+    const reply = await sites.worker.fetch(new Request(`https://oursheikh.wajidali.us/fonts/${name}`), platform.env);
+    assert.equal(reply.status, 200, name);
+    assert.equal(reply.headers.get("content-type"), "font/woff2");
+    assert.equal(reply.headers.get("cache-control"), "public, max-age=31536000, immutable");
+    const bytes = new Uint8Array(await reply.arrayBuffer());
+    assert.deepEqual(bytes, new Uint8Array(await readFile(new URL(`../assets/faces/${name}`, import.meta.url))), name);
+    assert.equal(String.fromCharCode(...bytes.slice(0, 4)), "wOF2", name);
+  }
+  // Each family's license goes with its files.
+  for (const family of ["cormorantgaramond", "inter", "amiri", "notonastaliqurdu"]) {
+    assert.match(await readFile(new URL(`../assets/faces/OFL-${family}.txt`, import.meta.url), "utf8"), /SIL OPEN FONT LICENSE Version 1\.1/);
+  }
+  // No other name is a face; the Qur'an face keeps its own address.
+  const stray = await sites.worker.fetch(new Request("https://oursheikh.wajidali.us/fonts/other.woff2"), platform.env, { redirect: "manual" });
+  assert.notEqual(stray.status, 200);
+  assert.equal((await sites.worker.fetch(new Request("https://oursheikh.wajidali.us/fonts/indopak-quran.woff2"), platform.env)).status, 200);
+});
+
 test("the websites' own stage keeps the leader's place under both cards, before the order of the Zikr; another Halqah's picture is as it was", async () => {
   const body = await get("oursheikh.wajidali.us");
   for (const id of ["sheikh-stage", "p-stage"]) {

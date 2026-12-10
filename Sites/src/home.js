@@ -5,6 +5,7 @@
 // (owner 2026-11-04): no recording and no past video is ever played here; the
 // sound comes only from the Silsila's live feed. Everything from the API is set
 // with textContent or attributes, never as HTML.
+import { FACES_CSS } from "./faces.js";
 import { animatedLogo, esc, QURAN_FONT, shell, SKY_SCRIPT, STYLE as STAGE_BASE } from "./layout.js";
 import SHAJRA from "./content/shajra.json";
 
@@ -149,7 +150,8 @@ function sourceBox(source) {
   if (!words) return "";
   return `<div class="source"><i></i><span>${esc(words[0])}</span>${words[1] ? `<span>·</span><b>${esc(words[1])}</b>` : ""}</div>`;
 }
-const FACES = `<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@500;600&family=Amiri:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">`;
+// The stage picture's faces from the site itself (src/faces.js): the apps show this page, with nothing from a third party.
+const FACES = `<style>${FACES_CSS}</style>`;
 
 export function broadcastPage(site, initial, halqahID, preview = null, leader = null, source = null) {
   const sheikh = halqahID === "our-sheikh";
