@@ -41,7 +41,7 @@ from audio_picker import BAYAN, BAYAN_AFTER, ORDER, RETURN, WAITING, ahead, plat
 PHASES = (WAITING, BAYAN, BAYAN_AFTER)  # the room outside the stages (11 November)
 from audio_io import BufferTrack, DeviceInput, DeviceOutput, ElasticBuffer, PcmBuffer, drain, elastic_switch  # noqa: E402
 from cues import PlatformCues, is_dua, stage_id  # noqa: E402
-from leader import LEADER_KEYS, Strips, accounts_from, leader_of, leader_switch  # noqa: E402
+from leader import LEADER_KEYS, SOURCE_KEYS, Strips, accounts_from, leader_of, leader_switch, source_switch  # noqa: E402
 from live_client import ApiError, Worker, publish, pull  # noqa: E402
 from programme import Programme  # noqa: E402
 from room_levels import CHANT_BACKGROUND, RoomLevels, chant_over  # noqa: E402
@@ -750,8 +750,11 @@ class Relay:
         self.leader_said: set[str] = set()       # its troubles, each logged once
         self.leader_accounts = accounts_from(cfg.get("LEADER_ACCOUNTS"))
         self.leader_strips = Strips(HERE / "leader", lambda message: log(message))
+        # Where the Zikr comes from, in a box at the foot of the stream's
+        # picture (owner, 10 December 2026): the Paltalk room, or the app.
+        self.source_strips = Strips(HERE / "source", lambda message: log(message), keys=SOURCE_KEYS, what="source", noun="box")
         self.stream_raw: bytes | None = None     # the stage picture last given to the stream, as it came...
-        self.stream_mark: tuple | None = None    # ...and the leader's heading it went out under (Strips.mark)
+        self.stream_mark: tuple | None = None    # ...and (leader's heading, "live from" box) it went out under (Strips.mark)
         # The audio picker names the stage from the room's sound; typed cues
         # are its backup (owner, 2026-11-06).
         self.platform_is_live = False
@@ -2832,6 +2835,9 @@ class Relay:
     def _leader_trouble(self, what: str, error: object) -> None:
         self._leader_say(what, f"[leader] {what} failed ({error!r}): the relay goes on without it")
 
+    def _source_trouble(self, what: str, error: object) -> None:
+        self._leader_say(f"source {what}", f"[source] {what} failed ({error!r}): the picture goes out without the box")
+
     def _last_cue_line(self) -> tuple[str, str] | None:
         """(sender, text) of the newest host's cue or Dua among the chat
         lines on screen at the last read, top to bottom (the follower's
@@ -2968,6 +2974,35 @@ class Relay:
         except Exception as error:  # noqa: BLE001 - a plain picture
             self._leader_trouble("the picture's heading", error)
             return None
+
+    def _picture_source(self) -> str | None:
+        """The "live from" box the stream's picture carries now: "app"
+        while the app's broadcast is on air, "paltalk" while the relay is in
+        the room; None otherwise, or under source-off.flag."""
+        try:
+            if source_switch():
+                return None
+            if self.mode == "app":
+                return "app"
+            return "paltalk" if self.joined else None
+        except Exception as error:  # noqa: BLE001 - a picture without the box
+            self._source_trouble("choosing the picture's box", error)
+            return None
+
+    def _picture_marks(self) -> tuple:
+        """(the leader's heading, the "live from" box) a picture laid now is
+        laid with (Strips.mark each)."""
+        return (self.leader_strips.mark(self._picture_leader()),
+                self.source_strips.mark(self._picture_source()))
+
+    def _source_switch_line(self) -> str:
+        """The start's line about the "live from" box: where the boxes and
+        the switch are looked for, and what is missing of them now."""
+        missing = [f"{key}.png" for key in SOURCE_KEYS if self.source_strips.mark(key) == (key, None)]
+        return (f"[switches] where the Zikr comes from (the Paltalk room, or the app), in a box at the foot of the stream's "
+                f"picture: {HERE / 'source-off.flag'} turns it off, looked at while running - {source_switch() or 'on'}; "
+                f"boxes in {self.source_strips.folder}"
+                + (f", not there: {', '.join(missing)} (those go out with no box)" if missing else ""))
 
     def _leader_switch_line(self) -> str:
         """The start's line about the leader, as the other switches have
@@ -3124,10 +3159,11 @@ class Relay:
         """A stage picture to the stream (and Paltalk's camera), under the
         leader's heading while a leader is named (leader.Strips, in a thread:
         the event loop paces the listeners' sound). Whatever fails, the
-        picture goes out as it came. What was given, and the heading it went
-        out under, are kept: _leader_on_picture lays it again when the
-        leader changes."""
-        picture, mark = raw, None
+        picture goes out as it came. The "live from" box goes on after it, at
+        the foot (_picture_source). What was given, and the heading and box
+        it went out under, are kept: _leader_on_picture lays it again when
+        either changes."""
+        picture, mark, box = raw, None, None
         try:
             key = self._picture_leader()
             mark = self.leader_strips.mark(key)
@@ -3136,7 +3172,16 @@ class Relay:
         except Exception as error:  # noqa: BLE001 - the picture as it came
             picture = raw
             self._leader_trouble("laying the leader's heading on the picture", error)
-        self.stream_raw, self.stream_mark = raw, mark
+        try:
+            # The "live from" box, at the foot: never over the heading (the
+            # page keeps the rows under the leader's line for it).
+            source = self._picture_source()
+            box = self.source_strips.mark(source)
+            if source is not None:
+                picture = await asyncio.to_thread(self.source_strips.apply, picture, source)
+        except Exception as error:  # noqa: BLE001 - the picture without the box
+            self._source_trouble("laying the \"live from\" box on the picture", error)
+        self.stream_raw, self.stream_mark = raw, (mark, box)
         self.programme.set_picture(picture)
         if self.camera:
             await asyncio.to_thread(self.camera.set_picture, picture)
@@ -3144,24 +3189,31 @@ class Relay:
     async def _leader_on_picture(self) -> None:
         """The picture on the stream again, when it went out under another
         heading than the leader's now: another host leads, a heading's file
-        was replaced, or leader-off.flag came or went. The stage is the same,
-        so nothing else would lay it again."""
+        was replaced, or leader-off.flag came or went - or under another
+        "live from" box (the app went on or off the air, the relay left or
+        joined the room, source-off.flag). The stage is the same, so nothing
+        else would lay it again."""
         raw = self.stream_raw
         if raw is None:
             return
         try:
-            mark = self.leader_strips.mark(self._picture_leader())
+            marks = self._picture_marks()
         except Exception as error:  # noqa: BLE001 - the picture stays as it is
             self._leader_trouble("looking at the leader's heading", error)
             return
-        if mark != self.stream_mark:
+        if marks != self.stream_mark:
+            before = self.stream_mark if isinstance(self.stream_mark, tuple) and len(self.stream_mark) == 2 else (None, None)
             try:
                 await self._put_picture(raw)
             except Exception as error:  # noqa: BLE001 - the picture stays as it is, and is not tried for this change again
-                self.stream_mark = mark
+                self.stream_mark = marks
                 self._leader_trouble("laying the stream's picture again", error)
                 return
-            log(f"[leader] the stream's picture laid again: {mark[0] if mark else 'no leader'}")
+            mark, box = marks
+            if mark != before[0]:
+                log(f"[leader] the stream's picture laid again: {mark[0] if mark else 'no leader'}")
+            if box != before[1]:
+                log(f"[source] the stream's picture laid again: {box[0] if box else 'no box'}")
 
     async def _youtube_live(self, session_key: str, title: str) -> None:
         """The session's broadcast made (or found again) and, every 30 s,
@@ -3455,6 +3507,7 @@ class Relay:
             f"inside the relay's, read at the start - {follower_switch(self.cfg) or 'on'}")
         try:
             log(self._leader_switch_line())
+            log(self._source_switch_line())
         except Exception as error:  # noqa: BLE001 - only a log line
             log(f"[switches] the leader's not read ({error!r})")
         check_pywin32()

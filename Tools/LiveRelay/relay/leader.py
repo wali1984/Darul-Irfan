@@ -12,7 +12,12 @@ leader on the stage, and lays the leader's heading on every picture it sends
 to YouTube (Strips): leader/<key>.png beside this file, a picture the size
 of the stage picture (1920x1080), transparent but for the heading. The file
 leader-off.flag beside the relay turns all of it off, looked at while
-running. Whatever fails here, the picture goes out as it came."""
+running. Whatever fails here, the picture goes out as it came.
+
+The same Strips lay the "live from" box at the foot of the picture (owner,
+10 December 2026): source/<key>.png, "paltalk" while the relay carries the
+Paltalk room, "app" while the app's broadcast is on air; source-off.flag
+takes it off."""
 
 from __future__ import annotations
 
@@ -25,6 +30,9 @@ LEADER_KEYS = ("sheikh", "ghazi-faiz", "haleem")
 # Paltalk account -> the leader it is (LEADER_ACCOUNTS in relay.env).
 DEFAULT_ACCOUNTS = "ameer_imam=sheikh,ghazi_faiz=ghazi-faiz,haleem9=haleem"
 LEADER_FLAG = Path(__file__).resolve().parent / "leader-off.flag"
+# Where the stream's Zikr comes from: the box at the foot of the picture.
+SOURCE_KEYS = ("paltalk", "app")
+SOURCE_FLAG = Path(__file__).resolve().parent / "source-off.flag"
 
 
 def accounts_from(value: str | None) -> dict[str, str]:
@@ -63,7 +71,17 @@ def leader_switch() -> str:
     """"" while the leader is named, else the file that turns it off:
     leader-off.flag (or .txt, as Explorer saves it) beside the relay. Looked
     at each time it is asked: no restart."""
-    for path in (LEADER_FLAG, LEADER_FLAG.with_name(LEADER_FLAG.name + ".txt")):
+    return _switch(LEADER_FLAG)
+
+
+def source_switch() -> str:
+    """"" while the "live from" box is laid, else source-off.flag (or
+    .txt) beside the relay, as leader_switch."""
+    return _switch(SOURCE_FLAG)
+
+
+def _switch(flag: Path) -> str:
+    for path in (flag, flag.with_name(flag.name + ".txt")):
         try:
             if path.exists():
                 return path.name
@@ -80,13 +98,18 @@ class Strips:
     picture has another size), and only that part of the picture is
     touched. A file replaced while the relay runs is read again (mark tells
     the relay to lay the picture again). A missing file, no leader, or any
-    error: the picture as it came, said once."""
+    error: the picture as it came, said once.
+
+    keys, what and noun make the same thing of the "live from" boxes
+    (SOURCE_KEYS, "source", "box")."""
 
     KEPT = 6  # headings kept ready (one for each leader and picture size)
 
-    def __init__(self, folder: Path, log=None) -> None:  # noqa: ANN001 - (message) -> None
+    def __init__(self, folder: Path, log=None, keys: tuple = LEADER_KEYS,  # noqa: ANN001 - (message) -> None
+                 what: str = "leader", noun: str = "heading") -> None:
         self.folder = Path(folder)
         self.log = log or (lambda message: None)
+        self.keys, self.what, self.noun = tuple(keys), what, noun
         self._lock = threading.Lock()
         # (leader, picture size) -> (the file's time, the heading or None, where it goes)
         self._cut: dict[tuple, tuple] = {}
@@ -99,7 +122,7 @@ class Strips:
         """What a picture laid for `key` now is laid with: the leader and
         the heading's file as it is (None for no leader). A picture whose
         mark is no longer this one is laid again."""
-        if key not in LEADER_KEYS:
+        if key not in self.keys:
             return None
         try:
             return key, self.path(key).stat().st_mtime_ns
@@ -109,14 +132,14 @@ class Strips:
     def apply(self, picture: bytes, key: str | None) -> bytes:
         """`picture` (PNG) with the leader's heading on it, as PNG; the very
         bytes given when there is no leader, no heading, or anything fails."""
-        if key not in LEADER_KEYS:
+        if key not in self.keys:
             return picture
         try:
             path = self.path(key)
             try:
                 stamp = path.stat().st_mtime_ns
             except OSError:
-                self._say(key, "missing", f"[leader] no heading for {key} ({path}): the picture goes out without one")
+                self._say(key, "missing", f"[{self.what}] no {self.noun} for {key} ({path}): the picture goes out without one")
                 return picture
             import io
             from PIL import Image
@@ -126,7 +149,7 @@ class Strips:
                 base = base.convert("RGBA" if base.mode in ("LA", "PA") or "transparency" in base.info else "RGB")
             heading, box, why = self._heading(key, path, stamp, base.size)
             if heading is None:
-                self._say(key, why, f"[leader] {path.name} is not laid on the picture ({why}): it goes out without a heading")
+                self._say(key, why, f"[{self.what}] {path.name} is not laid on the picture ({why}): it goes out without a {self.noun}")
                 return picture
             part = base.crop(box)
             if part.mode != "RGBA":
@@ -140,7 +163,7 @@ class Strips:
             return out.getvalue()
         except Exception as error:  # noqa: BLE001 - never the stream's picture for a heading
             self._say(key, type(error).__name__,
-                      f"[leader] the heading for {key} was not laid on the picture ({error!r}): it goes out without one")
+                      f"[{self.what}] the {self.noun} for {key} was not laid on the picture ({error!r}): it goes out without one")
             return picture
 
     def _heading(self, key: str, path: Path, stamp: int, size: tuple[int, int]) -> tuple:

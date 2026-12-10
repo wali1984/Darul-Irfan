@@ -30,7 +30,7 @@ sys.path.insert(0, str(RELAY))
 
 import cues as cue_module  # noqa: E402
 import leader as leader_module  # noqa: E402
-from leader import LEADER_KEYS, Strips, accounts_from, leader_of  # noqa: E402
+from leader import LEADER_KEYS, SOURCE_KEYS, Strips, accounts_from, leader_of  # noqa: E402
 
 TMP = Path(tempfile.mkdtemp(prefix="relay-test-leader-"))
 atexit.register(shutil.rmtree, TMP, ignore_errors=True)
@@ -363,6 +363,10 @@ pt = ra.pt
 ra.log = said_lines.append
 FLAG = TMP / "leader-off.flag"
 leader_module.LEADER_FLAG = FLAG  # never the relay folder's own switch
+SOURCE_FLAG = TMP / "source-off.flag"
+leader_module.SOURCE_FLAG = SOURCE_FLAG  # ...nor its "live from" switch
+SOURCE = TMP / "source"  # the "live from" boxes: none until section 5b lays some
+SOURCE.mkdir()
 ra.DUA_FILE = TMP / "dua.txt"
 ra.PENDING_FILE = TMP / "pending.json"
 
@@ -433,6 +437,7 @@ def make(token="t", **more):
     relay.joined, relay.joined_at = "room open", clock.now - 600
     relay.chat = Chat()
     relay.leader_strips = Strips(STRIPS, lambda message: ra.log(message))
+    relay.source_strips = Strips(SOURCE, lambda message: ra.log(message), keys=SOURCE_KEYS, what="source", noun="box")
     relay.posts, relay.answers, relay.cues, relay.post_times = [], [], [], []
 
     def leader(key, session_id=None):
@@ -977,6 +982,130 @@ async def programme_rounds(relay, clock, live, rounds):
 asyncio.run(pictures())
 
 
+# 5b. The "live from" box at the foot of the stream's picture (owner, 10
+# December 2026): the Paltalk room's while the relay is in the room, the app's
+# while the app's broadcast is on air, none otherwise - laid with the leader's
+# heading, never over it, and never the picture's failure.
+FOOT = (100, 172, 220, 179)
+RED, GREEN = (200, 40, 40), (40, 160, 60)
+
+
+def box_of(picture: bytes):
+    """What lies in the box's place: a source's box, or the stage itself (None)."""
+    return {RED: "paltalk", GREEN: "app"}.get(opened(picture).getpixel((160, 175)))
+
+
+def laid_plainly(raw: bytes, *strips) -> bytes:
+    """`raw` with each strip laid over the whole frame, in turn: what the relay must send."""
+    image = opened(raw)
+    for strip in strips:
+        image = whole_frame(image, strip)
+    return image.tobytes()
+
+
+async def source_boxes():
+    heading(RED, box=FOOT).save(SOURCE / "paltalk.png")
+    heading(GREEN, box=FOOT).save(SOURCE / "app.png")
+    relay, clock, shown = picture_relay()
+    paltalk_box, app_box, sheikh = heading(RED, box=FOOT), heading(GREEN, box=FOOT), heading(GOLD)
+    await relay._show_ready_picture()
+    check("in the Paltalk room: the stage's picture under the room's box, the rest of it as it came",
+          len(shown) == 1 and box_of(shown[0]) == "paltalk" and shows(shown[0]) is None
+          and opened(shown[0]).tobytes() == laid_plainly(RAW["latifa-1"], paltalk_box))
+    await relay._show_ready_picture()
+    check("...once", len(shown) == 1)
+    relay.leader = "sheikh"
+    await relay._show_ready_picture()
+    check("a leader named: the heading and the box, each in its own place; only the leader's line said",
+          len(shown) == 2 and opened(shown[1]).tobytes() == laid_plainly(RAW["latifa-1"], sheikh, paltalk_box)
+          and said("[leader] the stream's picture laid again: sheikh") == 1 and said("[source] the stream's picture laid again") == 0,
+          said_lines[-3:])
+    relay.mode = "app"
+    await relay._show_ready_picture()
+    await relay._show_ready_picture()
+    check("the app's broadcast on the air: the same stage laid again once, under the app's box; only the box's line said",
+          len(shown) == 3 and opened(shown[2]).tobytes() == laid_plainly(RAW["latifa-1"], sheikh, app_box)
+          and said("[source] the stream's picture laid again: app") == 1 and said("[leader] the stream's picture laid again") == 1,
+          said_lines[-3:])
+    relay.platform_stage = "latifa-2"
+    await relay._show_ready_picture()
+    check("the next stage: its picture, under the heading and the box",
+          len(shown) == 4 and opened(shown[3]).tobytes() == laid_plainly(RAW["latifa-2"], sheikh, app_box))
+    relay.mode, relay.joined = "idle", None
+    await relay._show_ready_picture()
+    check("neither in the room nor the app on air: no box, the heading stays",
+          len(shown) == 5 and opened(shown[4]).tobytes() == laid_plainly(RAW["latifa-2"], sheikh)
+          and said("[source] the stream's picture laid again: no box") == 1)
+    relay.mode, relay.joined = "paltalk", "room open"
+    await relay._show_ready_picture()
+    check("in the room again: the room's box again", len(shown) == 6 and box_of(shown[5]) == "paltalk" and shows(shown[5]) == "sheikh")
+    SOURCE_FLAG.write_text("")
+    await relay._show_ready_picture()
+    check("source-off.flag, while running: no box within the half second, the heading stays",
+          len(shown) == 7 and box_of(shown[6]) is None and shows(shown[6]) == "sheikh" and "source-off" in relay._source_switch_line())
+    FLAG.write_text("")
+    await relay._show_ready_picture()
+    check("...and with leader-off.flag too: the stage's picture as it came (the very bytes)", len(shown) == 8 and shown[7] is RAW["latifa-2"])
+    FLAG.unlink()
+    SOURCE_FLAG.unlink()
+    await relay._show_ready_picture()
+    check("...and both back with the flags gone", len(shown) == 9 and box_of(shown[8]) == "paltalk" and shows(shown[8]) == "sheikh")
+    (SOURCE / "app.png").rename(SOURCE / "app.kept")
+    relay.mode = "app"
+    await relay._show_ready_picture()
+    await relay._show_ready_picture()
+    check("the app's box missing: the picture under the heading alone, said once",
+          len(shown) == 10 and box_of(shown[9]) is None and shows(shown[9]) == "sheikh" and said("[source] no box for app") == 1
+          and "not there: app.png" in relay._source_switch_line())
+    (SOURCE / "app.kept").rename(SOURCE / "app.png")
+    await relay._show_ready_picture()
+    check("...and under it once the file is there (no restart)", len(shown) == 11 and box_of(shown[10]) == "app")
+    relay.platform_is_live = False
+    await relay._show_ready_picture()
+    check("no Zikr live on the platform, the app on air: the picture before the first stage, under the app's box alone",
+          len(shown) == 12 and opened(shown[11]).tobytes() == laid_plainly(RAW[None], app_box))
+
+    # A captured picture (no stage drawn ahead) gets the box too, and is laid again from the capture as it came.
+    relay, clock, shown = picture_relay()
+    relay.leader, relay.platform_stage, relay.shot = "ghazi-faiz", "custom", CAPTURE
+    await programme_rounds(relay, clock, {"sessionID": "s-1"}, 1)
+    check("a captured picture goes out under the heading and the box",
+          len(shown) == 1 and opened(shown[0]).tobytes() == laid_plainly(CAPTURE, heading(BLUE), paltalk_box) and relay.stream_raw is CAPTURE)
+    relay.mode = "app"
+    await programme_rounds(relay, clock, {"sessionID": "s-1"}, 1)
+    check("...and is laid again from the capture as it came when the app goes on the air (no new capture)",
+          len(shown) == 2 and opened(shown[1]).tobytes() == laid_plainly(CAPTURE, heading(BLUE), app_box))
+
+    # The box failing is never the picture's failure, nor the heading's.
+    relay, clock, shown = picture_relay()
+    relay.leader = "sheikh"
+    relay.source_strips.apply = lambda picture, key: (_ for _ in ()).throw(MemoryError("no memory"))
+    await relay._show_ready_picture()
+    await relay._show_ready_picture()
+    relay.platform_stage = "latifa-2"
+    await relay._show_ready_picture()
+    check("the box's laying failing: each stage's picture under the heading alone, said once",
+          len(shown) == 2 and opened(shown[0]).tobytes() == laid_plainly(RAW["latifa-1"], sheikh)
+          and opened(shown[1]).tobytes() == laid_plainly(RAW["latifa-2"], sheikh)
+          and said('[source] laying the "live from" box on the picture failed') == 1, said_lines[-3:])
+    relay, clock, shown = picture_relay()
+    relay.source_strips.mark = lambda key: (_ for _ in ()).throw(OSError("no disk"))
+    await relay._show_ready_picture()
+    await relay._show_ready_picture()
+    check("the box's file not to be looked at: the picture as it came, once", len(shown) == 1 and shown[0] is RAW["latifa-1"], len(shown))
+    relay, clock, shown = picture_relay()
+    relay._picture_source = lambda: (_ for _ in ()).throw(RuntimeError("no mode"))
+    relay.leader = "sheikh"
+    await relay._show_ready_picture()
+    check("choosing the box failing: the picture under the heading alone", len(shown) == 1 and shows(shown[0]) == "sheikh"
+          and box_of(shown[0]) is None)
+    for path in SOURCE.iterdir():
+        path.unlink()
+
+
+asyncio.run(source_boxes())
+
+
 # 6. Paltalk's chat rebuilt in mid-session: lines over ten minutes old read
 #    as new again (the real follower, on lines as pywinauto shows them). The
 #    line of a leader who has since handed over must not bring them back.
@@ -1053,8 +1182,9 @@ asyncio.run(chat_rebuilt())
 # The headings as they are kept beside the relay (tools/leader_strips.py makes
 # them from the websites' own drawing of /broadcast): whole frames, clear but
 # for the heading, which stands under both cards in the centre. The page keeps
-# everything from row 918 down for it; the cards end at 906 (Sites/src/home.js).
-CARDS_END = 906
+# everything from row 888 down for it; the cards end at 876 (Sites/src/home.js:
+# both lifted 30 dots on 10 December for the "live from" box at the foot).
+CARDS_END = 876
 for key in LEADER_KEYS:
     path = RELAY / "leader" / f"{key}.png"
     if not path.exists():
@@ -1076,6 +1206,36 @@ for key in LEADER_KEYS:
           laid.size == plain.size and laid.crop(above).tobytes() == plain.crop(above).tobytes()
           and laid.crop(under).tobytes() != plain.crop(under).tobytes())
 check("no __init__.py in relay/leader: the folder must never hide leader.py", not (RELAY / "leader" / "__init__.py").exists())
+
+# The "live from" boxes as they are kept beside the relay (the same tool makes
+# them from /broadcast?strip=source-<key>): whole frames, clear but for the box,
+# at the foot in the centre, on no dot any leader's heading draws on.
+HEADINGS = {key: Image.open(RELAY / "leader" / f"{key}.png").convert("RGBA").getchannel("A")
+            for key in LEADER_KEYS if (RELAY / "leader" / f"{key}.png").exists()}
+for key in SOURCE_KEYS:
+    path = RELAY / "source" / f"{key}.png"
+    if not path.exists():
+        check(f"the box for {key} is kept beside the relay", False, path)
+        continue
+    with Image.open(path) as opened_box:
+        strip = opened_box.convert("RGBA")
+    cover = strip.getchannel("A")
+    box = cover.getbbox()
+    check(f"source/{key}.png: a whole frame with the box alone, at the foot and in the centre",
+          strip.size == (1920, 1080) and box is not None and box[1] >= 1000 and box[3] <= 1080
+          and abs((box[0] + box[2]) / 2 - 960) <= 12 and cover.getextrema()[0] == 0, f"{strip.size} {box}")
+    overlaps = {name: alpha.crop(box).getextrema()[1] for name, alpha in HEADINGS.items()}
+    check("...on no dot a leader's heading draws on (a heading's faint shadow aside)",
+          len(overlaps) == len(LEADER_KEYS) and max(overlaps.values()) <= 2, overlaps)
+    plain = Image.new("RGB", (1920, 1080), (10, 59, 44))
+    held = io.BytesIO()
+    plain.save(held, format="PNG")
+    laid = Image.open(io.BytesIO(Strips(RELAY / "source", keys=SOURCE_KEYS).apply(held.getvalue(), key))).convert("RGB")
+    above = (0, 0, 1920, box[1])
+    check("...laid on a picture it leaves all above it as it was and draws at the foot",
+          laid.crop(above).tobytes() == plain.crop(above).tobytes() and laid.tobytes() != plain.tobytes())
+check("no __init__.py in relay/source", not (RELAY / "source" / "__init__.py").exists())
+check("the boxes' keys", SOURCE_KEYS == ("paltalk", "app"))
 
 FLAG.unlink(missing_ok=True)
 print(f"{failures} failure(s)")
