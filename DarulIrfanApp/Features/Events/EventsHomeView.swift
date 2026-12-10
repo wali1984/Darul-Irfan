@@ -314,6 +314,7 @@ private struct EventRowCard: View {
                     DIPillBadge(text: event.kind.eventDisplayName, color: event.kind.eventTint)
                     Text(verbatim: urduTitle ?? event.title)
                         .font(urduTitle == nil ? DIFont.subheading : DIFont.urduBody())
+                        .diWholeInk()
                         .foregroundStyle(DIColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     if let venue = event.venue {

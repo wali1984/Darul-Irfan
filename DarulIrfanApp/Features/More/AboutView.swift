@@ -57,6 +57,7 @@ struct AboutView: View {
 
                 Text(verbatim: DIBrand.readsUrdu(locale) ? "دارالعرفان" : "Darul Irfan")
                     .font(DIBrand.readsUrdu(locale) ? DIFont.urduBody(scale: 1.6).bold() : DIFont.heading.bold())
+                    .diWholeInk()
                     .foregroundStyle(Color(hex: 0xFFE3A0))
                     .diGoldGlow(radius: 3, opacity: 0.35)
 
@@ -78,6 +79,7 @@ struct AboutView: View {
                 if DIBrand.readsUrdu(locale) {
                     Text(verbatim: DIBrand.anchorVerseUrdu)
                         .font(DIFont.urduBody(scale: 0.85))
+                        .diWholeInk()
                         .foregroundStyle(.white.opacity(0.82))
                         .multilineTextAlignment(.center)
                         .environment(\.layoutDirection, .rightToLeft)

@@ -74,6 +74,7 @@ struct SearchResultRow: View {
                 .lineLimit(3)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .environment(\.layoutDirection, isRightToLeftTitle ? .rightToLeft : .leftToRight)
+                .diWholeInk()
 
             if let secondTitle {
                 LibraryCatalogueText(text: secondTitle, latinFont: .footnote, urduScale: 0.75)

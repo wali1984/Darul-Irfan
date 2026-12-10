@@ -188,6 +188,7 @@ struct LibraryTabView: View {
         if ScriptDirection.isRightToLeft(name.text, fallbackLanguage: nil) {
             BookTextDrawing.urduName(name.text, scale: 1.1)
                 .font(DIFont.urduBody(scale: 1.1))
+                .diWholeInk()
                 .foregroundStyle(Color.white)
                 .lineLimit(2)
                 .environment(\.layoutDirection, .rightToLeft)

@@ -205,6 +205,7 @@ private struct ShajraHeader: View {
                 .diAppear()
             Text(verbatim: ShajraText.titleUrduLead)
                 .font(DIFont.urduBody(scale: 1.7))
+                .diWholeInk()
                 .foregroundStyle(ShajraPalette.goldOnEmerald)
                 .multilineTextAlignment(.center)
                 .environment(\.layoutDirection, .rightToLeft)
@@ -213,6 +214,7 @@ private struct ShajraHeader: View {
                 .diAppear(delay: 0.10)
             Text(verbatim: ShajraText.titleUrduSilsila)
                 .font(DIFont.urduBody(scale: 0.95))
+                .diWholeInk()
                 .foregroundStyle(Color.white.opacity(0.9))
                 .multilineTextAlignment(.center)
                 .environment(\.layoutDirection, .rightToLeft)
@@ -365,6 +367,7 @@ private struct ShajraRow: View {
     private var urduLine: some View {
         Text(verbatim: entry.urdu)
             .font(DIFont.urduBody())
+            .diWholeInk()
             .foregroundStyle(urduInk)
             .lineSpacing(4)
             .multilineTextAlignment(.leading)

@@ -117,6 +117,7 @@ struct MediaTitleText: View {
                 .lineLimit(lineLimit)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .environment(\.layoutDirection, .rightToLeft)
+                .diWholeInk()
         } else {
             Text(item.title)
                 .font(latinFont)

@@ -265,6 +265,7 @@ struct TodayContinueCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 title
                     .font(titleIsUrdu ? DIFont.urduBody(scale: 0.85) : Font.subheadline.weight(.bold))
+                    .diWholeInk()
                     .foregroundStyle(DIColor.textPrimary)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)

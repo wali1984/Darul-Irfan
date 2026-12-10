@@ -478,6 +478,7 @@ struct HadithBookView: View {
                     .environment(\.layoutDirection, .rightToLeft)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
+                    .diWholeInk()
             }
             if let matn = entry.urduText, !matn.isEmpty {
                 FormattedBookPage(page: BookPageFormatter.articleParagraph(matn), scale: fontScale, place: .hadith)
@@ -546,6 +547,7 @@ struct HadithBookView: View {
                     Text(verbatim: title)
                         .font(languageCode == "ur" ? DIFont.urduBody(scale: 1.05) : DIFont.subheading)
                         .foregroundStyle(DIColor.textPrimary)
+                        .diWholeInk()
                 }
                 if let arabic = section?.titleArabic, !arabic.isEmpty, arabic != title {
                     Text.mushaf(verbatim: arabic, scale: fontScale * 0.7)
@@ -576,6 +578,7 @@ struct HadithBookView: View {
                         .foregroundStyle(DIColor.actionForeground)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .environment(\.layoutDirection, .rightToLeft)
+                        .diWholeInk()
                 }
             } else {
                 if let english {

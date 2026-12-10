@@ -241,6 +241,7 @@ struct BookTextPagesView: View {
         if ScriptDirection.isRightToLeft(text, fallbackLanguage: item.language) {
             Text(verbatim: text)
                 .font(DIFont.urduBody(scale: fontScale))
+                .diWholeInk()
                 .foregroundStyle(DIColor.textPrimary)
                 .lineSpacing(CGFloat(10 * fontScale))
                 .multilineTextAlignment(.leading)
@@ -608,6 +609,9 @@ struct FormattedBookPage: View {
         }
         .environment(\.layoutDirection, pageIsRightToLeft ? LayoutDirection.rightToLeft : .leftToRight)
         .modifier(BookLinkTaps(links: links + carriedLinks, onLink: onLink))
+        // Every block draws its first letter whole at the right edge
+        // (WholeInkText.swift); nothing on a page shrinks to fit.
+        .diWholeInk()
     }
 
     private var pageIsRightToLeft: Bool { ScriptDirection.readsRightToLeft(language) }

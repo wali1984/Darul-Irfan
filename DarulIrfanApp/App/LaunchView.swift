@@ -18,6 +18,7 @@ struct LaunchView: View {
                         .font(DIFont.urduBody(scale: 2.2))
                         .foregroundStyle(DIColor.onPrimary)
                         .diGoldGlow(radius: 14, opacity: 0.5)
+                        .diWholeInk()
 
                     Text(verbatim: "Darul Irfan")
                         .font(.system(.title, design: .serif).weight(.semibold))

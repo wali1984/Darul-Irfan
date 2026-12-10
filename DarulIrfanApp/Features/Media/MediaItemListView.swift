@@ -320,6 +320,7 @@ struct MediaItemRow: View {
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
+                        .diWholeInk()
                 }
                 badgeLine
             }

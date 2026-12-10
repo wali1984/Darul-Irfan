@@ -144,6 +144,7 @@ struct OnboardingWelcomeStep: View {
                     .font(DIFont.urduBody(scale: 1.15))
                     .foregroundStyle(DIColor.accent)
                     .environment(\.layoutDirection, .rightToLeft)
+                    .diWholeInk()
 
                 Text(LocalizedStringKey(DIBrand.tagline))
                     .font(.callout.italic())
@@ -204,6 +205,7 @@ struct OnboardingWelcomeStep: View {
                     .foregroundStyle(DIColor.onPrimary.opacity(0.9))
                     .multilineTextAlignment(.center)
                     .environment(\.layoutDirection, .rightToLeft)
+                    .diWholeInk()
             } else {
                 Text(verbatim: DIBrand.anchorVerseEnglish)
                     .font(.callout.italic())
@@ -264,6 +266,7 @@ struct OnboardingLanguageStep: View {
                 Text(verbatim: "اُ")
                     .font(DIFont.urduBody(scale: 1.05))
                     .foregroundStyle(DIColor.primary)
+                    .diWholeInk()
             }
         }
     }

@@ -201,6 +201,7 @@ private struct TranscriptLineRow: View {
                 .contentShape(Rectangle())
         case .speech:
             rightToLeft(Text(verbatim: line.text ?? "").font(DIFont.urduBody()).lineSpacing(6))
+                .diWholeInk()
         case .quran:
             rightToLeft(Text.mushaf(verbatim: line.text ?? "", scale: 0.85).foregroundStyle(DIColor.scripture))
         case .hadith, .dua:

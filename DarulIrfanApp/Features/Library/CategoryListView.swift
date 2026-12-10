@@ -253,5 +253,6 @@ struct LibraryCatalogueText: View {
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
             .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
+            .diWholeInk()
     }
 }

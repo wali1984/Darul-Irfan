@@ -221,12 +221,14 @@ struct MarkazArticleRow: View {
             if urdu {
                 BookTextDrawing.urduName(text.title, scale: 0.95)
                     .font(DIFont.urduBody(scale: 0.95).weight(.bold))
+                    .diWholeInk()
                     .foregroundStyle(DIColor.textPrimary)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !opening.isEmpty {
                     BookTextDrawing.urduName(opening, scale: 0.8)
                         .font(DIFont.urduBody(scale: 0.8))
+                        .diWholeInk()
                         .foregroundStyle(DIColor.textMuted)
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -234,6 +236,7 @@ struct MarkazArticleRow: View {
                 if let byline = text.byline {
                     BookTextDrawing.urduName(byline, scale: 0.7)
                         .font(DIFont.urduBody(scale: 0.7))
+                        .diWholeInk()
                         .foregroundStyle(DIColor.textMuted)
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -339,6 +342,7 @@ struct MarkazArticleView: View {
             if showsUrdu {
                 BookTextDrawing.urduName(text.title, scale: scale * 1.3)
                     .font(DIFont.urduBody(scale: scale * 1.3).weight(.bold))
+                    .diWholeInk()
                     .foregroundStyle(DIColor.textPrimary)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -353,6 +357,7 @@ struct MarkazArticleView: View {
                 if showsUrdu {
                     BookTextDrawing.urduName(byline, scale: 0.8)
                         .font(DIFont.urduBody(scale: 0.8))
+                        .diWholeInk()
                         .foregroundStyle(DIColor.textMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
@@ -374,6 +379,7 @@ struct MarkazArticleView: View {
             if showsUrdu {
                 BookTextDrawing.urduName(block.text, scale: scale * 1.12)
                     .font(DIFont.urduBody(scale: scale * 1.12).weight(.bold))
+                    .diWholeInk()
                     .foregroundStyle(DIColor.primary)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)

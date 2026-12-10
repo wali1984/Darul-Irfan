@@ -177,6 +177,7 @@ private struct FeaturedDuaCard: View {
                 if let translation = DailyNoorText.translation(urdu: dua.translationUrdu, english: dua.translationEnglish, readsUrdu: DIBrand.readsUrdu(locale)) {
                     Text(verbatim: translation)
                         .font(DIBrand.readsUrdu(locale) ? DIFont.urduBody() : .subheadline)
+                        .diWholeInk()
                         .foregroundStyle(.white.opacity(0.92))
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -227,6 +228,7 @@ private struct DuaCard: View {
                 if let urdu = dua.translationUrdu {
                     Text(verbatim: urdu)
                         .font(DIFont.urduBody())
+                        .diWholeInk()
                         .foregroundStyle(DIColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)

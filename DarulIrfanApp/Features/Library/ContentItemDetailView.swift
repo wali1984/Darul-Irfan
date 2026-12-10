@@ -393,6 +393,7 @@ struct ContentItemDetailView: View {
         return VStack(spacing: 6) {
             (rightToLeft ? BookTextDrawing.urduName(name.text, scale: 1.3) : Text(verbatim: name.text))
                 .font(rightToLeft ? DIFont.urduBody(scale: 1.3).weight(.heavy) : .title2.weight(.heavy))
+                .diWholeInk()
                 .foregroundStyle(DIColor.textPrimary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -401,6 +402,7 @@ struct ContentItemDetailView: View {
                 let secondRightToLeft = ScriptDirection.isRightToLeft(second, fallbackLanguage: nil)
                 (secondRightToLeft ? BookTextDrawing.urduName(second, scale: 0.85) : Text(verbatim: second))
                     .font(secondRightToLeft ? DIFont.urduBody(scale: 0.85) : .footnote)
+                    .diWholeInk()
                     .foregroundStyle(DIColor.textMuted)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)

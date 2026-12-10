@@ -142,6 +142,7 @@ struct TodayTranslationText: View {
         if urdu {
             Text(verbatim: text)
                 .font(DIFont.urduBody(scale: small ? 0.85 : 1.0))
+                .diWholeInk()
                 .foregroundStyle(DIColor.textPrimary)
                 .lineSpacing(6)
                 .frame(maxWidth: .infinity, alignment: .leading)

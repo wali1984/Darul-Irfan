@@ -813,6 +813,7 @@ struct ZikrStageView: View {
         if let secondary = HalqahStage.secondaryTitle(stageID: cue.stageID, titleUr: cue.titleUr, urdu: urdu) {
             Text(verbatim: secondary).font(DIFont.urduBody(scale: 1.3)).foregroundStyle(DIColor.onPrimary.opacity(0.92))
                 .multilineTextAlignment(.center)
+                .diWholeInk()
         }
         ShajraStageLines(announcedAt: cue.createdAt, urdu: urdu)
             .frame(height: presenting ? 440 : 330)
@@ -836,6 +837,7 @@ struct ZikrStageView: View {
         if let secondary = HalqahStage.secondaryTitle(stageID: cue.stageID, titleUr: cue.titleUr, urdu: urdu) {
             Text(verbatim: secondary).font(DIFont.urduBody(scale: 1.5)).foregroundStyle(DIColor.onPrimary.opacity(0.92))
                 .multilineTextAlignment(.center)
+                .diWholeInk()
         }
         Text("Join in the dua")
             .diInterfaceFont(.title3, weight: .medium)
@@ -857,6 +859,7 @@ struct ZikrStageView: View {
             if let titleUr = HalqahStage.secondaryTitle(stageID: cue.stageID, titleUr: cue.titleUr, urdu: urdu) {
                 Text(verbatim: titleUr).font(DIFont.urduBody(scale: 1.0)).foregroundStyle(DIColor.onPrimary.opacity(0.85))
                     .multilineTextAlignment(.center)
+                    .diWholeInk()
             }
             Text.mushaf(verbatim: arabic, scale: 2.0)
                 .foregroundStyle(DIColor.accent)
@@ -886,6 +889,7 @@ struct ZikrStageView: View {
             Text(verbatim: titleUr).font(DIFont.urduBody(scale: 1.4)).foregroundStyle(DIColor.onPrimary.opacity(0.92))
                 .multilineTextAlignment(.center)
                 .diGoldTextShimmer(delay: 2)
+                .diWholeInk()
         }
         if let arabic = cue.arabic {
             Text.mushaf(verbatim: arabic, scale: 1.5)
@@ -1770,6 +1774,7 @@ struct ShajraStageLines: View {
                         .multilineTextAlignment(.center)
                         .environment(\.layoutDirection, .rightToLeft)
                         .lineSpacing(6)
+                        .diWholeInk()
                     if !urdu {
                         Text(verbatim: entry.english)
                             .diInterfaceFont(.footnote)

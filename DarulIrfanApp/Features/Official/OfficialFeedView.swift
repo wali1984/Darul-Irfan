@@ -705,6 +705,7 @@ struct DiscoverUpdateRow: View {
                 if DIBrand.readsUrdu(locale), let urduTitle, !urduTitle.isEmpty {
                     BookTextDrawing.urduName(urduTitle, scale: 0.95)
                         .font(DIFont.urduBody(scale: 0.95).weight(.bold))
+                        .diWholeInk()
                         .foregroundStyle(DIColor.textPrimary)
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -722,6 +723,7 @@ struct DiscoverUpdateRow: View {
                     if let urduTitle, !urduTitle.isEmpty {
                         BookTextDrawing.urduName(urduTitle, scale: 0.85)
                             .font(DIFont.urduBody(scale: 0.85))
+                            .diWholeInk()
                             .foregroundStyle(DIColor.textPrimary)
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)

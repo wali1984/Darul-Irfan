@@ -79,6 +79,7 @@ struct ZikrPanelTranslation: View {
         if urdu {
             Text(verbatim: text)
                 .font(DIFont.urduBody(scale: 0.95))
+                .diWholeInk()
                 .foregroundStyle(DIColor.textPrimary)
                 .multilineTextAlignment(.center)
                 .environment(\.layoutDirection, .rightToLeft)

@@ -70,6 +70,7 @@ struct TodayThemeCard: View {
                         .font(DIFont.urduBody(scale: 0.85))
                         .foregroundStyle(DIColor.textMuted)
                         .environment(\.layoutDirection, .rightToLeft)
+                        .diWholeInk()
                 }
             }
             ViewThatFits(in: .horizontal) {

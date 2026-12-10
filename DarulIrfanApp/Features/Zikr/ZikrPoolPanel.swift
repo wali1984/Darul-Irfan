@@ -366,6 +366,7 @@ private struct ZikrPoolWords: View {
         if urdu {
             Text(verbatim: text)
                 .font(DIFont.urduBody(scale: saying ? 1.0 : 0.95))
+                .diWholeInk()
                 .foregroundStyle(DIColor.textPrimary)
                 .multilineTextAlignment(.center)
                 .lineSpacing(6)

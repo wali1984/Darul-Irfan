@@ -187,6 +187,7 @@ struct NarratorBioSheet: View {
         if isUrdu {
             Text(verbatim: text)
                 .font(DIFont.urduBody(scale: fontScale))
+                .diWholeInk()
                 .foregroundStyle(DIColor.textPrimary)
                 .environment(\.layoutDirection, .rightToLeft)
                 .frame(maxWidth: .infinity, alignment: .trailing)

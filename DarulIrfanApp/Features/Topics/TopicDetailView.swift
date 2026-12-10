@@ -173,6 +173,7 @@ struct TopicDetailView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     (item.isUrdu ? BookTextDrawing.urduName(item.title, scale: 0.9) : Text(verbatim: item.title))
                         .font(item.isUrdu ? DIFont.urduBody(scale: 0.9) : .subheadline.weight(.medium))
+                        .diWholeInk()
                         .foregroundStyle(DIColor.textPrimary)
                         .multilineTextAlignment(.leading)
                         .lineLimit(2)
@@ -243,6 +244,7 @@ private struct TopicTranslationText: View {
         if ScriptDirection.isRightToLeft(text, fallbackLanguage: nil) {
             Text(verbatim: text)
                 .font(DIFont.urduBody())
+                .diWholeInk()
                 .lineSpacing(6)
                 .foregroundStyle(DIColor.textPrimary)
                 .lineLimit(lineLimit)

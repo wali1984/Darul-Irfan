@@ -135,6 +135,7 @@ private struct FeaturedNameCard: View {
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .fixedSize(horizontal: false, vertical: true)
+                        .diWholeInk()
                 }
                 .padding(DISpacing.lg)
             }
@@ -176,6 +177,7 @@ private struct NameOfAllahCell: View {
                     .foregroundStyle(DIColor.textMuted)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+                    .diWholeInk()
             }
             .frame(maxWidth: .infinity)
         }
@@ -221,6 +223,7 @@ private struct NameOfAllahDetailView: View {
                     .foregroundStyle(DIColor.textPrimary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+                    .diWholeInk()
                 if !readsUrdu, let meaningUrdu = name.meaningUrdu {
                     Text(verbatim: meaningUrdu)
                         .font(DIFont.urduBody(scale: 1.2))
@@ -228,6 +231,7 @@ private struct NameOfAllahDetailView: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .environment(\.layoutDirection, .rightToLeft)
+                        .diWholeInk()
                 }
             }
             .frame(maxWidth: .infinity)

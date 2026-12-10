@@ -251,6 +251,7 @@ private struct BayansContinueHero: View {
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
+                    .diWholeInk()
             }
             if let minutesLeft {
                 Text("\(minutesLeft) min left")
@@ -395,6 +396,7 @@ private struct BayanVideoCard: View {
                     .padding(.bottom, 12)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .environment(\.layoutDirection, ScriptDirection.isRightToLeft(title.headline, fallbackLanguage: nil) ? .rightToLeft : .leftToRight)
+                    .diWholeInk()
             }
             .frame(width: 236, height: 132)
             .overlay(alignment: .center) {
@@ -417,12 +419,15 @@ private struct BayanVideoCard: View {
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .environment(\.layoutDirection, ScriptDirection.isRightToLeft(detail, fallbackLanguage: nil) ? .rightToLeft : .leftToRight)
+                        .diWholeInk()
                 }
                 Text(item.publishedAt, format: .dateTime.day().month(.wide))
                     .diInterfaceFont(.caption, weight: .medium)
                     .foregroundStyle(DIColor.textMuted)
             }
-            .padding(.horizontal, 2)
+            // The carousel cuts at its own edge, where the first card sits
+            // in Urdu: room for the head of a ک or گ that starts the line.
+            .padding(.horizontal, DISpacing.sm)
         }
         .frame(width: 236, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -544,6 +549,7 @@ private struct BayanVideoRow: View {
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .environment(\.layoutDirection, ScriptDirection.isRightToLeft(item.title, fallbackLanguage: nil) ? .rightToLeft : .leftToRight)
+                    .diWholeInk()
                 Text(item.publishedAt, format: .dateTime.day().month(.wide).year())
                     .diInterfaceFont(.caption)
                     .foregroundStyle(DIColor.textMuted)

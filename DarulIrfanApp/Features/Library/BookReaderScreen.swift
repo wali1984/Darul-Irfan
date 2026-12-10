@@ -453,6 +453,7 @@ struct BookReaderScreen: View {
             .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
             .padding(.horizontal, DISpacing.md)
             .padding(.top, DISpacing.xs)
+            .diWholeInk()
     }
 
     @ViewBuilder
@@ -970,6 +971,7 @@ struct BookTextSearchView: View {
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
+                    .diWholeInk()
             }
         }
         .padding(.vertical, DISpacing.xs)

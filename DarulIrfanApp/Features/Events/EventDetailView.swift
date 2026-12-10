@@ -112,6 +112,7 @@ struct EventDetailView: View {
                     .font(urduTitle == nil ? DIFont.heading : DIFont.urduBody(scale: 1.15).weight(.bold))
                     .foregroundStyle(.white)
                     .fixedSize(horizontal: false, vertical: true)
+                    .diWholeInk()
 
                 if urduTitle == nil, let titleUrdu = viewModel.event.titleUrdu {
                     Text(verbatim: titleUrdu)
@@ -120,6 +121,7 @@ struct EventDetailView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .environment(\.layoutDirection, .rightToLeft)
+                        .diWholeInk()
                 }
 
                 if let venue = viewModel.event.venue {

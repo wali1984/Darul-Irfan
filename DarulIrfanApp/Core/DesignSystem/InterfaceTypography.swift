@@ -11,8 +11,10 @@ private struct DIInterfaceTypography: ViewModifier {
     @Environment(\.locale) private var locale
     @AppStorage(AppFonts.nastaliqPreferenceKey) private var nastaliq = true
 
+    private var urdu: Bool { locale.language.languageCode?.identifier == "ur" }
+
     private var font: Font {
-        guard locale.language.languageCode?.identifier == "ur", nastaliq,
+        guard urdu, nastaliq,
               let name = AppFonts.appleNastaliqName else {
             let base = scaledSize.map { Font.system(size: $0, design: design) }
                 ?? Font.system(style, design: design)
@@ -41,7 +43,18 @@ private struct DIInterfaceTypography: ViewModifier {
         return style == .headline ? result.weight(.semibold) : result
     }
 
-    func body(content: Content) -> some View { content.font(font) }
+    /// Urdu lettering is drawn whole, not cut at the right edge
+    /// (WholeInkText.swift), in either Urdu face. The language changes only
+    /// with a new root (`.id(language)` in ReadyRootView), so this choice
+    /// never swaps under a view that is on screen.
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if urdu {
+            content.font(font).diWholeInk()
+        } else {
+            content.font(font)
+        }
+    }
 }
 
 extension View {

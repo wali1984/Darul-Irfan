@@ -295,6 +295,7 @@ struct HadithHomeView: View {
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .environment(\.layoutDirection, style.isRTL ? .rightToLeft : .leftToRight)
+                        .diWholeInk()
                 }
             }
         }

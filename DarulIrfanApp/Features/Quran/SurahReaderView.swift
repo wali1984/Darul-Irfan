@@ -482,6 +482,7 @@ struct SurahReaderView: View {
                 Text(surahMeaning)
                     .font(viewModel.readingLanguage == "ur" ? DIFont.urduBody() : DIFont.subheading)
                     .foregroundStyle(DIColor.textPrimary)
+                    .diWholeInk()
                 HStack(spacing: DISpacing.sm) {
                     DIPillBadge(
                         text: revelationPlaceName,
@@ -1578,6 +1579,7 @@ private struct AyahCardView: View {
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .environment(\.layoutDirection, .rightToLeft)
+                .diWholeInk()
         } else {
             Text(verbatim: text)
                 .font(.system(size: bodyBaseSize * CGFloat(fontScale)))

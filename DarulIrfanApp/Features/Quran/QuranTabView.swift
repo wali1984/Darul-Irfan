@@ -389,6 +389,7 @@ private struct SurahRow: View {
                         .foregroundStyle(ReadPalette.arabicInk)
                     Text(surah.nameUrdu ?? surah.nameEnglish)
                         .font(DIFont.urduBody(scale: 0.95))
+                        .diWholeInk()
                         .foregroundStyle(DIColor.textMuted)
                         .environment(\.layoutDirection, .rightToLeft)
                 } else {

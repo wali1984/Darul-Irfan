@@ -183,6 +183,7 @@ private struct TopicTile: View {
                         .foregroundStyle(DIColor.textMuted)
                         .lineLimit(1)
                         .environment(\.layoutDirection, .rightToLeft)
+                        .diWholeInk()
                 }
             }
             Spacer(minLength: 0)
