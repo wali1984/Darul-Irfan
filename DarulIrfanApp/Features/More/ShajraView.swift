@@ -534,13 +534,7 @@ private struct ShajraNodeBadge: View {
     @ViewBuilder
     private var mark: some View {
         if entry.kind == .prophet {
-            // ﷺ
-            Text(verbatim: "\u{FDFA}")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(ShajraPalette.emeraldInk)
-                .lineLimit(1)
-                .minimumScaleFactor(0.4)
-                .padding(.horizontal, 4)
+            ShajraProphetSign()
         } else {
             Text("\(entry.index)")
                 .font(.system(size: 13, weight: .heavy).monospacedDigit())
@@ -580,6 +574,30 @@ private struct ShajraNodeBadge: View {
         case .sheikh: return Color(hex: 0x064B34).opacity(0.25)
         case .presentSheikh: return DIColor.goldGlow.opacity(0.6)
         }
+    }
+}
+
+/// The salawat sign (U+FDFA) in the Holy Prophet's node.
+///
+/// It is set in the bundled Amiri Quran face, which has the sign (advance
+/// 1.055 em, ink 1.066 by 0.967 em, read from the font file), at a fixed
+/// size that fits the star without shrinking: 25.3 pt of advance in the
+/// 28 pt between the paddings. A text that fits is drawn the same by SwiftUI
+/// and by a whole-ink renderer set anywhere above this page
+/// (WholeInkText.swift), so the sign is the same on every route here. The
+/// system font has no such sign: its stand-in had to shrink to fit, and a
+/// lone sign that shrinks keeps its full size under a renderer, spilling
+/// over the star. Amiri's line is 2.449 em tall with the sign's ink
+/// 0.251 em below its middle (6 pt at this size), so the offset lifts the
+/// ink to the middle of the star. The face has one weight.
+struct ShajraProphetSign: View {
+    var body: some View {
+        Text(verbatim: "\u{FDFA}")
+            .font(.custom(AppFonts.generalArabicName, fixedSize: 24))
+            .foregroundStyle(ShajraPalette.emeraldInk)
+            .lineLimit(1)
+            .offset(y: -6)
+            .padding(.horizontal, 4)
     }
 }
 

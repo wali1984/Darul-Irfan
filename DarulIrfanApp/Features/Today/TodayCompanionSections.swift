@@ -270,7 +270,7 @@ struct TodayContinueCard: View {
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 detail
-                    .diInterfaceFont(.caption, weight: .medium)
+                    .diInterfaceFont(.caption, weight: .medium, wholeInkEvenWhenShrinking: true)
                     .foregroundStyle(DIColor.textMuted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)

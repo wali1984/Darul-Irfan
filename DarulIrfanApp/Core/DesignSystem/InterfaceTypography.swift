@@ -8,6 +8,9 @@ private struct DIInterfaceTypography: ViewModifier {
     let design: Font.Design
     /// Already scaled by the caller's ScaledMetric; do not scale twice.
     let scaledSize: CGFloat?
+    /// The text is words that may shrink: Urdu gets the whole-ink renderer
+    /// even so (`diWholeInk(evenWhenShrinking:)`).
+    let wholeInkEvenWhenShrinking: Bool
     @Environment(\.locale) private var locale
     @AppStorage(AppFonts.nastaliqPreferenceKey) private var nastaliq = true
 
@@ -50,7 +53,7 @@ private struct DIInterfaceTypography: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if urdu {
-            content.font(font).diWholeInk()
+            content.font(font).diWholeInk(evenWhenShrinking: wholeInkEvenWhenShrinking)
         } else {
             content.font(font)
         }
@@ -58,8 +61,15 @@ private struct DIInterfaceTypography: ViewModifier {
 }
 
 extension View {
+    /// `wholeInkEvenWhenShrinking: true` marks a text that is words and may
+    /// shrink (a `minimumScaleFactor` below 1, set anywhere on it): in Urdu
+    /// it is still drawn whole. Leave it off for a lone sign, or for digits,
+    /// times, punctuation or Latin letters alone (WholeInkText.swift says
+    /// why).
     func diInterfaceFont(_ style: Font.TextStyle, weight: Font.Weight? = nil,
-                         design: Font.Design = .default, scaledSize: CGFloat? = nil) -> some View {
-        modifier(DIInterfaceTypography(style: style, weight: weight, design: design, scaledSize: scaledSize))
+                         design: Font.Design = .default, scaledSize: CGFloat? = nil,
+                         wholeInkEvenWhenShrinking: Bool = false) -> some View {
+        modifier(DIInterfaceTypography(style: style, weight: weight, design: design, scaledSize: scaledSize,
+                                       wholeInkEvenWhenShrinking: wholeInkEvenWhenShrinking))
     }
 }

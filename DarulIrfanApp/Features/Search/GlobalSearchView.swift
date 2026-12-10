@@ -477,8 +477,12 @@ private struct SuggestionChip: View {
 
     var body: some View {
         Button(action: action) {
+            // A topic in Urdu is words: drawn whole even while it shrinks. A
+            // topic the catalogue has no Urdu for shows its English, Latin
+            // letters alone, left to SwiftUI's drawing (WholeInkText.swift).
             Text(LocalizedStringKey(text))
-                .diInterfaceFont(.subheadline, weight: .medium)
+                .diInterfaceFont(.subheadline, weight: .medium,
+                                 wholeInkEvenWhenShrinking: ScriptDirection.hasArabicLetters(shown))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .padding(.horizontal, DISpacing.md)
@@ -488,6 +492,12 @@ private struct SuggestionChip: View {
                 .overlay(Capsule().stroke(DIColor.accent.opacity(0.45), lineWidth: 1))
         }
         .buttonStyle(DIPressableStyle())
+    }
+
+    /// The topic as the chip shows it, in the app's language
+    /// (LanguageManager makes `String(localized:)` follow it).
+    private var shown: String {
+        String(localized: String.LocalizationValue(text))
     }
 }
 

@@ -120,7 +120,7 @@ struct PrayerWeekTrackerCard: View {
                         Text(day, format: .dateTime.weekday(.abbreviated))
                     }
                 }
-                .diInterfaceFont(.caption2, weight: .bold)
+                .diInterfaceFont(.caption2, weight: .bold, wholeInkEvenWhenShrinking: true)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 Text(day, format: .dateTime.day())
@@ -216,7 +216,7 @@ struct PrayerWeekTrackerCard: View {
             VStack(spacing: 7) {
                 PrayerMarkBadge(mark: mark, surface: .glass, size: 30)
                 Text(LocalizedStringKey(prayer.englishName))
-                    .diInterfaceFont(.caption, weight: .bold)
+                    .diInterfaceFont(.caption, weight: .bold, wholeInkEvenWhenShrinking: true)
                     .foregroundStyle(DIColor.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -265,7 +265,7 @@ struct PrayerWeekTrackerCard: View {
                 .frame(width: 9, height: 9)
                 .accessibilityHidden(true)
             label
-                .diInterfaceFont(.caption2, weight: .semibold)
+                .diInterfaceFont(.caption2, weight: .semibold, wholeInkEvenWhenShrinking: true)
                 .foregroundStyle(DIColor.textMuted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)

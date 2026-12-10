@@ -130,6 +130,7 @@ final class MonthlyTimetableViewModel {
 /// place, with month navigation and share/export as text.
 struct MonthlyTimetableView: View {
     @State private var viewModel: MonthlyTimetableViewModel
+    @Environment(\.layoutDirection) private var layoutDirection
 
     init(dependencies: AppDependencies, appState: AppState) {
         _viewModel = State(initialValue: MonthlyTimetableViewModel(dependencies: dependencies, appState: appState))
@@ -203,7 +204,12 @@ struct MonthlyTimetableView: View {
     // MARK: - Timetable grid
 
     private var timetableCard: some View {
-        DICard(padding: DISpacing.sm) {
+        // The scroll view cuts at its own edge. In Urdu the first column's
+        // words start at its leading (right) edge, and their first letters
+        // reach past the line start: there the card's inset sits inside the
+        // scroll view (`leadingRoom`). Every cell sits where it did, and the
+        // scroll view cuts its trailing side where it did.
+        DICard(padding: 0) {
             ScrollView(.horizontal, showsIndicators: false) {
                 Grid(horizontalSpacing: DISpacing.md, verticalSpacing: DISpacing.xs) {
                     GridRow {
@@ -233,8 +239,20 @@ struct MonthlyTimetableView: View {
                     }
                 }
                 .padding(.vertical, DISpacing.xs)
+                .padding(.leading, leadingRoom)
             }
+            .padding(.leading, DISpacing.sm - leadingRoom)
+            .padding([.vertical, .trailing], DISpacing.sm)
         }
+    }
+
+    /// How much of the card's leading inset sits inside the scroll view: all
+    /// of it in a right-to-left layout from iOS 18, which draws the first
+    /// letters whole (WholeInkText.swift); none elsewhere, so English and
+    /// iOS 17 are drawn exactly as before.
+    private var leadingRoom: CGFloat {
+        guard #available(iOS 18.0, *) else { return 0 }
+        return layoutDirection == .rightToLeft ? DISpacing.sm : 0
     }
 
     private func timeCell(row: MonthlyTimetableViewModel.DayRow, prayer: Prayer) -> some View {

@@ -90,6 +90,7 @@ struct SearchResultRow: View {
                     .lineLimit(3)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .environment(\.layoutDirection, isRightToLeftContent ? .rightToLeft : .leftToRight)
+                    .diWholeInk()
             }
 
         }

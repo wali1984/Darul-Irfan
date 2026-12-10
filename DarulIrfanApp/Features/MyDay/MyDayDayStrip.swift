@@ -121,7 +121,7 @@ struct MyDayDayStrip: View {
                         Text(day, format: .dateTime.weekday(.abbreviated))
                     }
                 }
-                .diInterfaceFont(.caption2, weight: .bold)
+                .diInterfaceFont(.caption2, weight: .bold, wholeInkEvenWhenShrinking: true)
                 .foregroundStyle(weekdayInk(selected: isSelected, jumuah: jumuah))
                 .lineLimit(1)
                 .minimumScaleFactor(0.55)

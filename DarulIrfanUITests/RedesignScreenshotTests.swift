@@ -710,7 +710,8 @@ final class RedesignScreenshotTests: XCTestCase {
     }
 
     /// The Shajra: the Zikr tab's button under the ayah, the chain it opens
-    /// (the top through the closing prayer), then the Shajra row of Discover's
+    /// (the top through the closing prayer), the top of the same chain opened
+    /// from the Method of Zikr's own link, then the Shajra row of Discover's
     /// Silsila section, which opens the same page.
     private func shajraTour() {
         selectTab(2)
@@ -755,6 +756,32 @@ final class RedesignScreenshotTests: XCTestCase {
         } else {
             shot("no-shajra-button")
             XCTFail("The Zikr Shajra shortcut must open the chain")
+        }
+
+        // The same chain from the link at the top of the Method of Zikr guide
+        // (its tile is under Your practice, further down the Zikr tab). In
+        // Urdu the guide's page font brings the whole-ink renderer, and the
+        // chain opened from the page is drawn under it: the Holy Prophet's
+        // sign in the first node must still sit inside its star.
+        if seek("zikr-method") {
+            let firstSection = app.descendants(matching: .any).matching(
+                NSPredicate(format: "identifier BEGINSWITH %@", "method-guide-section-")).firstMatch
+            XCTAssertTrue(firstSection.waitForExistence(timeout: 30), "The Method of Zikr guide must load")
+            let guideLink = onScreen(app.buttons.matching(NSPredicate(
+                format: "label BEGINSWITH %@ AND identifier != %@",
+                label("Chain of Transmission"), "method-guide-shajra-footer"
+            )))
+            if tap(guideLink) {
+                XCTAssertTrue(app.navigationBars[label("Shajra")].waitForExistence(timeout: 10))
+                // The chain takes about three seconds to arrive.
+                pause(4)
+                shot("shajra-via-method")
+                goBack()
+            } else {
+                shot("no-method-shajra-link")
+                XCTFail("The Method of Zikr's Chain of Transmission link must open the chain")
+            }
+            goBack()
         }
 
         // The row is one of the Silsila's pages, which left the fifth tab.

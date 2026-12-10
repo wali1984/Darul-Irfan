@@ -193,7 +193,7 @@ struct TodayPill: View {
                     .accessibilityHidden(true)
             }
             Text(titleKey)
-                .diInterfaceFont(.subheadline, weight: .bold)
+                .diInterfaceFont(.subheadline, weight: .bold, wholeInkEvenWhenShrinking: true)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
         }

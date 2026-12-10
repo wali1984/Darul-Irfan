@@ -236,7 +236,7 @@ struct SelfAccountabilityView: View {
                         Text(stripDay, format: .dateTime.weekday(.abbreviated))
                     }
                 }
-                .diInterfaceFont(.caption2, weight: .bold)
+                .diInterfaceFont(.caption2, weight: .bold, wholeInkEvenWhenShrinking: true)
                 .foregroundStyle(jumuah && !selected ? TodayPalette.goldText : (selected ? Color.white : DIColor.textPrimary))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)

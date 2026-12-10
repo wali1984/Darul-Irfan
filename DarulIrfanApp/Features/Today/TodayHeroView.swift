@@ -303,7 +303,8 @@ struct TodayHeroView: View {
             }
             timer(to: ramadan.time, now: now)
         }
-        .diInterfaceFont(.footnote, weight: .semibold)
+        // Words, and a timer that keeps its own size (`fixedSize`).
+        .diInterfaceFont(.footnote, weight: .semibold, wholeInkEvenWhenShrinking: true)
         .foregroundStyle(Color(hex: 0xFFE3A0))
         .lineLimit(1)
         .minimumScaleFactor(0.7)
@@ -315,13 +316,17 @@ struct TodayHeroView: View {
     @ViewBuilder
     private func lastPrayer(_ last: WidgetPrayerTime) -> some View {
         let mark = viewModel.mark(of: last) ?? .unmarked
+        // The words are drawn whole in Urdu even while the pill shrinks; the
+        // time and the dot alone are not (WholeInkText.swift says why).
         let pill = HStack(spacing: 6) {
             PrayerMarkBadge(mark: mark, surface: .hero, size: 16)
             Text("Last prayer")
                 .foregroundStyle(.white.opacity(0.7))
+                .diWholeInk(evenWhenShrinking: readsUrdu)
             Text(LocalizedStringKey(last.displayName))
                 .fontWeight(.semibold)
                 .foregroundStyle(.white)
+                .diWholeInk(evenWhenShrinking: readsUrdu)
             Text(verbatim: viewModel.timeText(last.time))
                 .monospacedDigit()
                 .foregroundStyle(Color(hex: 0xE9CE86))
@@ -329,6 +334,7 @@ struct TodayHeroView: View {
                 .foregroundStyle(.white.opacity(0.5))
             Text(LocalizedStringKey(Self.word(for: mark)))
                 .foregroundStyle(.white.opacity(0.88))
+                .diWholeInk(evenWhenShrinking: readsUrdu)
             if mark == .unmarked {
                 Image(systemName: "chevron.down")
                     .font(.system(size: 9, weight: .bold))
@@ -389,7 +395,7 @@ struct TodayHeroView: View {
                         Text("Iftar in")
                     }
                 }
-                .diInterfaceFont(.subheadline, weight: .semibold)
+                .diInterfaceFont(.subheadline, weight: .semibold, wholeInkEvenWhenShrinking: true)
                 timer(to: ramadan.time, now: now)
             } else {
                 timer(to: time, now: now)
@@ -532,7 +538,8 @@ struct TodayHeroPrayerChips: View {
         } label: {
             VStack(spacing: 3) {
                 Text(LocalizedStringKey(prayer.englishName))
-                    .diInterfaceFont(DIBrand.readsUrdu(locale) ? .footnote : .caption, weight: .medium)
+                    .diInterfaceFont(DIBrand.readsUrdu(locale) ? .footnote : .caption, weight: .medium,
+                                     wholeInkEvenWhenShrinking: true)
                     .foregroundStyle(.white.opacity(isNext ? 1 : 0.8))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)

@@ -319,8 +319,14 @@ private struct PracticeCard: View {
         return HStack(spacing: Self.spacing) {
             PracticeGlyphOrb(systemImage: PracticeGlyph.systemImage(for: practice), marked: marked)
             VStack(alignment: .leading, spacing: 3) {
+                // A built-in name is words, and so is a name the person typed
+                // with Arabic-script letters: drawn whole in Urdu even while
+                // it shrinks. A typed name of Latin letters, digits or a sign
+                // alone is left to SwiftUI's drawing (WholeInkText.swift).
                 title
-                    .diInterfaceFont(.headline)
+                    .diInterfaceFont(.headline,
+                                     wholeInkEvenWhenShrinking: practice.isBuiltIn
+                                         || ScriptDirection.hasArabicLetters(practice.title))
                     .foregroundStyle(Self.gold)
                     .multilineTextAlignment(.leading)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
@@ -368,15 +374,16 @@ private struct PracticeCard: View {
                     .font(.caption2.weight(.bold))
                     .accessibilityHidden(true)
                 Text(source.hintKey)
-                    .diInterfaceFont(.caption, weight: .semibold)
+                    .diInterfaceFont(.caption, weight: .semibold, wholeInkEvenWhenShrinking: true)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                     .minimumScaleFactor(0.8)
             }
             .foregroundStyle(Self.paleGold)
             .transition(.opacity)
         case .text(let text):
+            // Words, with any number inside them.
             text
-                .diInterfaceFont(.caption)
+                .diInterfaceFont(.caption, wholeInkEvenWhenShrinking: true)
                 .foregroundStyle(Color.white.opacity(0.85))
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                 .minimumScaleFactor(0.8)
@@ -781,7 +788,7 @@ struct PracticeSummaryView: View {
                 .foregroundStyle(DIColor.textPrimary)
                 .accessibilityAddTraits(.isHeader)
                 rangeText
-                    .diInterfaceFont(.caption)
+                    .diInterfaceFont(.caption, wholeInkEvenWhenShrinking: true)
                     .foregroundStyle(DIColor.textMuted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)

@@ -128,6 +128,8 @@ struct BookCoverView: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(4)
                 .minimumScaleFactor(0.6)
+                // A title is words: drawn whole even while it shrinks.
+                .diWholeInk(evenWhenShrinking: true)
                 .diGoldGlow(radius: 10, opacity: 0.55)
                 .environment(\.layoutDirection, .rightToLeft)
         } else {
@@ -142,9 +144,12 @@ struct BookCoverView: View {
     }
 
     /// The author in small capitals; Urdu has no capitals and no letter spacing.
+    /// An Urdu name is words: drawn whole even while it shrinks. A Latin
+    /// name is drawn as before.
+    @ViewBuilder
     private func authorText(_ author: String) -> some View {
         let isLatin = !ScriptDirection.isRightToLeft(author, fallbackLanguage: nil)
-        return Text(verbatim: author)
+        let name = Text(verbatim: author)
             .font(isLatin ? .system(size: 10, weight: .heavy) : DIFont.urduBody(scale: 0.7).weight(.semibold))
             .tracking(isLatin ? 1.6 : 0)
             .textCase(isLatin ? .uppercase : nil)
@@ -152,5 +157,10 @@ struct BookCoverView: View {
             .multilineTextAlignment(.center)
             .lineLimit(2)
             .minimumScaleFactor(0.7)
+        if isLatin {
+            name
+        } else {
+            name.diWholeInk(evenWhenShrinking: true)
+        }
     }
 }

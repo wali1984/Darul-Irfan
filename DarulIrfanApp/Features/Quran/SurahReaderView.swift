@@ -737,7 +737,7 @@ struct SurahReaderView: View {
                     .frame(width: 40, height: 40)
                     .background(Circle().fill(selected ? Color.white.opacity(0.14) : DIColor.primary.opacity(0.10)))
                 Text(LocalizedStringKey(mode.shortTitle))
-                    .diInterfaceFont(.footnote, weight: .bold)
+                    .diInterfaceFont(.footnote, weight: .bold, wholeInkEvenWhenShrinking: true)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
@@ -1533,7 +1533,7 @@ private struct AyahCardView: View {
                 .diInterfaceFont(.caption, weight: .semibold)
                 .foregroundStyle(available ? DIColor.accent : DIColor.textMuted)
             Text(LocalizedStringKey(group.sheikh.tafsirTitle))
-                .diInterfaceFont(.caption, weight: .semibold)
+                .diInterfaceFont(.caption, weight: .semibold, wholeInkEvenWhenShrinking: true)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             if group.links.count > 1 {

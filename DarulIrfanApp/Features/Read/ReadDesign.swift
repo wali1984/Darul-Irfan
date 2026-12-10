@@ -315,7 +315,7 @@ struct ReadChipToggle<Item: Hashable>: View {
             }
         } label: {
             Text(title(item))
-                .diInterfaceFont(.subheadline, weight: selected ? .bold : .semibold)
+                .diInterfaceFont(.subheadline, weight: selected ? .bold : .semibold, wholeInkEvenWhenShrinking: true)
                 .foregroundStyle(selected ? DIColor.textPrimary : DIColor.textMuted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)

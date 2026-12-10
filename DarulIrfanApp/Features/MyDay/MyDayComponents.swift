@@ -320,8 +320,9 @@ struct MyDayWeekdayRow: View {
     var body: some View {
         HStack(spacing: 4) {
             ForEach(Array(symbols.enumerated()), id: \.offset) { _, symbol in
+                // The day names of the view's own locale: words.
                 Text(verbatim: symbol)
-                    .diInterfaceFont(.caption2, weight: .semibold)
+                    .diInterfaceFont(.caption2, weight: .semibold, wholeInkEvenWhenShrinking: true)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .foregroundStyle(DIColor.textMuted)
@@ -449,7 +450,7 @@ struct MyDayCardHeader<Trailing: View>: View {
 
     private var title: some View {
         Text(titleKey)
-            .diInterfaceFont(.title3, weight: .heavy)
+            .diInterfaceFont(.title3, weight: .heavy, wholeInkEvenWhenShrinking: true)
             .foregroundStyle(DIColor.textPrimary)
             .accessibilityAddTraits(.isHeader)
     }

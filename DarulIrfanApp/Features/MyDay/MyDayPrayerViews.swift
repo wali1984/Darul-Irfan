@@ -36,7 +36,7 @@ struct PrayerMarkTile: View {
                         .spring(response: 0.26, dampingFraction: 0.55)
                     }
                 Text(LocalizedStringKey(prayer.englishName))
-                    .diInterfaceFont(.caption, weight: .bold)
+                    .diInterfaceFont(.caption, weight: .bold, wholeInkEvenWhenShrinking: true)
                     .foregroundStyle(DIColor.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -103,7 +103,7 @@ struct PrayerMarksLegend: View {
                 .frame(width: 9, height: 9)
                 .accessibilityHidden(true)
             label
-                .diInterfaceFont(.caption2, weight: .semibold)
+                .diInterfaceFont(.caption2, weight: .semibold, wholeInkEvenWhenShrinking: true)
                 .foregroundStyle(DIColor.textMuted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -133,7 +133,7 @@ private struct PrayerStreakTile: View {
             .contentTransition(.numericText())
             .animation(reduceMotion ? nil : .snappy(duration: 0.35), value: days)
             Text(label)
-                .diInterfaceFont(.caption)
+                .diInterfaceFont(.caption, wholeInkEvenWhenShrinking: true)
                 .foregroundStyle(DIColor.textMuted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
@@ -315,7 +315,7 @@ struct PrayerBeads: View {
                 .spring(response: 0.26, dampingFraction: 0.55)
             }
         let name = Text(LocalizedStringKey(prayer.englishName))
-            .diInterfaceFont(wide ? .body : .caption, weight: .bold)
+            .diInterfaceFont(wide ? .body : .caption, weight: .bold, wholeInkEvenWhenShrinking: true)
             .foregroundStyle(DIColor.textPrimary)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
@@ -345,6 +345,8 @@ struct PrayerBeads: View {
                         badge
                         name
                         if let time {
+                            // A time alone: left to SwiftUI's drawing while it
+                            // may shrink (WholeInkText.swift says why).
                             Text(verbatim: time)
                                 .diInterfaceFont(.caption2, weight: .semibold)
                                 .monospacedDigit()
@@ -444,7 +446,7 @@ struct MyDayPrayerWeek: View {
         } label: {
             VStack(spacing: 4) {
                 Text(weekDay, format: .dateTime.weekday(.abbreviated))
-                    .diInterfaceFont(.caption2, weight: .bold)
+                    .diInterfaceFont(.caption2, weight: .bold, wholeInkEvenWhenShrinking: true)
                     .foregroundStyle(selected ? Color.white.opacity(0.92) : (jumuah ? TodayPalette.goldText : DIColor.textMuted))
                     .lineLimit(1)
                     .minimumScaleFactor(0.55)
@@ -1172,7 +1174,7 @@ private struct PrayerBatchSheet: View {
             }
         } label: {
             Text(LocalizedStringKey(prayer.englishName))
-                .diInterfaceFont(.footnote, weight: .bold)
+                .diInterfaceFont(.footnote, weight: .bold, wholeInkEvenWhenShrinking: true)
                 .foregroundStyle(on ? Color.white : DIColor.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)

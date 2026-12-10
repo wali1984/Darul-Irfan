@@ -780,7 +780,7 @@ struct HalqahCountdownRing: View {
                 // The ring's own word ("ابھی" in Urdu), not the app-wide
                 // "Now" that other screens use.
                 Text("Right now")
-                    .diInterfaceFont(.caption, weight: .bold)
+                    .diInterfaceFont(.caption, weight: .bold, wholeInkEvenWhenShrinking: true)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
@@ -793,8 +793,10 @@ struct HalqahCountdownRing: View {
                 .minimumScaleFactor(0.5)
         } else {
             VStack(spacing: 0) {
+                // The day's name is words; the time alone is not drawn by the
+                // renderer while it may shrink (WholeInkText.swift).
                 Text(start, format: .dateTime.weekday(.abbreviated))
-                    .diInterfaceFont(.subheadline, weight: .bold)
+                    .diInterfaceFont(.subheadline, weight: .bold, wholeInkEvenWhenShrinking: true)
                     .foregroundStyle(DIColor.primary)
                 Text(start, format: .dateTime.hour().minute())
                     .diInterfaceFont(.caption2, weight: .medium)
@@ -824,7 +826,7 @@ struct HalqahDateTile: View {
     var body: some View {
         VStack(spacing: 0) {
             Text(date, format: .dateTime.weekday(.abbreviated))
-                .diInterfaceFont(.caption2, weight: .bold)
+                .diInterfaceFont(.caption2, weight: .bold, wholeInkEvenWhenShrinking: true)
                 .textCase(.uppercase)
             Text(date, format: .dateTime.day())
                 .font(.title2.weight(.bold).monospacedDigit())

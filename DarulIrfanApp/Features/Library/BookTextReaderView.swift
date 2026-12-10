@@ -609,9 +609,9 @@ struct FormattedBookPage: View {
         }
         .environment(\.layoutDirection, pageIsRightToLeft ? LayoutDirection.rightToLeft : .leftToRight)
         .modifier(BookLinkTaps(links: links + carriedLinks, onLink: onLink))
-        // Every block draws its first letter whole at the right edge
-        // (WholeInkText.swift); nothing on a page shrinks to fit.
-        .diWholeInk()
+        // Each right-to-left block draws its first letter whole at the right
+        // edge (`wholeInkIfRightToLeft`); nothing on a page shrinks to fit.
+        // A left-to-right block is drawn as SwiftUI draws it.
     }
 
     private var pageIsRightToLeft: Bool { ScriptDirection.readsRightToLeft(language) }
@@ -626,6 +626,7 @@ struct FormattedBookPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .environment(\.layoutDirection, rightToLeft ? LayoutDirection.rightToLeft : .leftToRight)
             .modifier(selection(text, rightToLeft: rightToLeft))
+            .wholeInkIfRightToLeft(rightToLeft)
     }
 
     /// The text of a contents page from the original OCR, which is one
@@ -672,6 +673,7 @@ struct FormattedBookPage: View {
                 // Arabic runs right to left on an English page too.
                 .environment(\.layoutDirection, .rightToLeft)
                 .modifier(selection(text, rightToLeft: true))
+                .diWholeInk()
         case .arabic(let text):
             arabicQuotation(text, cutFrom: page.cutQuotation(at: index))
         case .verse(let text):
@@ -699,6 +701,7 @@ struct FormattedBookPage: View {
             .frame(maxWidth: .infinity, alignment: centred ? .center : .leading)
             .padding(.top, DISpacing.xs)
             .environment(\.layoutDirection, rightToLeft ? LayoutDirection.rightToLeft : .leftToRight)
+            .wholeInkIfRightToLeft(rightToLeft)
     }
 
     /// A paragraph; on a title page its lines are centred, as printed.
@@ -713,6 +716,7 @@ struct FormattedBookPage: View {
             .frame(maxWidth: .infinity, alignment: centred ? .center : .leading)
             .environment(\.layoutDirection, rightToLeft ? LayoutDirection.rightToLeft : .leftToRight)
             .modifier(selection(plain, rightToLeft: rightToLeft, drawnIn: runs.map(\.text)))
+            .wholeInkIfRightToLeft(rightToLeft)
     }
 
     /// The break between two sections, where the page printed a row of stars
@@ -756,6 +760,7 @@ struct FormattedBookPage: View {
             .frame(maxWidth: .infinity)
             .environment(\.layoutDirection, rightToLeft ? LayoutDirection.rightToLeft : .leftToRight)
             .modifier(selection(text, rightToLeft: rightToLeft))
+            .wholeInkIfRightToLeft(rightToLeft)
     }
 
     /// Arabic the mushaf does not confirm - a hadith, a du'a, a saying - set
@@ -769,6 +774,7 @@ struct FormattedBookPage: View {
             .padding(.vertical, DISpacing.xs)
             .environment(\.layoutDirection, .rightToLeft)
             .modifier(selection(text, rightToLeft: true))
+            .diWholeInk()
     }
 
     /// A couplet or stanza: each printed line on a line of its own, centred
@@ -792,6 +798,7 @@ struct FormattedBookPage: View {
         .environment(\.layoutDirection, rightToLeft ? LayoutDirection.rightToLeft : .leftToRight)
         // Its lines are drawn one by one: Copy and Share take the whole stanza.
         .modifier(BookTextSelection(text: text, isIsolated: true))
+        .wholeInkIfRightToLeft(rightToLeft)
     }
 
     /// A stanza's lines at `size`: each whole, as wide as it is (`whole`), or
@@ -914,6 +921,7 @@ struct FormattedBookPage: View {
                 .fill(DIColor.sandstone)
         )
         .environment(\.layoutDirection, rightToLeft ? LayoutDirection.rightToLeft : .leftToRight)
+        .wholeInkIfRightToLeft(rightToLeft)
     }
 
     private func caption(_ text: String) -> some View {
@@ -925,6 +933,7 @@ struct FormattedBookPage: View {
             .frame(maxWidth: .infinity)
             .environment(\.layoutDirection, rightToLeft ? LayoutDirection.rightToLeft : .leftToRight)
             .modifier(selection(text, rightToLeft: rightToLeft))
+            .wholeInkIfRightToLeft(rightToLeft)
     }
 
     /// The page's footnotes after its text, small, under a short rule as a
@@ -952,6 +961,7 @@ struct FormattedBookPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .environment(\.layoutDirection, rightToLeft ? LayoutDirection.rightToLeft : .leftToRight)
             .modifier(selection(text, rightToLeft: rightToLeft))
+            .wholeInkIfRightToLeft(rightToLeft)
     }
 
     /// A stretch as it is drawn: in a right-to-left block of a book or an
@@ -1155,6 +1165,21 @@ struct FormattedBookPage: View {
     }
 }
 
+private extension View {
+    /// The whole-ink renderer (WholeInkText.swift) on a right-to-left block
+    /// of a page, whose lines start at its right edge. A left-to-right block
+    /// is drawn as SwiftUI draws it: English text looks exactly as before,
+    /// its dotted link underlines unbroken.
+    @ViewBuilder
+    func wholeInkIfRightToLeft(_ rightToLeft: Bool) -> some View {
+        if rightToLeft {
+            diWholeInk()
+        } else {
+            self
+        }
+    }
+}
+
 /// Decides reading direction from the text itself.
 enum ScriptDirection {
     /// True when Arabic-script letters outnumber Latin ones. Ties and
@@ -1183,6 +1208,19 @@ enum ScriptDirection {
     static func readsRightToLeft(_ language: String?) -> Bool {
         guard let code = language?.lowercased() else { return false }
         return code.hasPrefix("ur") || code.hasPrefix("ar") || code.hasPrefix("pa")
+    }
+
+    /// Whether the text holds letters of the Arabic script (U+0620 to
+    /// U+064A, U+066E to U+06D3, U+06FA to U+06FC); signs, marks and digits
+    /// do not count. A text that has them is words, which the whole-ink
+    /// renderer draws whole even while they shrink (WholeInkText.swift).
+    static func hasArabicLetters(_ text: String) -> Bool {
+        text.unicodeScalars.contains { scalar in
+            switch scalar.value {
+            case 0x0620...0x064A, 0x066E...0x06D3, 0x06FA...0x06FC: return true
+            default: return false
+            }
+        }
     }
 }
 

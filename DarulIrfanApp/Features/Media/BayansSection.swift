@@ -345,7 +345,7 @@ private struct BayansTile: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(LocalizedStringKey(category.englishName))
-                    .diInterfaceFont(.subheadline, weight: .bold)
+                    .diInterfaceFont(.subheadline, weight: .bold, wholeInkEvenWhenShrinking: true)
                     .foregroundStyle(DIColor.textPrimary)
                     .multilineTextAlignment(.leading)
                     .lineLimit(2, reservesSpace: true)
@@ -375,6 +375,7 @@ private struct BayanVideo: Identifiable {
 /// a glass play button, then the rest of its title and its day.
 private struct BayanVideoCard: View {
     let item: OfficialFeedItem
+    @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
         let title = BayanVideoTitle.split(item.title)
@@ -418,6 +419,9 @@ private struct BayanVideoCard: View {
                         .foregroundStyle(DIColor.textPrimary)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        // Inside the line's own direction: leading is where
+                        // the line starts, its right edge when it is Urdu.
+                        .padding(.leading, detailRoom(detail))
                         .environment(\.layoutDirection, ScriptDirection.isRightToLeft(detail, fallbackLanguage: nil) ? .rightToLeft : .leftToRight)
                         .diWholeInk()
                 }
@@ -427,10 +431,31 @@ private struct BayanVideoCard: View {
             }
             // The carousel cuts at its own edge, where the first card sits
             // in Urdu: room for the head of a ک or گ that starts the line.
-            .padding(.horizontal, DISpacing.sm)
+            .padding(.horizontal, textInset)
         }
         .frame(width: 236, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+
+    /// The inset of the lines under the picture: DISpacing.sm in the Urdu
+    /// interface from iOS 18, which has the whole-ink renderer, where the
+    /// first card's lines start on the carousel's edge and are drawn past
+    /// their frame. Elsewhere the 2 pt it always had, so English and iOS 17
+    /// are as before.
+    private var textInset: CGFloat {
+        guard #available(iOS 18.0, *) else { return 2 }
+        return layoutDirection == .rightToLeft ? DISpacing.sm : 2
+    }
+
+    /// More room at the start of an Urdu detail line in the English
+    /// interface, from iOS 18: the last card's right edge is the carousel's,
+    /// which cuts, and the line starts there. The same on every card, so
+    /// those lines line up; the date line keeps its 2 pt.
+    private func detailRoom(_ detail: String) -> CGFloat {
+        guard #available(iOS 18.0, *) else { return 0 }
+        let urduInEnglish = layoutDirection == .leftToRight
+            && ScriptDirection.isRightToLeft(detail, fallbackLanguage: nil)
+        return urduInEnglish ? DISpacing.sm - 2 : 0
     }
 }
 

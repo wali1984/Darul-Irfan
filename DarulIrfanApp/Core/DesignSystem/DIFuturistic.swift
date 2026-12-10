@@ -218,7 +218,7 @@ struct DIToolOrb: View {
                 .shadow(color: (gold ? DIColor.accent : DIColor.primary).opacity(0.35), radius: 10, y: 6)
                 .accessibilityHidden(true)
             Text(titleKey)
-                .diInterfaceFont(.caption, weight: .semibold)
+                .diInterfaceFont(.caption, weight: .semibold, wholeInkEvenWhenShrinking: true)
                 .foregroundStyle(DIColor.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)

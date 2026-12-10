@@ -130,7 +130,7 @@ struct MyDayFastingCard: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(label)
-                    .diInterfaceFont(.caption)
+                    .diInterfaceFont(.caption, wholeInkEvenWhenShrinking: true)
                     .foregroundStyle(DIColor.textMuted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -219,7 +219,7 @@ struct MyDayFastChoice: View {
             onChoose(option)
         } label: {
             title(option)
-                .diInterfaceFont(.footnote, weight: .bold)
+                .diInterfaceFont(.footnote, weight: .bold, wholeInkEvenWhenShrinking: true)
                 .foregroundStyle(on ? ink(option) : DIColor.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)

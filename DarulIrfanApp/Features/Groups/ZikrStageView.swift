@@ -1146,7 +1146,13 @@ struct ZikrStageView: View {
                             bubble(message).id(message.id)
                         }
                     }
+                    // Room inside the scroll view's edge, which cuts: an
+                    // Urdu line that starts there reaches past its start.
+                    .padding(.horizontal, DISpacing.sm)
                 }
+                // The scroll view as much wider, into the panel's own inset,
+                // so at rest the messages sit where they did.
+                .padding(.horizontal, -DISpacing.sm)
                 .onChange(of: model.shownMessages.last?.id) { _, last in
                     guard let last else { return }
                     withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { reader.scrollTo(last, anchor: .bottom) }

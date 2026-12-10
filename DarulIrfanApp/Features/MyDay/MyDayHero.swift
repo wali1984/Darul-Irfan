@@ -191,15 +191,19 @@ struct MyDayHero: View {
             // The person's name, as typed, on one line: it runs the way its
             // own letters read, and is read with the date as one header.
             if let shownName {
+                // A name with Arabic-script letters is words: drawn whole in
+                // Urdu even while it shrinks. One of Latin letters, digits or
+                // a sign alone is left to SwiftUI's drawing (WholeInkText.swift).
                 Text(verbatim: shownName)
-                    .diInterfaceFont(.headline, weight: .bold)
+                    .diInterfaceFont(.headline, weight: .bold,
+                                     wholeInkEvenWhenShrinking: ScriptDirection.hasArabicLetters(shownName))
                     .foregroundStyle(Self.paleGold)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .environment(\.layoutDirection, nameReadsRightToLeft(shownName) ? .rightToLeft : .leftToRight)
             }
             Text(day, format: .dateTime.weekday(.wide))
-                .diInterfaceFont(.title, weight: .heavy)
+                .diInterfaceFont(.title, weight: .heavy, wholeInkEvenWhenShrinking: true)
                 .foregroundStyle(Color.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -277,13 +281,16 @@ struct MyDayHero: View {
                     .shadow(color: dot.opacity(0.6), radius: 3)
                     .accessibilityHidden(true)
                 Text(label)
-                    .diInterfaceFont(.footnote, weight: .bold)
+                    .diInterfaceFont(.footnote, weight: .bold, wholeInkEvenWhenShrinking: true)
                     .foregroundStyle(Color.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 Spacer(minLength: 6)
+                // Words in every state, any count inside them (in Urdu the
+                // count reads with words around it): drawn whole even while
+                // it shrinks.
                 MyDayRollingText(text: detail, value: value)
-                    .diInterfaceFont(.footnote, weight: .semibold)
+                    .diInterfaceFont(.footnote, weight: .semibold, wholeInkEvenWhenShrinking: true)
                     .foregroundStyle(Self.paleGold)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)

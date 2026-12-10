@@ -277,6 +277,7 @@ struct HadithBookView: View {
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .environment(\.layoutDirection, .rightToLeft)
+                    .diWholeInk()
                 Text(verbatim: book.titleEnglish)
                     .font(DIFont.heading)
                     .foregroundStyle(.white.opacity(0.92))

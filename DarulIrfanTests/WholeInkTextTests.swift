@@ -1,6 +1,7 @@
 import XCTest
 import SwiftUI
 import UIKit
+import CoreText
 @testable import DarulIrfan
 
 /// The cut on the right side of Urdu text (owner, 10 December 2026). A line
@@ -8,13 +9,24 @@ import UIKit
 /// its text; SwiftUI's own drawing on screen cuts it there, the app's
 /// renderer (WholeInkTextRenderer, through `.diWholeInk()`) draws it whole
 /// and lays the text out as before. Where a text may shrink to fit, the
-/// modifier stands aside.
+/// modifier stands aside, unless the text is marked as words
+/// (`evenWhenShrinking`, `wholeInkEvenWhenShrinking`). The call-site tests
+/// read the app's sources, so a fix taken off a call site fails too.
 final class WholeInkTextTests: XCTestCase {
     /// "Book": the owner saw the cut on book pages, and ک overhangs most.
     private static let word = "کتاب"
     private static let sentence = "کتاب کو گھر کے کمرے میں کس نے رکھا؟ کیا کوئی گیا؟ کہ کام کر کے گھر گیا۔"
     private static let margin = 30
+    /// "Tauheed", the title the owner saw cut on the Theme of the day card:
+    /// with the dots of its first letter cut it read as another word.
+    private static let tauheed = "\u{062A}\u{0648}\u{062D}\u{06CC}\u{062F}"
+    /// "Open" in Urdu (the string catalogue's), the label of that card's
+    /// pill, which may shrink. Its first letter overhangs most.
+    private static let openLabel = "\u{06A9}\u{06BE}\u{0648}\u{0644}\u{06CC}\u{06BA}"
 
+    /// Compared with an uncut picture of the same word (a picture is never
+    /// cut), so a renderer that still cut part of the head would fail, not
+    /// only one that drew no ink past the edge at all.
     @MainActor
     func testTheFirstLetterOfAnUrduLineIsDrawnWholeOnScreen() throws {
         guard #available(iOS 18.0, *) else { throw XCTSkip("Text renderers start with iOS 18") }
@@ -22,54 +34,81 @@ final class WholeInkTextTests: XCTestCase {
         let word = Text(verbatim: Self.word).font(.custom(name, fixedSize: 40)).fixedSize()
         let cut = try Self.screenImage(of: word)
         let whole = try Self.screenImage(of: word.diWholeInk())
+        let reference = try Self.picture(of: word)
         XCTAssertGreaterThan(Self.inkPixels(in: cut, columns: 0..<cut.width), 0, "The word is on screen")
-        let right = (cut.width - Self.margin)..<cut.width
-        XCTAssertGreaterThan(Self.inkPixels(in: whole, columns: right), Self.inkPixels(in: cut, columns: right),
-                             "The head of the ک past the text's right edge is drawn, not cut")
+        let tip = try XCTUnwrap(Self.lastInkColumn(in: reference), "The picture has ink")
+        XCTAssertGreaterThan(tip, reference.width - Self.margin + 4,
+                             "The head of the first letter reaches past the text's frame")
+        let cutTip = try XCTUnwrap(Self.lastInkColumn(in: cut))
+        XCTAssertLessThan(cutTip, tip - 4,
+                          "SwiftUI's own drawing on screen cuts the head (if not, a later iOS stopped cutting and the renderer may not be needed)")
+        let wholeTip = try XCTUnwrap(Self.lastInkColumn(in: whole))
+        XCTAssertLessThanOrEqual(abs(wholeTip - tip), 2,
+                                 "The renderer draws the head as far right as an uncut picture")
     }
 
-    /// The salawat sign alone, in the system font, shrunk to fit a narrow
-    /// badge (the Shajra node): under a renderer it would keep its full size,
-    /// so the modifier must leave it to SwiftUI's own drawing.
+    /// A sign drawn alone, from a font that lacks it (the salawat sign in the
+    /// system font), shrunk to fit a narrow frame: under a renderer it keeps
+    /// its full size, so by default the modifier leaves a text that may
+    /// shrink to SwiftUI's own drawing. The control shows the capture can
+    /// tell the two apart. (The Shajra's node no longer draws the sign so:
+    /// see testTheProphetsSignFitsItsStarOnEveryRoute.)
     @MainActor
-    func testAShrinkingTextIsLeftToSwiftUIsDrawing() throws {
+    func testASignAloneThatMayShrinkIsLeftToSwiftUIsDrawing() throws {
         guard #available(iOS 18.0, *) else { throw XCTSkip("Text renderers start with iOS 18") }
-        func badge(whole: Bool) -> some View {
-            Group {
-                if whole {
-                    Text(verbatim: "\u{FDFA}").font(.system(size: 17, weight: .semibold)).diWholeInk()
-                } else {
-                    Text(verbatim: "\u{FDFA}").font(.system(size: 17, weight: .semibold))
-                }
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.4)
-            .frame(width: 26, height: 36)
+        let sign = Text(verbatim: "\u{FDFA}").font(.system(size: 17, weight: .semibold))
+        func squeezed<V: View>(_ text: V) -> some View {
+            text
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
+                .frame(width: 26, height: 36)
         }
-        let plain = try Self.screenImage(of: badge(whole: false))
-        let aside = try Self.screenImage(of: badge(whole: true))
-        XCTAssertGreaterThan(Self.inkPixels(in: plain, columns: 0..<plain.width), 0, "The sign is on screen")
-        XCTAssertEqual(Self.pixels(of: aside), Self.pixels(of: plain), "The shrinking sign is drawn as before")
+        let plain = try Self.screenImage(of: squeezed(sign))
+        let aside = try Self.screenImage(of: squeezed(sign.diWholeInk()))
+        let control = try Self.screenImage(of: squeezed(sign.textRenderer(WholeInkTextRenderer())))
+        let ink = Self.inkPixels(in: plain, columns: 0..<plain.width)
+        XCTAssertGreaterThan(ink, 0, "The sign is on screen")
+        XCTAssertLessThan(ink, plain.width * plain.height / 4, "The capture is not all ink")
+        XCTAssertTrue(Self.pixels(of: aside) == Self.pixels(of: plain), "The shrinking sign is drawn as before")
+        XCTAssertFalse(Self.pixels(of: control) == Self.pixels(of: plain),
+                       "Under the renderer the sign keeps its full size (if not, it shrinks there too, and standing aside may not be needed)")
     }
 
+    /// The renderer draws every line where SwiftUI laid it out. Pictures are
+    /// never cut, so with and without the renderer a picture of the same
+    /// text must be the same size with its ink in the same rows and columns:
+    /// a line moved by a few points, or mirrored, fails. The screen captures
+    /// show that the renderer did draw this text.
     @MainActor
     func testTheRendererMovesNoLine() throws {
         guard #available(iOS 18.0, *) else { throw XCTSkip("Text renderers start with iOS 18") }
         let name = try Self.nastaliq()
-        func size(whole: Bool) -> CGSize? {
-            let text = Text(verbatim: Self.sentence)
-                .font(.custom(name, fixedSize: 17))
-                .lineSpacing(10)
-                .frame(width: 280, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .environment(\.layoutDirection, .rightToLeft)
-            let renderer = whole ? ImageRenderer(content: AnyView(text.diWholeInk())) : ImageRenderer(content: AnyView(text))
-            renderer.scale = 1
-            return renderer.cgImage.map { CGSize(width: $0.width, height: $0.height) }
-        }
-        let plain = try XCTUnwrap(size(whole: false))
-        XCTAssertGreaterThan(plain.height, 60, "The sentence wraps onto more than one line")
-        XCTAssertEqual(size(whole: true), plain)
+        let text = Text(verbatim: Self.sentence)
+            .font(.custom(name, fixedSize: 17))
+            .lineSpacing(10)
+            .frame(width: 280, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .environment(\.layoutDirection, .rightToLeft)
+        let plain = try Self.picture(of: text)
+        let drawn = try Self.picture(of: text.diWholeInk())
+        XCTAssertGreaterThan(plain.height - 2 * Self.margin, 60, "The sentence wraps onto more than one line")
+        XCTAssertEqual(drawn.width, plain.width)
+        XCTAssertEqual(drawn.height, plain.height)
+        let plainBox = try XCTUnwrap(Self.inkBox(in: plain), "The sentence is drawn")
+        let drawnBox = try XCTUnwrap(Self.inkBox(in: drawn), "The sentence is drawn under the renderer")
+        XCTAssertLessThanOrEqual(abs(drawnBox.minX - plainBox.minX), 1, "The ink starts in the same column")
+        XCTAssertLessThanOrEqual(abs(drawnBox.maxX - plainBox.maxX), 1, "The ink ends in the same column")
+        XCTAssertLessThanOrEqual(abs(drawnBox.minY - plainBox.minY), 1, "The ink starts on the same row")
+        XCTAssertLessThanOrEqual(abs(drawnBox.maxY - plainBox.maxY), 1, "The ink ends on the same row")
+        XCTAssertTrue(Self.agree(Self.inkCounts(in: drawn, perRow: true), Self.inkCounts(in: plain, perRow: true)),
+                      "Each row holds the same ink")
+        XCTAssertTrue(Self.agree(Self.inkCounts(in: drawn, perRow: false), Self.inkCounts(in: plain, perRow: false)),
+                      "Each column holds the same ink")
+        let cut = try Self.screenImage(of: text)
+        let whole = try Self.screenImage(of: text.diWholeInk())
+        let right = (cut.width - Self.margin)..<cut.width
+        XCTAssertGreaterThan(Self.inkPixels(in: whole, columns: right), Self.inkPixels(in: cut, columns: right),
+                             "On screen the renderer drew this text: the first letters past the frame are not cut")
     }
 
     /// A shared picture (ImageRenderer) never cut the ink, so the share
@@ -90,7 +129,235 @@ final class WholeInkTextTests: XCTestCase {
         XCTAssertGreaterThan(Self.inkPixels(in: image, columns: (image.width - Self.margin)..<image.width), 0)
     }
 
+    /// The owner's report (10 December 2026): in Urdu the Theme of the day
+    /// title "Tauheed" lost a dot of its first letter at the right edge and
+    /// read as another word. The Urdu interface sets that title with
+    /// `diInterfaceFont`, which must draw it as `.diWholeInk()` does, the
+    /// dots whole. Drawn at the phone's scale, so the dots are more than a
+    /// few pixels, with a defaults store of its own in which Nastaliq is
+    /// chosen, whatever the simulator saved.
+    @MainActor
+    func testTheUrduInterfaceFontDrawsTheDotsOfTauheedWhole() throws {
+        guard #available(iOS 18.0, *) else { throw XCTSkip("Text renderers start with iOS 18") }
+        let name = try Self.nastaliq()
+        let suite = "WholeInkTextTests.\(UUID().uuidString)"
+        let store = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { store.removePersistentDomain(forName: suite) }
+        store.set(true, forKey: AppFonts.nastaliqPreferenceKey)
+        let scale: CGFloat = 3
+        let title = Text(verbatim: Self.tauheed)
+        let font = Font.custom(name, fixedSize: 40).weight(.heavy)
+        let viaInterface = try Self.screenImage(
+            of: Self.inUrdu(title.diInterfaceFont(.title2, weight: .heavy, scaledSize: 40).fixedSize(), store: store),
+            scale: scale)
+        let byHand = try Self.screenImage(
+            of: Self.inUrdu(title.font(font).diWholeInk().fixedSize(), store: store), scale: scale)
+        let cut = try Self.screenImage(of: Self.inUrdu(title.font(font).fixedSize(), store: store), scale: scale)
+        let reference = try Self.picture(of: Self.inUrdu(title.font(font).fixedSize(), store: store), scale: scale)
+        let margin = Self.margin * Int(scale)
+        XCTAssertEqual(viaInterface.width, cut.width, "The title is set in the Nastaliq face, at its size")
+        XCTAssertEqual(viaInterface.height, cut.height, "The title is set in the Nastaliq face, at its size")
+        let tip = try XCTUnwrap(Self.lastInkColumn(in: reference), "The picture has ink")
+        XCTAssertGreaterThan(tip, reference.width - margin + 1,
+                             "The dots of the first letter reach past the title's frame")
+        XCTAssertTrue(Self.pixels(of: viaInterface) == Self.pixels(of: byHand),
+                      "Urdu interface text is drawn as .diWholeInk() draws it")
+        let right = (cut.width - margin)..<cut.width
+        XCTAssertGreaterThan(Self.inkPixels(in: viaInterface, columns: right), Self.inkPixels(in: cut, columns: right),
+                             "The dots past the frame are drawn, not cut")
+    }
+
+    /// A label of words that may shrink, marked as words
+    /// (`wholeInkEvenWhenShrinking`, as the Theme of the day card's Open pill
+    /// is): it gets the renderer, so the head of its first letter is drawn
+    /// as far as in an uncut picture of the shrunk label, and it still
+    /// shrinks to fit. Unmarked, the modifier stands aside and SwiftUI cuts
+    /// the head. The label's width is a whole number of points, so the
+    /// picture's columns are the screen's.
+    @MainActor
+    func testAWordLabelThatMayShrinkIsDrawnWholeAndStillShrinks() throws {
+        guard #available(iOS 18.0, *) else { throw XCTSkip("Text renderers start with iOS 18") }
+        _ = try Self.nastaliq()
+        let suite = "WholeInkTextTests.\(UUID().uuidString)"
+        let store = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { store.removePersistentDomain(forName: suite) }
+        store.set(true, forKey: AppFonts.nastaliqPreferenceKey)
+        let word = Text(verbatim: Self.openLabel)
+        let full = try Self.picture(of: Self.inUrdu(word
+            .diInterfaceFont(.subheadline, weight: .bold, scaledSize: 40)
+            .fixedSize(), store: store))
+        let fullBox = try XCTUnwrap(Self.inkBox(in: full), "The word is drawn")
+        let squeeze = (CGFloat(full.width - 2 * Self.margin) * 0.7).rounded()
+        func label(markedAsWords: Bool) throws -> some View {
+            try Self.inUrdu(word
+                .diInterfaceFont(.subheadline, weight: .bold, scaledSize: 40,
+                                 wholeInkEvenWhenShrinking: markedAsWords)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .frame(width: squeeze), store: store)
+        }
+        let shrunkPicture = try Self.picture(of: label(markedAsWords: false))
+        let shrunk = try XCTUnwrap(Self.inkBox(in: shrunkPicture), "The shrunk word is drawn")
+        XCTAssertLessThan(Double(shrunk.height), Double(fullBox.height) * 0.85, "The frame makes the word shrink")
+        let asideImage = try Self.screenImage(of: label(markedAsWords: false))
+        let wholeImage = try Self.screenImage(of: label(markedAsWords: true))
+        let aside = try XCTUnwrap(Self.inkBox(in: asideImage), "The unmarked label is on screen")
+        let whole = try XCTUnwrap(Self.inkBox(in: wholeImage), "The marked label is on screen")
+        XCTAssertLessThan(aside.maxX, shrunk.maxX - 3,
+                          "Unmarked, SwiftUI's own drawing cuts the head of the first letter: the cut the mark is for")
+        XCTAssertLessThanOrEqual(abs(whole.maxX - shrunk.maxX), 2,
+                                 "Marked as words, it gets the renderer: the head is drawn as far as in an uncut picture")
+        XCTAssertLessThanOrEqual(abs(whole.height - shrunk.height), 3, "It still shrinks")
+        XCTAssertLessThanOrEqual(abs(whole.width - shrunk.width), 3, "It still shrinks, and is drawn whole")
+    }
+
+    /// The salawat sign in the Shajra's first node (ShajraProphetSign): set
+    /// in Amiri Quran, which has the sign, at a size that fits the 36 pt star
+    /// (ShajraRow.nodeSide) without shrinking. So it is drawn the same, at
+    /// its full size and inside the star, whether or not a whole-ink
+    /// renderer reaches it from the page above (the Method of Zikr and the
+    /// meeting room put one on their whole page in Urdu, and the Shajra
+    /// opens from them).
+    @MainActor
+    func testTheProphetsSignFitsItsStarOnEveryRoute() throws {
+        guard #available(iOS 18.0, *) else { throw XCTSkip("Text renderers start with iOS 18") }
+        let face = try XCTUnwrap(UIFont(name: AppFonts.generalArabicName, size: 24),
+                                 "Amiri Quran is bundled and registered")
+        var sign: UniChar = 0xFDFA
+        var glyph: CGGlyph = 0
+        let hasSign = CTFontGetGlyphsForCharacters(CTFontCreateWithName(face.fontName as CFString, 24, nil),
+                                                   &sign, &glyph, 1)
+        XCTAssertTrue(hasSign, "Amiri Quran has the salawat sign, so no other font draws it")
+        let side = 36
+        let star = Self.margin..<(Self.margin + side)
+        let unframedImage = try Self.screenImage(of: ShajraProphetSign().fixedSize())
+        let unframed = try XCTUnwrap(Self.inkBox(in: unframedImage), "The sign is drawn at its own size")
+        let framed = try Self.screenImage(of: ShajraProphetSign()
+            .frame(width: CGFloat(side), height: CGFloat(side)))
+        let inherited = try Self.screenImage(of: ShajraProphetSign()
+            .frame(width: CGFloat(side), height: CGFloat(side))
+            .textRenderer(WholeInkTextRenderer()))
+        for (route, image) in [("by SwiftUI", framed), ("under a renderer from above", inherited)] {
+            let box = try XCTUnwrap(Self.inkBox(in: image), "The sign is drawn \(route)")
+            XCTAssertLessThanOrEqual(abs(box.width - unframed.width), 2, "Full size, not shrunk, \(route)")
+            XCTAssertLessThanOrEqual(abs(box.height - unframed.height), 2, "Full size, not shrunk, \(route)")
+            XCTAssertTrue(star.contains(box.minX) && star.contains(box.maxX), "Inside the star, \(route)")
+            XCTAssertTrue(star.contains(box.minY) && star.contains(box.maxY), "Inside the star, \(route)")
+        }
+    }
+
+    /// What marks a text as words where its letters are not known in
+    /// advance (a name the person typed, a search topic with or without its
+    /// Urdu): letters of the Arabic script. Its signs and digits alone are
+    /// not words, and neither are Latin letters.
+    func testArabicLettersAreWordsAndSignsOrDigitsAloneAreNot() {
+        XCTAssertTrue(ScriptDirection.hasArabicLetters(Self.tauheed))
+        XCTAssertTrue(ScriptDirection.hasArabicLetters("Zikr " + Self.openLabel), "Urdu with Latin")
+        XCTAssertFalse(ScriptDirection.hasArabicLetters("Salah"), "Latin letters alone")
+        XCTAssertFalse(ScriptDirection.hasArabicLetters("\u{FDFA}"), "The salawat sign alone")
+        XCTAssertFalse(ScriptDirection.hasArabicLetters("\u{06F1}\u{06F2}:\u{06F3}\u{06F0}"), "Urdu digits alone")
+        XCTAssertFalse(ScriptDirection.hasArabicLetters("12:30\u{06D4}"), "Digits and the Urdu full stop")
+        XCTAssertFalse(ScriptDirection.hasArabicLetters(""))
+    }
+
+    // MARK: - Call sites
+
+    /// Every text in the app that may shrink, its `minimumScaleFactor` in the
+    /// same chain after its Urdu font (`diInterfaceFont`) or `.diWholeInk`,
+    /// is marked as words, or is one of the few left to SwiftUI's drawing on
+    /// purpose. Unmarked, the modifier stands aside and the first letter is
+    /// cut (testAWordLabelThatMayShrinkIsDrawnWholeAndStillShrinks). Read
+    /// from the app's sources beside these tests, so a mark taken off a call
+    /// site (the Theme of the day card's Open pill, say) fails here.
+    func testEveryTextThatMayShrinkIsMarkedAsWordsOrListed() throws {
+        // Left to SwiftUI's drawing on purpose, by file: none is Urdu words.
+        let leftAside = [
+            // A prayer's time alone, under its bead.
+            "MyDayPrayerViews.swift": 1,
+            // A surah's name in Latin letters, shown in English only.
+            "QuranTabView.swift": 1,
+            // The last-prayer pill as a whole: its words carry marks of their
+            // own, its time and its dot do not.
+            "TodayHeroView.swift": 1,
+        ]
+        let app = Self.sourceRoot.appendingPathComponent("DarulIrfanApp")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil),
+                                  "The app's sources are beside these tests")
+        var marked = 0
+        var unmarked: [String: Int] = [:]
+        for case let url as URL in files where url.pathExtension == "swift" {
+            let lines = try String(contentsOf: url, encoding: .utf8)
+                .split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+                .map(String.init)
+            for (index, line) in lines.enumerated() {
+                guard line.contains(".diInterfaceFont(") || line.contains(".diWholeInk(") else { continue }
+                // The call, over as many lines as its parentheses run.
+                var call = line
+                var end = index
+                while call.filter({ $0 == "(" }).count > call.filter({ $0 == ")" }).count, end + 1 < lines.count {
+                    end += 1
+                    call += lines[end]
+                }
+                // The modifiers after it in the same chain, up to six lines.
+                var shrinks = false
+                for next in lines[(end + 1)..<min(end + 7, lines.count)] {
+                    let trimmed = next.trimmingCharacters(in: .whitespaces)
+                    if trimmed.contains(".minimumScaleFactor(") {
+                        shrinks = true
+                        break
+                    }
+                    if !trimmed.isEmpty, !trimmed.hasPrefix("."), !trimmed.hasPrefix("//") { break }
+                }
+                guard shrinks else { continue }
+                if call.contains("wholeInkEvenWhenShrinking:") || call.contains("evenWhenShrinking:") {
+                    marked += 1
+                } else {
+                    unmarked[url.lastPathComponent, default: 0] += 1
+                }
+            }
+        }
+        XCTAssertGreaterThan(marked, 0, "The scan finds the texts marked as words")
+        XCTAssertEqual(unmarked, leftAside,
+                       "A text that may shrink after its Urdu font is marked as words, or listed here with the reason")
+    }
+
+    /// Two call sites keep the choice made for them. A book page puts the
+    /// renderer on its right-to-left blocks only, not on the whole page, so
+    /// English text and its dotted link underlines are drawn as SwiftUI
+    /// draws them. The Shajra's first node draws the salawat sign through
+    /// ShajraProphetSign, which fits its star under any renderer
+    /// (testTheProphetsSignFitsItsStarOnEveryRoute). Read from the app's
+    /// sources beside these tests.
+    func testTheBookPageAndTheShajraNodeKeepTheirWholeInkChoices() throws {
+        let page = try Self.appSource("DarulIrfanApp/Features/Library/BookTextReaderView.swift")
+        let start = try XCTUnwrap(page.range(of: "struct FormattedBookPage: View {"), "The book page is there")
+        let body = try XCTUnwrap(page.range(of: "var body: some View {", range: start.upperBound..<page.endIndex),
+                                 "The book page has its body")
+        let next = try XCTUnwrap(page.range(of: "private var pageIsRightToLeft", range: body.upperBound..<page.endIndex),
+                                 "The page's direction follows its body")
+        XCTAssertFalse(page[body.upperBound..<next.lowerBound].contains(".diWholeInk("),
+                       "No renderer on the whole page: a left-to-right block is drawn as SwiftUI draws it")
+        XCTAssertTrue(page.contains(".wholeInkIfRightToLeft(rightToLeft)"),
+                      "A right-to-left block of a page takes the renderer")
+        let shajra = try Self.appSource("DarulIrfanApp/Features/More/ShajraView.swift")
+        let badge = try XCTUnwrap(shajra.range(of: "private struct ShajraNodeBadge: View {"), "The node's badge is there")
+        let sign = try XCTUnwrap(shajra.range(of: "struct ShajraProphetSign: View {", range: badge.upperBound..<shajra.endIndex),
+                                 "The sign's own view follows the badge")
+        XCTAssertTrue(shajra[badge.upperBound..<sign.lowerBound].contains("ShajraProphetSign()"),
+                      "The Holy Prophet's node draws the sign through ShajraProphetSign")
+    }
+
     // MARK: - Helpers
+
+    /// The folder that holds the app's sources and these tests.
+    private static var sourceRoot: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    }
+
+    /// An app source file, read from beside these tests.
+    private static func appSource(_ path: String) throws -> String {
+        try String(contentsOf: sourceRoot.appendingPathComponent(path), encoding: .utf8)
+    }
 
     private static func nastaliq() throws -> String {
         guard let name = AppFonts.appleNastaliqName else { throw XCTSkip("No Nastaliq face on this device") }
@@ -98,9 +365,12 @@ final class WholeInkTextTests: XCTestCase {
     }
 
     /// `view` in black on white with a clear margin, drawn by the screen's own
-    /// path (a window in the app's scene), where SwiftUI cuts text ink.
+    /// path (a window in the app's scene), where SwiftUI cuts text ink. The
+    /// window is a whole number of points and the picture is painted white
+    /// first, so no unpainted pixel reads as ink; a window that was not
+    /// drawn fails the test. `scale` is pixels per point.
     @MainActor
-    private static func screenImage<V: View>(of view: V) throws -> CGImage {
+    private static func screenImage<V: View>(of view: V, scale: CGFloat = 1) throws -> CGImage {
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
             throw XCTSkip("No window scene to draw on")
         }
@@ -109,7 +379,9 @@ final class WholeInkTextTests: XCTestCase {
             .padding(CGFloat(margin))
             .background(Color.white))
         host.safeAreaRegions = []
-        let size = host.sizeThatFits(in: CGSize(width: 2_000, height: 2_000))
+        host.view.backgroundColor = .white
+        let fit = host.sizeThatFits(in: CGSize(width: 2_000, height: 2_000))
+        let size = CGSize(width: fit.width.rounded(.up), height: fit.height.rounded(.up))
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(origin: .zero, size: size)
         window.rootViewController = host
@@ -119,12 +391,38 @@ final class WholeInkTextTests: XCTestCase {
         window.layoutIfNeeded()
         RunLoop.main.run(until: Date().addingTimeInterval(0.2))
         let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
+        format.scale = scale
         format.opaque = true
-        let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
-            _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        var drawn = false
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            drawn = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
-        return try XCTUnwrap(image.cgImage)
+        return try XCTUnwrap(drawn ? image.cgImage : nil, "The window was drawn")
+    }
+
+    /// `view` in black on white with the same margin, as a picture
+    /// (ImageRenderer), which never cuts text ink: the uncut reference.
+    @MainActor
+    private static func picture<V: View>(of view: V, scale: CGFloat = 1) throws -> CGImage {
+        let renderer = ImageRenderer(content: view
+            .foregroundStyle(.black)
+            .padding(CGFloat(margin))
+            .background(Color.white))
+        renderer.scale = scale
+        return try XCTUnwrap(renderer.cgImage, "The picture was drawn")
+    }
+
+    /// `view` as the Urdu interface shows it: the root's Urdu locale, right
+    /// to left, and `store` for the settings it reads.
+    @MainActor
+    private static func inUrdu<V: View>(_ view: V, store: UserDefaults) throws -> some View {
+        let urdu = Locale(identifier: try XCTUnwrap(AppLanguage.urdu.forcedLocaleIdentifier))
+        return view
+            .environment(\.locale, urdu)
+            .environment(\.layoutDirection, .rightToLeft)
+            .defaultAppStorage(store)
     }
 
     private static func pixels(of image: CGImage) -> [UInt8] {
@@ -142,21 +440,81 @@ final class WholeInkTextTests: XCTestCase {
         return pixels
     }
 
-    /// Ink pixels (opaque and dark) in the given columns.
+    /// Whether the pixel at `column`, `row` is ink: opaque enough and dark.
+    private static func isInk(_ pixels: [UInt8], width: Int, column: Int, row: Int) -> Bool {
+        let index = (row * width + column) * 4
+        let alpha = Int(pixels[index + 3])
+        let light = (Int(pixels[index]) + Int(pixels[index + 1]) + Int(pixels[index + 2])) / 3
+        return alpha > 64 && light < alpha / 2
+    }
+
+    /// Ink pixels in the given columns.
     private static func inkPixels(in image: CGImage, columns: Range<Int>) -> Int {
         let width = image.width
         let pixels = pixels(of: image)
         var count = 0
         for row in 0..<image.height {
-            for column in columns.clamped(to: 0..<width) {
-                let index = (row * width + column) * 4
-                let alpha = Int(pixels[index + 3])
-                let light = (Int(pixels[index]) + Int(pixels[index + 1]) + Int(pixels[index + 2])) / 3
-                if alpha > 64 && light < alpha / 2 {
-                    count += 1
-                }
+            for column in columns.clamped(to: 0..<width) where isInk(pixels, width: width, column: column, row: row) {
+                count += 1
             }
         }
         return count
+    }
+
+    /// The smallest rectangle of pixels that holds all the ink.
+    private struct InkBox {
+        var minX: Int
+        var maxX: Int
+        var minY: Int
+        var maxY: Int
+        var width: Int { maxX - minX + 1 }
+        var height: Int { maxY - minY + 1 }
+    }
+
+    /// Where the ink is, or nil when there is none.
+    private static func inkBox(in image: CGImage) -> InkBox? {
+        let width = image.width
+        let pixels = pixels(of: image)
+        var box: InkBox?
+        for row in 0..<image.height {
+            for column in 0..<width where isInk(pixels, width: width, column: column, row: row) {
+                if var found = box {
+                    found.minX = min(found.minX, column)
+                    found.maxX = max(found.maxX, column)
+                    found.minY = min(found.minY, row)
+                    found.maxY = max(found.maxY, row)
+                    box = found
+                } else {
+                    box = InkBox(minX: column, maxX: column, minY: row, maxY: row)
+                }
+            }
+        }
+        return box
+    }
+
+    /// The rightmost column with ink.
+    private static func lastInkColumn(in image: CGImage) -> Int? {
+        inkBox(in: image)?.maxX
+    }
+
+    /// The number of ink pixels in each row, or in each column.
+    private static func inkCounts(in image: CGImage, perRow: Bool) -> [Int] {
+        let width = image.width
+        let pixels = pixels(of: image)
+        var counts = [Int](repeating: 0, count: perRow ? image.height : width)
+        for row in 0..<image.height {
+            for column in 0..<width where isInk(pixels, width: width, column: column, row: row) {
+                counts[perRow ? row : column] += 1
+            }
+        }
+        return counts
+    }
+
+    /// True when two lists of ink counts agree, each count within 2 pixels or
+    /// a twentieth of the larger one.
+    private static func agree(_ first: [Int], _ second: [Int]) -> Bool {
+        first.count == second.count && zip(first, second).allSatisfy { pair in
+            abs(pair.0 - pair.1) <= max(2, max(pair.0, pair.1) / 20)
+        }
     }
 }

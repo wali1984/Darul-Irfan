@@ -191,6 +191,7 @@ struct BookReaderView: View {
             Text("Page \(currentPage) of \(pageCount)")
                 .font(.caption.weight(.medium).monospacedDigit())
                 .foregroundStyle(DIColor.textPrimary)
+                .diWholeInk()
         }
         .padding(.horizontal, DISpacing.md)
         .padding(.vertical, DISpacing.sm)

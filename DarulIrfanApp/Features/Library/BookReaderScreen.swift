@@ -429,6 +429,9 @@ struct BookReaderScreen: View {
                     .minimumScaleFactor(0.7)
                     .truncationMode(.middle)
                     .environment(\.layoutDirection, .rightToLeft)
+                    // A work's name is words (any salawat sign in it is set
+                    // in the mushaf face): drawn whole even while it shrinks.
+                    .diWholeInk(evenWhenShrinking: true)
             } else {
                 Text(verbatim: name.text)
                     .diInterfaceFont(.subheadline, weight: .semibold)
@@ -465,6 +468,7 @@ struct BookReaderScreen: View {
                 .textCase(.uppercase)
                 .foregroundStyle(DIColor.textMuted)
                 .lineLimit(1)
+                .diWholeInk()
         }
     }
 
