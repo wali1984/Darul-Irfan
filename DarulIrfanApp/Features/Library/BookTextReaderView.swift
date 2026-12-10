@@ -651,9 +651,9 @@ struct FormattedBookPage: View {
     private func blockView(_ block: BookPageFormatter.Block, at index: Int) -> some View {
         switch block {
         case .heading(let text):
-            heading(text)
+            heading(text, centred: page.centres(index))
         case .paragraph(let runs):
-            paragraph(runs, carried: index == page.blocks.count - 1 ? page.carried : nil)
+            paragraph(runs, carried: index == page.blocks.count - 1 ? page.carried : nil, centred: page.centres(index))
         case .quran(let text):
             linkedText(text, cutFrom: page.cutQuotation(at: index), rightToLeft: true, mushafScale: 0.8 * scale)
                 .foregroundStyle(DIColor.scripture)
@@ -673,34 +673,85 @@ struct FormattedBookPage: View {
         case .verse(let text):
             verse(text)
         case .table(let rows):
-            table(rows)
+            if BookPageFormatter.isTranslationPairs(rows) {
+                translationPairs(rows)
+            } else {
+                table(rows)
+            }
         case .caption(let text):
             caption(text)
+        case .separator:
+            sectionBreak
         }
     }
 
-    private func heading(_ text: String) -> some View {
+    /// A heading; centred on a title page, or over the verse it names.
+    private func heading(_ text: String, centred: Bool = false) -> some View {
         let rightToLeft = isRightToLeft(text)
         return words(shown(text, rightToLeft: rightToLeft), urduSize: rightToLeft ? 1.1 : nil)
             .font(face(rightToLeft, size: 1.1).weight(.semibold))
             .foregroundStyle(DIColor.actionForeground)
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .multilineTextAlignment(centred ? .center : .leading)
+            .frame(maxWidth: .infinity, alignment: centred ? .center : .leading)
             .padding(.top, DISpacing.xs)
             .environment(\.layoutDirection, rightToLeft ? LayoutDirection.rightToLeft : .leftToRight)
     }
 
-    private func paragraph(_ runs: [BookPageFormatter.Run], carried: BookPageFormatter.Carried?) -> some View {
+    /// A paragraph; on a title page its lines are centred, as printed.
+    private func paragraph(_ runs: [BookPageFormatter.Run], carried: BookPageFormatter.Carried?, centred: Bool = false) -> some View {
         let plain = plainText(runs)
         let rightToLeft = isRightToLeft(plain)
         return prose(runs, carried: carried)
             .font(face(rightToLeft))
             .foregroundStyle(DIColor.textPrimary)
             .lineSpacing(CGFloat((rightToLeft ? 10 : 5) * scale))
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .multilineTextAlignment(centred ? .center : .leading)
+            .frame(maxWidth: .infinity, alignment: centred ? .center : .leading)
             .environment(\.layoutDirection, rightToLeft ? LayoutDirection.rightToLeft : .leftToRight)
             .modifier(selection(plain, rightToLeft: rightToLeft, drawnIn: runs.map(\.text)))
+    }
+
+    /// The break between two sections, where the page printed a row of stars
+    /// or a rule: a short gold rule either side of a small star, centred.
+    private var sectionBreak: some View {
+        HStack(spacing: DISpacing.sm) {
+            Capsule().fill(DIColor.accent.opacity(0.6)).frame(width: 44, height: 1)
+            Image(systemName: "sparkle")
+                .font(.system(size: 10 * CGFloat(scale)))
+                .foregroundStyle(DIColor.accent)
+            Capsule().fill(DIColor.accent.opacity(0.6)).frame(width: 44, height: 1)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, DISpacing.xs)
+        .accessibilityHidden(true)
+    }
+
+    /// A quotation printed beside its translation
+    /// (`BookPageFormatter.isTranslationPairs`): each quotation centred, in
+    /// the scripture colour, over its translation.
+    private func translationPairs(_ rows: [[String]]) -> some View {
+        VStack(spacing: DISpacing.md) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                VStack(spacing: DISpacing.xs) {
+                    pairLine(row[0], size: 1, color: DIColor.scripture)
+                    pairLine(row[1], size: 0.9, color: DIColor.textPrimary)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, DISpacing.xs)
+    }
+
+    private func pairLine(_ text: String, size: Double, color: Color) -> some View {
+        let rightToLeft = isRightToLeft(text)
+        return words(shown(text, rightToLeft: rightToLeft), urduSize: rightToLeft ? size : nil)
+            .font(face(rightToLeft, size: size))
+            .foregroundStyle(color)
+            .lineSpacing(CGFloat((rightToLeft ? 8 : 4) * scale))
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .environment(\.layoutDirection, rightToLeft ? LayoutDirection.rightToLeft : .leftToRight)
+            .modifier(selection(text, rightToLeft: rightToLeft))
     }
 
     /// Arabic the mushaf does not confirm - a hadith, a du'a, a saying - set
@@ -717,17 +768,57 @@ struct FormattedBookPage: View {
     }
 
     /// A couplet or stanza: each printed line on a line of its own, centred
-    /// as Urdu books set their verse.
+    /// as Urdu books set their verse. Where a line is wider than the page,
+    /// the whole stanza is set a little smaller, to four fifths at least, so
+    /// that its lines stay whole and of one size; a line still too wide is
+    /// cut in two at the space nearest its middle
+    /// (`BookPageFormatter.verseHalves`), so no word is left alone on a line.
     private func verse(_ text: String) -> some View {
         let rightToLeft = isRightToLeft(text)
-        return keepingWaqfMarks(shown(text, rightToLeft: rightToLeft), urduSize: rightToLeft ? 1 : nil)
-            .font(face(rightToLeft))
+        let lines = text.components(separatedBy: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        return ViewThatFits(in: .horizontal) {
+            verseLines(lines, rightToLeft: rightToLeft, size: 1, whole: true)
+            verseLines(lines, rightToLeft: rightToLeft, size: 0.9, whole: true)
+            verseLines(lines, rightToLeft: rightToLeft, size: 0.8, whole: true)
+            verseLines(lines, rightToLeft: rightToLeft, size: 0.8, whole: false)
+        }
+        .frame(maxWidth: .infinity)
+        .environment(\.layoutDirection, rightToLeft ? LayoutDirection.rightToLeft : .leftToRight)
+        // Its lines are drawn one by one: Copy and Share take the whole stanza.
+        .modifier(BookTextSelection(text: text, isIsolated: true))
+    }
+
+    /// A stanza's lines at `size`: each whole, as wide as it is (`whole`), or
+    /// else each whole where it fits and in two halves where it does not.
+    private func verseLines(_ lines: [String], rightToLeft: Bool, size: Double, whole: Bool) -> some View {
+        let spacing = CGFloat((rightToLeft ? 12 : 6) * scale)
+        return VStack(spacing: spacing) {
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                if whole {
+                    verseLine(line, rightToLeft: rightToLeft, size: size)
+                        .fixedSize(horizontal: true, vertical: false)
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        verseLine(line, rightToLeft: rightToLeft, size: size)
+                            .fixedSize(horizontal: true, vertical: false)
+                        VStack(spacing: spacing) {
+                            ForEach(Array(BookPageFormatter.verseHalves(line).enumerated()), id: \.offset) { _, half in
+                                verseLine(half, rightToLeft: rightToLeft, size: size)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func verseLine(_ line: String, rightToLeft: Bool, size: Double) -> some View {
+        keepingWaqfMarks(shown(line, rightToLeft: rightToLeft), urduSize: rightToLeft ? size : nil)
+            .font(face(rightToLeft, size: size))
             .foregroundStyle(DIColor.textPrimary)
-            .lineSpacing(CGFloat((rightToLeft ? 12 : 6) * scale))
             .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .environment(\.layoutDirection, rightToLeft ? LayoutDirection.rightToLeft : .leftToRight)
-            .modifier(selection(text, rightToLeft: rightToLeft))
     }
 
     /// Words the reading could not make out are shown as "…"; a page with

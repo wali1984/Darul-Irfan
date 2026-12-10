@@ -216,7 +216,7 @@ final class MushafFaceGapsTests: XCTestCase {
                 switch block {
                 case .quran(let text), .arabic(let text):
                     mushaf.append(text)
-                case .heading(let text), .verse(let text), .caption(let text):
+                case .heading(let text), .verse(let text), .caption(let text), .separator(let text):
                     urdu.append(text)
                 case .table(let rows):
                     urdu += rows.joined()

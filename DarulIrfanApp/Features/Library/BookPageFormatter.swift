@@ -118,6 +118,9 @@ enum BookPageFormatter {
         case table([[String]])
         /// The words under a picture.
         case caption(String)
+        /// The break between two sections, where the page printed a row of
+        /// stars or a rule ("*****", "☆ ☆ ☆"); the printed signs are kept.
+        case separator(String)
 
         /// A block of Arabic standing on its own, the Qur'an or not.
         var isQuotation: Bool {
@@ -159,6 +162,20 @@ enum BookPageFormatter {
         /// printed page (a handwritten letter, faint print).
         var unreadableWords = 0
         var wordCount = 0
+        /// A book's front page - its title page, the page of its printing
+        /// details, its dedication - set centred, as printed (`isTitlePage`).
+        var isTitlePage = false
+
+        /// Whether the block at `index` is set centred: every heading,
+        /// paragraph and caption of a title page, and a poem's title, the
+        /// heading standing straight above its verse.
+        func centres(_ index: Int) -> Bool {
+            guard blocks.indices.contains(index) else { return false }
+            if isTitlePage { return true }
+            guard case .heading = blocks[index], index + 1 < blocks.count,
+                  case .verse = blocks[index + 1] else { return false }
+            return true
+        }
 
         /// Where the block at `index` was cut from a longer quotation.
         func cutQuotation(at index: Int) -> CutQuotation? {
@@ -320,6 +337,7 @@ enum BookPageFormatter {
         var result: Page
         if let parts = laidOutParts(of: shown) {
             result = format(parts: parts, text: shown.text, check: check)
+            result.isTitlePage = isTitlePage(bookID: page.bookID, number: page.page, parts: parts, isContents: result.isContents)
         } else {
             result = format(shown.text, quranCheck: check)
         }
@@ -449,6 +467,12 @@ enum BookPageFormatter {
         var footnotes: [String] = []
         var cuts: [CutQuotation?] = []
         for part in parts {
+            // A row of stars or a rule set as a heading, a paragraph or a
+            // caption is the break between sections it stands for.
+            if part.kind == .heading || part.kind == .paragraph || part.kind == .caption, isSectionBreak(part.text) {
+                blocks.append(.separator(part.text))
+                continue
+            }
             switch part.kind {
             case .heading:
                 let words = writtenWords(of: part.text)
@@ -815,6 +839,167 @@ enum BookPageFormatter {
         word.unicodeScalars.contains { urduOnlyLetters.contains($0.value) }
     }
 
+    // MARK: - Set as printed: section breaks, title pages, pairs, verse
+
+    /// A part that is only an ornament - "*****", "☆ ☆ ☆", "O-----O-----O" -
+    /// is the break between two sections it was printed as: three signs at
+    /// least, every one an ornament, with a star or a ring among them, or a
+    /// rule of five dashes. A row of dots alone stays as printed.
+    static func isSectionBreak(_ text: String) -> Bool {
+        let signs = text.unicodeScalars.filter { !$0.properties.isWhitespace }
+        guard signs.count >= 3, signs.allSatisfy({ ornamentSigns.contains($0) }) else { return false }
+        return signs.contains(where: { ornamentMarks.contains($0) })
+            || signs.filter({ ornamentRules.contains($0) }).count >= 5
+    }
+
+    /// A book's front page - its title page, the page of its printing
+    /// details, its dedication - is set centred, as printed. It is among the
+    /// work's first eight pages (a dedication, "انتساب", among its first
+    /// twenty); it holds no table or footnote, and verse only under a
+    /// heading; it opens with a heading, with Arabic, or with a short line
+    /// that is not a sentence; its other parts are short (160 letters, 90 to
+    /// a line), none a contents list; and it is neither a list nor prose.
+    /// The Asrar books open with their surah, not with a title page.
+    static func isTitlePage(bookID: String, number: Int, parts: [Part], isContents: Bool) -> Bool {
+        guard !isContents, !bookID.hasPrefix("asrar-"), let first = parts.first else { return false }
+        let opening = first.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard number <= 8 || (number <= 20 && opening.hasPrefix("انتساب")) else { return false }
+        if parts.contains(where: { $0.kind == .table || $0.kind == .footnote }) { return false }
+        if parts.contains(where: { $0.kind == .verse }) && first.kind != .heading { return false }
+        switch first.kind {
+        case .heading, .arabic:
+            break
+        case .paragraph:
+            if letterCount(opening) > 60 || endsSentence(opening) { return false }
+        default:
+            return false
+        }
+        let shown = parts.filter { !isSectionBreak($0.text) }
+            .map { Part(kind: $0.kind, text: $0.text.trimmingCharacters(in: .whitespacesAndNewlines)) }
+        guard shown.count >= 2 else { return false }
+        for part in shown {
+            if letterCount(part.text) > 160 || isContentsList(part.text) { return false }
+            if part.text.split(separator: "\n").contains(where: { letterCount($0.trimmingCharacters(in: .whitespaces)) > 90 }) {
+                return false
+            }
+        }
+        let prose = shown.filter { $0.kind == .heading || $0.kind == .paragraph }.map(\.text)
+        guard !prose.isEmpty else { return true }
+        if prose.filter(startsListItem).count * 2 >= prose.count { return false }
+        return prose.filter(endsSentence).count * 2 <= prose.count
+    }
+
+    /// A quotation printed beside its translation, one to a row ("Arabic |
+    /// Urdu"), drawn as the quotation over its translation rather than as a
+    /// table: one to three rows of two cells, each of two words or more and
+    /// neither a number nor longer than 200 letters, the quotation without
+    /// the letters only Urdu writes (ے ں ٹ ڈ ڑ) and its translation with one.
+    static func isTranslationPairs(_ rows: [[String]]) -> Bool {
+        guard (1...3).contains(rows.count) else { return false }
+        return rows.allSatisfy { row in
+            guard row.count == 2,
+                  row.allSatisfy({ !$0.isEmpty && !isNumberCell($0) && writtenWords(of: $0).count >= 2 && letterCount($0) <= 200 })
+            else { return false }
+            return !row[0].unicodeScalars.contains(where: { urduMarkers.contains($0.value) })
+                && row[1].unicodeScalars.contains(where: { urduMarkers.contains($0.value) })
+        }
+    }
+
+    /// A printed line of verse too long for the width, cut in two at the
+    /// space nearest its middle (by letters, marks apart; the first such
+    /// space where two are as near), so that no word stands alone on a
+    /// line. A line of one word stays whole.
+    static func verseHalves(_ line: String) -> [String] {
+        let words = line.split(separator: " ").map(String.init)
+        guard words.count > 1 else { return [line] }
+        let total = letterCount(words.joined(separator: " "))
+        var best = Int.max
+        var cut = 1
+        for index in 1..<words.count {
+            let gap = abs(total - 2 * letterCount(words[..<index].joined(separator: " ")))
+            if gap < best {
+                best = gap
+                cut = index
+            }
+        }
+        return [words[..<cut].joined(separator: " "), words[cut...].joined(separator: " ")]
+    }
+
+    /// The lines that credit an article's speech before its text: "Translated
+    /// Speech of / His Eminence … / Shaikh …" in English, or in its Urdu
+    /// translation a third line "کے خطاب کے انگریزی ترجمے کا اردو ترجمہ",
+    /// with the short lines straight after them - the talk's title, place
+    /// and date, three at most, each 60 letters or fewer and not ending in a
+    /// sign that ends or continues a sentence. `rest` is the article without
+    /// them, a paragraph they began keeping its other lines. An article that
+    /// does not open so has no credit and is returned whole.
+    static func articleCredit(_ paragraphs: [String]) -> (lines: [String], rest: [String]) {
+        var lines: [(paragraph: Int, text: String)] = []
+        for (index, paragraph) in paragraphs.enumerated() {
+            for line in paragraph.components(separatedBy: "\n") {
+                let trimmed = line.trimmingCharacters(in: .whitespaces)
+                if !trimmed.isEmpty { lines.append((index, trimmed)) }
+            }
+        }
+        let english = lines.first.map { $0.text.lowercased() == "translated speech of" } ?? false
+        let urdu = lines.count > 2 && lines[2].text == "کے خطاب کے انگریزی ترجمے کا اردو ترجمہ"
+        guard english || urdu, lines.count > 3 else { return ([], paragraphs) }
+        var count = 3
+        while count < 6, count + 1 < lines.count, letterCount(lines[count].text) <= 60,
+              let last = lines[count].text.unicodeScalars.last(where: { !closers.contains($0) }),
+              !creditStops.contains(last) {
+            count += 1
+        }
+        let credit = lines[..<count].map(\.text)
+        var rest: [String] = []
+        for (index, paragraph) in paragraphs.enumerated() {
+            let used = lines[..<count].filter { $0.paragraph == index }.count
+            if used == 0 {
+                rest.append(paragraph)
+            } else {
+                let left = lines[count...].filter { $0.paragraph == index }.map(\.text)
+                if !left.isEmpty { rest.append(left.joined(separator: "\n")) }
+            }
+        }
+        return (credit, rest)
+    }
+
+    /// An article's credit (`articleCredit`) as a page of its own, set
+    /// centred: the three lines that credit the speech together, small; a
+    /// title as a heading, a place or a date small; then a break before
+    /// the text.
+    static func articleCreditPage(_ lines: [String]) -> Page {
+        guard lines.count >= 3 else { return Page(isContents: false, blocks: []) }
+        var blocks: [Block] = [.caption(lines[..<3].joined(separator: "\n"))]
+        for line in lines.dropFirst(3) {
+            let dated = line.range(of: #"\p{Nd}{4}"#, options: .regularExpression) != nil
+            blocks.append(dated || letterCount(line) <= 20 ? .caption(line) : .heading(line))
+        }
+        blocks.append(.separator(""))
+        var page = Page(isContents: false, blocks: blocks)
+        page.isTitlePage = true
+        return page
+    }
+
+    /// Characters, marks apart: a letter with its vowel is one.
+    static func letterCount(_ text: String) -> Int {
+        text.unicodeScalars.filter { !isMark($0) }.count
+    }
+
+    /// Text that ends a sentence: its last sign, quotes and brackets that
+    /// close it apart, is a full stop or a question or exclamation mark.
+    private static func endsSentence(_ text: String) -> Bool {
+        let signs = Array(text.unicodeScalars)
+        guard let last = signs.last(where: { !closers.contains($0) && !$0.properties.isWhitespace }) else { return false }
+        return sentenceEnds.contains(last)
+    }
+
+    /// A list's item: a number with its sign ("1.", "(2)", "۳۔"), a bullet
+    /// ("☆", "•"), or a letter with its sign ("a.", "ب-").
+    private static func startsListItem(_ text: String) -> Bool {
+        text.range(of: #"^(?:\(?[0-9٠-٩۰-۹]+ *[).۔\-]|[☆★✿•○□◦✦❁]|[A-Za-z] *[.)] |[ا-ی] *[-۔.)] )"#, options: .regularExpression) != nil
+    }
+
     // MARK: - Joining pages
 
     /// A paragraph of words that stops before its sentence does. One that
@@ -899,4 +1084,14 @@ enum BookPageFormatter {
     private static let citationPunctuation = CharacterSet(charactersIn: ".,،۔:;؛")
     /// The longest citation, in words: "(سورۃ آل عمران: ۱۴۴)" is four.
     private static let maximumCitationWords = 5
+    /// The signs a printed section break is made of (`isSectionBreak`)...
+    private static let ornamentSigns: Set<Unicode.Scalar> = Set("*☆★✩✪✿❀❁۞○◦•·∙oO.-–—_=~ـ٭※⁂".unicodeScalars)
+    /// ...the stars and rings one of which makes it a break...
+    private static let ornamentMarks: Set<Unicode.Scalar> = Set("*☆★✩✪✿❀❁۞○◦•٭※⁂O".unicodeScalars)
+    /// ...and the dashes five of which do.
+    private static let ornamentRules: Set<Unicode.Scalar> = Set("-–—_=ـ".unicodeScalars)
+    /// Letters Urdu writes and neither Arabic nor Persian does.
+    private static let urduMarkers = Set("ےںٹڈڑ".unicodeScalars.map(\.value))
+    /// What a credit's title, place or date does not end with.
+    private static let creditStops: Set<Unicode.Scalar> = Set(".,;:!?۔،؛؟".unicodeScalars)
 }

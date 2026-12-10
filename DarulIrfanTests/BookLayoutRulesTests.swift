@@ -71,7 +71,8 @@ final class BookLayoutRulesTests: XCTestCase {
                     switch block {
                     case .paragraph(let runs): shown += runs.map { $0.text }
                     case .table(let rows): shown += rows.flatMap { $0 }
-                    case .heading(let words), .quran(let words), .arabic(let words), .verse(let words), .caption(let words):
+                    case .heading(let words), .quran(let words), .arabic(let words), .verse(let words), .caption(let words),
+                         .separator(let words):
                         shown.append(words)
                     }
                 }

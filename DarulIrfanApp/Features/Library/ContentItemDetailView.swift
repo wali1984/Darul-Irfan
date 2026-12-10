@@ -762,6 +762,15 @@ struct ContentItemDetailView: View {
     private func readerCard(for item: ContentItem) -> some View {
         DICard(padding: DISpacing.lg) {
             VStack(alignment: .leading, spacing: DISpacing.md) {
+                if !viewModel.creditLines.isEmpty {
+                    // "Translated Speech of …": centred above the text, apart from it.
+                    FormattedBookPage(
+                        page: BookPageFormatter.articleCreditPage(viewModel.creditLines),
+                        scale: appState.settings.readerFontScale.rawValue,
+                        place: .article,
+                        language: item.language
+                    )
+                }
                 ForEach(Array(viewModel.bodyParagraphs.enumerated()), id: \.offset) { index, paragraph in
                     FormattedBookPage(
                         page: viewModel.headingParagraphs.contains(index)
