@@ -155,6 +155,11 @@ actor MemberGroupService {
     /// without the actor (by the push registration).
     static var hasSavedSession: Bool { SecureMemberSession.load() != nil }
 
+    /// The member signed in on this phone, read without the actor: the root
+    /// keeps it with a Halqah link left waiting on More, which opens for
+    /// that account only (`PhaseOneRoutes.awaitedGroup`).
+    static var savedMemberID: String? { SecureMemberSession.load()?.memberID }
+
     /// Exchanges Apple's signed identity token for a session of our own.
     ///
     /// The token is verified by the backend against Apple's public keys; an

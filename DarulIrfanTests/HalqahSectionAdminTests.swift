@@ -466,7 +466,8 @@ final class HalqahSectionAdminTests: XCTestCase {
             XCTAssertFalse(phase.isOffered)
             XCTAssertTrue(AppPhase(defaults: defaults).isHalqahAdmin, "Kept for the next launch")
             XCTAssertEqual(PhaseOneRoutes.destination(forGroup: "usa", fullApp: phase.showsFullApp, halqahAdmin: phase.isHalqahAdmin), .halqah)
-            XCTAssertEqual(PhaseOneRoutes.awaitedGroup("usa", fullApp: phase.showsFullApp, halqahAdmin: phase.isHalqahAdmin), "usa", "The link left on More opens")
+            let waiting = PhaseOneRoutes.AwaitedGroup(id: "usa", memberID: Fixture.memberID, signOuts: phase.signOuts)
+            XCTAssertEqual(PhaseOneRoutes.awaitedGroup(waiting, memberID: service.memberID, signOuts: phase.signOuts, fullApp: phase.showsFullApp, halqahAdmin: phase.isHalqahAdmin), "usa", "The link left on More opens")
         }
     }
 
@@ -518,10 +519,55 @@ final class HalqahSectionAdminTests: XCTestCase {
     /// account runs Halqahs opens its Halqah once the phone knows; for anyone
     /// else it stays on More.
     func testALinkLeftOnMoreOpensOnceThePhoneKnowsTheAdmin() {
-        XCTAssertEqual(PhaseOneRoutes.awaitedGroup("usa", fullApp: false, halqahAdmin: true), "usa")
-        XCTAssertNil(PhaseOneRoutes.awaitedGroup("usa", fullApp: false, halqahAdmin: false), "Not an admin: More it stays")
-        XCTAssertNil(PhaseOneRoutes.awaitedGroup(nil, fullApp: false, halqahAdmin: true), "Nothing waiting")
-        XCTAssertNil(PhaseOneRoutes.awaitedGroup(HalqahStage.ourSheikhID, fullApp: false, halqahAdmin: true), "Our Sheikh's goes to its stage and never waits")
+        let member = Fixture.memberID
+        let usa = PhaseOneRoutes.AwaitedGroup(id: "usa", memberID: member, signOuts: 0)
+        XCTAssertEqual(PhaseOneRoutes.awaitedGroup(usa, memberID: member, signOuts: 0, fullApp: false, halqahAdmin: true), "usa")
+        XCTAssertNil(PhaseOneRoutes.awaitedGroup(usa, memberID: member, signOuts: 0, fullApp: false, halqahAdmin: false), "Not an admin: More it stays")
+        XCTAssertNil(PhaseOneRoutes.awaitedGroup(nil, memberID: member, signOuts: 0, fullApp: false, halqahAdmin: true), "Nothing waiting")
+        let sheikhs = PhaseOneRoutes.AwaitedGroup(id: HalqahStage.ourSheikhID, memberID: member, signOuts: 0)
+        XCTAssertNil(PhaseOneRoutes.awaitedGroup(sheikhs, memberID: member, signOuts: 0, fullApp: false, halqahAdmin: true), "Our Sheikh's goes to its stage and never waits")
+    }
+
+    /// A link left on More is kept with the account it came to: it opens for
+    /// that account alone, and never once any account has signed out since,
+    /// so a member's link does not open for the next admin to sign in.
+    func testALinkLeftOnMoreOpensOnlyForTheAccountItCameTo() {
+        let usa = PhaseOneRoutes.AwaitedGroup(id: "usa", memberID: "member-a", signOuts: 2)
+        XCTAssertEqual(PhaseOneRoutes.awaitedGroup(usa, memberID: "member-a", signOuts: 2, fullApp: false, halqahAdmin: true), "usa")
+        XCTAssertNil(PhaseOneRoutes.awaitedGroup(usa, memberID: "member-b", signOuts: 2, fullApp: false, halqahAdmin: true), "Another account")
+        XCTAssertNil(PhaseOneRoutes.awaitedGroup(usa, memberID: "member-b", signOuts: 3, fullApp: false, halqahAdmin: true), "The next account, after a sign-out")
+        XCTAssertNil(PhaseOneRoutes.awaitedGroup(usa, memberID: "member-a", signOuts: 3, fullApp: false, halqahAdmin: true), "Signed out since, even when the same account is back")
+        XCTAssertNil(PhaseOneRoutes.awaitedGroup(usa, memberID: nil, signOuts: 2, fullApp: false, halqahAdmin: true), "Nobody signed in")
+        let nobodys = PhaseOneRoutes.AwaitedGroup(id: "usa", memberID: nil, signOuts: 2)
+        XCTAssertNil(PhaseOneRoutes.awaitedGroup(nobodys, memberID: "member-a", signOuts: 2, fullApp: false, halqahAdmin: true), "A link that came with nobody signed in")
+    }
+
+    /// Every sign-out on the phone is counted, a member's who runs nothing
+    /// included (nothing else on the phone changes for it), so a link left
+    /// waiting is dropped. The fixed state of the UI tests counts nothing.
+    func testEverySignOutIsCounted() async {
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            XCTAssertEqual(phase.signOuts, 0)
+            let (model, _) = makeModel(groups: Fixture.memberGroups, profile: Fixture.memberProfile, phase: phase)
+            await model.refresh()
+            XCTAssertFalse(phase.isHalqahAdmin)
+            let waiting = PhaseOneRoutes.AwaitedGroup(id: "uk", memberID: model.service.memberID, signOuts: phase.signOuts)
+            XCTAssertEqual(waiting.memberID, Fixture.memberID)
+            await model.signOut()
+            XCTAssertEqual(phase.signOuts, 1)
+            XCTAssertFalse(phase.isHalqahAdmin, "Nothing changed for the admin")
+            // The next account to sign in on More is an admin of the Halqah section.
+            phase.heard(role: .administrator, groups: [sheikh, runs])
+            XCTAssertTrue(phase.isHalqahAdmin)
+            XCTAssertNil(PhaseOneRoutes.awaitedGroup(waiting, memberID: "another-member", signOuts: phase.signOuts, fullApp: phase.showsFullApp, halqahAdmin: phase.isHalqahAdmin), "The member's link stays on More")
+            XCTAssertNil(PhaseOneRoutes.awaitedGroup(waiting, memberID: Fixture.memberID, signOuts: phase.signOuts, fullApp: phase.showsFullApp, halqahAdmin: phase.isHalqahAdmin), "And for the member, back again")
+            phase.signedOut()
+            XCTAssertEqual(phase.signOuts, 2)
+        }
+        let fixed = AppPhase(offered: false, chosen: false)
+        fixed.signedOut()
+        XCTAssertEqual(fixed.signOuts, 0)
     }
 
     // MARK: - Links to a Halqah
@@ -619,6 +665,8 @@ final class HalqahSectionAdminTests: XCTestCase {
 
 /// What the stub server answers.
 private enum Fixture {
+    /// The member signed in on the test's phone (`AdminTestSession`).
+    static let memberID = "0123456789abcdef0123456789abcdef"
     static let visitorAdministratorGroups = #"{"role":"administrator","groups":[{"id":"our-sheikh","name":"Our Sheikh","canManage":false,"myRole":"member"},{"id":"usa","name":"USA","canManage":true,"myRole":"administrator"},{"id":"uk","name":"UK","canManage":false,"myRole":"member"}]}"#
     static let visitorAdministratorProfile = #"{"memberID":"0123456789abcdef0123456789abcdef","role":"administrator","displayName":"Ahmed","isVisitor":true,"fullApp":false}"#
     static let adminGroups = #"{"role":"admin","groups":[{"id":"our-sheikh","name":"Our Sheikh","canManage":false,"myRole":"member"},{"id":"uk","name":"UK","canManage":true,"myRole":"admin"}]}"#
@@ -641,7 +689,7 @@ private final class AdminTestSession: MemberSessionStore, @unchecked Sendable {
     private var session: MemberSession?
 
     init(signedIn: Bool) {
-        session = signedIn ? .init(token: "halqah-admin", expiresAt: .distantFuture, memberID: "0123456789abcdef0123456789abcdef") : nil
+        session = signedIn ? .init(token: "halqah-admin", expiresAt: .distantFuture, memberID: Fixture.memberID) : nil
     }
 
     func load() -> MemberSession? { lock.lock(); defer { lock.unlock() }; return session }

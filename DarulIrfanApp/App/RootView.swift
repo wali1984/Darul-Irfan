@@ -42,10 +42,12 @@ struct RootView: View {
     @State private var linkedGroup: LinkedGroup?
     /// A Halqah a link asked for in Phase 1 before the phone knew this
     /// account is an admin of the Halqah section (a link that opened the app,
-    /// before `AppPhase.refresh` answered): it landed on More, and opens once
-    /// the phone learns the account is an admin, while the person is still
-    /// on More and has asked for nothing else (`PhaseOneRoutes.awaitedGroup`).
-    @State private var groupAwaitingAdmin: String?
+    /// before `AppPhase.refresh` answered), kept with the account signed in
+    /// when it came: it landed on More, and opens once the phone learns that
+    /// same account is an admin, while the person is still on More and has
+    /// asked for nothing else. Any sign-out drops it
+    /// (`PhaseOneRoutes.awaitedGroup`).
+    @State private var groupAwaitingAdmin: PhaseOneRoutes.AwaitedGroup?
     /// A Markaz report the officers' digest opened, over the Halqah tab.
     @State private var linkedReport: LinkedMarkazReport?
     /// A desktop computer's QR, scanned with the phone's camera: Approve a computer, over the Halqah tab.
@@ -167,8 +169,16 @@ struct RootView: View {
             let waiting = groupAwaitingAdmin
             groupAwaitingAdmin = nil
             guard selectedTab == .more,
-                  let id = PhaseOneRoutes.awaitedGroup(waiting, fullApp: appPhase.showsFullApp, halqahAdmin: admin) else { return }
+                  let id = PhaseOneRoutes.awaitedGroup(
+                      waiting, memberID: MemberGroupService.savedMemberID, signOuts: appPhase.signOuts,
+                      fullApp: appPhase.showsFullApp, halqahAdmin: admin
+                  ) else { return }
             linkedGroup = LinkedGroup(id: id)
+        }
+        // Any sign-out drops a Halqah link left waiting on More: it never
+        // opens for the next account.
+        .onChange(of: appPhase.signOuts) { _, _ in
+            groupAwaitingAdmin = nil
         }
         // The same when the full app goes (signing out forgets it): an
         // account of the full app that runs no Halqah keeps no Halqah open
@@ -252,8 +262,10 @@ struct RootView: View {
                 halqahStack = UUID()
                 selectedTab = .more
                 // Opened after all if the phone learns this account runs
-                // Halqahs (`AppPhase.refresh`).
-                groupAwaitingAdmin = id
+                // Halqahs (`AppPhase.refresh`), for this account only.
+                groupAwaitingAdmin = PhaseOneRoutes.AwaitedGroup(
+                    id: id, memberID: MemberGroupService.savedMemberID, signOuts: appPhase.signOuts
+                )
             }
         case .markazReport(let monthly):
             selectedTab = .more
@@ -297,13 +309,30 @@ enum PhaseOneRoutes {
         return halqahAdmin ? .halqah : .moreTab
     }
 
+    /// A link to a Halqah that landed on More while the phone did not yet
+    /// know this account is an admin of the Halqah section, with the account
+    /// it came to.
+    struct AwaitedGroup: Equatable {
+        let id: String
+        /// The member signed in on the phone when the link came; nil for
+        /// nobody (`MemberGroupService.savedMemberID`).
+        let memberID: String?
+        /// How many sign-outs the phone had counted then (`AppPhase.signOuts`).
+        let signOuts: Int
+    }
+
     /// The Halqah to open of a link that landed on More while the phone did
     /// not yet know this account is an admin of the Halqah section, now that
     /// the phone has heard again: the Halqah once it opens for this account
-    /// (`destination` is `.halqah`), and nothing for anyone else.
-    static func awaitedGroup(_ id: String?, fullApp: Bool, halqahAdmin: Bool) -> String? {
-        guard let id, destination(forGroup: id, fullApp: fullApp, halqahAdmin: halqahAdmin) == .halqah else { return nil }
-        return id
+    /// (`destination` is `.halqah`), and nothing for anyone else. Only for
+    /// the account the link came to, still signed in (`memberID`), with no
+    /// sign-out since (`signOuts`), so a link a member left waiting never
+    /// opens for the next account, nor for one that came with nobody signed
+    /// in.
+    static func awaitedGroup(_ waiting: AwaitedGroup?, memberID: String?, signOuts: Int, fullApp: Bool, halqahAdmin: Bool) -> String? {
+        guard let waiting, let memberID, waiting.memberID == memberID, waiting.signOuts == signOuts,
+              destination(forGroup: waiting.id, fullApp: fullApp, halqahAdmin: halqahAdmin) == .halqah else { return nil }
+        return waiting.id
     }
 
     /// Whether a Halqah a link opened (the root's sheet) stays open: in the

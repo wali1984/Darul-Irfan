@@ -37,6 +37,10 @@ final class AppPhase {
     /// Whether this account runs Halqahs, as its groups list last said
     /// (`runsHalqahs(role:groups:)`).
     private(set) var runsHalqahs: Bool
+    /// How many times an account has left this phone since the app opened
+    /// (`signedOut`); not kept. A Halqah link left waiting on More for an
+    /// account is dropped at each (`PhaseOneRoutes.awaitedGroup`).
+    private(set) var signOuts = 0
     /// Where they are kept; nil for a state that is fixed (see `init(offered:chosen:runsHalqahs:)`).
     @ObservationIgnored private let defaults: UserDefaults?
 
@@ -77,9 +81,11 @@ final class AppPhase {
 
     /// Nobody is signed in on this phone any more: Phase 1, and the next
     /// account starts with the switch off and is no admin of the Halqah
-    /// section until its own groups say so.
+    /// section until its own groups say so. Counted (`signOuts`), even for
+    /// an account that changed nothing here.
     func signedOut() {
         guard let defaults else { return }
+        signOuts += 1
         if isOffered {
             isOffered = false
             defaults.set(false, forKey: Self.offeredKey)
