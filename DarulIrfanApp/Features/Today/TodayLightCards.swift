@@ -32,21 +32,10 @@ enum TodayLightKind: String, CaseIterable, Identifiable, Hashable {
 struct TodayLightCardHeader: View {
     let titleKey: LocalizedStringKey
     var onShare: (() -> Void)? = nil
-    @Environment(\.locale) private var locale
 
     var body: some View {
         HStack(spacing: 7) {
-            Circle()
-                .fill(TodayPalette.accent)
-                .frame(width: 7, height: 7)
-                .shadow(color: TodayPalette.accent, radius: 4)
-                .accessibilityHidden(true)
-            Text(titleKey)
-                .diInterfaceFont(.caption2, weight: .heavy)
-                .tracking(DIBrand.readsUrdu(locale) ? 0 : 1.7)
-                .textCase(.uppercase)
-                .foregroundStyle(TodayPalette.goldText)
-                .accessibilityAddTraits(.isHeader)
+            TodayEyebrow(titleKey: titleKey)
             Spacer(minLength: DISpacing.sm)
             if let onShare {
                 Button(action: onShare) {
@@ -65,6 +54,31 @@ struct TodayLightCardHeader: View {
                     .frame(width: 44, height: 44)
                     .accessibilityHidden(true)
             }
+        }
+    }
+}
+
+/// A card's title in small gold capitals after a glowing gold dot: the head
+/// of Today's Light's cards and of the Theme of the day (`TodayThemeCard`).
+struct TodayEyebrow: View {
+    let titleKey: LocalizedStringKey
+    /// A heading for VoiceOver; not inside a card read as one button.
+    var isHeader = true
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        HStack(spacing: 7) {
+            Circle()
+                .fill(TodayPalette.accent)
+                .frame(width: 7, height: 7)
+                .shadow(color: TodayPalette.accent, radius: 4)
+                .accessibilityHidden(true)
+            Text(titleKey)
+                .diInterfaceFont(.caption2, weight: .heavy)
+                .tracking(DIBrand.readsUrdu(locale) ? 0 : 1.7)
+                .textCase(.uppercase)
+                .foregroundStyle(TodayPalette.goldText)
+                .accessibilityAddTraits(isHeader ? .isHeader : [])
         }
     }
 }

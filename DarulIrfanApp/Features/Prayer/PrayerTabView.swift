@@ -4,14 +4,14 @@ import SwiftUI
 /// first screen. The large title with the Gregorian and Hijri dates under
 /// it; a live strip only while a session is on air; the prayer card (the
 /// prayer whose time it is or the next, its countdown, the five prayers to
-/// mark, and the way to every time and alert); the Theme of the day, alone
-/// (owner, 8 December 2026: the Topics section left Today, and the card
-/// took Personal Zikr's place); the tool orbs, My Day first; Today's Light,
-/// the six daily cards in one place; and where reading and listening left
-/// off. The Topics page is in All tools, on the Qur'an's topics card and in
-/// search. The times list, the bells, the method, the Ramadan card and the
-/// tracker for earlier days are on the Prayer times page the prayer card
-/// opens.
+/// mark, and the way to every time and alert); the tool orbs, My Day first;
+/// the Theme of the day, alone and in Today's own look (owner, 8 December
+/// 2026: the Topics section left Today; 9 December, item 7: the card
+/// redesigned and moved to just above Today's Light); Today's Light, the six
+/// daily cards in one place; and where reading and listening left off. The
+/// Topics page is in All tools, on the Qur'an's topics card and in search.
+/// The times list, the bells, the method, the Ramadan card and the tracker
+/// for earlier days are on the Prayer times page the prayer card opens.
 struct PrayerTabView: View {
     private let dependencies: AppDependencies
     private let appState: AppState
@@ -20,7 +20,7 @@ struct PrayerTabView: View {
     @State private var isSearchPresented = false
     @State private var isRefreshing = false
     @State private var dailyModel: TodayDailyViewModel
-    /// The themes, for the Theme of the day under the prayer card.
+    /// The themes, for the Theme of the day above Today's Light.
     @State private var topics = TopicsBrowseViewModel()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -45,15 +45,16 @@ struct PrayerTabView: View {
                     TodayHeroView(viewModel: viewModel, dependencies: dependencies, appState: appState)
                         .diAppear()
                     TodayUpcomingCard(dependencies: dependencies, appState: appState, liveShown: liveModel.strip != nil)
-                    // Nothing while the themes cannot be read: no empty box.
-                    if let theme = ThemeOfTheDay.topic(from: topics.topics) {
-                        TodayThemeOfTheDay(topic: theme, dependencies: dependencies, appState: appState)
-                            .diAppear(delay: 0.03)
-                    }
                     TodayQuickTools(dependencies: dependencies, appState: appState)
                         .diAppear(delay: 0.05)
                     // Offered once: how to put the widgets on the Lock and Home Screens.
                     TodayWidgetOffer(hasPlace: appState.activePlace != nil)
+                    // Just above Today's Light, in its look. Nothing while the
+                    // themes cannot be read: no empty box.
+                    if let theme = ThemeOfTheDay.topic(from: topics.topics) {
+                        TodayThemeOfTheDay(topic: theme, dependencies: dependencies, appState: appState)
+                            .diAppear(delay: 0.08)
+                    }
                     TodayDailySection(appState: appState, dependencies: dependencies, viewModel: dailyModel)
                         .diAppear(delay: 0.10)
                     TodayContinueCard(dependencies: dependencies)

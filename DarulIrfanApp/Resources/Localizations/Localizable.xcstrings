@@ -44146,6 +44146,40 @@
           }
         }
       }
+    },
+    "1 ayah": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 ayah"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 آیت"
+          }
+        }
+      }
+    },
+    "1 hadith": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 hadith"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 حدیث"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

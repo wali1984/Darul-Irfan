@@ -3,18 +3,29 @@ import SwiftUI
 /// The theme the Topics open with, on Today and on the Topics page: the same
 /// one all day and the next one the next day. It is the daily choice Today's
 /// "Understand something today" card made (`TodayUnderstandCard`), which
-/// became the Theme of the day; Android follows the same rule.
+/// became the Theme of the day; Android follows the same rule. The day is
+/// counted in the Gregorian calendar, in the phone's time zone, whatever
+/// calendar the phone shows, so the same date gives the same theme
+/// everywhere.
 enum ThemeOfTheDay {
-    static func topic(from topics: [Topic], on date: Date = Date(), calendar: Calendar = .current) -> Topic? {
+    static func topic(from topics: [Topic], on date: Date = Date(), calendar: Calendar = ThemeOfTheDay.gregorian) -> Topic? {
         guard !topics.isEmpty else { return nil }
         let day = calendar.ordinality(of: .day, in: .era, for: date) ?? 0
         let count = topics.count
         return topics[((day % count) + count) % count]
     }
+
+    /// Gregorian, in the phone's time zone as it is now (a phone that has
+    /// travelled changes day where it is, as the daily cards do).
+    static var gregorian: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .autoupdatingCurrent
+        return calendar
+    }
 }
 
 /// The Topics on their page (a section of Discover, then of Today, until
-/// December 2026; Today keeps the theme of the day alone,
+/// December 2026; Today keeps the theme of the day alone, in its own look,
 /// `TodayThemeOfTheDay`): the theme of the day, then the themes, the first
 /// few with the rest one tap away. Each opens its verses, hadith, books and
 /// bayans.
@@ -109,7 +120,7 @@ struct TopicsSection: View {
 }
 
 /// The theme of the day on the emerald hero, with its glyph lit in gold, on
-/// the Topics page and on Today (`TodayThemeOfTheDay`).
+/// the Topics page. Today draws it in its own look (`TodayThemeCard`).
 struct ThemeOfTheDayCard: View {
     let topic: Topic
     let language: AppLanguage

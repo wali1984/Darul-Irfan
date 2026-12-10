@@ -372,9 +372,10 @@ final class SmokeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["silsila-tasawwuf"].waitForExistence(timeout: 10), "Teachings must list its pages")
     }
 
-    /// Today: the Theme of the day alone under the prayer card, over the
-    /// tools, My Day first; Today's Light names its zikr card Tasbih, on the
-    /// switch and in the card's heading; no Topics section.
+    /// Today: the tools, My Day first, then the Theme of the day alone, just
+    /// above Today's Light (owner's list of 9 December 2026, item 7); Today's
+    /// Light names its zikr card Tasbih, on the switch and in the card's
+    /// heading; no Topics section.
     func testTodayShowsTheThemeOfTheDayAndTasbihInTodaysLight() {
         let app = makeApp()
         app.launch()
@@ -385,7 +386,7 @@ final class SmokeUITests: XCTestCase {
         let myDay = app.buttons["quick-tool-checklist"]
         let duas = app.buttons["quick-tool-hands.and.sparkles"]
         XCTAssertTrue(myDay.waitForExistence(timeout: 5) && duas.exists, "Today must offer its tools")
-        XCTAssertGreaterThan(myDay.frame.minY, theme.frame.minY, "The tools follow the theme of the day")
+        XCTAssertLessThan(myDay.frame.minY, theme.frame.minY, "The theme of the day follows the tools")
         XCTAssertLessThan(myDay.frame.minX, duas.frame.minX, "My Day is the first tool")
 
         // The Tasbih orb above carries the same name: the switch's choice is
@@ -394,6 +395,7 @@ final class SmokeUITests: XCTestCase {
             NSPredicate(format: "label == %@ AND NOT (identifier BEGINSWITH %@)", "Tasbih", "quick-tool-")
         ).firstMatch
         bringIntoView(tasbih, in: app)
+        XCTAssertLessThan(theme.frame.minY, tasbih.frame.minY, "Today's Light follows the theme of the day")
         tasbih.tap()
         waitSelected(tasbih, true)
         XCTAssertTrue(app.buttons["today-zikr-count"].waitForExistence(timeout: 10), "Tasbih must show the day's tasbih")
