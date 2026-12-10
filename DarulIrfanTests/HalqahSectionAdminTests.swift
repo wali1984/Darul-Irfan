@@ -3,12 +3,15 @@ import XCTest
 @testable import DarulIrfan
 
 /// The Halqah section's admins (owner, 9 December 2026: "all existing admins
-/// works without any issue and Full Halqa section button shows up"). One
-/// rule (`AppPhase.isHalqahAdmin`): signed in, and the Super admin, an Admin
-/// or Administrator of a Halqah of their list (`canManage`), or offered the
-/// full app; an account the Our Sheikh visitor sign-in made counts like any
-/// other. In Phase 1 such an account finds the Full Halqah section button on
-/// More and on the Admin sign-in page, and a link to a Halqah opens it.
+/// works without any issue and Full Halqa section button shows up"; at 21:05:
+/// not on More, only behind the hidden Admin sign-in, only once signed in,
+/// only for the Super admin, an Admin or an Administrator, and gone at once
+/// on signing out). One rule (`AppPhase.isHalqahAdmin`): signed in, and the
+/// Super admin, an Admin or an Administrator by the account's role, or the
+/// manager of a Halqah of their list (`canManage`); being offered the full
+/// app does not count, and an account the Our Sheikh visitor sign-in made
+/// counts like any other. In Phase 1 such an account finds the Full Halqah
+/// section button on the Admin sign-in page, and a link to a Halqah opens it.
 @MainActor
 final class HalqahSectionAdminTests: XCTestCase {
 
@@ -43,33 +46,49 @@ final class HalqahSectionAdminTests: XCTestCase {
     // MARK: - The rule
 
     func testTheSuperAdminIsAnAdminOfTheHalqahSection() {
-        XCTAssertTrue(AppPhase.isHalqahAdmin(signedIn: true, role: .superadmin, groups: [], fullApp: false))
-        XCTAssertTrue(AppPhase.isHalqahAdmin(signedIn: true, role: .superadmin, groups: [sheikh], fullApp: false))
+        XCTAssertTrue(AppPhase.isHalqahAdmin(signedIn: true, role: .superadmin, groups: []))
+        XCTAssertTrue(AppPhase.isHalqahAdmin(signedIn: true, role: .superadmin, groups: [sheikh]))
     }
 
     func testRunningOneHalqahIsEnough() {
-        XCTAssertTrue(AppPhase.isHalqahAdmin(signedIn: true, role: .administrator, groups: [sheikh, runs, joined], fullApp: false))
+        XCTAssertTrue(AppPhase.isHalqahAdmin(signedIn: true, role: .administrator, groups: [sheikh, runs, joined]))
         // An older server sends no role in a Halqah, but says who manages it.
         let older = MemberGroup(id: "usa", name: "USA", canManage: true)
-        XCTAssertTrue(AppPhase.isHalqahAdmin(signedIn: true, role: .member, groups: [older], fullApp: false))
+        XCTAssertTrue(AppPhase.isHalqahAdmin(signedIn: true, role: .member, groups: [older]))
     }
 
-    func testAnAccountOfferedTheFullAppIsAnAdmin() {
-        XCTAssertTrue(AppPhase.isHalqahAdmin(signedIn: true, role: .member, groups: [], fullApp: true))
-        XCTAssertTrue(AppPhase.isHalqahAdmin(signedIn: true, role: .member, groups: [sheikh], fullApp: true))
+    /// The owner's words: a Super admin, an Admin or a manager (an
+    /// Administrator) by role, whatever the list holds.
+    func testTheRoleOfAnAdminOrAnAdministratorIsEnough() {
+        XCTAssertTrue(AppPhase.isHalqahAdmin(signedIn: true, role: .admin, groups: []))
+        XCTAssertTrue(AppPhase.isHalqahAdmin(signedIn: true, role: .admin, groups: [sheikh, joined]))
+        XCTAssertTrue(AppPhase.isHalqahAdmin(signedIn: true, role: .administrator, groups: [sheikh]))
     }
 
     func testAPlainMemberIsNoAdmin() {
-        XCTAssertFalse(AppPhase.isHalqahAdmin(signedIn: true, role: .member, groups: [], fullApp: false))
-        XCTAssertFalse(AppPhase.isHalqahAdmin(signedIn: true, role: .member, groups: [sheikh, joined], fullApp: false))
-        // The list's role alone, with no Halqah the account manages, is not
-        // enough: the rule asks for `canManage`.
-        XCTAssertFalse(AppPhase.isHalqahAdmin(signedIn: true, role: .administrator, groups: [sheikh], fullApp: false))
+        XCTAssertFalse(AppPhase.isHalqahAdmin(signedIn: true, role: .member, groups: []))
+        XCTAssertFalse(AppPhase.isHalqahAdmin(signedIn: true, role: .member, groups: [sheikh, joined]))
     }
 
     func testNobodySignedInIsAnAdmin() {
-        XCTAssertFalse(AppPhase.isHalqahAdmin(signedIn: false, role: .superadmin, groups: [runs], fullApp: true))
-        XCTAssertFalse(AppPhase.isHalqahAdmin(signedIn: false, role: .member, groups: [], fullApp: false))
+        XCTAssertFalse(AppPhase.isHalqahAdmin(signedIn: false, role: .superadmin, groups: [runs]))
+        XCTAssertFalse(AppPhase.isHalqahAdmin(signedIn: false, role: .admin, groups: []))
+        XCTAssertFalse(AppPhase.isHalqahAdmin(signedIn: false, role: .member, groups: []))
+    }
+
+    /// Being on the full app's list is not being an admin (owner, 21:05:
+    /// regular users are not shown it even when signed in).
+    func testBeingOfferedTheFullAppDoesNotMakeAnAdmin() async {
+        XCTAssertFalse(AppPhase(offered: true, chosen: false).isHalqahAdmin)
+        XCTAssertFalse(AppPhase(offered: true, chosen: false).showsHalqahSectionButton)
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            phase.heard(role: .member, groups: [sheikh, joined])
+            phase.heard(fullApp: true)
+            XCTAssertTrue(phase.isOffered)
+            XCTAssertFalse(phase.isHalqahAdmin)
+            XCTAssertFalse(phase.showsHalqahSectionButton)
+        }
     }
 
     /// Kept on the phone like the offer, so the app opens the same way with
@@ -83,6 +102,8 @@ final class HalqahSectionAdminTests: XCTestCase {
             XCTAssertTrue(AppPhase(defaults: defaults).isHalqahAdmin, "Kept for the next launch")
             phase.heard(role: .member, groups: [sheikh, joined])
             XCTAssertFalse(phase.isHalqahAdmin, "No longer running a Halqah: no longer an admin")
+            phase.heard(role: .admin, groups: [sheikh, joined])
+            XCTAssertTrue(phase.isHalqahAdmin, "An Admin by role")
 
             phase.heard(role: .superadmin, groups: [])
             phase.heard(fullApp: true)
@@ -104,30 +125,34 @@ final class HalqahSectionAdminTests: XCTestCase {
         XCTAssertFalse(AppPhase(offered: false, chosen: false).isHalqahAdmin)
     }
 
-    // MARK: - The button on More
+    // MARK: - Where the button is
 
-    func testMoreShowsTheButtonToAnAdminInPhaseOneAlone() {
-        XCTAssertEqual(MoreTabView.top(AppPhase(offered: false, chosen: false)), .nothing, "Nobody else is shown it")
-        XCTAssertEqual(MoreTabView.top(AppPhase(offered: false, chosen: false, runsHalqahs: true)), .halqahSectionButton)
-        XCTAssertEqual(MoreTabView.top(AppPhase(offered: true, chosen: false)), .halqahSectionButton, "Offered, with the switch off")
+    /// More never has it, for anyone (owner, 21:05: "Halqa section
+    /// shouoldnt be in More"); the full app keeps My Halqahs on its Halqah tab.
+    func testMoreNeverShowsTheButton() {
+        XCTAssertEqual(MoreTabView.top(AppPhase(offered: false, chosen: false)), .nothing)
+        XCTAssertEqual(MoreTabView.top(AppPhase(offered: false, chosen: false, runsHalqahs: true)), .nothing, "Not for an admin either")
+        XCTAssertEqual(MoreTabView.top(AppPhase(offered: true, chosen: false, runsHalqahs: true)), .nothing, "Offered, with the switch off")
         XCTAssertEqual(MoreTabView.top(AppPhase(offered: true, chosen: true)), .myHalqahs)
-        XCTAssertEqual(MoreTabView.top(AppPhase(offered: true, chosen: true, runsHalqahs: true)), .myHalqahs, "Never in the full app")
-        XCTAssertFalse(AppPhase(offered: true, chosen: true, runsHalqahs: true).showsHalqahSectionButton)
-        XCTAssertTrue(AppPhase(offered: false, chosen: false, runsHalqahs: true).showsHalqahSectionButton)
+        XCTAssertEqual(MoreTabView.top(AppPhase(offered: true, chosen: true, runsHalqahs: true)), .myHalqahs)
     }
 
-    /// An account offered the full app has the button in Phase 1, and loses
-    /// it when it turns the full app on, which has My Halqahs instead.
+    /// An admin offered the full app has the button on the Admin sign-in
+    /// page in Phase 1, and loses it when they turn the full app on, which
+    /// has My Halqahs on its Halqah tab instead.
     func testTheButtonGoesWhenTheFullAppIsTurnedOn() async {
         await withDefaults { defaults in
             let phase = AppPhase(defaults: defaults)
+            phase.heard(role: .superadmin, groups: [])
             phase.heard(fullApp: true)
             XCTAssertTrue(phase.showsHalqahSectionButton)
+            XCTAssertEqual(MoreTabView.top(phase), .nothing)
             phase.choose(true)
             XCTAssertFalse(phase.showsHalqahSectionButton)
             XCTAssertEqual(MoreTabView.top(phase), .myHalqahs)
             phase.choose(false)
-            XCTAssertEqual(MoreTabView.top(phase), .halqahSectionButton)
+            XCTAssertTrue(phase.showsHalqahSectionButton)
+            XCTAssertEqual(MoreTabView.top(phase), .nothing)
         }
     }
 
@@ -136,7 +161,7 @@ final class HalqahSectionAdminTests: XCTestCase {
     /// An Administrator whose account the Our Sheikh visitor sign-in made is
     /// an admin like any other: the Admin sign-in page shows the account (the
     /// sign-in card's Apple sign-in would make another account, without the
-    /// Halqah), More shows the button, and a link to the Halqah opens it.
+    /// Halqah) and the button, More does not, and a link to the Halqah opens it.
     func testAVisitorMadeAdministratorKeepsTheAccountAndTheHalqahs() async {
         await withDefaults { defaults in
             let phase = AppPhase(defaults: defaults)
@@ -147,11 +172,28 @@ final class HalqahSectionAdminTests: XCTestCase {
             XCTAssertTrue(model.isHalqahAdmin)
             XCTAssertFalse(model.isPlainVisitor)
             XCTAssertEqual(AdminAccessView.card(for: model), .account, "Signed in as, the button and Sign out; never the sign-in card")
+            XCTAssertTrue(AdminAccessView.offersHalqahSection(model, phase: phase))
             XCTAssertTrue(phase.isHalqahAdmin)
             XCTAssertFalse(phase.isOffered)
             XCTAssertTrue(phase.showsHalqahSectionButton)
-            XCTAssertEqual(MoreTabView.top(phase), .halqahSectionButton)
+            XCTAssertEqual(MoreTabView.top(phase), .nothing)
             XCTAssertEqual(PhaseOneRoutes.destination(forGroup: "usa", fullApp: phase.showsFullApp, halqahAdmin: phase.isHalqahAdmin), .halqah)
+        }
+    }
+
+    /// An Admin by the account's role is shown the button.
+    func testAnAdminIsShownTheButton() async {
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            let (model, _) = makeModel(groups: Fixture.adminGroups, profile: Fixture.adminProfile, phase: phase)
+            await model.refresh()
+            XCTAssertEqual(model.phase, .ready)
+            XCTAssertEqual(model.role, .admin)
+            XCTAssertTrue(model.isHalqahAdmin)
+            XCTAssertTrue(phase.isHalqahAdmin)
+            XCTAssertEqual(AdminAccessView.card(for: model), .account)
+            XCTAssertTrue(AdminAccessView.offersHalqahSection(model, phase: phase))
+            XCTAssertEqual(MoreTabView.top(phase), .nothing)
         }
     }
 
@@ -167,13 +209,15 @@ final class HalqahSectionAdminTests: XCTestCase {
             XCTAssertFalse(model.isHalqahAdmin)
             XCTAssertTrue(model.isPlainVisitor)
             XCTAssertEqual(AdminAccessView.card(for: model), .signIn)
+            XCTAssertFalse(AdminAccessView.offersHalqahSection(model, phase: phase))
             XCTAssertFalse(phase.isHalqahAdmin)
             XCTAssertEqual(MoreTabView.top(phase), .nothing)
         }
     }
 
     /// A member who runs no Halqah and is not offered the full app: their
-    /// account on the Admin sign-in page, and Phase 1 as everyone sees it.
+    /// account on the Admin sign-in page, no button, and Phase 1 as everyone
+    /// sees it.
     func testAPlainMemberSeesPhaseOneAsEveryoneDoes() async {
         await withDefaults { defaults in
             let phase = AppPhase(defaults: defaults)
@@ -184,7 +228,28 @@ final class HalqahSectionAdminTests: XCTestCase {
             XCTAssertFalse(model.isHalqahAdmin)
             XCTAssertFalse(model.isPlainVisitor)
             XCTAssertEqual(AdminAccessView.card(for: model), .account)
+            XCTAssertFalse(AdminAccessView.offersHalqahSection(model, phase: phase))
             XCTAssertFalse(phase.isHalqahAdmin)
+            XCTAssertEqual(MoreTabView.top(phase), .nothing)
+            XCTAssertEqual(PhaseOneRoutes.destination(forGroup: "uk", fullApp: phase.showsFullApp, halqahAdmin: phase.isHalqahAdmin), .moreTab)
+        }
+    }
+
+    /// A member the admins put on the full app's list, signed in: the switch
+    /// to the full app, but no button, and their Halqah links land on More
+    /// while the switch is off.
+    func testAMemberOnTheFullAppListIsShownNoButton() async {
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            let (model, _) = makeModel(groups: Fixture.memberGroups, profile: Fixture.chosenMemberProfile, phase: phase)
+            await model.refresh()
+            XCTAssertEqual(model.phase, .ready)
+            XCTAssertTrue(phase.isOffered)
+            XCTAssertFalse(model.isHalqahAdmin)
+            XCTAssertFalse(phase.isHalqahAdmin)
+            XCTAssertFalse(phase.showsHalqahSectionButton)
+            XCTAssertEqual(AdminAccessView.card(for: model), .account)
+            XCTAssertFalse(AdminAccessView.offersHalqahSection(model, phase: phase))
             XCTAssertEqual(MoreTabView.top(phase), .nothing)
             XCTAssertEqual(PhaseOneRoutes.destination(forGroup: "uk", fullApp: phase.showsFullApp, halqahAdmin: phase.isHalqahAdmin), .moreTab)
         }
@@ -198,6 +263,8 @@ final class HalqahSectionAdminTests: XCTestCase {
             XCTAssertTrue(model.isHalqahAdmin)
             XCTAssertTrue(phase.isHalqahAdmin)
             XCTAssertTrue(phase.isOffered)
+            XCTAssertTrue(AdminAccessView.offersHalqahSection(model, phase: phase))
+            XCTAssertTrue(FullHalqahSectionView.staysOpen(model, phase: phase))
             await model.signOut()
             XCTAssertNil(store.load())
             XCTAssertEqual(model.phase, .signedOut)
@@ -206,6 +273,8 @@ final class HalqahSectionAdminTests: XCTestCase {
             XCTAssertFalse(phase.isOffered)
             XCTAssertFalse(defaults.bool(forKey: AppPhase.runsHalqahsKey))
             XCTAssertEqual(AdminAccessView.card(for: model), .signIn)
+            XCTAssertFalse(AdminAccessView.offersHalqahSection(model, phase: phase), "Signing out takes the button away at once")
+            XCTAssertFalse(FullHalqahSectionView.staysOpen(model, phase: phase), "and closes the Halqah section")
             XCTAssertEqual(MoreTabView.top(phase), .nothing)
         }
     }
@@ -219,13 +288,34 @@ final class HalqahSectionAdminTests: XCTestCase {
             let (model, store) = makeModel(groups: Fixture.visitorAdministratorGroups, profile: Fixture.visitorAdministratorProfile, phase: phase)
             await model.refresh()
             XCTAssertTrue(phase.isHalqahAdmin)
+            XCTAssertTrue(AdminAccessView.offersHalqahSection(model, phase: phase))
             await model.deleteAccount()
             XCTAssertNil(store.load())
             XCTAssertEqual(model.phase, .signedOut)
             XCTAssertFalse(model.isHalqahAdmin)
             XCTAssertFalse(phase.isHalqahAdmin)
             XCTAssertFalse(defaults.bool(forKey: AppPhase.runsHalqahsKey))
+            XCTAssertFalse(AdminAccessView.offersHalqahSection(model, phase: phase))
+            XCTAssertFalse(FullHalqahSectionView.staysOpen(model, phase: phase))
             XCTAssertEqual(MoreTabView.top(phase), .nothing)
+        }
+    }
+
+    /// The server no longer knows the session (signed out elsewhere, or it
+    /// ran out): the next answer, a 401, takes the button away.
+    func testARefusedSessionTakesTheButtonAway() async {
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            let (model, store) = makeModel(groups: Fixture.visitorAdministratorGroups, profile: Fixture.visitorAdministratorProfile, phase: phase)
+            await model.refresh()
+            XCTAssertTrue(AdminAccessView.offersHalqahSection(model, phase: phase))
+            AdminStubProtocol.serve(groups: "{}", profile: "{}", status: 401)
+            await model.refresh(quietly: true)
+            XCTAssertNil(store.load())
+            XCTAssertEqual(model.phase, .signedOut)
+            XCTAssertFalse(phase.isHalqahAdmin)
+            XCTAssertFalse(AdminAccessView.offersHalqahSection(model, phase: phase))
+            XCTAssertFalse(FullHalqahSectionView.staysOpen(model, phase: phase))
         }
     }
 
@@ -241,7 +331,33 @@ final class HalqahSectionAdminTests: XCTestCase {
             XCTAssertFalse(model.isHalqahAdmin)
             XCTAssertFalse(phase.isHalqahAdmin)
             XCTAssertEqual(AdminAccessView.card(for: model), .signIn)
+            XCTAssertFalse(AdminAccessView.offersHalqahSection(model, phase: phase))
             XCTAssertEqual(MoreTabView.top(phase), .nothing)
+        }
+    }
+
+    /// The Full Halqah section stays open while its account loads, cannot be
+    /// read, or is an admin, and closes once it is not, or once the phone has
+    /// forgotten the admin.
+    func testTheFullHalqahSectionStaysOnlyForAnAdmin() async {
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            phase.heard(role: .administrator, groups: [sheikh, runs])
+            let (admin, _) = makeModel(groups: Fixture.visitorAdministratorGroups, profile: Fixture.visitorAdministratorProfile, phase: phase)
+            XCTAssertEqual(admin.phase, .loading)
+            XCTAssertTrue(FullHalqahSectionView.staysOpen(admin, phase: phase), "Loading")
+            await admin.refresh()
+            XCTAssertTrue(FullHalqahSectionView.staysOpen(admin, phase: phase), "An admin")
+
+            // A phase that still says admin: the page's own account decides.
+            let stale = AppPhase(offered: false, chosen: false, runsHalqahs: true)
+            let (member, _) = makeModel(groups: Fixture.memberGroups, profile: Fixture.memberProfile, phase: stale)
+            await member.refresh()
+            XCTAssertEqual(member.phase, .ready)
+            XCTAssertFalse(FullHalqahSectionView.staysOpen(member, phase: stale), "No longer an admin")
+
+            phase.signedOut()
+            XCTAssertFalse(FullHalqahSectionView.staysOpen(admin, phase: phase), "Forgotten on the phone")
         }
     }
 
@@ -267,10 +383,13 @@ final class HalqahSectionAdminTests: XCTestCase {
 private enum Fixture {
     static let visitorAdministratorGroups = #"{"role":"administrator","groups":[{"id":"our-sheikh","name":"Our Sheikh","canManage":false,"myRole":"member"},{"id":"usa","name":"USA","canManage":true,"myRole":"administrator"},{"id":"uk","name":"UK","canManage":false,"myRole":"member"}]}"#
     static let visitorAdministratorProfile = #"{"memberID":"0123456789abcdef0123456789abcdef","role":"administrator","displayName":"Ahmed","isVisitor":true,"fullApp":false}"#
+    static let adminGroups = #"{"role":"admin","groups":[{"id":"our-sheikh","name":"Our Sheikh","canManage":false,"myRole":"member"},{"id":"uk","name":"UK","canManage":true,"myRole":"admin"}]}"#
+    static let adminProfile = #"{"memberID":"0123456789abcdef0123456789abcdef","role":"admin","displayName":"Usman","fullApp":false}"#
     static let visitorGroups = #"{"role":"member","groups":[{"id":"our-sheikh","name":"Our Sheikh","canManage":false,"myRole":"member"}]}"#
     static let visitorProfile = #"{"memberID":"0123456789abcdef0123456789abcdef","role":"member","displayName":"Bilal","isVisitor":true,"fullApp":false}"#
     static let memberGroups = #"{"role":"member","groups":[{"id":"our-sheikh","name":"Our Sheikh","canManage":false,"myRole":"member"},{"id":"uk","name":"UK","canManage":false,"myRole":"member"}]}"#
     static let memberProfile = #"{"memberID":"0123456789abcdef0123456789abcdef","role":"member","displayName":"Bilal"}"#
+    static let chosenMemberProfile = #"{"memberID":"0123456789abcdef0123456789abcdef","role":"member","displayName":"Bilal","fullApp":true}"#
     static let superAdminGroups = #"{"role":"superadmin","groups":[{"id":"our-sheikh","name":"Our Sheikh","canManage":true,"myRole":"superadmin"}],"signedIn":12}"#
     static let superAdminProfile = #"{"memberID":"0123456789abcdef0123456789abcdef","role":"superadmin","displayName":"Hamid","fullApp":true}"#
 }
@@ -294,17 +413,20 @@ private final class AdminTestSession: MemberSessionStore, @unchecked Sendable {
     }
 }
 
-/// Answers the groups list and the profile it is given, signing out and
-/// deleting the account with 204, and anything else with 404.
+/// Answers the groups list and the profile it is given (or the status it is
+/// given for both), signing out and deleting the account with 204, and
+/// anything else with 404.
 private final class AdminStubProtocol: URLProtocol {
     private static let lock = NSLock()
     private static var groupsBody = #"{"groups":[]}"#
     private static var profileBody = "{}"
+    private static var status = 200
 
-    static func serve(groups: String, profile: String) {
+    static func serve(groups: String, profile: String, status: Int = 200) {
         lock.lock(); defer { lock.unlock() }
         groupsBody = groups
         profileBody = profile
+        self.status = status
     }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -314,11 +436,12 @@ private final class AdminStubProtocol: URLProtocol {
         Self.lock.lock()
         let groups = Self.groupsBody
         let profile = Self.profileBody
+        let status = Self.status
         Self.lock.unlock()
         let method = request.httpMethod ?? "GET"
         switch (method, request.url?.path ?? "") {
-        case ("GET", "/v1/groups"): respond(200, groups)
-        case ("GET", "/v1/members/me"): respond(200, profile)
+        case ("GET", "/v1/groups"): respond(status, groups)
+        case ("GET", "/v1/members/me"): respond(status, profile)
         case ("POST", "/v1/members/signout"), ("DELETE", "/v1/members/me"): respond(204, "")
         default: respond(404, "{}")
         }

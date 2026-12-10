@@ -14,15 +14,18 @@ import SwiftUI
 /// Settings; one that is not is told so plainly, and keeps Phase 1. The switch
 /// starts off: Phase 1 is what everyone sees until they turn it on.
 ///
-/// An admin of the Halqah section (`AppPhase.isHalqahAdmin`), an account the
-/// Our Sheikh visitor sign-in made included, is shown their account and,
-/// in Phase 1, the Full Halqah section button under "Signed in as". Only a
-/// plain visitor of Our Sheikh is offered the sign-in instead.
+/// This page is the only way into the Halqah section in Phase 1 (owner,
+/// 9 December 2026, 21:05). Once signed in here, an admin of the Halqah
+/// section (the Super admin, an Administrator or an Admin; an account the Our
+/// Sheikh visitor sign-in made included) finds the Full Halqah section button
+/// under "Signed in as" (`offersHalqahSection`). Any other account, signed in
+/// or not, never sees it, and signing out takes it away at once. Only a
+/// plain visitor of Our Sheikh is offered the sign-in instead of the account.
 @MainActor
 struct AdminAccessView: View {
     var dependencies: AppDependencies? = nil
 
-    @State private var model = GroupsModel()
+    @State private var model = GroupsModel(service: AdminAccessView.accountService())
     @State private var inviteCode = ""
     /// The name someone joining by code gives; an account that is already
     /// signed in keeps its own.
@@ -99,11 +102,31 @@ struct AdminAccessView: View {
         // A plain visitor of Our Sheikh has a place on the stage, not an
         // account: the full app is offered to accounts only. An account the
         // visitor sign-in made that runs Halqahs, or is offered the full
-        // app, is an admin like any other, and signing in with Apple would
-        // make another account without its Halqahs.
+        // app, is shown like any other, and signing in with Apple would make
+        // another account without its Halqahs or its place on the list.
         case .ready: return model.isPlainVisitor ? .signIn : .account
         case .failed(let message): return .failed(message)
         }
+    }
+
+    /// The Full Halqah section button under "Signed in as": only on the
+    /// account card, so only once signed in here, and only for an admin of
+    /// the Halqah section, as this page's own account says and as the phone
+    /// last heard (`AppPhase`, which every sign-out, deletion or refusal
+    /// clears at once). Never in the full app, whose Halqah tab is the
+    /// Halqah section.
+    static func offersHalqahSection(_ model: GroupsModel, phase: AppPhase) -> Bool {
+        card(for: model) == .account && model.isHalqahAdmin && phase.showsHalqahSectionButton
+    }
+
+    /// The account's service: the app's own. A UI test run that stands for
+    /// an admin of the Halqah section (`--uitesting-halqah-admin`) is signed
+    /// in on a server that answers on the phone (`HalqahAdminFixture`).
+    nonisolated static func accountService() -> MemberGroupService {
+        #if DEBUG
+        if let fixture = HalqahAdminFixture.service { return fixture }
+        #endif
+        return MemberGroupService()
     }
 
     @ViewBuilder
@@ -207,8 +230,8 @@ struct AdminAccessView: View {
             .adminAccessPanel()
 
             // In Phase 1, the way to the Halqahs this account runs.
-            if appPhase.showsHalqahSectionButton {
-                FullHalqahSectionLink(dependencies: dependencies)
+            if Self.offersHalqahSection(model, phase: appPhase) {
+                FullHalqahSectionLink(service: model.service, dependencies: dependencies)
             }
 
             if appPhase.isOffered {
@@ -233,7 +256,7 @@ struct AdminAccessView: View {
     /// where their Halqahs are (the button under this line).
     private var offerLine: LocalizedStringKey {
         if appPhase.isOffered { return "The full app is open to this account." }
-        if appPhase.isHalqahAdmin { return "Your Halqahs are in the full Halqah section." }
+        if Self.offersHalqahSection(model, phase: appPhase) { return "Your Halqahs are in the full Halqah section." }
         return "This account sees the app as everyone does. The full app is opened for an account by the Silsila's admins."
     }
 

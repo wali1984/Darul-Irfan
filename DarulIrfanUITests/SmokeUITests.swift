@@ -28,7 +28,8 @@ final class SmokeUITests: XCTestCase {
     /// simulator's last run left behind. `phase` asks for the full app
     /// ("--uitesting-full-app"), for an account that is offered it with the
     /// switch still off ("--uitesting-full-app-offered"), or for an account
-    /// that runs Halqahs ("--uitesting-halqah-admin").
+    /// that runs Halqahs, signed in on the Admin sign-in page
+    /// ("--uitesting-halqah-admin").
     private func makeApp(completedOnboarding: Bool = true, phase: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
@@ -328,17 +329,31 @@ final class SmokeUITests: XCTestCase {
     }
 
     /// An admin of the Halqah section ("--uitesting-halqah-admin": an account
-    /// that runs Halqahs) finds the Full Halqah section button at the top of
-    /// More in Phase 1, and it opens the Halqah section on a page of its own.
-    /// The full app, with My Halqahs on its Halqah tab, never shows it.
-    func testAnAdminOpensTheFullHalqahSectionFromMore() {
+    /// that runs Halqahs, signed in on the Admin sign-in page by
+    /// `HalqahAdminFixture`) finds no Full Halqah section on More (owner,
+    /// 9 December 2026, 21:05). It is under "Signed in as" on the Admin
+    /// sign-in page, reached from About Darul Irfan App, and opens the Halqah
+    /// section on a page of its own. The full app, with My Halqahs on its
+    /// Halqah tab, never shows it.
+    func testAnAdminOpensTheFullHalqahSectionFromAdminSignIn() {
         let app = makeApp(phase: "--uitesting-halqah-admin")
         app.launch()
         openTab("More", in: app)
+        let about = app.buttons["settings-about"]
+        reveal(about, in: app)
+        XCTAssertFalse(app.buttons["full-halqah-section"].exists, "More has no Full Halqah section, for an admin either")
+        about.tap()
+        let adminSignIn = app.buttons["about-admin-sign-in"]
+        reveal(adminSignIn, in: app)
+        adminSignIn.tap()
+        XCTAssertTrue(app.navigationBars["Admin sign-in"].waitForExistence(timeout: 10))
+        let signedIn = app.staticTexts["admin-signed-in"]
+        XCTAssertTrue(signedIn.waitForExistence(timeout: 10), "The admin is signed in on this page")
         let section = app.buttons["full-halqah-section"]
-        XCTAssertTrue(section.waitForExistence(timeout: 10), "An admin finds the Full Halqah section on More")
+        XCTAssertTrue(section.waitForExistence(timeout: 10), "Signed in, an admin finds the Full Halqah section here")
         XCTAssertTrue(section.label.contains("Full Halqah section"), "The button is named Full Halqah section, not \(section.label)")
-        XCTAssertLessThan(section.frame.minY, app.buttons["settings-about"].frame.minY, "The button comes before Settings")
+        XCTAssertLessThan(signedIn.frame.minY, section.frame.minY, "The button comes under Signed in as")
+        reveal(section, in: app)
         section.tap()
         XCTAssertTrue(app.navigationBars["Halqah"].waitForExistence(timeout: 10), "The button opens the Halqah section")
 

@@ -112,7 +112,8 @@ struct MyHalqahsSection: View {
         // Our Sheikh is open to everyone; every other Halqah is invitation
         // only and needs a signed-in account (owner, 2026-11-03). Not for an
         // account the visitor sign-in made that is an admin of the Halqah
-        // section: Apple would sign in another account, without its Halqahs.
+        // section or is offered the full app: Apple would sign in another
+        // account, without its Halqahs or its place on the list.
         if model.isPlainVisitor && MemberGroupsFeature.appleSignInAvailable {
             visitorSignInCard
         }

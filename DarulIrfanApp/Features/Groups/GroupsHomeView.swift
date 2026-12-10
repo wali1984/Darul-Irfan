@@ -89,19 +89,20 @@ final class GroupsModel {
     }
 
     /// An admin of the Halqah section (`AppPhase.isHalqahAdmin`), from what
-    /// this page loaded: the Super admin, an Admin or Administrator of one
-    /// of the Halqahs, or someone offered the full app. An account the Our
-    /// Sheikh visitor sign-in made counts like any other.
+    /// this page loaded: the Super admin, or an Administrator or Admin of a
+    /// Halqah. An account the Our Sheikh visitor sign-in made counts like any
+    /// other; being offered the full app does not count.
     var isHalqahAdmin: Bool {
-        AppPhase.isHalqahAdmin(signedIn: memberID != nil, role: role, groups: groups, fullApp: appPhase.isOffered)
+        AppPhase.isHalqahAdmin(signedIn: memberID != nil, role: role, groups: groups)
     }
 
-    /// Signed in only as a public Our Sheikh visitor, with nothing to run:
-    /// offered Sign in with Apple for the invitation-only Halqahs. An
-    /// account the visitor sign-in made that is an admin of the Halqah
-    /// section is not offered it, since signing in with Apple would make
-    /// another account, without its Halqahs.
-    var isPlainVisitor: Bool { isVisitor && !isHalqahAdmin }
+    /// Signed in only as a public Our Sheikh visitor, with nothing to run and
+    /// not chosen for the full app: offered Sign in with Apple for the
+    /// invitation-only Halqahs. An account the visitor sign-in made that is
+    /// an admin of the Halqah section, or is offered the full app, is not
+    /// offered it, since signing in with Apple would make another account,
+    /// without its Halqahs or its place on the full app's list.
+    var isPlainVisitor: Bool { isVisitor && !isHalqahAdmin && !appPhase.isOffered }
 
     func start() async { await refresh() }
 

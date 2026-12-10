@@ -19,9 +19,12 @@ import Observation
 /// both. Android AppPhase.
 ///
 /// The Halqah section's admins (owner, 9 December 2026: "all existing
-/// admins works without any issue"): an account that runs Halqahs, or is
-/// offered the full app, keeps the whole Halqah section in Phase 1 too,
-/// behind the Full Halqah section button (`isHalqahAdmin`).
+/// admins works without any issue"): the Super admin and the Halqahs'
+/// Administrators and Admins keep the whole Halqah section in Phase 1 too
+/// (`isHalqahAdmin`). Its only way in is the Full Halqah section button on
+/// the Admin sign-in page, once they have signed in there; it is not on More,
+/// and an account offered the full app is not shown it for that (owner,
+/// 9 December 2026, 21:05).
 @MainActor
 @Observable
 final class AppPhase {
@@ -120,36 +123,39 @@ final class AppPhase {
 
     // MARK: - The Halqah section's admins (owner, 9 December 2026)
 
-    /// Who is an admin of the Halqah section, the one place it is decided:
-    /// someone signed in (an account the Our Sheikh visitor sign-in made
-    /// counts like any other) who is the Super admin, an Admin or
-    /// Administrator of at least one Halqah of their list (`canManage`), or
-    /// offered the full app. Phase 1 gives them the Full Halqah section
-    /// button and opens their Halqahs' links; nobody else sees either.
-    nonisolated static func isHalqahAdmin(signedIn: Bool, role: MemberRole, groups: [MemberGroup], fullApp: Bool) -> Bool {
-        signedIn && Self.admits(runsHalqahs: Self.runsHalqahs(role: role, groups: groups), offered: fullApp)
+    /// Who is an admin of the Halqah section, the one place it is decided
+    /// (owner, 9 December 2026, 21:05: only once signed in, and only for the
+    /// Super admin, an Admin or an Administrator; any other account, signed
+    /// in or not, is never shown it): someone signed in (an account the Our
+    /// Sheikh visitor sign-in made counts like any other) whose role is one
+    /// of those three, or who manages at least one Halqah of their list
+    /// (`canManage`). Being offered the full app does not make an admin.
+    /// Phase 1 gives them the Full Halqah section button on the Admin
+    /// sign-in page and opens their Halqahs' links; nobody else gets either.
+    nonisolated static func isHalqahAdmin(signedIn: Bool, role: MemberRole, groups: [MemberGroup]) -> Bool {
+        signedIn && Self.runsHalqahs(role: role, groups: groups)
     }
 
-    /// The part of the rule only the groups list tells: the Super admin, or
-    /// `canManage` in at least one of its Halqahs. Only the Super admin's
-    /// role counts by itself; an Administrator or Admin counts through a
-    /// Halqah of the list they manage.
+    /// The part of the rule the groups list tells: the account's role (the
+    /// Super admin, or an Administrator or Admin of a Halqah), or `canManage`
+    /// in at least one of its Halqahs, for a server that sends no role.
     nonisolated static func runsHalqahs(role: MemberRole, groups: [MemberGroup]) -> Bool {
-        role == .superadmin || groups.contains { $0.canManage == true }
+        switch role {
+        case .superadmin, .administrator, .admin:
+            return true
+        case .member:
+            return groups.contains { $0.canManage == true }
+        }
     }
 
-    private nonisolated static func admits(runsHalqahs: Bool, offered: Bool) -> Bool {
-        runsHalqahs || offered
-    }
+    /// The rule, from what the phone keeps (`runsHalqahs`), so it is right at
+    /// launch, before the network answers. Signing out forgets it, so it is
+    /// never true on a phone nobody is signed in on.
+    var isHalqahAdmin: Bool { runsHalqahs }
 
-    /// The rule, from what the phone keeps (`runsHalqahs`, `isOffered`), so
-    /// it is right at launch, before the network answers. Signing out forgets
-    /// both, so it is never true on a phone nobody is signed in on.
-    var isHalqahAdmin: Bool { Self.admits(runsHalqahs: runsHalqahs, offered: isOffered) }
-
-    /// The Full Halqah section button, on More and on the Admin sign-in
-    /// page: for an admin of the Halqah section in Phase 1. The full app has
-    /// My Halqahs in its place.
+    /// The Full Halqah section button on the Admin sign-in page, the only
+    /// way into the Halqah section in Phase 1: for an admin of the Halqah
+    /// section. The full app has its Halqah tab, with My Halqahs, instead.
     var showsHalqahSectionButton: Bool { isHalqahAdmin && !showsFullApp }
 
     /// What the signed-in account's groups list says (`GroupsModel.refresh`),
@@ -167,7 +173,8 @@ final class AppPhase {
         // A UI test run shows Phase 1, whatever the simulator's last run left
         // behind, unless it asks for the full app: `--uitesting-full-app`
         // (offered and on) or `--uitesting-full-app-offered` (offered, off).
-        // `--uitesting-halqah-admin` stands for an account that runs Halqahs.
+        // `--uitesting-halqah-admin` stands for an account that runs Halqahs,
+        // signed in on the Admin sign-in page (`HalqahAdminFixture`).
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains(where: { $0.hasPrefix("--uitesting") }) {
             let on = arguments.contains("--uitesting-full-app")

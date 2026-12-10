@@ -18,9 +18,17 @@ app shows two faces (`DarulIrfanApp/App/AppPhase.swift`; on the server `Server/s
 - **The way in.** More > Settings > About Darul Irfan App > Admin sign-in (`AdminAccessView`): Sign in with
   Apple or an invitation code, the same account and the same sign-in My Halqahs uses. About Darul Irfan App is
   the first row of Settings; until 2026-12-08 it was "About Darul Irfan", among the Silsila's rows.
+- **The Halqah section's admins** (owner, 2026-12-09). The Super admin and the Halqahs' Administrators and
+  Admins (by the account's role, or `canManage` in a Halqah of its list) keep the whole Halqah section in
+  Phase 1: once signed in on the Admin sign-in page, they find the Full Halqah section button under "Signed in
+  as" (`AppPhase.isHalqahAdmin`, `AdminAccessView.offersHalqahSection`). Since 21:05 that day it is nowhere
+  else: not on More, for anyone, and an account offered the full app is not shown it for that. Signing out,
+  deleting the account or a refused session takes it away at once, and the Full Halqah section page closes by
+  itself (`FullHalqahSectionView.staysOpen`).
 - **Links.** A link or a notice that names a Halqah opens it in the full app. In Phase 1 Our Sheikh's goes to
-  the live stage on the Zikr tab and any other lands on the More tab (`PhaseOneRoutes`). Search leaves the
-  private groups' page out of Phase 1, and "Halqah Zikr live now" on the Zikr tab lists Our Sheikh's alone.
+  the live stage on the Zikr tab, an admin of the Halqah section's opens the Halqah as in the full app, and any
+  other lands on the More tab (`PhaseOneRoutes`). Search leaves the private groups' page out of Phase 1, and
+  "Halqah Zikr live now" on the Zikr tab lists Our Sheikh's alone.
 - **The Zikr tab opens on the ayah alone** (owner, 2026-12-08: "Under Zikr tab i still see Quran, Hadith,
   aqwal-e-sheikh tabs on top which needs to be removed and only show ayat and translation"). In Phase 1 the head
   panel is Qur'an 7:205, its Akram-ut-Tarajum translation in the reading language and its reference: no Hadith
@@ -38,8 +46,10 @@ app shows two faces (`DarulIrfanApp/App/AppPhase.swift`; on the server `Server/s
   `SelfAccountabilityView`): seven practices, a mark a day, a month's calendar and count. The person may switch a
   practice off and add their own. The marks are in My Day's file on the phone and are never sent.
 - **Tests.** A UI-test launch (any `--uitesting` argument) shows Phase 1 whatever the simulator holds;
-  `--uitesting-full-app` gives the full app, and `--uitesting-full-app-offered` an offered account with the
-  switch off. `ios-screens DI_SCREENSHOTS=phase1` takes the pictures.
+  `--uitesting-full-app` gives the full app, `--uitesting-full-app-offered` an offered account with the
+  switch off, and `--uitesting-halqah-admin` an admin of the Halqah section, signed in on the Admin sign-in
+  page by a server that answers on the phone (`HalqahAdminFixture`, DEBUG builds only).
+  `ios-screens DI_SCREENSHOTS=phase1` takes the pictures.
 
 ## Phase 1 community features (2026-10-27)
 
