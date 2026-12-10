@@ -109,13 +109,21 @@ struct SearchResultRow: View {
         return attributed
     }
 
-    /// The snippet as its face draws it: U+06DF is blank in the mushaf face
-    /// and has no glyph in the Urdu face, so a word that holds it, in an
-    /// ayah, the tafsir or a book, is drawn in Amiri Quran at the snippet's
-    /// size, as the reader draws it: in an ayah and the tafsir only as far as
-    /// the alif that carries the sign, in a book by the books' rule.
+    /// The snippet as its face draws it. The mushaf's waqf signs, which a
+    /// book or the tafsir copies with the ayat it quotes, have a glyph only
+    /// in the mushaf face, so outside an ayah they keep that face, as the
+    /// reader keeps them.
     private func drawnSnippet(from snippet: String) -> AttributedString {
-        let highlighted = highlightedSnippet(from: snippet)
+        let drawn = showingSmallHighZero(highlightedSnippet(from: snippet))
+        return result.isQuranArabic ? drawn : BookTextDrawing.keepingWaqfMarks(drawn, scale: 0.85)
+    }
+
+    /// U+06DF is blank in the mushaf face and has no glyph in the Urdu face,
+    /// so a word that holds it, in an ayah, the tafsir or a book, is drawn in
+    /// Amiri Quran at the snippet's size, as the reader draws it: in an ayah
+    /// and the tafsir only as far as the alif that carries the sign, in a
+    /// book by the books' rule.
+    private func showingSmallHighZero(_ highlighted: AttributedString) -> AttributedString {
         guard MushafFaceGaps.holdsSmallHighZero(highlighted.unicodeScalars) else { return highlighted }
         if result.isQuranArabic {
             return MushafFaceGaps.showingSmallHighZero(

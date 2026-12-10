@@ -74,10 +74,12 @@ enum BookTextDrawing {
     static func needsDressing(_ text: String, place: BookTextPlace) -> Bool {
         (place.followsBookRules && holdsSalawat(text))
             || (place.showsSmallHighZero && holdsSmallHighZero(text))
+            || holdsWaqfMarks(text)
     }
 
     /// `text`, for an Urdu face at `scale`, as `place` draws it: the salawat
-    /// sign enlarged, and a word with U+06DF in Amiri Quran.
+    /// sign enlarged, a word with U+06DF in Amiri Quran, and the mushaf's
+    /// waqf signs in its face.
     static func dressing(_ text: AttributedString, place: BookTextPlace, scale: Double) -> AttributedString {
         var drawn = text
         if place.showsSmallHighZero {
@@ -85,6 +87,36 @@ enum BookTextDrawing {
         }
         if place.followsBookRules {
             drawn = enlargingSalawat(drawn, scale: scale)
+        }
+        // Last, so that no other face is given a sign only the mushaf face draws.
+        return keepingWaqfMarks(drawn, scale: scale)
+    }
+
+    // MARK: - The mushaf's waqf signs
+
+    /// Whether `scalar` is one of the mushaf's waqf signs: a private-use
+    /// character that only the mushaf face draws, which a quotation copied
+    /// from the mushaf brings into a book's words.
+    static func isWaqfMark(_ scalar: Unicode.Scalar) -> Bool {
+        (0xE000...0xF8FF).contains(scalar.value)
+    }
+
+    static func holdsWaqfMarks(_ text: String) -> Bool {
+        text.unicodeScalars.contains { isWaqfMark($0) }
+    }
+
+    /// `text`, for an Urdu face at `scale`, with each of the mushaf's waqf
+    /// signs in the mushaf face, at the size the book reader gives it among
+    /// Urdu words: in any other face it would show as an empty box. Links
+    /// and colours are kept.
+    static func keepingWaqfMarks(_ text: AttributedString, scale: Double) -> AttributedString {
+        let offsets = Array(text.unicodeScalars).enumerated().filter { isWaqfMark($0.element) }.map(\.offset)
+        guard !offsets.isEmpty else { return text }
+        var drawn = text
+        for offset in offsets {
+            let lower = drawn.unicodeScalars.index(drawn.startIndex, offsetBy: offset)
+            let upper = drawn.unicodeScalars.index(after: lower)
+            drawn[lower..<upper].font = DIFont.quranArabic(scale: (17.0 / 27.0) * scale)
         }
         return drawn
     }
