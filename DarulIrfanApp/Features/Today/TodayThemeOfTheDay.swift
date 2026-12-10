@@ -6,11 +6,12 @@ import SwiftUI
 // there, under the prayer card, drawn with the Topics page's own card. On
 // 9 December 2026 (owner's list, item 7: "Theme of the DAY card looks like
 // that this doesnt belong here. Can you redesign it so it looks needed at
-// Todays page") it took Today's own look (`TodayThemeCard`) and moved to
-// just above Today's Light; the Topics page keeps its emerald card
-// (`ThemeOfTheDayCard`). The Topics page stays where it was besides: in All
-// tools, on the Qur'an's topics card and in search; a link that asks for the
-// topics opens it over Today.
+// Todays page") it took Today's own look (`TodayThemeCard`), and on 10
+// December it moved to just below Today's Light (owner: "Move Today "Theme
+// of the day" card below Today's light"); the Topics page keeps its emerald
+// card (`ThemeOfTheDayCard`). The Topics page stays where it was besides: in
+// All tools, on the Qur'an's topics card and in search; a link that asks for
+// the topics opens it over Today.
 
 /// The rules of the Topics on Today.
 enum TodayTopics {
@@ -21,7 +22,7 @@ enum TodayTopics {
     }
 }
 
-/// The Theme of the day on Today, just above Today's Light: the whole card
+/// The Theme of the day on Today, just below Today's Light: the whole card
 /// opens the theme's verses, hadith, books and bayans. Today shows it only
 /// when the themes could be read (`ThemeOfTheDay.topic(from:)`), so there is
 /// never an empty box.

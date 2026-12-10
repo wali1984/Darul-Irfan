@@ -8,7 +8,7 @@ import UserNotifications
 // My Day orb, the Theme of the day and the Zikr tab); their cards are kept
 // here for the screens that take them up. The Theme of the day came back to
 // Today in December 2026 (`TodayThemeOfTheDay`), in Today's own look just
-// above Today's Light.
+// below Today's Light.
 
 // MARK: - Quick tools
 

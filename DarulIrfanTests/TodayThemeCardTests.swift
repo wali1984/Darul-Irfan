@@ -4,7 +4,8 @@ import XCTest
 
 /// The owner's list of 9 December 2026: Today's Theme of the day in Today's
 /// own look, with a quiet count of what the theme gathers (item 7), and the
-/// Zikr tab's Self-accountability (Muhasba) card (item 5).
+/// Zikr tab's Self-accountability (Muhasba) card (item 5). Since the owner's
+/// word of 10 December the card is just below Today's Light.
 final class TodayThemeCardTests: XCTestCase {
 
     private func topic(_ id: String, ayat: [String] = [], hadith: [String]? = nil) -> Topic {
@@ -71,6 +72,36 @@ final class TodayThemeCardTests: XCTestCase {
         gregorian.timeZone = .current
         let noon = gregorian.date(bySettingHour: 12, minute: 0, second: 0, of: Date()) ?? Date()
         XCTAssertEqual(ThemeOfTheDay.topic(from: topics, on: noon), ThemeOfTheDay.topic(from: topics, on: noon, calendar: gregorian))
+    }
+
+    // MARK: - The place
+
+    /// Today shows the Theme of the day once, just below Today's Light with
+    /// nothing between them, and before where reading and listening left off
+    /// (owner, 10 December 2026: "Move Today "Theme of the day" card below
+    /// Today's light"). Read from the app's sources beside these tests; the
+    /// UI test checks it on screen.
+    func testTheThemeOfTheDayIsJustBelowTodaysLight() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let page = try String(
+            contentsOf: root.appendingPathComponent("DarulIrfanApp/Features/Prayer/PrayerTabView.swift"), encoding: .utf8
+        )
+        let light = try XCTUnwrap(page.range(of: "TodayDailySection("), "Today shows Today's Light")
+        let theme = try XCTUnwrap(page.range(of: "TodayThemeOfTheDay("), "Today shows the Theme of the day")
+        let continuing = try XCTUnwrap(page.range(of: "TodayContinueCard("), "Today shows where reading left off")
+        XCTAssertEqual(page.components(separatedBy: "TodayThemeOfTheDay(").count, 2, "Today shows the Theme of the day once")
+        XCTAssertLessThan(theme.lowerBound, continuing.lowerBound, "Where reading left off follows the Theme of the day")
+        guard light.upperBound <= theme.lowerBound else {
+            return XCTFail("The Theme of the day must follow Today's Light")
+        }
+        // Between the two only Today's Light's own arguments and appearance,
+        // a note and the theme's condition: no other view.
+        let views = page[light.upperBound..<theme.lowerBound]
+            .split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && !$0.hasPrefix("//") }
+            .filter { $0.range(of: #"^[A-Z][A-Za-z]*\("#, options: .regularExpression) != nil }
+        XCTAssertEqual(views, [], "Nothing is shown between Today's Light and the Theme of the day")
     }
 
     // MARK: - Words

@@ -1,11 +1,9 @@
 import SwiftUI
 
-/// The Zikr tab's emerald entries: Your Daily Personal Zikr, and under the
-/// Chain of Transmission, Self-accountability (Muhasba) (owner's list of
-/// 9 December 2026, item 5: "Copy the same theme as of Your Daily Personal
-/// Zikr card and add a new one below Chain of Transmission, name it as
-/// Self-accountability (Muhasba) and redirect it to My Day page when
-/// tapped"). Both are this one view, so the two cannot drift apart.
+/// The Zikr tab's emerald entry: Your Daily Personal Zikr. Self-accountability
+/// (Muhasba) shared it from the owner's list of 9 December 2026 (item 5)
+/// until 10 December, when the owner gave it the Chain of Transmission's
+/// look (`ZikrGoldEntry`).
 ///
 /// The Silsila's living seal, the title in gold, a line under it when there
 /// is one, and a chevron, on the emerald gradient. It opens its page in the
@@ -66,24 +64,5 @@ struct ZikrEmeraldEntryFace: View {
             ),
             in: RoundedRectangle(cornerRadius: 22)
         )
-    }
-}
-
-/// Self-accountability (Muhasba): My Day, from the Zikr tab. It opens in the
-/// tab's own stack; a practice card there that leads to the Zikr tab's own
-/// live card (Online Zikr) brings the tab back to its top, as from Today.
-@MainActor
-struct MuhasbaLink: View {
-    let dependencies: AppDependencies
-    let appState: AppState
-
-    var body: some View {
-        ZikrEmeraldEntry(
-            titleKey: "Self-accountability (Muhasba)",
-            subtitleKey: "Your practices · Your goals · Your day",
-            identifier: "muhasba-entry"
-        ) {
-            MyDayView(dependencies: dependencies, appState: appState)
-        }
     }
 }

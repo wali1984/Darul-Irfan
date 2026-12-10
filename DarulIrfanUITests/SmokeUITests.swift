@@ -141,8 +141,8 @@ final class SmokeUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Your Daily Personal Zikr"].exists)
     }
 
-    /// Self-accountability (Muhasba), in Your Daily Personal Zikr's look,
-    /// follows the Chain of Transmission and opens My Day in the Zikr tab.
+    /// Self-accountability (Muhasba), in the Chain of Transmission's look,
+    /// follows it and opens My Day in the Zikr tab.
     /// My Day's Online Zikr card, on a day without its mark, brings the tab
     /// back to its own top; a day already marked is left as it was found.
     func testMuhasbaOpensMyDayFromZikr() {
@@ -415,21 +415,18 @@ final class SmokeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["silsila-tasawwuf"].waitForExistence(timeout: 10), "Teachings must list its pages")
     }
 
-    /// Today: the tools, My Day first, then the Theme of the day alone, just
-    /// above Today's Light (owner's list of 9 December 2026, item 7); Today's
-    /// Light names its zikr card Tasbih, on the switch and in the card's
-    /// heading; no Topics section.
+    /// Today: the tools, My Day first; Today's Light, which names its zikr
+    /// card Tasbih, on the switch and in the card's heading; then the Theme
+    /// of the day alone, just below Today's Light (owner, 10 December 2026:
+    /// "Move Today "Theme of the day" card below Today's light"); no Topics
+    /// section.
     func testTodayShowsTheThemeOfTheDayAndTasbihInTodaysLight() {
         let app = makeApp()
         app.launch()
         openTab("Today", in: app)
-        let theme = app.buttons["today-theme-of-the-day"]
-        bringIntoView(theme, in: app)
-        XCTAssertTrue(theme.label.localizedCaseInsensitiveContains("Theme of the day"), "Today must show the theme of the day")
         let myDay = app.buttons["quick-tool-checklist"]
         let duas = app.buttons["quick-tool-hands.and.sparkles"]
-        XCTAssertTrue(myDay.waitForExistence(timeout: 5) && duas.exists, "Today must offer its tools")
-        XCTAssertLessThan(myDay.frame.minY, theme.frame.minY, "The theme of the day follows the tools")
+        XCTAssertTrue(myDay.waitForExistence(timeout: 10) && duas.exists, "Today must offer its tools")
         XCTAssertLessThan(myDay.frame.minX, duas.frame.minX, "My Day is the first tool")
 
         // The Tasbih orb above carries the same name: the switch's choice is
@@ -438,10 +435,10 @@ final class SmokeUITests: XCTestCase {
             NSPredicate(format: "label == %@ AND NOT (identifier BEGINSWITH %@)", "Tasbih", "quick-tool-")
         ).firstMatch
         bringIntoView(tasbih, in: app)
-        XCTAssertLessThan(theme.frame.minY, tasbih.frame.minY, "Today's Light follows the theme of the day")
         tasbih.tap()
         waitSelected(tasbih, true)
-        XCTAssertTrue(app.buttons["today-zikr-count"].waitForExistence(timeout: 10), "Tasbih must show the day's tasbih")
+        let count = app.buttons["today-zikr-count"]
+        XCTAssertTrue(count.waitForExistence(timeout: 10), "Tasbih must show the day's tasbih")
         let heading = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label ==[c] %@", "Tasbih of the Day")).firstMatch
         XCTAssertTrue(heading.waitForExistence(timeout: 5), "The card's heading must read Tasbih of the Day")
@@ -449,6 +446,15 @@ final class SmokeUITests: XCTestCase {
             app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", "Zikr of the Day")).firstMatch.exists,
             "The card is no longer headed Zikr of the Day"
         )
+
+        // Just below Today's Light: the Theme of the day. The drags start
+        // clear of the switch on the way down.
+        let theme = app.buttons["today-theme-of-the-day"]
+        bringIntoView(theme, in: app, clearOf: tasbih)
+        XCTAssertTrue(theme.label.localizedCaseInsensitiveContains("Theme of the day"), "Today must show the theme of the day")
+        XCTAssertLessThan(myDay.frame.minY, theme.frame.minY, "The theme of the day follows the tools")
+        XCTAssertLessThan(tasbih.frame.minY, theme.frame.minY, "The theme of the day follows Today's Light's switch")
+        XCTAssertLessThanOrEqual(count.frame.maxY, theme.frame.minY, "The theme of the day follows Today's Light's card")
 
         XCTAssertFalse(
             app.descendants(matching: .any).matching(identifier: "today-topics").firstMatch.exists,
@@ -586,16 +592,24 @@ final class SmokeUITests: XCTestCase {
 
     /// Scrolls the page a little at a time, with no flick, until the element
     /// can be tapped clear of the tab bar: for one that a full swipe could
-    /// carry past the top.
-    private func bringIntoView(_ element: XCUIElement, in app: XCUIApplication) {
+    /// carry past the top. A drag that would start on the row of `obstacle`
+    /// (Today's Light's switch, which can keep the page from moving) starts
+    /// lower down instead.
+    private func bringIntoView(_ element: XCUIElement, in app: XCUIApplication, clearOf obstacle: XCUIElement? = nil) {
         _ = element.waitForExistence(timeout: 10)
         let tabBarTop = app.tabBars.firstMatch.frame.minY
         for _ in 0..<30 {
             if element.exists && element.isHittable && element.frame.maxY < tabBarTop { break }
+            var start: CGFloat = 0.68
+            if let obstacle, obstacle.exists {
+                let row = obstacle.frame.insetBy(dx: 0, dy: -12)
+                let y = app.frame.height * start
+                if row.minY <= y && y <= row.maxY { start = 0.80 }
+            }
             // Held at its end, so the page stops where the finger does.
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68)).press(
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start)).press(
                 forDuration: 0.05,
-                thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.44)),
+                thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start - 0.24)),
                 withVelocity: .default,
                 thenHoldForDuration: 0.2
             )

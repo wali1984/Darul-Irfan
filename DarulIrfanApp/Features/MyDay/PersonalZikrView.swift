@@ -315,8 +315,8 @@ struct PersonalZikrView: View {
     }
 }
 
-/// Your Daily Personal Zikr's entry: the Zikr tab's emerald card
-/// (`ZikrEmeraldEntry`, shared with Self-accountability).
+/// Your Daily Personal Zikr's entry: the Zikr tab's emerald card with the
+/// Silsila's living seal (`ZikrEmeraldEntry`).
 @MainActor
 struct PersonalZikrLink: View {
     var body: some View {

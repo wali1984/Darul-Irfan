@@ -5,10 +5,11 @@ import SwiftUI
 /// it; a live strip only while a session is on air; the prayer card (the
 /// prayer whose time it is or the next, its countdown, the five prayers to
 /// mark, and the way to every time and alert); the tool orbs, My Day first;
-/// the Theme of the day, alone and in Today's own look (owner, 8 December
-/// 2026: the Topics section left Today; 9 December, item 7: the card
-/// redesigned and moved to just above Today's Light); Today's Light, the six
-/// daily cards in one place; and where reading and listening left off. The
+/// Today's Light, the six daily cards in one place; the Theme of the day,
+/// alone, in Today's own look and just below Today's Light (owner, 8
+/// December 2026: the Topics section left Today; 9 December, item 7: the
+/// card redesigned; 10 December: "Move Today "Theme of the day" card below
+/// Today's light"); and where reading and listening left off. The
 /// Topics page is in All tools, on the Qur'an's topics card and in search.
 /// The times list, the bells, the method, the Ramadan card and the tracker
 /// for earlier days are on the Prayer times page the prayer card opens.
@@ -20,7 +21,7 @@ struct PrayerTabView: View {
     @State private var isSearchPresented = false
     @State private var isRefreshing = false
     @State private var dailyModel: TodayDailyViewModel
-    /// The themes, for the Theme of the day above Today's Light.
+    /// The themes, for the Theme of the day below Today's Light.
     @State private var topics = TopicsBrowseViewModel()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -49,14 +50,15 @@ struct PrayerTabView: View {
                         .diAppear(delay: 0.05)
                     // Offered once: how to put the widgets on the Lock and Home Screens.
                     TodayWidgetOffer(hasPlace: appState.activePlace != nil)
-                    // Just above Today's Light, in its look. Nothing while the
-                    // themes cannot be read: no empty box.
-                    if let theme = ThemeOfTheDay.topic(from: topics.topics) {
-                        TodayThemeOfTheDay(topic: theme, dependencies: dependencies, appState: appState)
-                            .diAppear(delay: 0.08)
-                    }
                     TodayDailySection(appState: appState, dependencies: dependencies, viewModel: dailyModel)
                         .diAppear(delay: 0.10)
+                    // Just below Today's Light, in its look (owner, 10
+                    // December 2026). Nothing while the themes cannot be
+                    // read: no empty box.
+                    if let theme = ThemeOfTheDay.topic(from: topics.topics) {
+                        TodayThemeOfTheDay(topic: theme, dependencies: dependencies, appState: appState)
+                            .diAppear(delay: 0.12)
+                    }
                     TodayContinueCard(dependencies: dependencies)
                 }
                 .padding(DISpacing.md)

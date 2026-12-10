@@ -179,9 +179,9 @@ struct ZikrHomeView: View {
                 ZikrShajraLink()
                     .diAppear(delay: 0.14)
 
-                // Under the Chain of Transmission, in Your Daily Personal
-                // Zikr's look: My Day (owner's list of 9 December 2026,
-                // item 5).
+                // Under the Chain of Transmission: My Day (owner's list of
+                // 9 December 2026, item 5), in the Chain of Transmission's
+                // look with a checklist on its orb (owner, 10 December).
                 MuhasbaLink(dependencies: dependencies, appState: appState)
                     .diAppear(delay: 0.15)
 

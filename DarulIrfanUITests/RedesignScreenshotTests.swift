@@ -19,7 +19,7 @@ import XCTest
 /// platform names. DI_SCREENSHOTS=prayer-focus takes Today's prayer card at
 /// set times: the prayer whose time it is, and the next with the last, Isha
 /// after midnight included; then Today with My Day the first tool and the
-/// Theme of the day alone above Today's Light, Updates without Posts, Personal Zikr's
+/// Theme of the day alone below Today's Light, Updates without Posts, Personal Zikr's
 /// sequence, and the next-prayer Live Activity at the phone's own time.
 /// Required routes and reading endpoints assert
 /// their presence; screenshots remain available on failure.
@@ -724,11 +724,19 @@ final class RedesignScreenshotTests: XCTestCase {
 
     /// One short drag up the page, held at its end so the page stops where
     /// the finger does: a part of a screen and no flick, so nothing is
-    /// carried past.
-    private func nudgeUp(by fraction: CGFloat = 0.24) {
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68)).press(
+    /// carried past. A drag that would start on the row of `obstacle`
+    /// (Today's Light's switch, which can keep the page from moving) starts
+    /// lower down instead.
+    private func nudgeUp(by fraction: CGFloat = 0.24, clearOf obstacle: XCUIElement? = nil) {
+        var start: CGFloat = 0.68
+        if let obstacle, obstacle.exists {
+            let row = obstacle.frame.insetBy(dx: 0, dy: -12)
+            let y = app.frame.height * start
+            if row.minY <= y && y <= row.maxY { start = 0.80 }
+        }
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start)).press(
             forDuration: 0.05,
-            thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68 - fraction)),
+            thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start - fraction)),
             withVelocity: .default,
             thenHoldForDuration: 0.3
         )
@@ -743,13 +751,14 @@ final class RedesignScreenshotTests: XCTestCase {
     /// Scrolls a little at a time until the element is in view; with
     /// `raised`, on until it is in the upper third of the page or the page
     /// ends, so what follows it shows as well and what is over it stays
-    /// clear of the buttons at the top.
+    /// clear of the buttons at the top. No drag starts on the row of
+    /// `obstacle`.
     @discardableResult
-    private func bringUp(_ element: XCUIElement, raised: Bool = false) -> Bool {
+    private func bringUp(_ element: XCUIElement, raised: Bool = false, clearOf obstacle: XCUIElement? = nil) -> Bool {
         _ = element.waitForExistence(timeout: 6)
         var steps = 0
         while !isInView(element) && steps < 30 {
-            nudgeUp()
+            nudgeUp(clearOf: obstacle)
             steps += 1
         }
         guard isInView(element) else { return false }
@@ -757,7 +766,7 @@ final class RedesignScreenshotTests: XCTestCase {
         var last = element.frame.minY
         for _ in 0..<14 {
             if last <= app.frame.height * 0.30 { break }
-            nudgeUp(by: 0.08)
+            nudgeUp(by: 0.08, clearOf: obstacle)
             let now = element.frame.minY
             if abs(now - last) < 2 { break }
             last = now
@@ -794,8 +803,8 @@ final class RedesignScreenshotTests: XCTestCase {
     /// without the practice and Silsila groups, About Darul Irfan App first
     /// in Settings; Discover's switch as Silsila, Bayans, Updates, with
     /// Silsila from top to bottom (the centre, the Silsila's pages, the
-    /// programmes); and Today with the Theme of the day alone above Today's
-    /// Light and Tasbih in Today's Light, and no Topics section. Then
+    /// programmes); and Today with Tasbih in Today's Light, the Theme of the
+    /// day alone below it, and no Topics section. Then
     /// the full app, whose Halqah tab let go of the same two groups.
     private func moreDiscoverTour() {
         // The fifth tab.
@@ -887,7 +896,7 @@ final class RedesignScreenshotTests: XCTestCase {
         XCTAssertTrue(tap(button("Silsila")), "Silsila must stay one tap away")
         pause(2)
 
-        // Today: the Theme of the day alone above Today's Light, then Tasbih
+        // Today: the Theme of the day alone below Today's Light, then Tasbih
         // in Today's Light.
         selectTab(0)
         pause(2)
@@ -952,8 +961,9 @@ final class RedesignScreenshotTests: XCTestCase {
     /// with Dhuhr beside it, prayed. At 16:50, past Asr's half point, Maghrib
     /// is next with Asr beside it, not marked, whose marks a tap offers. At
     /// 11:15, between sunrise and Dhuhr, Dhuhr is next with Fajr; under the
-    /// card Today holds the tools, My Day first, then the Theme of the day
-    /// alone, and no Personal Zikr or Topics section. At 00:05 Isha is still Now; at
+    /// card Today holds the tools, My Day first, then Today's Light and the
+    /// Theme of the day alone below it, and no Personal Zikr or Topics
+    /// section. At 00:05 Isha is still Now; at
     /// 01:30 Fajr is next with Isha beside it. Then the rest of the owner's
     /// list of that day: Updates without Posts, Personal Zikr's sequence, and
     /// the next-prayer Live Activity at the phone's own time. Each mark the
@@ -1016,13 +1026,14 @@ final class RedesignScreenshotTests: XCTestCase {
         pause(1)
         shot("focus-after-sunrise")
 
-        // Under the card: the tools, then the Theme of the day just above
-        // Today's Light; no Personal Zikr (it is on the Zikr tab) and no
-        // Topics section below.
+        // Under the card: the tools, Today's Light, then the Theme of the
+        // day just below it; no Personal Zikr (it is on the Zikr tab) and
+        // no Topics section below.
         XCTAssertFalse(app.buttons["personal-zikr-entry"].exists, "Personal Zikr is no longer on Today")
         todayTop()
-        // Today now ends with Today's Light (Topics has left it): one more
-        // screen shows the rest of the page.
+        // Today now ends with the Theme of the day and where reading left
+        // off (Topics has left it): one more screen shows the rest of the
+        // page.
         scrollShots("today-below", count: 1)
         XCTAssertFalse(app.buttons["personal-zikr-entry"].exists, "Personal Zikr is no longer on Today")
         XCTAssertFalse(
@@ -1053,24 +1064,19 @@ final class RedesignScreenshotTests: XCTestCase {
         liveActivityAtThePhonesTime()
     }
 
-    /// Today under the prayer card: the tools, My Day first, then the Theme
-    /// of the day alone, just above Today's Light and in its look (owner's
-    /// list of 9 December 2026, item 7).
+    /// Today under the prayer card: the tools, My Day first, then Today's
+    /// Light and the Theme of the day alone, just below it and in its look
+    /// (owner's list of 9 December 2026, item 7; below Today's Light since
+    /// 10 December).
     private func todayTop() {
         let theme = app.buttons["today-theme-of-the-day"]
-        _ = theme.waitForExistence(timeout: 6)
-        // Up a short step at a time from the top of the page, stopping as
-        // soon as the card is in the upper third: the tools show over it and
-        // it stays clear of the buttons at the top.
-        var steps = 0
-        while !(theme.exists && theme.frame.minY <= app.frame.height * 0.30) && steps < 40 {
-            nudgeUp(by: 0.08)
-            steps += 1
-        }
+        // Down past Today's Light to the card, then a short step at a time
+        // until it is in the upper third: what follows it shows under it and
+        // it stays clear of the buttons at the top. No drag starts on Today's
+        // Light's switch on the way.
+        bringUp(theme, raised: true, clearOf: tasbihChoice)
         // A step can still run on and carry the card up under the buttons:
-        // back down a little at a time, from the middle of the page. (A drag
-        // that starts on Today's Light's chooser, lower down, does not move
-        // the page.)
+        // back down a little at a time, from the middle of the page.
         var back = 0
         while theme.exists && theme.frame.minY < app.frame.height * 0.16 && back < 8 {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).press(
@@ -1084,19 +1090,24 @@ final class RedesignScreenshotTests: XCTestCase {
         }
         guard isInView(theme) else {
             shot("today-no-theme")
-            XCTFail("Today must show the theme of the day above Today's Light")
+            XCTFail("Today must show the theme of the day below Today's Light")
             return
         }
         pause(1)
         shot("today-top")
         XCTAssertTrue(
             theme.label.localizedCaseInsensitiveContains(label("Theme of the day")),
-            "The card above Today's Light is the theme of the day"
+            "The card below Today's Light is the theme of the day"
         )
         let myDay = app.buttons["quick-tool-checklist"]
         let duas = app.buttons["quick-tool-hands.and.sparkles"]
         XCTAssertTrue(myDay.exists && duas.exists, "Today must offer its tools")
         XCTAssertLessThan(myDay.frame.minY, theme.frame.minY, "The theme of the day follows the tools")
+        let light = tasbihChoice
+        XCTAssertTrue(light.exists, "Today's Light must offer Tasbih")
+        if light.exists {
+            XCTAssertLessThan(light.frame.minY, theme.frame.minY, "The theme of the day follows Today's Light")
+        }
         // My Day first: on the left in English, on the right in Urdu.
         if language == "ur" {
             XCTAssertGreaterThan(myDay.frame.minX, duas.frame.minX, "My Day is the first tool")
