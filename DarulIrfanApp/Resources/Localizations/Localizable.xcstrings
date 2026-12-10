@@ -1504,6 +1504,23 @@
         }
       }
     },
+    "Our Sheikh is open to everyone through Join Daily Online Zikr. Enter your name, city and country on your first visit. For a private regional Halqah, ask its administrator for an invitation code.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Our Sheikh is open to everyone through Join Daily Online Zikr. Enter your name, city and country on your first visit. For a private regional Halqah, ask its administrator for an invitation code."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ہمارے شیخ کے حلقے میں سب لوگ «روزانہ آن لائن ذکر میں شامل ہوں» کے ذریعے آ سکتے ہیں۔ پہلی بار اپنا نام، شہر اور ملک درج کریں۔ نجی علاقائی حلقے کے لیے اس کے منتظم سے دعوتی کوڈ حاصل کریں۔"
+          }
+        }
+      }
+    },
     "For an invited Halqah, enter your code and tap Join. Each code can be used once. If it has expired or already been used, ask the administrator for a new one.": {
       "extractionState": "manual",
       "localizations": {
@@ -1568,6 +1585,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "«میرا اکاؤنٹ حذف کریں» سے آپ کا اکاؤنٹ اور حلقوں کی رکنیت ختم ہو جاتی ہے۔ نجی حلقے میں دوبارہ شامل ہونے کے لیے اس کے منتظم سے نیا دعوتی کوڈ لیں۔ ہمارے شیخ کے حلقے میں آپ «روزانہ ذکر میں شامل ہوں» سے پھر بھی آ سکتے ہیں۔"
+          }
+        }
+      }
+    },
+    "Delete my account removes your account and its Halqah memberships. To rejoin a private Halqah, ask its administrator for a new invitation code. Our Sheikh remains available through Join Daily Online Zikr.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete my account removes your account and its Halqah memberships. To rejoin a private Halqah, ask its administrator for a new invitation code. Our Sheikh remains available through Join Daily Online Zikr."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«میرا اکاؤنٹ حذف کریں» سے آپ کا اکاؤنٹ اور حلقوں کی رکنیت ختم ہو جاتی ہے۔ نجی حلقے میں دوبارہ شامل ہونے کے لیے اس کے منتظم سے نیا دعوتی کوڈ لیں۔ ہمارے شیخ کے حلقے میں آپ «روزانہ آن لائن ذکر میں شامل ہوں» سے پھر بھی آ سکتے ہیں۔"
           }
         }
       }
@@ -2151,6 +2185,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "آپ کا سائن اِن ختم ہو گیا ہے۔ دوبارہ سائن اِن کریں، یا بطور مہمان جاری رکھنے کے لیے «روزانہ ذکر میں شامل ہوں» دبائیں۔"
+          }
+        }
+      }
+    },
+    "Your session has expired. Sign in again, or tap Join Daily Online Zikr to continue as a guest.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your session has expired. Sign in again, or tap Join Daily Online Zikr to continue as a guest."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ کا سائن اِن ختم ہو گیا ہے۔ دوبارہ سائن اِن کریں، یا بطور مہمان جاری رکھنے کے لیے «روزانہ آن لائن ذکر میں شامل ہوں» دبائیں۔"
           }
         }
       }
@@ -21025,6 +21076,23 @@
         }
       }
     },
+    "Daily Online Zikr appears here, live, when the session begins. Turn on a reminder below to be told when.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily Online Zikr appears here, live, when the session begins. Turn on a reminder below to be told when."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشست شروع ہوتے ہی روزانہ آن لائن ذکر یہیں براہِ راست نظر آئے گا۔ اطلاع کے لیے نیچے یاد دہانی آن کر لیں۔"
+          }
+        }
+      }
+    },
     "Daily Zikr begins soon. Open Darul Irfan to join it live.": {
       "extractionState": "manual",
       "localizations": {
@@ -21038,6 +21106,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "روزانہ ذکر جلد شروع ہو رہا ہے۔ براہِ راست شامل ہونے کے لیے دارالعرفان کھولیں۔"
+          }
+        }
+      }
+    },
+    "Daily Online Zikr begins soon. Open Darul Irfan to join it live.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily Online Zikr begins soon. Open Darul Irfan to join it live."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روزانہ آن لائن ذکر جلد شروع ہو رہا ہے۔ براہِ راست شامل ہونے کے لیے دارالعرفان کھولیں۔"
           }
         }
       }
@@ -26295,6 +26380,23 @@
         }
       }
     },
+    "Notify me when Daily Online Zikr goes live": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notify me when Daily Online Zikr goes live"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روزانہ آن لائن ذکر براہِ راست شروع ہو تو مجھے اطلاع دیں"
+          }
+        }
+      }
+    },
     "To be told when Daily Zikr goes live, please allow notifications for Darul Irfan in iOS Settings.": {
       "extractionState": "manual",
       "localizations": {
@@ -26308,6 +26410,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "روزانہ ذکر براہِ راست شروع ہونے کی اطلاع کے لیے iOS کی ترتیبات میں دارالعرفان کو اطلاعات کی اجازت دیں۔"
+          }
+        }
+      }
+    },
+    "To be told when Daily Online Zikr goes live, please allow notifications for Darul Irfan in iOS Settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To be told when Daily Online Zikr goes live, please allow notifications for Darul Irfan in iOS Settings."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روزانہ آن لائن ذکر براہِ راست شروع ہونے کی اطلاع کے لیے iOS کی ترتیبات میں دارالعرفان کو اطلاعات کی اجازت دیں۔"
           }
         }
       }
@@ -26495,6 +26614,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "روزانہ ذکر براہِ راست ہونے پر دستیاب"
+          }
+        }
+      }
+    },
+    "Available when Daily Online Zikr is live": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Available when Daily Online Zikr is live"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روزانہ آن لائن ذکر براہِ راست ہونے پر دستیاب"
           }
         }
       }
@@ -31629,6 +31765,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "شیخ المکرم حضرت عبدالقدیر اعوان مدظلہ العالی کے ساتھ روزانہ ذکر"
+          }
+        }
+      }
+    },
+    "Daily Online Zikr with Sheikh-ul-Mukarram Hazrat Abdul Qadeer Awan MZA": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily Online Zikr with Sheikh-ul-Mukarram Hazrat Abdul Qadeer Awan MZA"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شیخ المکرم حضرت عبدالقدیر اعوان مدظلہ العالی کے ساتھ روزانہ آن لائن ذکر"
           }
         }
       }
@@ -40046,6 +40199,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "روزانہ ذکر سے %lld منٹ پہلے"
+          }
+        }
+      }
+    },
+    "%lld minutes before Daily Online Zikr": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld minutes before Daily Online Zikr"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روزانہ آن لائن ذکر سے %lld منٹ پہلے"
           }
         }
       }

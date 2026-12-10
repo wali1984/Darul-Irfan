@@ -61,6 +61,8 @@ enum ZikrOccurrences {
 
     /// The concrete occurrences the widgets and the Watch show: any session
     /// in progress at `reference`, then the next ones, `perSession` each.
+    /// Each is named as its reminder is (`ZikrReminders.title(for:)`), so
+    /// Daily Zikr's is "Daily Online Zikr" there too.
     static func widgetSessions(
         for sessions: [ZikrSession],
         reference: Date,
@@ -77,7 +79,7 @@ enum ZikrOccurrences {
                 guard end > reference else { continue }
                 occurrences.append(WidgetZikrSession(
                     id: "\(session.id)|\(Int(start.timeIntervalSince1970))",
-                    title: session.title,
+                    title: ZikrReminders.title(for: session),
                     startsAt: start,
                     endsAt: end
                 ))
@@ -125,10 +127,24 @@ enum ZikrReminders {
         if isTahajjud(session) {
             return String(localized: "Tahajjud Zikr begins soon. Join it live in Darul Irfan.")
         }
-        if session.id == "zikr-after-isha" {
-            return String(localized: "Daily Zikr begins soon. Open Darul Irfan to join it live.")
+        if session.id == ZikrSessionRoles.dailySessionID {
+            return String(localized: "Daily Online Zikr begins soon. Open Darul Irfan to join it live.")
         }
         return String(localized: "\(session.title) begins soon. Open Darul Irfan to join it live.")
+    }
+
+    /// What an official session is called in its reminder, on the widgets
+    /// and on the Watch: Daily Zikr's session is "Daily Online Zikr", as the
+    /// Zikr tab's card calls it (owner, 2026-12-09), whatever the schedule
+    /// titles it; any other session keeps its title in the schedule.
+    static func title(for session: ZikrSession) -> String {
+        session.id == ZikrSessionRoles.dailySessionID ? String(localized: "Daily Online Zikr") : session.title
+    }
+
+    /// The same where Settings lists the sessions: any other in Urdu when the
+    /// schedule gives its Urdu title, as before.
+    static func title(for session: ZikrSession, urdu: Bool) -> String {
+        session.id == ZikrSessionRoles.dailySessionID ? String(localized: "Daily Online Zikr") : session.displayTitle(urdu: urdu)
     }
 
     /// When the reminders fire: `leadMinutes` before each start, or at the
@@ -142,10 +158,13 @@ enum ZikrReminders {
     }
 
     /// Schedules the next week of reminders for one session under `id` (an
-    /// official session's key, or a halqah's), replacing any it had.
+    /// official session's key, or a halqah's), replacing any it had. The
+    /// reminder is titled `title`: an official session's `title(for:)`, a
+    /// halqah's own title when none is given.
     static func schedule(
         _ session: ZikrSession,
         id: String,
+        title: String? = nil,
         body: String,
         notifications: any NotificationScheduling,
         calculator: (any PrayerCalculationServicing)?,
@@ -159,7 +178,7 @@ enum ZikrReminders {
         )
         await notifications.scheduleReminders(
             id: id,
-            title: session.title,
+            title: title ?? session.title,
             body: body,
             at: fireDates(forStarts: starts, now: now)
         )
@@ -178,6 +197,7 @@ enum ZikrReminders {
                 await schedule(
                     session,
                     id: id,
+                    title: title(for: session),
                     body: body(for: session),
                     notifications: notifications,
                     calculator: calculator,

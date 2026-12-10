@@ -13,7 +13,7 @@ import UIKit
 /// How the alert switches change the saved settings, as the Zikr tab and
 /// Official Alerts always have.
 enum AlertSettingsRules {
-    /// The Zikr tab's "Notify me when Daily Zikr goes live".
+    /// The Zikr tab's "Notify me when Daily Online Zikr goes live".
     static func dailyZikrLiveIsOn(_ settings: AppSettings) -> Bool {
         settings.push.isEnabled && settings.push.topics.contains(.liveZikr)
     }
@@ -159,6 +159,7 @@ final class ZikrReminderSettingsModel {
             await ZikrReminders.schedule(
                 session,
                 id: key,
+                title: ZikrReminders.title(for: session),
                 body: ZikrReminders.body(for: session),
                 notifications: notifications,
                 calculator: calculator

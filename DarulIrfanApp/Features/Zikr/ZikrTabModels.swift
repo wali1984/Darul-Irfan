@@ -174,10 +174,11 @@ enum OurSheikhCard {
 
     // The card calls Daily Zikr "Daily Online Zikr" in its heading, its Join
     // and Start and the line under its countdown (owner, 2026-12-09: "Rename
-    // Daily Zikr card heading to Daily Online Zikr"). These keys are the
-    // card's own: "Daily Zikr", "Join Daily Zikr" and "Start Daily Zikr" stay
-    // as they are for the Join form, Today, My Halqahs, the reminders, the
-    // widgets and the Watch.
+    // Daily Zikr card heading to Daily Online Zikr"), and so, since the same
+    // evening, do the Join form inside Our Sheikh's Halqah, Today, My
+    // Halqahs, the reminders, the notifications, the widgets and the Watch.
+    // The old keys "Daily Zikr", "Join Daily Zikr" and "Start Daily Zikr"
+    // stay in the catalogue, for titles the server sends.
 
     /// The session's name on the card, as a catalogue key.
     static func nameKey(_ which: SheikhLiveZikr.Session) -> String {
@@ -393,16 +394,16 @@ enum ZikrTimeLine {
 enum ZikrReminderSummary {
     /// The Reminders menu's own line, saying what is switched on: "10 minutes
     /// before · When live" with the reminders before both sessions on, the
-    /// session named when only one is ("10 minutes before Tahajjud Zikr"),
-    /// or "Off". A session's value is nil when the schedule has none to
-    /// remind before.
+    /// session named when only one is ("10 minutes before Daily Online Zikr",
+    /// "10 minutes before Tahajjud Zikr"), or "Off". A session's value is nil
+    /// when the schedule has none to remind before.
     static func text(beforeDaily: Bool?, beforeTahajjud: Bool?, whenLive: Bool) -> String {
         var parts: [String] = []
         switch (beforeDaily == true, beforeTahajjud == true) {
         case (true, true):
             parts.append(String(localized: "\(ZikrReminders.leadMinutes) minutes before"))
         case (true, false):
-            parts.append(String(localized: "\(ZikrReminders.leadMinutes) minutes before Daily Zikr"))
+            parts.append(String(localized: "\(ZikrReminders.leadMinutes) minutes before Daily Online Zikr"))
         case (false, true):
             parts.append(String(localized: "\(ZikrReminders.leadMinutes) minutes before Tahajjud Zikr"))
         case (false, false):

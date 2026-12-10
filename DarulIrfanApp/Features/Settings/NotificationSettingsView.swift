@@ -89,7 +89,7 @@ struct NotificationSettingsView: View {
         .alert("Notifications are off", isPresented: $liveAlertsDenied) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("To be told when Daily Zikr goes live, please allow notifications for Darul Irfan in iOS Settings.")
+            Text("To be told when Daily Online Zikr goes live, please allow notifications for Darul Irfan in iOS Settings.")
         }
         .alert("Notifications are disabled", isPresented: $officialAlertsDenied) {
             Button("Open Settings") {
@@ -352,7 +352,9 @@ struct NotificationSettingsView: View {
                     } }
                 )) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: session.displayTitle(urdu: DIBrand.readsUrdu(locale)))
+                        // Daily Zikr's session as the Zikr tab's card names
+                        // it: "Daily Online Zikr".
+                        Text(verbatim: ZikrReminders.title(for: session, urdu: DIBrand.readsUrdu(locale)))
                             .foregroundStyle(DIColor.textPrimary)
                         Text("\(ZikrReminders.leadMinutes) minutes before")
                             .diInterfaceFont(.footnote)
@@ -371,7 +373,7 @@ struct NotificationSettingsView: View {
                     }
                 }
             )) {
-                Text("Notify me when Daily Zikr goes live")
+                Text("Notify me when Daily Online Zikr goes live")
                     .foregroundStyle(DIColor.textPrimary)
             }
             .tint(DIColor.primary)

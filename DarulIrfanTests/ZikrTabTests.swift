@@ -298,8 +298,9 @@ final class ZikrTabTests: XCTestCase {
 
     /// The card calls Daily Zikr "Daily Online Zikr" in its heading, its Join
     /// and its Start (owner, 2026-12-09), in English and in Urdu. The Tahajjud
-    /// zikr's words on the card stay, and so do the old keys, which the Join
-    /// form, Today, My Halqahs, the reminders and the widgets still use.
+    /// zikr's words on the card stay, and so do the old keys, kept in the
+    /// catalogue for titles the server sends (the other screens' words are
+    /// in DailyOnlineZikrNameTests).
     func testTheCardCallsDailyZikrDailyOnlineZikrInEnglishAndUrdu() throws {
         let card = [
             OurSheikhCard.nameKey(.daily),
@@ -330,7 +331,7 @@ final class ZikrTabTests: XCTestCase {
             "Tahajjud Zikr": "تہجد ذکر",
             "Join Tahajjud Zikr": "تہجد ذکر میں شامل ہوں",
             "Start Tahajjud Zikr": "تہجد ذکر شروع کریں",
-            // The old keys, used on the other screens, as they were.
+            // The old keys, kept in the catalogue, as they were.
             "Daily Zikr": "روزانہ ذکر",
             "Join Daily Zikr": "روزانہ ذکر میں شامل ہوں",
             "Start Daily Zikr": "روزانہ ذکر شروع کریں",
@@ -526,10 +527,11 @@ final class ZikrTabTests: XCTestCase {
     // MARK: - One Reminders menu
 
     /// The menu's line says which of the existing switches are on: both
-    /// sessions' reminders together, or the one session named.
+    /// sessions' reminders together, or the one session named, Daily Zikr as
+    /// the card names it.
     func testRemindersSummaryNamesWhatIsOn() {
         let before = String(localized: "\(ZikrReminders.leadMinutes) minutes before")
-        let beforeDaily = String(localized: "\(ZikrReminders.leadMinutes) minutes before Daily Zikr")
+        let beforeDaily = String(localized: "\(ZikrReminders.leadMinutes) minutes before Daily Online Zikr")
         let beforeTahajjud = String(localized: "\(ZikrReminders.leadMinutes) minutes before Tahajjud Zikr")
         let whenLive = String(localized: "When live")
         XCTAssertEqual(

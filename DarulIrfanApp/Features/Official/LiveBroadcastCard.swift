@@ -55,7 +55,7 @@ struct LiveBroadcastCard: View {
             // something the app can play.
             let source = displaySources.first
             Button { if let source { activate(source) } } label: {
-                Label("Join Daily Zikr",
+                Label("Join Daily Online Zikr",
                       systemImage: source?.kind == .ownedStream ? "headphones" : "play.rectangle.fill")
                     .diInterfaceFont(.subheadline, weight: .semibold)
                     .foregroundStyle(source == nil ? DIColor.textMuted : (isLive ? DIColor.primaryDeep : DIColor.onPrimary))
@@ -68,11 +68,11 @@ struct LiveBroadcastCard: View {
             }
             .buttonStyle(DIPressableStyle())
             .disabled(source == nil)
-            .accessibilityHint(source == nil ? Text("Available when Daily Zikr is live") : Text(""))
+            .accessibilityHint(source == nil ? Text("Available when Daily Online Zikr is live") : Text(""))
             // Says only what the channel itself reports: nothing here claims
             // the zikr has begun before its live video is on air.
             if displaySources.isEmpty {
-                Text("Daily Zikr appears here, live, when the session begins. Turn on a reminder below to be told when.")
+                Text("Daily Online Zikr appears here, live, when the session begins. Turn on a reminder below to be told when.")
                     .diInterfaceFont(.footnote).foregroundStyle(fgMuted)
             }
             if current.updatedAt != .distantPast {

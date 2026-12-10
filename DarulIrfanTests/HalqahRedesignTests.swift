@@ -84,9 +84,9 @@ final class HalqahRedesignTests: XCTestCase {
 
     // MARK: - Alert switches
 
-    /// The Zikr tab's "Notify me when Daily Zikr goes live", as Settings now
-    /// offers it too: on turns official alerts on with the live zikr topic,
-    /// off drops only that topic.
+    /// The Zikr tab's "Notify me when Daily Online Zikr goes live", as
+    /// Settings now offers it too: on turns official alerts on with the live
+    /// zikr topic, off drops only that topic.
     func testDailyZikrLiveSwitchChangesTheSettingsAsTheZikrTabDoes() {
         var settings = AppSettings()
         XCTAssertFalse(AlertSettingsRules.dailyZikrLiveIsOn(settings), "Official alerts start off")

@@ -27,7 +27,7 @@ struct OurSheikhEntryView: View {
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
-                        Text("Join Daily Zikr").diInterfaceFont(.title2, weight: .bold)
+                        Text("Join Daily Online Zikr").diInterfaceFont(.title2, weight: .bold)
                         TextField("Name", text: $profile.name).textContentType(.name)
                         TextField("City", text: $profile.city).textContentType(.addressCity)
                         Button("Use my location") { Task { await suggestLocation() } }
@@ -55,7 +55,7 @@ struct OurSheikhEntryView: View {
                         .disabled(busy || locating)
                         if let error { Text(verbatim: error).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
                         if busy { ProgressView() }
-                        Button("Join Daily Zikr") { Task { await join() } }
+                        Button("Join Daily Online Zikr") { Task { await join() } }
                             .buttonStyle(DIPrimaryButtonStyle())
                             .disabled(busy || locating || identity == nil || profile.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || profile.city.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || profile.countryCode.isEmpty)
                         if identity == nil && !busy {

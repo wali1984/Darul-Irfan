@@ -379,7 +379,7 @@ struct MyHalqahsSection: View {
         DisclosureGroup(isExpanded: $isShowingHowItWorks) {
             VStack(alignment: .leading, spacing: DISpacing.md) {
                 howStep(1, "Choose your Halqah",
-                        "Our Sheikh is open to everyone through Join Daily Zikr. Enter your name, city and country on your first visit. For a private regional Halqah, ask its administrator for an invitation code.")
+                        "Our Sheikh is open to everyone through Join Daily Online Zikr. Enter your name, city and country on your first visit. For a private regional Halqah, ask its administrator for an invitation code.")
                 howStep(2, "Join with the code",
                         "For an invited Halqah, enter your code and tap Join. Each code can be used once. If it has expired or already been used, ask the administrator for a new one.")
                 howStep(3, "Read and watch",
@@ -389,7 +389,7 @@ struct MyHalqahsSection: View {
                 howStep(5, "What others can see",
                         "Private Halqahs require membership; Our Sheikh has public entry. Administrators publish group posts. In a live meeting, other participants can see your display name and messages you send in the meeting chat.")
                 howStep(6, "Leaving",
-                        "Delete my account removes your account and its Halqah memberships. To rejoin a private Halqah, ask its administrator for a new invitation code. Our Sheikh remains available through Join Daily Zikr.")
+                        "Delete my account removes your account and its Halqah memberships. To rejoin a private Halqah, ask its administrator for a new invitation code. Our Sheikh remains available through Join Daily Online Zikr.")
             }
             .padding(.top, DISpacing.sm)
         } label: {
@@ -727,7 +727,7 @@ struct HalqahHeroCardLabel: View {
                         if group.liveIsTest == true { HalqahTestBadge() }
                     }
                 }
-                Text((group.canManage ?? [.admin, .administrator, .superadmin].contains(group.myRole ?? .member)) ? "Start Daily Zikr" : "Join Daily Zikr")
+                Text((group.canManage ?? [.admin, .administrator, .superadmin].contains(group.myRole ?? .member)) ? "Start Daily Online Zikr" : "Join Daily Online Zikr")
                     .diInterfaceFont(.headline, weight: .bold)
                     .foregroundStyle(Color(hex: 0x064B34))
                     .frame(maxWidth: .infinity).padding(14)

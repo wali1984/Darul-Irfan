@@ -276,7 +276,7 @@ struct ZikrHomeView: View {
         .alert("Notifications are off", isPresented: $liveAlertsDenied) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("To be told when Daily Zikr goes live, please allow notifications for Darul Irfan in iOS Settings.")
+            Text("To be told when Daily Online Zikr goes live, please allow notifications for Darul Irfan in iOS Settings.")
         }
         .sheet(item: $presentedVideo) { video in
             YouTubePlayerSheet(videoID: video.id, title: video.title)

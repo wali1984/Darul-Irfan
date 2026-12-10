@@ -42,7 +42,7 @@ enum MemberGroupError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .signInRejected: String(localized: "Your Apple sign-in could not be verified. Please try again.")
-        case .publicSessionExpired: String(localized: "Your session has expired. Sign in again, or tap Join Daily Zikr to continue as a guest.")
+        case .publicSessionExpired: String(localized: "Your session has expired. Sign in again, or tap Join Daily Online Zikr to continue as a guest.")
         case .notSignedIn: String(localized: "Enter your invitation code to see your group.")
         case .requestFailed: String(localized: "Your group could not be loaded. Check your connection and try again.")
         // Deliberately one message for every refusal. The server does not say

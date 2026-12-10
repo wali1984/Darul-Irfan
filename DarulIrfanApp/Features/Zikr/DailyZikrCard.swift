@@ -488,7 +488,7 @@ private struct OurSheikhRemindersMenu: View {
             }
             if let reminderBeforeDaily {
                 Toggle(isOn: reminderBeforeDaily) {
-                    Label("\(ZikrReminders.leadMinutes) minutes before Daily Zikr", systemImage: "clock")
+                    Label("\(ZikrReminders.leadMinutes) minutes before Daily Online Zikr", systemImage: "clock")
                 }
             }
             if let reminderBeforeTahajjud {

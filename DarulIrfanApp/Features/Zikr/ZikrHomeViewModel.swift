@@ -237,7 +237,8 @@ final class ZikrHomeViewModel {
     /// The coming week of reminders for one session. A single reminder fired
     /// once and then stayed silent until this screen was opened again; the
     /// app now also refreshes them with the prayer alerts (ZikrReminders).
-    /// The Tahajjud zikr's says it is joined live in Darul Irfan.
+    /// The Tahajjud zikr's says it is joined live in Darul Irfan; Daily
+    /// Zikr's is titled "Daily Online Zikr", as the card names it.
     private func scheduleReminder(for session: ZikrSession) async {
         // Always recompute: the occurrence cached at load() may have passed
         // while the screen stayed open.
@@ -249,6 +250,7 @@ final class ZikrHomeViewModel {
         await ZikrReminders.schedule(
             session,
             id: reminderKey(session.id),
+            title: ZikrReminders.title(for: session),
             body: ZikrReminders.body(for: session),
             notifications: notifications,
             calculator: prayerCalculation,

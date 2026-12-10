@@ -217,7 +217,8 @@ enum WatchFixture {
             [
                 WidgetZikrSession(id: "tahajjud-\(day)", title: word("Tahajjud Zikr"),
                                   startsAt: at(4, 30, day: day), endsAt: at(5, 15, day: day)),
-                WidgetZikrSession(id: "daily-\(day)", title: word("Daily Zikr"),
+                // Named as the iPhone names it on the Watch: "Daily Online Zikr".
+                WidgetZikrSession(id: "daily-\(day)", title: word("Daily Online Zikr"),
                                   startsAt: at(23, 15, day: day), endsAt: at(23, 59, day: day))
             ]
         }
