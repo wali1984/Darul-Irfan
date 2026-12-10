@@ -22,6 +22,10 @@ enum HalqahStage {
         return [pictureHDURL, pictureURL].compactMap { $0 }
     }
 
+    /// The chat on the stage: every Halqah's stage has it but Our Sheikh's
+    /// (owner, 2026-12-10: "for our sheikh remove Chat box").
+    static func hasChat(_ groupID: String) -> Bool { !isOurSheikh(groupID) }
+
     /// The Halqah a push opens ("…/groups/<id>"), so only its stage polls.
     static func groupID(fromPath path: String?) -> String? {
         guard let path, let range = path.range(of: "groups/", options: .backwards) else { return nil }
@@ -125,6 +129,8 @@ enum HalqahStage {
 final class ZikrStageModel {
     let groupID: String
     let service: MemberGroupService
+    /// Whether this stage has its chat: not on Our Sheikh's (HalqahStage.hasChat).
+    let hasChat: Bool
     private(set) var live: HalqaStageUpdate.Live?
     private(set) var pictureURLs: [URL] = []
     private(set) var canLead = false
@@ -173,6 +179,7 @@ final class ZikrStageModel {
     init(groupID: String, service: MemberGroupService) {
         self.groupID = groupID
         self.service = service
+        self.hasChat = HalqahStage.hasChat(groupID)
         let viewer: String? = service.memberID
         self.viewerID = viewer
         self.hiddenAuthors = HiddenStagePeople.authorIDs(memberID: viewer)
@@ -213,7 +220,12 @@ final class ZikrStageModel {
     func poll() async {
         do {
             let update = try await service.stage(in: groupID, cuesAfter: cueCursor, chatAfter: chatCursor)
-            if catalogue == nil || canLead != update.canLead { catalogue = try await service.zikrStages(in: groupID) }
+            // The stages list feeds the chat's ready-made messages and the
+            // leaders' stage buttons: a member on Our Sheikh's stage needs
+            // neither, so it is asked for only once they can lead.
+            if hasChat || update.canLead, catalogue == nil || canLead != update.canLead {
+                catalogue = try await service.zikrStages(in: groupID)
+            }
             if HalqahStage.isNewSession(previous: live?.sessionID, now: update.live?.sessionID) {
                 // The old session's stage and chat leave; this answer's cues
                 // and messages all belong to the new one.
@@ -227,11 +239,11 @@ final class ZikrStageModel {
             canLead = update.canLead
             canModerate = update.canModerate ?? update.canLead
             cues = Self.stageCues(cues, adding: update.cues, hidden: update.hiddenCues ?? [], isLive: update.live != nil)
-            let hidden = Set(update.hidden)
-            let known = Set(messages.map(\.id))
-            messages = (messages + update.messages.filter { !known.contains($0.id) })
-                .filter { !hidden.contains($0.id) }.suffix(150).map { $0 }
-            refreshHiddenNames(update.messages)
+            // Our Sheikh's stage keeps none of the messages the server still
+            // sends (older builds show them). Its chat cursor moves on all the
+            // same: without it every poll would carry the last hundred again.
+            messages = Self.stageMessages(messages, adding: update.messages, hidden: update.hidden, hasChat: hasChat)
+            if hasChat { refreshHiddenNames(update.messages) }
             cueCursor = max(cueCursor ?? 0, update.nextCue)
             chatCursor = max(chatCursor ?? 0, update.nextChat)
             loaded = true
@@ -258,6 +270,18 @@ final class ZikrStageModel {
         return (cues + new.filter { !known.contains($0.id) })
             .filter { !removed.contains($0.id.lowercased()) }
             .sorted { $0.sequence < $1.sequence }.suffix(60).map { $0 }
+    }
+
+    /// The stage's chat after a poll: the new messages added, those an admin
+    /// removed taken away, the last 150 kept; none at all on a stage without
+    /// a chat (Our Sheikh's).
+    nonisolated static func stageMessages(_ messages: [HalqaStageMessage], adding new: [HalqaStageMessage],
+                                          hidden: [String], hasChat: Bool) -> [HalqaStageMessage] {
+        guard hasChat else { return [] }
+        let known = Set(messages.map(\.id))
+        let removed = Set(hidden)
+        return (messages + new.filter { !known.contains($0.id) })
+            .filter { !removed.contains($0.id) }.suffix(150).map { $0 }
     }
 
     /// The waiting stages once another is asked for. Nothing is dropped
@@ -361,6 +385,7 @@ final class ZikrStageModel {
     func clearAddError() { addError = nil }
 
     func send(presetID: String? = nil, text: String? = nil) async -> Bool {
+        guard hasChat else { return false }
         busy = true
         defer { busy = false }
         do {
@@ -441,7 +466,8 @@ final class ZikrStageModel {
 /// picture (the live video's own frame, a photograph) and on every other
 /// Halqah's the Silsila's logo in its place, the stage or
 /// recitation now in a floating card (in Arabic while he recites), and the
-/// chat. Built to be streamed: always the dark emerald and gold look, alive
+/// chat on every Halqah's stage but Our Sheikh's (owner, 2026-12-10). Built
+/// to be streamed: always the dark emerald and gold look, alive
 /// with light, and "Presentation" hides the controls from the picture. No
 /// illustrations on the stage (owner, 2026-11-04).
 struct ZikrStageView: View {
@@ -502,14 +528,18 @@ struct ZikrStageView: View {
                 if wide {
                     HStack(alignment: .top, spacing: DISpacing.lg) {
                         ScrollView { stagePanel }.frame(maxWidth: .infinity)
-                        chatPanel.frame(width: min(420, geometry.size.width * 0.36))
+                        if model.hasChat {
+                            chatPanel.frame(width: min(420, geometry.size.width * 0.36))
+                        }
                     }
                     .padding(DISpacing.lg)
                 } else {
                     ScrollView {
                         VStack(spacing: DISpacing.lg) {
                             stagePanel
-                            chatPanel.frame(minHeight: 360)
+                            if model.hasChat {
+                                chatPanel.frame(minHeight: 360)
+                            }
                         }
                         .padding(DISpacing.md)
                     }
@@ -1094,12 +1124,13 @@ struct ZikrStageView: View {
         }
     }
 
-    // MARK: Chat
+    // MARK: Chat (every Halqah's stage but Our Sheikh's)
 
     private var chatPanel: some View {
         VStack(alignment: .leading, spacing: DISpacing.sm) {
             Label("Chat", systemImage: "bubble.left.and.bubble.right.fill")
                 .diInterfaceFont(.headline).foregroundStyle(DIColor.accent)
+                .accessibilityIdentifier("stage-chat")
             ScrollViewReader { reader in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: DISpacing.sm) {
@@ -1829,8 +1860,12 @@ struct SheikhLiveJoinCard: View {
 
 /// On a Halqah's page while its Zikr is live (in a room, a live video or a
 /// recording played from the app): the way into the stage, in place of the
-/// stage controls that used to sit on the page.
+/// stage controls that used to sit on the page. Our Sheikh's card promises
+/// no chat: its stage has none (owner, 2026-12-10).
 struct StageEntryCard: View {
+    /// The stage has its chat (HalqahStage.hasChat): false for Our Sheikh's.
+    /// No default, so a page cannot leave it out and promise his stage a chat.
+    let hasChat: Bool
     let open: () -> Void
 
     var body: some View {
@@ -1839,8 +1874,10 @@ struct StageEntryCard: View {
                 Image(systemName: "sparkles.tv.fill").font(.title).foregroundStyle(DIColor.accent)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Open the live Zikr stage").diInterfaceFont(.headline).foregroundStyle(DIColor.onPrimary)
-                    Text("The current stage, the recitation in Arabic, and the chat.")
-                        .diInterfaceFont(.subheadline).foregroundStyle(DIColor.onPrimary.opacity(0.8))
+                    if hasChat {
+                        Text("The current stage, the recitation in Arabic, and the chat.")
+                            .diInterfaceFont(.subheadline).foregroundStyle(DIColor.onPrimary.opacity(0.8))
+                    }
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.forward").foregroundStyle(DIColor.accent)

@@ -2260,7 +2260,8 @@ final class RedesignScreenshotTests: XCTestCase {
     /// both cards in the centre (owner 2026-12-08): first while nobody is named
     /// (nothing shown rather than a guess, the space kept), then each leader
     /// the platform names. The Listen button stays where it was, so the lines
-    /// coming and going never move the stage.
+    /// coming and going never move the stage. Our Sheikh's stage has no chat
+    /// (owner 2026-12-10), though the fixture still sends a message.
     private func leaderTour() {
         let listen = app.buttons["stage-listen-live"]
         let leader = app.descendants(matching: .any).matching(identifier: "stage-leader").firstMatch
@@ -2270,6 +2271,9 @@ final class RedesignScreenshotTests: XCTestCase {
         }
         pause(3)
         XCTAssertFalse(leader.exists, "Lines were shown before the platform named a leader")
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "stage-chat").firstMatch.exists,
+                       "Our Sheikh's stage must show no chat")
+        XCTAssertFalse(app.staticTexts["Stage audit member"].exists, "A chat message was shown on Our Sheikh's stage")
         let place = listen.frame.minY
         shot("leader-none")
         let launched = app.launchArguments

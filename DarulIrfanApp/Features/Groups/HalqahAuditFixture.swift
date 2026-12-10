@@ -489,12 +489,18 @@ private enum LeaderStageAudit {
             "titleUr": urdu("1st Latifa"), "authorID": "audit", "createdAt": started,
             "notificationState": "complete",
         ]
+        // A member's ready-made message, as the platform still sends it for
+        // older builds: Our Sheikh's stage shows no chat (owner 2026-12-10).
+        let message: [String: Any] = [
+            "sequence": 1, "id": "leader-audit-message", "authorID": "leader-audit-member",
+            "authorName": "Stage audit member", "presetID": "ameen", "text": "Ameen", "createdAt": started,
+        ]
         let body: [String: Any] = [
             "live": live,
             "pictureURL": pictures.appendingPathComponent("our-sheikh-hq-7e7c82bc.jpg").absoluteString,
             "pictureHDURL": pictures.appendingPathComponent("our-sheikh-hd-2fc90954.jpg").absoluteString,
             "canLead": false, "canModerate": false, "cues": [cue], "nextCue": 1,
-            "messages": [], "nextChat": 0, "hidden": [],
+            "messages": [message], "nextChat": 1, "hidden": [],
         ]
         let data = (try? JSONSerialization.data(withJSONObject: body)) ?? Data("{}".utf8)
         return String(decoding: data, as: UTF8.self)

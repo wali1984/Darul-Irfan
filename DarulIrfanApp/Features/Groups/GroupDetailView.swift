@@ -179,7 +179,7 @@ struct GroupDetailView: View {
                     // (owner, 2026-11-04). Every Halqah's live Zikr has its stage,
                     // led in a room, on a live video or played from a recording.
                     if layout.showsStage && detail?.live?.kind == "zikr" {
-                        StageEntryCard { stageOpen = true }
+                        StageEntryCard(hasChat: HalqahStage.hasChat(group.id)) { stageOpen = true }
                     }
                     if layout.showsSheikhLive { officialLiveSection }
                     liveSection

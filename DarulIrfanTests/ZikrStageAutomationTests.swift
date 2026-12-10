@@ -155,4 +155,164 @@ final class ZikrStageAutomationTests: XCTestCase {
         XCTAssertNil(HalqahStage.groupID(fromPath: "groups/"))
         XCTAssertNil(HalqahStage.groupID(fromPath: nil))
     }
+
+    // MARK: - Our Sheikh's stage has no chat (owner, 2026-12-10)
+
+    private func message(_ id: String, _ sequence: Int64) -> HalqaStageMessage {
+        HalqaStageMessage(sequence: sequence, id: id, authorID: "author-\(sequence)", authorName: "Member", city: nil,
+                          presetID: "ameen", text: "Ameen", textUr: nil,
+                          createdAt: Date(timeIntervalSince1970: TimeInterval(sequence)))
+    }
+
+    func testOnlyOurSheikhsStageHasNoChat() {
+        XCTAssertFalse(HalqahStage.hasChat(HalqahStage.ourSheikhID))
+        XCTAssertTrue(HalqahStage.hasChat("usa"))
+        XCTAssertTrue(HalqahStage.hasChat("uk-london"))
+    }
+
+    func testOurSheikhsStageKeepsNoneOfTheMessagesTheServerStillSends() {
+        let sent = [message("m-1", 1), message("m-2", 2)]
+        XCTAssertTrue(ZikrStageModel.stageMessages([], adding: sent, hidden: [], hasChat: false).isEmpty)
+        XCTAssertTrue(ZikrStageModel.stageMessages(sent, adding: [message("m-3", 3)], hidden: [], hasChat: false).isEmpty)
+    }
+
+    func testEveryOtherHalqahsStageKeepsItsChat() {
+        let shown = [message("m-1", 1), message("m-2", 2)]
+        // A message already shown is not added twice; one an admin removed leaves.
+        let after = ZikrStageModel.stageMessages(shown, adding: [message("m-2", 2), message("m-3", 3)],
+                                                 hidden: ["m-1"], hasChat: true)
+        XCTAssertEqual(after.map(\.id), ["m-2", "m-3"])
+        // The last 150 only.
+        let many = (1...160).map { message("m-\($0)", Int64($0)) }
+        let kept = ZikrStageModel.stageMessages([], adding: many, hidden: [], hasChat: true)
+        XCTAssertEqual(kept.count, 150)
+        XCTAssertEqual(kept.first?.id, "m-11")
+    }
+
+    /// The stage itself on Our Sheikh's: it keeps none of the messages the
+    /// platform still sends for older builds and sends none, and its chat
+    /// cursor still moves on, so each poll brings only what is new.
+    @MainActor
+    func testOurSheikhsStageShowsNoMessageAndSendsNone() async {
+        let transport = stageTransport()
+        defer { transport.invalidateAndCancel() }
+        StageChatTestProtocol.reset()
+        let model = ZikrStageModel(groupID: HalqahStage.ourSheikhID, service: stageService(transport))
+        XCTAssertFalse(model.hasChat)
+
+        await model.poll()
+        XCTAssertTrue(model.loaded, "The stage's answer must be read, or nothing here is proved")
+        XCTAssertTrue(model.messages.isEmpty)
+        XCTAssertTrue(model.shownMessages.isEmpty)
+        let preset = await model.send(presetID: "ameen")
+        let written = await model.send(text: "Assalamu alaikum")
+        XCTAssertFalse(preset)
+        XCTAssertFalse(written)
+        await model.poll()
+        XCTAssertTrue(model.messages.isEmpty)
+
+        let seen = StageChatTestProtocol.requests()
+        XCTAssertEqual(seen.map(\.method), ["GET", "GET"], "Nothing is sent to Our Sheikh's chat")
+        // A member who cannot lead needs no stages list (it only fed the
+        // ready-made messages and the leaders' buttons).
+        XCTAssertEqual(seen.map(\.path), ["/v1/groups/our-sheikh/stage", "/v1/groups/our-sheikh/stage"])
+        // Without the cursor every poll would bring the last hundred messages again.
+        XCTAssertEqual(seen.last?.query["chat"], "1")
+    }
+
+    /// The same answer on another Halqah's stage: its chat keeps the message
+    /// and sends a ready-made one, as before.
+    @MainActor
+    func testAnotherHalqahsStageStillShowsAndSendsItsChat() async {
+        let transport = stageTransport()
+        defer { transport.invalidateAndCancel() }
+        StageChatTestProtocol.reset()
+        let model = ZikrStageModel(groupID: "usa", service: stageService(transport))
+        XCTAssertTrue(model.hasChat)
+
+        await model.poll()
+        XCTAssertTrue(model.loaded)
+        XCTAssertEqual(model.messages.map(\.id), ["m-1"])
+        let sent = await model.send(presetID: "ameen")
+        XCTAssertTrue(sent)
+        XCTAssertEqual(model.messages.map(\.id), ["m-1", "m-2"])
+        let last = StageChatTestProtocol.requests().last
+        XCTAssertEqual(last?.method, "POST")
+        XCTAssertEqual(last?.path, "/v1/groups/usa/stage-chat")
+    }
+
+    private func stageTransport() -> URLSession {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StageChatTestProtocol.self]
+        return URLSession(configuration: config)
+    }
+
+    private func stageService(_ transport: URLSession) -> MemberGroupService {
+        let store = StageChatTestSession()
+        store.save(.init(token: "token", expiresAt: .distantFuture, memberID: "stage-chat-test-member"))
+        return MemberGroupService(baseURL: URL(string: "https://api.stage-chat-test.invalid")!, session: transport,
+                                  savedSession: store, onSessionInvalidated: {})
+    }
+}
+
+private final class StageChatTestSession: MemberSessionStore, @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: MemberSession?
+    func load() -> MemberSession? { lock.lock(); defer { lock.unlock() }; return value }
+    func save(_ session: MemberSession) { lock.lock(); defer { lock.unlock() }; value = session }
+    func delete() { lock.lock(); defer { lock.unlock() }; value = nil }
+    func deleteIfCurrent(token: String) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard value == nil || value?.token == token else { return false }
+        value = nil
+        return true
+    }
+}
+
+/// The platform of these tests: a stage with no live Zikr whose answer
+/// carries one member's ready-made message (as the platform still sends Our
+/// Sheikh's for older builds), and every request it saw.
+private final class StageChatTestProtocol: URLProtocol {
+    struct Seen { let method: String; let path: String; let query: [String: String] }
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var seen: [Seen] = []
+
+    static func reset() { lock.lock(); defer { lock.unlock() }; seen = [] }
+    static func requests() -> [Seen] { lock.lock(); defer { lock.unlock() }; return seen }
+
+    private static func message(_ id: String, _ sequence: Int) -> String {
+        #"{"sequence":\#(sequence),"id":"\#(id)","authorID":"another-member","authorName":"Member","#
+            + #""presetID":"ameen","text":"Ameen","createdAt":"2026-12-10T20:00:00.000Z"}"#
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { request.url?.host?.hasSuffix(".stage-chat-test.invalid") == true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        let method = request.httpMethod ?? "GET"
+        let path = request.url?.path ?? ""
+        var query: [String: String] = [:]
+        let items = request.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems } ?? []
+        for item in items { query[item.name] = item.value ?? "" }
+        Self.lock.lock()
+        Self.seen.append(Seen(method: method, path: path, query: query))
+        Self.lock.unlock()
+        var status = 404
+        var body = #"{"error":"Not found"}"#
+        if method == "POST", path.hasSuffix("/stage-chat") {
+            status = 201
+            body = #"{"message":"# + Self.message("m-2", 2) + "}"
+        } else if method == "GET", path.hasSuffix("/zikr-stages") {
+            status = 200
+            body = #"{"canBroadcast":false,"stages":[]}"#
+        } else if method == "GET", path.hasSuffix("/stage") {
+            status = 200
+            body = #"{"live":null,"canLead":false,"canModerate":false,"cues":[],"nextCue":0,"messages":["#
+                + Self.message("m-1", 1) + #"],"nextChat":1,"hidden":[]}"#
+        }
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() { }
 }
