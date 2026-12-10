@@ -557,7 +557,7 @@ private enum Fixture {
     /// of its own, and is not offered the full app.
     static let runsUSAGroups = #"{"groups":[{"id":"our-sheikh","name":"Our Sheikh","canManage":false,"myRole":"member"},{"id":"usa","name":"USA","canManage":true,"myRole":"administrator"}]}"#
     static let runsUSAProfile = #"{"memberID":"0123456789abcdef0123456789abcdef","role":"administrator","displayName":"Yusuf","fullApp":false}"#
-    static let superAdminGroups =#"{"role":"superadmin","groups":[{"id":"our-sheikh","name":"Our Sheikh","canManage":true,"myRole":"superadmin"}],"signedIn":12}"#
+    static let superAdminGroups = #"{"role":"superadmin","groups":[{"id":"our-sheikh","name":"Our Sheikh","canManage":true,"myRole":"superadmin"}],"signedIn":12}"#
     static let superAdminProfile = #"{"memberID":"0123456789abcdef0123456789abcdef","role":"superadmin","displayName":"Hamid","fullApp":true}"#
 }
 
