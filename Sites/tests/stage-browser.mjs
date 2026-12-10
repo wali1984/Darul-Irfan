@@ -413,6 +413,10 @@ try {
     const stage = app.frames().find(f => /\/broadcast\?halqah=/.test(f.url()));
     assert.deepEqual(await stage.evaluate(() => [devicePixelRatio, document.getElementById("sky").width, document.getElementById("sky").height]), [3, 1920, 1080]);
     await context.close();
+    // At 1x the sky is one dot a pixel whatever the window (never fewer): a big screen draws it as before.
+    const big = await open(oursheikh.base, "/broadcast?halqah=our-sheikh", { width: 2560, height: 1440 });
+    assert.deepEqual(await big.evaluate(() => [document.getElementById("sky").width, document.getElementById("sky").height]), [2560, 1440]);
+    await big.context().close();
   });
 
   assert.deepEqual(errors, []);

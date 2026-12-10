@@ -217,7 +217,7 @@ test("the apps' stage: ?source=live follows the live feed's source, ?fit=1 holds
 test("the apps' stage after 72's review (2026-12-10): a sky of 1920x1080 dots at most, the Shajra from the stage's own start, a heartbeat for the frame", async () => {
   const page = await get("oursheikh.wajidali.us", "/broadcast?leader=live&source=live");
   // The sky: no more dots than 1920x1080 whatever the screen (a phone at 3x drew 5760x3240); every other page's sky is as it was.
-  assert.ok(page.includes("const r = Math.min(devicePixelRatio || 1, Math.sqrt(2073600 / Math.max(1, innerWidth * innerHeight)));"));
+  assert.ok(page.includes("const r = Math.min(devicePixelRatio || 1, Math.max(1, Math.sqrt(2073600 / Math.max(1, innerWidth * innerHeight))));"));
   assert.ok(!page.includes("const r = devicePixelRatio || 1;"));
   assert.ok((await get("oursheikh.wajidali.us")).includes("const r = devicePixelRatio || 1;"));
   // The Shajra follows the stage's "at", at the page's own pace, and never on a picture drawn ahead of time.

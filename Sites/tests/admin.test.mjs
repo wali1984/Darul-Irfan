@@ -297,7 +297,7 @@ test("every other site is unchanged; North America only swaps its Halqah (and it
     // 72's review of the stage in the apps (2026-12-10), on purpose: the stage picture's sky holds no more dots
     // than 1920x1080, a late joiner's Shajra starts on the room's line (and steps with Reduce Motion), and a
     // framed page sends a heartbeat (stage.test.mjs holds all three). Set aside; the rest must be the same.
-    .replace("const r = Math.min(devicePixelRatio || 1, Math.sqrt(2073600 / Math.max(1, innerWidth * innerHeight)));", "const r = devicePixelRatio || 1;")
+    .replace("const r = Math.min(devicePixelRatio || 1, Math.max(1, Math.sqrt(2073600 / Math.max(1, innerWidth * innerHeight))));", "const r = devicePixelRatio || 1;")
     .replace(/^  const preview = ([^\n]*);\n([\s\S]*?)^  show\(\);\n/m, "$2  show();\n  const preview = $1;\n")
     .replace("    const before = shown;\n", "")
     .replace(/    if \(shown !== before && !preview\) requestAnimationFrame\([^\n]*\n/, "")

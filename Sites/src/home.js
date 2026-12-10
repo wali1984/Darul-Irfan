@@ -154,10 +154,10 @@ function sourceBox(source) {
 const FACES = `<style>${FACES_CSS}</style>`;
 // The stage picture's sky holds no more dots than a 1920x1080 picture: the apps draw the page at
 // 1920x1080 in a frame, and a phone's 3x screen made the canvas 5760x3240 (above what WebKit allows).
-// The relay captures at 1920x1080 with one dot a pixel, so its pictures are drawn as before.
+// Never fewer than one dot a pixel: at 1x (the relay's 1920x1080 capture, a desktop) it is drawn exactly as before.
 const SKY_DOTS = "const r = devicePixelRatio || 1;";
 if (SKY_SCRIPT.split(SKY_DOTS).length !== 2) throw new Error("the sky's dots are not where they were");
-const STAGE_SKY = SKY_SCRIPT.replace(SKY_DOTS, "const r = Math.min(devicePixelRatio || 1, Math.sqrt(2073600 / Math.max(1, innerWidth * innerHeight)));");
+const STAGE_SKY = SKY_SCRIPT.replace(SKY_DOTS, "const r = Math.min(devicePixelRatio || 1, Math.max(1, Math.sqrt(2073600 / Math.max(1, innerWidth * innerHeight))));");
 
 export function broadcastPage(site, initial, halqahID, preview = null, leader = null, source = null) {
   const sheikh = halqahID === "our-sheikh";
