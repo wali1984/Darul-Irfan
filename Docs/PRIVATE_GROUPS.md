@@ -34,7 +34,11 @@ app shows two faces (`DarulIrfanApp/App/AppPhase.swift`; on the server `Server/s
   the live stage on the Zikr tab, an admin of the Halqah section's opens the Halqah as in the full app, and any
   other lands on the More tab (`PhaseOneRoutes`). The phone learns who is an admin when the app opens or comes
   back to the front (`AppPhase.refresh` reads the groups list beside the profile), so a link that opened the app
-  before that, and landed on More, opens its Halqah once the phone knows (`PhaseOneRoutes.awaitedGroup`). Search
+  before that, and landed on More, opens its Halqah once the phone knows (`PhaseOneRoutes.awaitedGroup`). A
+  Halqah a link opened in Phase 1 closes by itself once the phone no longer holds an admin of the Halqah section
+  (signed out, the account deleted, a refused session, nobody signed in, or the groups list says the account
+  runs nothing), and so does one the full app opened when signing out takes the full app away
+  (`PhaseOneRoutes.keepsLinkedGroup`). Search
   leaves the private groups' page out of Phase 1, and "Halqah Zikr live now" on the Zikr tab lists Our Sheikh's
   alone.
 - **The Zikr tab opens on the ayah alone** (owner, 2026-12-08: "Under Zikr tab i still see Quran, Hadith,

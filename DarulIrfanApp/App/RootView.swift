@@ -8,7 +8,9 @@ import SwiftUI
 /// app. A link or a notice that names a Halqah lands on that tab's root in
 /// Phase 1, or opens the Halqah, as in the full app, for an admin of the
 /// Halqah section; Our Sheikh's, which is open to everyone, goes to its live
-/// stage on the Zikr tab (`PhaseOneRoutes`).
+/// stage on the Zikr tab (`PhaseOneRoutes`). A Halqah opened that way in
+/// Phase 1 closes by itself once the phone no longer holds such an admin
+/// (`PhaseOneRoutes.keepsLinkedGroup`).
 ///
 /// Five is a hard ceiling, not a preference. iPhone shows at most five tab-bar
 /// items and folds everything after that into a system "More" list — with six
@@ -34,7 +36,9 @@ struct RootView: View {
     /// Changed to bring the Halqah tab back to its root, with the member's
     /// Halqahs at the top, when a notification or a link asks for them.
     @State private var halqahStack = UUID()
-    /// A Halqah a notification opened, shown over the Halqah tab.
+    /// A Halqah a notification opened, shown over the Halqah tab. In Phase 1
+    /// it closes once the phone no longer holds an admin of the Halqah
+    /// section (`PhaseOneRoutes.keepsLinkedGroup`).
     @State private var linkedGroup: LinkedGroup?
     /// A Halqah a link asked for in Phase 1 before the phone knew this
     /// account is an admin of the Halqah section (a link that opened the app,
@@ -150,14 +154,29 @@ struct RootView: View {
             guard scenePhase == .active else { return }
             await appPhase.refresh()
         }
-        // A Halqah link that landed on More before the phone knew this
-        // account runs Halqahs opens now that it does.
+        // The phone no longer holds an admin of the Halqah section (signed
+        // out, the account deleted, a refused session, nobody signed in, or
+        // the groups list says the account runs nothing): in Phase 1 a Halqah
+        // a link opened closes first. Then a Halqah link that landed on More
+        // before the phone knew this account runs Halqahs opens now that it
+        // does.
         .onChange(of: appPhase.isHalqahAdmin) { _, admin in
+            if !PhaseOneRoutes.keepsLinkedGroup(fullApp: appPhase.showsFullApp, halqahAdmin: admin) {
+                linkedGroup = nil
+            }
             let waiting = groupAwaitingAdmin
             groupAwaitingAdmin = nil
             guard selectedTab == .more,
                   let id = PhaseOneRoutes.awaitedGroup(waiting, fullApp: appPhase.showsFullApp, halqahAdmin: admin) else { return }
             linkedGroup = LinkedGroup(id: id)
+        }
+        // The same when the full app goes (signing out forgets it): an
+        // account of the full app that runs no Halqah keeps no Halqah open
+        // in Phase 1.
+        .onChange(of: appPhase.showsFullApp) { _, fullApp in
+            if !PhaseOneRoutes.keepsLinkedGroup(fullApp: fullApp, halqahAdmin: appPhase.isHalqahAdmin) {
+                linkedGroup = nil
+            }
         }
         .onChange(of: selectedTab) { _, tab in
             if tab != .more { groupAwaitingAdmin = nil }
@@ -285,6 +304,17 @@ enum PhaseOneRoutes {
     static func awaitedGroup(_ id: String?, fullApp: Bool, halqahAdmin: Bool) -> String? {
         guard let id, destination(forGroup: id, fullApp: fullApp, halqahAdmin: halqahAdmin) == .halqah else { return nil }
         return id
+    }
+
+    /// Whether a Halqah a link opened (the root's sheet) stays open: in the
+    /// full app, as it always has, and in Phase 1 only while the phone holds
+    /// an admin of the Halqah section (owner, 9 December 2026, 21:05: gone
+    /// by itself after signing out). Once it does not (signed out, the
+    /// account deleted, a refused session, nobody signed in, or the groups
+    /// list says the account runs nothing), the sheet closes, so its
+    /// Members-only sign-in leads nobody to My Halqahs in Phase 1.
+    static func keepsLinkedGroup(fullApp: Bool, halqahAdmin: Bool) -> Bool {
+        fullApp || halqahAdmin
     }
 
     /// The Halqahs the Zikr tab lists under "Halqah Zikr live now": every one

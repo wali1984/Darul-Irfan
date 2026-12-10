@@ -540,6 +540,81 @@ final class HalqahSectionAdminTests: XCTestCase {
         XCTAssertEqual(PhaseOneRoutes.destination(forGroup: "usa", fullApp: true, halqahAdmin: false), .halqah)
         XCTAssertEqual(PhaseOneRoutes.destination(forGroup: HalqahStage.ourSheikhID, fullApp: true, halqahAdmin: true), .halqah)
     }
+
+    /// A Halqah a link opened stays open in Phase 1 only while the phone
+    /// holds an admin of the Halqah section; the full app keeps it.
+    func testALinkedHalqahStaysOpenOnlyForAnAdminInPhaseOne() {
+        XCTAssertTrue(PhaseOneRoutes.keepsLinkedGroup(fullApp: false, halqahAdmin: true))
+        XCTAssertFalse(PhaseOneRoutes.keepsLinkedGroup(fullApp: false, halqahAdmin: false), "Phase 1, no admin: it closes")
+        XCTAssertTrue(PhaseOneRoutes.keepsLinkedGroup(fullApp: true, halqahAdmin: false), "The full app keeps it")
+        XCTAssertTrue(PhaseOneRoutes.keepsLinkedGroup(fullApp: true, halqahAdmin: true))
+    }
+
+    /// An admin's Halqah, opened by a link in Phase 1: signing out, deleting
+    /// the account or a refused session closes it (the sheet would otherwise
+    /// keep its Members-only sign-in, and My Halqahs after it, in Phase 1).
+    func testLosingTheAdminClosesALinkedHalqahInPhaseOne() async {
+        for ending in ["sign out", "delete", "refused"] {
+            await withDefaults { defaults in
+                let phase = AppPhase(defaults: defaults)
+                let (model, _) = makeModel(groups: Fixture.visitorAdministratorGroups, profile: Fixture.visitorAdministratorProfile, phase: phase)
+                await model.refresh()
+                XCTAssertEqual(PhaseOneRoutes.destination(forGroup: "usa", fullApp: phase.showsFullApp, halqahAdmin: phase.isHalqahAdmin), .halqah, ending)
+                XCTAssertTrue(PhaseOneRoutes.keepsLinkedGroup(fullApp: phase.showsFullApp, halqahAdmin: phase.isHalqahAdmin), ending)
+                switch ending {
+                case "sign out":
+                    await model.signOut()
+                case "delete":
+                    await model.deleteAccount()
+                default:
+                    AdminStubProtocol.serve(groups: "{}", profile: "{}", status: 401)
+                    await model.refresh(quietly: true)
+                }
+                XCTAssertEqual(model.phase, .signedOut, ending)
+                XCTAssertFalse(PhaseOneRoutes.keepsLinkedGroup(fullApp: phase.showsFullApp, halqahAdmin: phase.isHalqahAdmin), ending)
+            }
+        }
+    }
+
+    /// The groups list saying the account runs nothing any more closes it in
+    /// Phase 1, and so does the app opening with nobody signed in.
+    func testAnAdminNoMoreClosesALinkedHalqahInPhaseOne() async {
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            phase.heard(role: .administrator, groups: [sheikh, runs])
+            XCTAssertTrue(PhaseOneRoutes.keepsLinkedGroup(fullApp: phase.showsFullApp, halqahAdmin: phase.isHalqahAdmin))
+            let (model, _) = makeModel(groups: Fixture.memberGroups, profile: Fixture.memberProfile, phase: phase)
+            await model.refresh()
+            XCTAssertEqual(model.phase, .ready)
+            XCTAssertFalse(PhaseOneRoutes.keepsLinkedGroup(fullApp: phase.showsFullApp, halqahAdmin: phase.isHalqahAdmin), "Runs nothing any more")
+        }
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            phase.heard(role: .superadmin, groups: [])
+            let (service, _) = makeService(groups: Fixture.superAdminGroups, profile: Fixture.superAdminProfile, signedIn: false)
+            await phase.refresh(using: service)
+            XCTAssertFalse(PhaseOneRoutes.keepsLinkedGroup(fullApp: phase.showsFullApp, halqahAdmin: phase.isHalqahAdmin), "Nobody signed in")
+        }
+    }
+
+    /// In the full app a Halqah a link opened stays open when the account
+    /// stops running Halqahs, as it always has; once signing out takes the
+    /// full app away as well, it closes.
+    func testALinkedHalqahStaysInTheFullApp() async {
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            phase.heard(role: .administrator, groups: [sheikh, runs])
+            phase.heard(fullApp: true)
+            phase.choose(true)
+            XCTAssertTrue(phase.showsFullApp)
+            phase.heard(role: .member, groups: [sheikh, joined])
+            XCTAssertFalse(phase.isHalqahAdmin)
+            XCTAssertTrue(PhaseOneRoutes.keepsLinkedGroup(fullApp: phase.showsFullApp, halqahAdmin: phase.isHalqahAdmin), "The full app keeps it")
+            phase.signedOut()
+            XCTAssertFalse(phase.showsFullApp)
+            XCTAssertFalse(PhaseOneRoutes.keepsLinkedGroup(fullApp: phase.showsFullApp, halqahAdmin: phase.isHalqahAdmin), "Signed out: Phase 1, and it closes")
+        }
+    }
 }
 
 /// What the stub server answers.
