@@ -140,6 +140,7 @@ html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#04150f
   color:var(--gold);font:600 19px/1 var(--sans);letter-spacing:.3em;text-transform:uppercase;white-space:nowrap}
 .source i{flex:none;width:11px;height:11px;border-radius:50%;background:#e24a3b;box-shadow:0 0 10px rgba(226,74,59,.9)}
 .source b{font-weight:600;color:#f3dc9d}
+.source[hidden]{display:none}
 `;
 
 /** The "live from" box itself (SOURCES), or "" for a source with no box. */
@@ -166,14 +167,34 @@ ${FACES}
 <div class="aurora"></div><canvas id="sky"></canvas>
 ${stageScreen("b-stage", "", { rail: false })}
 ${sheikh ? `<header class="mast"><i class="rule"></i>${animatedLogo(`${MAST.logo}px`)}<div class="words"><b>Silsila Naqshbandia Owaisiah</b><span class="bar"></span><small>${esc(site.region)}</small></div><i class="rule r"></i></header>` : ""}
-<div class="brandline">${sheikh ? "Silsila " : ""}Naqshbandia Owaisiah · ${esc(site.region)}</div>${sheikh && sourceBox(source) ? `\n${sourceBox(source)}` : ""}
+<div class="brandline">${sheikh ? "Silsila " : ""}Naqshbandia Owaisiah · ${esc(site.region)}</div>${sheikh && source === "live" ? `\n<div class="source" id="b-source" hidden></div>` : sheikh && sourceBox(source) ? `\n${sourceBox(source)}` : ""}
 <script type="application/json" id="initial">${state}</script>
 <script>${SKY_SCRIPT}${STAGE_SCRIPT}
 (() => {
   const $ = id => document.getElementById(id);
   let data = JSON.parse($("initial").textContent), shown = null;
   const leader = ${who};
+  // ?source=live: the "live from" box follows where the sound comes from (data.json's source).
+  const sources = ${sheikh && source === "live" ? JSON.stringify(SOURCES).replace(/</g, "\\u003c") : "null"};
+  function showSource(name) {
+    const box = $("b-source"), words = sources && sources[name];
+    if (!box || box.dataset.name === (words ? name : "")) return;
+    box.dataset.name = words ? name : "";
+    box.hidden = !words;
+    box.replaceChildren();
+    if (!words) return;
+    const said = document.createElement("span");
+    said.textContent = words[0];
+    box.append(document.createElement("i"), said);
+    if (words[1]) {
+      const dot = document.createElement("span"), where = document.createElement("b");
+      dot.textContent = "·";
+      where.textContent = words[1];
+      box.append(dot, where);
+    }
+  }
   function show() {
+    showSource(data.source);
     const h = data.halqahs.find(x => x.id === data.halqahID) || data.halqahs[0];
     // Hazrat ji's picture beside Our Sheikh's stage only.
     shown = showStage($("b-stage"), h && h.stage, h && h.live, { last: shown, waiting: "", minTitle: 48, leader,
@@ -191,8 +212,30 @@ ${sheikh ? `<header class="mast"><i class="rule"></i>${animatedLogo(`${MAST.logo
       lines.style.transform = "translateY(" + (-Math.max(0, lines.scrollHeight - roll.clientHeight) * preview.roll) + "px)";
     }, 100);
   } else {
-    setInterval(async () => { try { const r = await fetch("/data.json", { cache: "no-store" }); const next = r.ok ? await r.json() : null; if (next && next.ok !== false) { data = { ...next, halqahID: data.halqahID }; show(); } } catch {} }, 3000);
+    setInterval(async () => { try { const r = await fetch(sources ? "/data.json?source=1" : "/data.json", { cache: "no-store" }); const next = r.ok ? await r.json() : null; if (next && next.ok !== false) { data = { ...next, halqahID: data.halqahID }; show(); } } catch {} }, 3000);
   }
+})();
+</script></body></html>`;
+}
+
+/** /broadcast?fit=1: the live stage page (`inner`, its own address) in a frame at its own 1920x1080,
+ *  scaled to fit whatever holds it and centred on the stage's dark green - for the apps, which show
+ *  the stage YouTube shows (owner 2026-12-10). Inside the frame the page is drawn exactly as the
+ *  relay captures it; its viewport meta alone would not do, as phones stop shrinking at a quarter. */
+export function fitPage(site, inner) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stage · ${esc(site.region)}</title><meta name="robots" content="noindex">
+<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04150f}
+iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0}</style></head>
+<body><iframe id="stage" src="${esc(inner)}" title="The Zikr's stage" scrolling="no"></iframe>
+<script>(() => {
+  const frame = document.getElementById("stage");
+  function fit() {
+    const w = innerWidth, h = innerHeight, s = Math.min(w / 1920, h / 1080);
+    frame.style.transform = "translate(" + (w - 1920 * s) / 2 + "px," + (h - 1080 * s) / 2 + "px) scale(" + s + ")";
+  }
+  fit();
+  addEventListener("resize", fit);
 })();
 </script></body></html>`;
 }

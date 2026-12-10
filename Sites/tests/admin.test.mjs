@@ -284,7 +284,12 @@ test("every other site is unchanged; North America only swaps its Halqah (and it
     .replace(/\/\* Our Sheikh's picture: the top line[\s\S]*?(?=<\/style>)/, "")
     .replace('<body class="sheikh">', "<body>").replace(/<header class="mast">[\s\S]*?<\/header>\n/, "")
     .replace('<div class="brandline">Silsila Naqshbandia', '<div class="brandline">Naqshbandia')
-    .replace("  const leader = null;\n", "").replace("minTitle: 48, leader,", "minTitle: 48,");
+    .replace("  const leader = null;\n", "").replace("minTitle: 48, leader,", "minTitle: 48,")
+    // Owner 2026-12-10, on purpose: /broadcast?source=live fills the "live from" box from data.json's
+    // source, for the apps (stage.test.mjs holds it); with no ?source the page asks for nothing new.
+    .replace(/  \/\/ \?source=live: the "live from" box follows[\s\S]*?(?=  function show\(\) \{)/, "")
+    .replace("    showSource(data.source);\n", "")
+    .replace('fetch(sources ? "/data.json?source=1" : "/data.json", ', 'fetch("/data.json", ');
   for (const [host, paths, northAmerica] of pages) {
     for (const path of paths) {
       const request = () => new Request(`https://${host}${path}`);

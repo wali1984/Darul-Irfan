@@ -9,7 +9,7 @@
 // no link to another site); a Halqah's own Zikr is in the app. north-america. is
 // the one page that is a Halqah's own (owner 2026-11-17), reached only by its
 // own address.
-import { SOURCES, broadcastPage, homePage, leaderStripPage, sourceStripPage } from "./home.js";
+import { SOURCES, broadcastPage, fitPage, homePage, leaderStripPage, sourceStripPage } from "./home.js";
 import { previewStage } from "./stage.js";
 import { nextZikr, schedule } from "./times.js";
 import { zikrPage } from "./zikr-page.js";
@@ -123,12 +123,13 @@ async function keptPicture(env, request, name) {
  *  show on a failed answer; data.json answers it with a 503. */
 // withTimes: the Zikr page's extras (north-america.): the next Zikr from the Halqah's times, and the
 // YouTube video its session is playing (owner 2026-11-17: the one exception to live-only).
-async function data(env, key, withTimes = false) {
+async function data(env, key, withTimes = false, withSource = false) {
   const site = SITES[key];
-  const [halqahs, room, sheikh] = await Promise.all([
+  const [halqahs, room, sheikh, source] = await Promise.all([
     api(env, `/v1/public/live?ids=${site.halqahs.map(h => h.id).join(",")}${withTimes ? "&times=1&playback=1" : ""}`),
     api(env, "/v1/live"),
     api(env, "/v1/public/sheikh-stage"),
+    withSource ? liveSource(env) : null,
   ]);
   const ok = halqahs.status === 200 && Array.isArray(halqahs.body?.halqahs);
   const found = new Map((ok ? halqahs.body.halqahs : []).map(h => [h.id, h]));
@@ -146,7 +147,26 @@ async function data(env, key, withTimes = false) {
     pictureFallback: ownPicture(sheikh.body?.pictureURL),
     // The Tahajjud Zikr is joined in the Silsila's Paltalk room while it is open.
     tahajjud: room.body?.room ? { listeners: room.body.room.listeners ?? 0, url: room.body.room.url ?? null } : null,
+    // Where Our Sheikh's sound comes from now, asked for by /broadcast?source=live alone.
+    ...(withSource ? { source } : {}),
   };
+}
+
+/** Where Our Sheikh's live sound comes from now: "paltalk" (the relay carries the Paltalk room), "app"
+ *  (a host broadcasts from the app), or null - as the live feed's own state says, read with the
+ *  listener-only key. It names the "live from" box of /broadcast?source=live, so a page in the apps
+ *  shows the box the relay lays on the YouTube picture (owner 2026-12-10). Anything amiss: null. */
+async function liveSource(env) {
+  if (!env.LIVE_FEED_BASE || !env.LIVE_FEED_KEY) return null;
+  try {
+    const answer = await fetch(`${env.LIVE_FEED_BASE}/api/state`, {
+      headers: { accept: "application/json", "x-live-key": env.LIVE_FEED_KEY }, signal: AbortSignal.timeout(2500) });
+    const state = answer.ok ? await answer.json() : null;
+    const name = state?.active?.source;
+    return typeof name === "string" && Object.hasOwn(SOURCES, name) ? name : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The keeper of the firewall's home_vpn list (see followHomeVPN). */
@@ -190,6 +210,8 @@ const SECURITY = {
 const html = (body, maxAge = 60, headers = {}) => new Response(body, {
   headers: { "content-type": "text/html; charset=utf-8", "cache-control": `public, max-age=${maxAge}`, ...SECURITY, ...headers },
 });
+// /broadcast?fit=1 holds the stage page itself in a frame (its own address, nothing else).
+const FIT_FRAME = { "content-security-policy": SECURITY["content-security-policy"].replace("frame-src ", "frame-src 'self' ") };
 // The Zikr page plays its Halqah's YouTube video, so that player may start by itself.
 const VIDEO_PERMISSIONS = { "permissions-policy": 'camera=(), microphone=(), geolocation=(), autoplay=(self "https://www.youtube-nocookie.com")' };
 const jsonResponse = (status, body) => new Response(JSON.stringify(body), {
@@ -276,7 +298,8 @@ export default {
     const kept = OWN_PICTURE.exec(url.pathname);
     if (kept) return keptPicture(env, request, kept[1]);
     if (url.pathname === "/data.json") {
-      const now = await data(env, key, zikrInterface);
+      const withSource = url.searchParams.get("source") === "1" && site.halqahs.some(h => h.id === "our-sheikh");
+      const now = await data(env, key, zikrInterface, withSource);
       return jsonResponse(now.ok ? 200 : 503, now);
     }
     if (url.pathname === "/seal.webp") {
@@ -313,8 +336,9 @@ export default {
         if (!Object.hasOwn(SOURCES, from)) return new Response("Unknown source", { status: 404, headers: { "cache-control": "no-store" } });
         return html(sourceStripPage(from, url.searchParams.get("on") === "white" ? "white" : "black"), 0);
       }
+      // ?source=live follows the live feed (data.json's source), as the relay's box does.
       const askedSource = url.searchParams.get("source");
-      const source = halqah === "our-sheikh" && askedSource !== null && Object.hasOwn(SOURCES, askedSource) ? askedSource : null;
+      const source = halqah === "our-sheikh" && askedSource !== null && (askedSource === "live" || Object.hasOwn(SOURCES, askedSource)) ? askedSource : null;
       if (halqah === "our-sheikh" && named === "live" && strip === null) leader = "live";
       else if (halqah === "our-sheikh" && (strip !== null || named !== null)) {
         const sheikh = await api(env, "/v1/public/sheikh-stage");
@@ -328,6 +352,15 @@ export default {
       // time, so the relay has every picture ready and swaps it the moment
       // the stage changes (owner 2026-11-11: the stream's picture lagged).
       const want = url.searchParams.get("stage");
+      // ?fit=1: the live picture for a frame of any size (the apps, owner 2026-12-10: everyone sees the
+      // stage YouTube shows). The page itself, at its own 1920x1080 in a frame scaled to fit, so it is
+      // drawn exactly as the relay captures it; the rest of the address is the page's.
+      if (url.searchParams.get("fit") === "1" && want === null) {
+        const inner = new URLSearchParams(url.searchParams);
+        inner.delete("fit");
+        inner.set("halqah", halqah);
+        return html(fitPage(site, `/broadcast?${inner}`), 0, FIT_FRAME);
+      }
       if (want !== null) {
         const stage = previewStage(want);
         if (stage === undefined) return new Response("Unknown stage", { status: 404, headers: { "cache-control": "no-store" } });

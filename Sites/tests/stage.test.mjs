@@ -128,6 +128,74 @@ test("the \"live from\" box at the foot of Our Sheikh's picture: drawn only when
   } finally { platform.state.otherLive = null; }
 });
 
+test("the apps' stage: ?source=live follows the live feed's source, ?fit=1 holds the page at 1920x1080 in a frame of any size (owner 2026-12-10)", async () => {
+  // The live feed's state, as the listener key reads it: what the box follows.
+  const real = globalThis.fetch, asked = [];
+  let feed = { active: { source: "app" } };
+  globalThis.fetch = async (input, init) => {
+    const address = String(input instanceof Request ? input.url : input);
+    if (!address.startsWith("https://feed.invalid/")) return real(input, init);
+    asked.push({ address, key: new Headers(init?.headers).get("x-live-key") });
+    if (feed instanceof Error) throw feed;
+    return Response.json(feed);
+  };
+  try {
+    const json = async (host, path) => (await sites.worker.fetch(new Request(`https://${host}${path}`), platform.env)).json();
+    assert.equal((await json("oursheikh.wajidali.us", "/data.json?source=1")).source, "app");
+    assert.deepEqual(asked, [{ address: "https://feed.invalid/api/state", key: "fixture-only" }]);
+    feed = { active: { source: "paltalk" } };
+    assert.equal((await json("oursheikh.wajidali.us", "/data.json?source=1")).source, "paltalk");
+    for (const [answer, why] of [[{ active: { source: null } }, "nothing on air"], [{ active: { source: "elsewhere" } }, "a source with no box"],
+      [{}, "no state"], [new Error("feed down"), "the feed unreachable"]]) {
+      feed = answer;
+      const now = await json("oursheikh.wajidali.us", "/data.json?source=1");
+      assert.equal(now.source, null, why); assert.equal(now.ok, true, why);
+    }
+    // Only when asked, and only where Our Sheikh is listed: the other pages never call the feed.
+    asked.length = 0;
+    assert.equal("source" in await json("oursheikh.wajidali.us", "/data.json"), false);
+    assert.equal("source" in await json("north-america.wajidali.us", "/data.json?source=1"), false);
+    assert.deepEqual(asked, []);
+
+    // The page: an empty box, filled by its script from data.json's source; the other boxes are unchanged.
+    const page = await get("oursheikh.wajidali.us", "/broadcast?leader=live&source=live");
+    assert.ok(page.includes('<div class="source" id="b-source" hidden></div>'));
+    assert.match(page, /\.source\[hidden\]\{display:none\}/);
+    assert.ok(page.includes('const sources = {"paltalk":["Live from the Paltalk room","Our Sheikh"],"app":["Live from the Darul Irfan","Our Sheikh"]};'));
+    assert.ok(page.includes('fetch(sources ? "/data.json?source=1" : "/data.json"'));
+    assert.ok(page.includes("const leader = undefined;"));
+    for (const code of scripts(page)) assert.doesNotThrow(() => new Function(code));
+    const plain = await get("oursheikh.wajidali.us", "/broadcast");
+    assert.ok(plain.includes("const sources = null;")); assert.doesNotMatch(plain, /id="b-source"/);
+    assert.doesNotMatch(await get("oursheikh.wajidali.us", "/broadcast?stage=latifa-2&source=live"), /class="source"><i>/);
+
+    // ?fit=1: a frame holding the page itself, at its own size, scaled to fit; its own address alone may be framed.
+    const reply = await sites.worker.fetch(new Request("https://oursheikh.wajidali.us/broadcast?fit=1&leader=live&source=live"), platform.env);
+    assert.equal(reply.status, 200);
+    const fit = await reply.text();
+    assert.ok(fit.includes('<iframe id="stage" src="/broadcast?leader=live&amp;source=live&amp;halqah=our-sheikh" title="The Zikr&#39;s stage" scrolling="no"></iframe>')
+      || fit.includes('<iframe id="stage" src="/broadcast?leader=live&amp;source=live&amp;halqah=our-sheikh" title="The Zikr\'s stage" scrolling="no"></iframe>'), fit.slice(fit.indexOf("<iframe"), fit.indexOf("</iframe>")));
+    assert.match(fit, /iframe\{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0\}/);
+    assert.match(fit, /<meta name="viewport" content="width=device-width,initial-scale=1">/);
+    assert.doesNotMatch(fit, /fonts\.googleapis|class="stage"|<audio|<video/);
+    for (const code of scripts(fit)) assert.doesNotThrow(() => new Function(code));
+    const policy = reply.headers.get("content-security-policy");
+    assert.match(policy, /frame-src 'self' https:\/\/www\.youtube-nocookie\.com https:\/\/www\.youtube\.com/);
+    assert.match(policy, /default-src 'self'/);
+    // Every other page keeps the policy it had: no frame of the site's own.
+    const home = await sites.worker.fetch(new Request("https://oursheikh.wajidali.us/broadcast"), platform.env);
+    assert.match(home.headers.get("content-security-policy"), /frame-src https:\/\/www\.youtube-nocookie\.com/);
+    // A frame's address is the page's own: a strange Halqah goes back to the plain page, a stage is never framed.
+    const stray = await sites.worker.fetch(new Request("https://oursheikh.wajidali.us/broadcast?fit=1&halqah=elsewhere"), platform.env, { redirect: "manual" });
+    assert.equal(stray.status, 302);
+    assert.doesNotMatch(await get("oursheikh.wajidali.us", "/broadcast?fit=1&stage=latifa-2"), /<iframe/);
+    const quoted = await get("oursheikh.wajidali.us", '/broadcast?fit=1&leader=live&x="><script>');
+    assert.doesNotMatch(quoted, /"><script>/);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
 test("the websites' own stage keeps the leader's place under both cards, before the order of the Zikr; another Halqah's picture is as it was", async () => {
   const body = await get("oursheikh.wajidali.us");
   for (const id of ["sheikh-stage", "p-stage"]) {
