@@ -103,22 +103,46 @@ final class AppPhase {
     }
 
     /// Asks the server again, when the app opens and when it comes back to
-    /// the front. With no answer the last one stands: a lost connection
-    /// neither opens the full app nor closes it.
+    /// the front: the profile (the full app) and the groups list (an admin of
+    /// the Halqah section), side by side, so a link to a Halqah that arrives
+    /// before any Halqah page has loaded still learns who runs Halqahs. With
+    /// no answer the last one stands: a lost connection neither opens the
+    /// full app nor closes it, and neither makes an admin nor forgets one. A
+    /// refused session is signed out.
     func refresh(using service: MemberGroupService = MemberGroupService()) async {
         guard defaults != nil else { return }
-        guard await service.isSignedIn else {
+        guard let member = service.memberID else {
             signedOut()
             return
         }
-        do {
-            let profile = try await service.profile()
-            heard(fullApp: profile.fullApp)
-        } catch MemberGroupError.notSignedIn {
+        async let profile = Self.answer { try await service.profile() }
+        async let list = Self.answer { try await service.groups() }
+        let (heardProfile, heardList) = await (profile, list)
+        if Self.isRefused(heardProfile) || Self.isRefused(heardList) {
             signedOut()
-        } catch {
-            // Not reached, or refused for now: what was heard last stands.
+            return
         }
+        // Signed out, or another account signed in, while the answers came:
+        // they are of an account no longer on this phone.
+        guard service.memberID == member else { return }
+        if case .success(let value) = heardProfile { heard(fullApp: value.fullApp) }
+        if case .success(let value) = heardList { heard(role: value.role ?? .member, groups: value.groups) }
+    }
+
+    private nonisolated static func answer<T: Sendable>(_ request: () async throws -> T) async -> Result<T, Error> {
+        do {
+            return .success(try await request())
+        } catch {
+            return .failure(error)
+        }
+    }
+
+    /// The server no longer knows the session (`MemberGroupService` has
+    /// already taken it off the phone).
+    private nonisolated static func isRefused<T>(_ answer: Result<T, Error>) -> Bool {
+        guard case .failure(let error) = answer else { return false }
+        if case .notSignedIn? = error as? MemberGroupError { return true }
+        return false
     }
 
     // MARK: - The Halqah section's admins (owner, 9 December 2026)
@@ -158,8 +182,8 @@ final class AppPhase {
     /// section. The full app has its Halqah tab, with My Halqahs, instead.
     var showsHalqahSectionButton: Bool { isHalqahAdmin && !showsFullApp }
 
-    /// What the signed-in account's groups list says (`GroupsModel.refresh`),
-    /// kept for the next launch.
+    /// What the signed-in account's groups list says (`refresh`, and
+    /// `GroupsModel.refresh`), kept for the next launch.
     func heard(role: MemberRole, groups: [MemberGroup]) {
         guard let defaults else { return }
         let runs = Self.runsHalqahs(role: role, groups: groups)

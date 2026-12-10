@@ -29,6 +29,12 @@ final class HalqahSectionAdminTests: XCTestCase {
 
     /// A model whose server answers with the given groups list and profile.
     private func makeModel(groups: String, profile: String, signedIn: Bool = true, phase: AppPhase) -> (GroupsModel, AdminTestSession) {
+        let (service, store) = makeService(groups: groups, profile: profile, signedIn: signedIn)
+        return (GroupsModel(service: service, appPhase: phase), store)
+    }
+
+    /// A service whose server answers with the given groups list and profile.
+    private func makeService(groups: String, profile: String, signedIn: Bool = true) -> (MemberGroupService, AdminTestSession) {
         AdminStubProtocol.serve(groups: groups, profile: profile)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [AdminStubProtocol.self]
@@ -40,7 +46,7 @@ final class HalqahSectionAdminTests: XCTestCase {
         let service = MemberGroupService(baseURL: URL(string: "https://halqah-admin.invalid")!,
             session: transport, uploads: transport, savedSession: store,
             onSessionInvalidated: {})
-        return (GroupsModel(service: service, appPhase: phase), store)
+        return (service, store)
     }
 
     // MARK: - The rule
@@ -445,6 +451,79 @@ final class HalqahSectionAdminTests: XCTestCase {
         }
     }
 
+    // MARK: - Learned when the app opens
+
+    /// The app opening (`AppPhase.refresh`), before any Halqah page has
+    /// loaded, learns that the account runs a Halqah, so a link to it opens
+    /// it, and a link that landed on More before that opens now.
+    func testTheAppOpeningAloneLearnsAnAdmin() async {
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            let (service, _) = makeService(groups: Fixture.runsUSAGroups, profile: Fixture.runsUSAProfile)
+            XCTAssertEqual(PhaseOneRoutes.destination(forGroup: "usa", fullApp: phase.showsFullApp, halqahAdmin: phase.isHalqahAdmin), .moreTab, "Before the app has heard: More")
+            await phase.refresh(using: service)
+            XCTAssertTrue(phase.isHalqahAdmin)
+            XCTAssertFalse(phase.isOffered)
+            XCTAssertTrue(AppPhase(defaults: defaults).isHalqahAdmin, "Kept for the next launch")
+            XCTAssertEqual(PhaseOneRoutes.destination(forGroup: "usa", fullApp: phase.showsFullApp, halqahAdmin: phase.isHalqahAdmin), .halqah)
+            XCTAssertEqual(PhaseOneRoutes.awaitedGroup("usa", fullApp: phase.showsFullApp, halqahAdmin: phase.isHalqahAdmin), "usa", "The link left on More opens")
+        }
+    }
+
+    /// The groups list not answering keeps what the phone knew; the profile
+    /// that did answer is heard.
+    func testAFailedGroupsListKeepsWhatThePhoneKnew() async {
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            phase.heard(role: .administrator, groups: [sheikh, runs])
+            let (service, store) = makeService(groups: "{}", profile: Fixture.chosenMemberProfile)
+            AdminStubProtocol.serve(groups: "{}", profile: Fixture.chosenMemberProfile, groupsStatus: 500)
+            await phase.refresh(using: service)
+            XCTAssertNotNil(store.load())
+            XCTAssertTrue(phase.isHalqahAdmin, "No answer: the last one stands")
+            XCTAssertTrue(AppPhase(defaults: defaults).isHalqahAdmin)
+            XCTAssertTrue(phase.isOffered)
+        }
+    }
+
+    /// A refused session when the app opens forgets the admin and the offer.
+    func testARefusedSessionWhenTheAppOpensForgetsTheAdmin() async {
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            phase.heard(role: .superadmin, groups: [])
+            phase.heard(fullApp: true)
+            let (service, store) = makeService(groups: "{}", profile: "{}")
+            AdminStubProtocol.serve(groups: "{}", profile: "{}", status: 401)
+            await phase.refresh(using: service)
+            XCTAssertNil(store.load())
+            XCTAssertFalse(phase.isHalqahAdmin)
+            XCTAssertFalse(phase.isOffered)
+            XCTAssertFalse(defaults.bool(forKey: AppPhase.runsHalqahsKey))
+        }
+    }
+
+    /// Nobody signed in when the app opens: no admin.
+    func testNobodySignedInWhenTheAppOpensIsNoAdmin() async {
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            phase.heard(role: .superadmin, groups: [])
+            let (service, _) = makeService(groups: Fixture.superAdminGroups, profile: Fixture.superAdminProfile, signedIn: false)
+            await phase.refresh(using: service)
+            XCTAssertFalse(phase.isHalqahAdmin)
+            XCTAssertFalse(defaults.bool(forKey: AppPhase.runsHalqahsKey))
+        }
+    }
+
+    /// A link that landed on More while the phone did not yet know the
+    /// account runs Halqahs opens its Halqah once the phone knows; for anyone
+    /// else it stays on More.
+    func testALinkLeftOnMoreOpensOnceThePhoneKnowsTheAdmin() {
+        XCTAssertEqual(PhaseOneRoutes.awaitedGroup("usa", fullApp: false, halqahAdmin: true), "usa")
+        XCTAssertNil(PhaseOneRoutes.awaitedGroup("usa", fullApp: false, halqahAdmin: false), "Not an admin: More it stays")
+        XCTAssertNil(PhaseOneRoutes.awaitedGroup(nil, fullApp: false, halqahAdmin: true), "Nothing waiting")
+        XCTAssertNil(PhaseOneRoutes.awaitedGroup(HalqahStage.ourSheikhID, fullApp: false, halqahAdmin: true), "Our Sheikh's goes to its stage and never waits")
+    }
+
     // MARK: - Links to a Halqah
 
     /// In Phase 1 an admin's Halqah links open the Halqah, as the full app
@@ -474,7 +553,11 @@ private enum Fixture {
     static let memberGroups = #"{"role":"member","groups":[{"id":"our-sheikh","name":"Our Sheikh","canManage":false,"myRole":"member"},{"id":"uk","name":"UK","canManage":false,"myRole":"member"}]}"#
     static let memberProfile = #"{"memberID":"0123456789abcdef0123456789abcdef","role":"member","displayName":"Bilal"}"#
     static let chosenMemberProfile = #"{"memberID":"0123456789abcdef0123456789abcdef","role":"member","displayName":"Bilal","fullApp":true}"#
-    static let superAdminGroups = #"{"role":"superadmin","groups":[{"id":"our-sheikh","name":"Our Sheikh","canManage":true,"myRole":"superadmin"}],"signedIn":12}"#
+    /// An account that manages one Halqah, from a server that sends no role
+    /// of its own, and is not offered the full app.
+    static let runsUSAGroups = #"{"groups":[{"id":"our-sheikh","name":"Our Sheikh","canManage":false,"myRole":"member"},{"id":"usa","name":"USA","canManage":true,"myRole":"administrator"}]}"#
+    static let runsUSAProfile = #"{"memberID":"0123456789abcdef0123456789abcdef","role":"administrator","displayName":"Yusuf","fullApp":false}"#
+    static let superAdminGroups =#"{"role":"superadmin","groups":[{"id":"our-sheikh","name":"Our Sheikh","canManage":true,"myRole":"superadmin"}],"signedIn":12}"#
     static let superAdminProfile = #"{"memberID":"0123456789abcdef0123456789abcdef","role":"superadmin","displayName":"Hamid","fullApp":true}"#
 }
 
@@ -498,19 +581,21 @@ private final class AdminTestSession: MemberSessionStore, @unchecked Sendable {
 }
 
 /// Answers the groups list and the profile it is given (or the status it is
-/// given for both), signing out and deleting the account with 204, and
-/// anything else with 404.
+/// given for both, or for the groups list alone), signing out and deleting
+/// the account with 204, and anything else with 404.
 private final class AdminStubProtocol: URLProtocol {
     private static let lock = NSLock()
     private static var groupsBody = #"{"groups":[]}"#
     private static var profileBody = "{}"
     private static var status = 200
+    private static var groupsStatus: Int?
 
-    static func serve(groups: String, profile: String, status: Int = 200) {
+    static func serve(groups: String, profile: String, status: Int = 200, groupsStatus: Int? = nil) {
         lock.lock(); defer { lock.unlock() }
         groupsBody = groups
         profileBody = profile
         self.status = status
+        self.groupsStatus = groupsStatus
     }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -521,10 +606,11 @@ private final class AdminStubProtocol: URLProtocol {
         let groups = Self.groupsBody
         let profile = Self.profileBody
         let status = Self.status
+        let groupsStatus = Self.groupsStatus ?? status
         Self.lock.unlock()
         let method = request.httpMethod ?? "GET"
         switch (method, request.url?.path ?? "") {
-        case ("GET", "/v1/groups"): respond(status, groups)
+        case ("GET", "/v1/groups"): respond(groupsStatus, groups)
         case ("GET", "/v1/members/me"): respond(status, profile)
         case ("POST", "/v1/members/signout"), ("DELETE", "/v1/members/me"): respond(204, "")
         default: respond(404, "{}")

@@ -32,8 +32,11 @@ app shows two faces (`DarulIrfanApp/App/AppPhase.swift`; on the server `Server/s
   signed in with Apple signs out with no question.
 - **Links.** A link or a notice that names a Halqah opens it in the full app. In Phase 1 Our Sheikh's goes to
   the live stage on the Zikr tab, an admin of the Halqah section's opens the Halqah as in the full app, and any
-  other lands on the More tab (`PhaseOneRoutes`). Search leaves the private groups' page out of Phase 1, and
-  "Halqah Zikr live now" on the Zikr tab lists Our Sheikh's alone.
+  other lands on the More tab (`PhaseOneRoutes`). The phone learns who is an admin when the app opens or comes
+  back to the front (`AppPhase.refresh` reads the groups list beside the profile), so a link that opened the app
+  before that, and landed on More, opens its Halqah once the phone knows (`PhaseOneRoutes.awaitedGroup`). Search
+  leaves the private groups' page out of Phase 1, and "Halqah Zikr live now" on the Zikr tab lists Our Sheikh's
+  alone.
 - **The Zikr tab opens on the ayah alone** (owner, 2026-12-08: "Under Zikr tab i still see Quran, Hadith,
   aqwal-e-sheikh tabs on top which needs to be removed and only show ayat and translation"). In Phase 1 the head
   panel is Qur'an 7:205, its Akram-ut-Tarajum translation in the reading language and its reference: no Hadith

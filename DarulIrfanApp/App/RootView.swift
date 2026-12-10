@@ -36,6 +36,12 @@ struct RootView: View {
     @State private var halqahStack = UUID()
     /// A Halqah a notification opened, shown over the Halqah tab.
     @State private var linkedGroup: LinkedGroup?
+    /// A Halqah a link asked for in Phase 1 before the phone knew this
+    /// account is an admin of the Halqah section (a link that opened the app,
+    /// before `AppPhase.refresh` answered): it landed on More, and opens once
+    /// the phone learns the account is an admin, while the person is still
+    /// on More and has asked for nothing else (`PhaseOneRoutes.awaitedGroup`).
+    @State private var groupAwaitingAdmin: String?
     /// A Markaz report the officers' digest opened, over the Halqah tab.
     @State private var linkedReport: LinkedMarkazReport?
     /// A desktop computer's QR, scanned with the phone's camera: Approve a computer, over the Halqah tab.
@@ -144,6 +150,18 @@ struct RootView: View {
             guard scenePhase == .active else { return }
             await appPhase.refresh()
         }
+        // A Halqah link that landed on More before the phone knew this
+        // account runs Halqahs opens now that it does.
+        .onChange(of: appPhase.isHalqahAdmin) { _, admin in
+            let waiting = groupAwaitingAdmin
+            groupAwaitingAdmin = nil
+            guard selectedTab == .more,
+                  let id = PhaseOneRoutes.awaitedGroup(waiting, fullApp: appPhase.showsFullApp, halqahAdmin: admin) else { return }
+            linkedGroup = LinkedGroup(id: id)
+        }
+        .onChange(of: selectedTab) { _, tab in
+            if tab != .more { groupAwaitingAdmin = nil }
+        }
         .sheet(item: $linkedGroup) { group in
             NavigationStack {
                 GroupLinkView(groupID: group.id, dependencies: dependencies)
@@ -180,6 +198,8 @@ struct RootView: View {
     /// rest: the Read tab the reader and ayah, the Zikr screen the session,
     /// Discover the section, and so on.
     private func show(_ route: AppRoute) {
+        // A newer request replaces a Halqah link still waiting on More.
+        groupAwaitingAdmin = nil
         switch route {
         case .today:
             selectedTab = .today
@@ -212,6 +232,9 @@ struct RootView: View {
             case .moreTab:
                 halqahStack = UUID()
                 selectedTab = .more
+                // Opened after all if the phone learns this account runs
+                // Halqahs (`AppPhase.refresh`).
+                groupAwaitingAdmin = id
             }
         case .markazReport(let monthly):
             selectedTab = .more
@@ -253,6 +276,15 @@ enum PhaseOneRoutes {
         if fullApp { return .halqah }
         if id == HalqahStage.ourSheikhID { return .sheikhStage }
         return halqahAdmin ? .halqah : .moreTab
+    }
+
+    /// The Halqah to open of a link that landed on More while the phone did
+    /// not yet know this account is an admin of the Halqah section, now that
+    /// the phone has heard again: the Halqah once it opens for this account
+    /// (`destination` is `.halqah`), and nothing for anyone else.
+    static func awaitedGroup(_ id: String?, fullApp: Bool, halqahAdmin: Bool) -> String? {
+        guard let id, destination(forGroup: id, fullApp: fullApp, halqahAdmin: halqahAdmin) == .halqah else { return nil }
+        return id
     }
 
     /// The Halqahs the Zikr tab lists under "Halqah Zikr live now": every one
