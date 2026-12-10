@@ -282,6 +282,12 @@ struct MarkazArticleView: View {
     /// The reader's text size.
     var scale: Double = 1
     @Environment(\.locale) private var locale
+    /// Whether the mushaf index is built. Each paragraph is checked for
+    /// Qur'anic quotations as it is drawn, on the main thread, so the text
+    /// waits for `QuranQuotation.warmUp()` to build the index off that
+    /// thread. The index is built once and kept while the app runs: for a
+    /// later article the warm-up returns at once.
+    @State private var quotationsReady = false
 
     private var showsUrdu: Bool {
         if DIBrand.readsUrdu(locale) { return article.urdu != nil }
@@ -296,13 +302,19 @@ struct MarkazArticleView: View {
                         MarkazArticlePictureView(picture: picture, cornerRadius: DIRadius.lg)
                     }
                     heading(text)
-                    DICard(padding: DISpacing.lg) {
-                        VStack(alignment: .leading, spacing: DISpacing.md) {
-                            ForEach(Array(text.blocks.enumerated()), id: \.offset) { _, block in
-                                part(block)
+                    if quotationsReady {
+                        DICard(padding: DISpacing.lg) {
+                            VStack(alignment: .leading, spacing: DISpacing.md) {
+                                ForEach(Array(text.blocks.enumerated()), id: \.offset) { _, block in
+                                    part(block)
+                                }
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                            .padding(DISpacing.xl)
                     }
                 }
                 .padding(DISpacing.md)
@@ -313,6 +325,10 @@ struct MarkazArticleView: View {
         .diScreenBackground()
         .navigationTitle("Article")
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            await Task.detached(priority: .userInitiated) { QuranQuotation.warmUp() }.value
+            quotationsReady = true
+        }
     }
 
     private func heading(_ text: MarkazArticleText) -> some View {

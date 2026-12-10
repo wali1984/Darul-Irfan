@@ -229,6 +229,31 @@ final class QuranQuotationTests: XCTestCase {
         XCTAssertTrue(found(Array(words[(at - 3)...at]), .letters))
     }
 
+    // MARK: - The fewest keys
+
+    /// Three keys are the fewest compared, in every way and by the exact
+    /// check: three words of an ayah are found, the first two of them are
+    /// not, and a word without a letter, such as a number, gives no key.
+    func testThreeKeysAreTheFewestCompared() throws {
+        try requireMushaf()
+        // Each word is one key in every way: two letters or more without alif
+        // and hamza, and no invisible separator to part it in two.
+        let three = passage(3) { run in isLong(run) && !run.contains { hasFormat($0) } }
+        let words = try XCTUnwrap(three)
+        let two = Array(words.prefix(2))
+        let number = String(Self.ayat[0].ayahNumber)
+        for way in QuranQuotation.Way.allCases {
+            let label = "\(way)"
+            XCTAssertTrue(found(words, way), label)
+            XCTAssertTrue(found(words + [number], way), label)
+            XCTAssertFalse(found(two, way), label)
+            XCTAssertFalse(found(two + [number], way), label)
+        }
+        XCTAssertTrue(QuranQuotation.isVerified(words, check: .exact))
+        XCTAssertFalse(QuranQuotation.isVerified(two, check: .exact))
+        XCTAssertFalse(QuranQuotation.isVerified(two + [number], check: .exact))
+    }
+
     // MARK: - The index
 
     /// The distinct runs of the shipped mushaf each way holds, both joining
@@ -309,6 +334,12 @@ final class QuranQuotationTests: XCTestCase {
     /// Whether a word holds the scalar with this value.
     private func has(_ word: String, _ value: UInt32) -> Bool {
         word.unicodeScalars.contains { $0.value == value }
+    }
+
+    /// Whether a word holds a format character, such as the zero-width space
+    /// the mushaf joins some of its words with.
+    private func hasFormat(_ word: String) -> Bool {
+        word.unicodeScalars.contains { $0.properties.generalCategory == .format }
     }
 
     private func isMark(_ scalar: Unicode.Scalar) -> Bool {

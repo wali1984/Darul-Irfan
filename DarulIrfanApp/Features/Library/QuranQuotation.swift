@@ -41,6 +41,11 @@ enum QuranQuotation {
         case withoutAlifOrHamza
     }
 
+    /// The fewest keys compared, by either check and in every way: one or two
+    /// words are too common to tell scripture from prose, and the index holds
+    /// runs of three and of four keys.
+    private static let fewestKeys = 3
+
     /// True when the words, in order, are found in the mushaf. Needs at least
     /// three words: one or two are too common to tell scripture from prose.
     ///
@@ -61,12 +66,16 @@ enum QuranQuotation {
     /// every one-letter word joined to the next.
     static func isFound(_ words: [String], way: Way) -> Bool {
         // Asked before the mushaf index: no way gives more keys than the
-        // words give letter for letter, as written, and fewer than three are
-        // never compared. So English, digits or one or two Arabic words are
-        // refused without building the index (a Markaz article is laid out on
-        // the main thread, with no warm-up).
+        // words give letter for letter, as written, and fewer than
+        // `fewestKeys` are never compared, so this refuses nothing a way
+        // would find. A key is any word that holds a letter of category Lo,
+        // and U+FDFA and U+FDFB are such letters. So Latin words and digits
+        // give no key and build no index, but English with three or more of
+        // those signs builds it here, as Urdu or Arabic of three words does.
+        // That is why every caller warms the index up first, off the main
+        // thread (`warmUp()`).
         let plainLetters = keys(of: words, check: .letters, joiningLetters: false)
-        guard plainLetters.count >= 3 else { return false }
+        guard plainLetters.count >= fewestKeys else { return false }
         guard let own = wayIndex(for: way) else {
             return isKnown(plainLetters, check: .letters)
                 || isKnown(keys(of: words, check: .letters, joiningLetters: true), check: .letters)
@@ -79,7 +88,7 @@ enum QuranQuotation {
 
     /// True when every run of three or four keys is a run in the mushaf.
     private static func isKnown(_ compared: [String], check: Check) -> Bool {
-        guard compared.count >= 3 else { return false }
+        guard compared.count >= fewestKeys else { return false }
         let n = min(4, compared.count)
         let known = index.grams(n: n, check: check)
         guard !known.isEmpty else { return false }
@@ -95,7 +104,7 @@ enum QuranQuotation {
     /// without alif the Urdu "un" or "us" after a quotation is one letter, as
     /// are some of the Qur'an's commonest words.
     private static func isKnown(_ compared: [String], way: Way, own: WayIndex) -> Bool {
-        guard compared.count >= 3 else { return false }
+        guard compared.count >= fewestKeys else { return false }
         let n = min(4, compared.count)
         let runs = n == 3 ? index.tolerant.runs3 : index.tolerant.runs4
         let tag = bit(of: way)
