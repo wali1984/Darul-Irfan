@@ -238,6 +238,46 @@ final class BookLayoutRulesTests: XCTestCase {
         XCTAssertEqual(enlarged, signs)
     }
 
+    // MARK: - The mushaf's waqf signs among Urdu words
+
+    func testTheMushafsWaqfSignKeepsItsFaceAmongUrduWords() throws {
+        // Tafaseer Parah 20 p65 sets words of 28:9 as plain words, with the
+        // sign the mushaf has there: one of its private-use characters.
+        let original = try page("tafaseer-parah-20", 65).text
+        let marks = original.unicodeScalars.filter { BookTextDrawing.isWaqfMark($0) }.count
+        XCTAssertEqual(marks, 1)
+        // Wherever the words are drawn: a search's passages and snippets too.
+        XCTAssertTrue(BookTextDrawing.needsDressing(original, place: .book))
+        XCTAssertTrue(BookTextDrawing.needsDressing(original, place: .other))
+        XCTAssertFalse(BookTextDrawing.needsDressing("حضرت جی", place: .other))
+
+        var linked = AttributedString(original)
+        let url = try XCTUnwrap(URL(string: "dibooklink:2"))
+        linked.link = url
+        let drawn = BookTextDrawing.dressing(linked, place: .book, scale: 0.85)
+        XCTAssertEqual(Array(drawn.unicodeScalars), Array(original.unicodeScalars))
+
+        let scalars = drawn.unicodeScalars
+        var index = scalars.startIndex
+        var kept = 0
+        while index < scalars.endIndex {
+            let next = scalars.index(after: index)
+            let part = drawn[index..<next]
+            XCTAssertEqual(part.link, url)
+            if BookTextDrawing.isWaqfMark(scalars[index]) {
+                let face = part[AttributeScopes.SwiftUIAttributes.FontAttribute.self]
+                XCTAssertEqual(face, DIFont.quranArabic(scale: (17.0 / 27.0) * 0.85))
+                kept += 1
+            }
+            index = next
+        }
+        XCTAssertEqual(kept, marks)
+
+        // Words without one are left as they are.
+        let plain = AttributedString("حضرت جی")
+        XCTAssertEqual(BookTextDrawing.keepingWaqfMarks(plain, scale: 1), plain)
+    }
+
     func testTheQuranReadersTafsirKeepsItsDrawing() {
         XCTAssertTrue(BookTextPlace.book.followsBookRules)
         XCTAssertTrue(BookTextPlace.article.followsBookRules)

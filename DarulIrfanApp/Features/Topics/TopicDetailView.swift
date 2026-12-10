@@ -182,7 +182,8 @@ struct TopicDetailView: View {
                             .lineLimit(1)
                     }
                     if let subtitle = item.subtitle, !subtitle.isEmpty {
-                        Text(verbatim: subtitle)
+                        // A book's words: the mushaf's waqf signs among them keep its face.
+                        Text(BookTextDrawing.keepingWaqfMarks(AttributedString(subtitle), scale: 0.7))
                             .diInterfaceFont(.caption)
                             .foregroundStyle(DIColor.textMuted)
                             .lineLimit(1)
