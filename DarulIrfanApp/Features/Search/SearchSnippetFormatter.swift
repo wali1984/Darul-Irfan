@@ -31,6 +31,16 @@ enum SearchSnippetFormatter {
         return AttributedString(raw)
     }
 
+    /// The snippet as plain text, for places that show it without the
+    /// highlight (Topics' related works): the single-guillemet match markers
+    /// (U+2039, U+203A) are taken out and nothing else changes, as Android's
+    /// TopicRules.withoutMarks does.
+    static func plainText(from raw: String) -> String {
+        var scalars = String.UnicodeScalarView()
+        scalars.append(contentsOf: raw.unicodeScalars.filter { $0.value != 0x2039 && $0.value != 0x203A })
+        return String(scalars)
+    }
+
     /// Single-pass parse of `open`…`close` marker pairs into a bolded
     /// AttributedString. Returns nil when markers are nested or unbalanced.
     private static func parse(

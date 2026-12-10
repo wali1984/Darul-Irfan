@@ -500,7 +500,9 @@ final class TopicDetailViewModel {
             let titleIsUrdu = ScriptDirection.isRightToLeft(title, fallbackLanguage: nil)
             // The snippet only where it is in the same script as the title:
             // an English snippet under an Urdu title read as untranslated.
-            let snippet = result.snippet.flatMap {
+            // The search marks its matches for the search screen's highlight;
+            // this list shows the line as plain text, so the marks come out.
+            let snippet = result.snippet.map(SearchSnippetFormatter.plainText(from:)).flatMap {
                 ScriptDirection.isRightToLeft($0, fallbackLanguage: nil) == titleIsUrdu ? $0 : nil
             }
             items.append(RelatedItem(
