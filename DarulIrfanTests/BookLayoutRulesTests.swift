@@ -301,7 +301,8 @@ final class BookLayoutRulesTests: XCTestCase {
     @MainActor
     func testStarsFollowAnEnglishPageAndDatesAPunjabiOne() throws {
         let english = BookPageFormatter.format(page: try page("asrar-5-en", 37))
-        XCTAssertTrue(english.blocks.contains(.paragraph([.init(text: "*****", isQuranic: false)])))
+        // The row of stars is the break between sections it stands for (BookFormattingPassTests).
+        XCTAssertTrue(english.blocks.contains(.separator("*****")))
         XCTAssertFalse(FormattedBookPage(page: english, language: "en").isRightToLeft("*****"))
         XCTAssertTrue(FormattedBookPage(page: english, language: "ur").isRightToLeft("*****"))
 

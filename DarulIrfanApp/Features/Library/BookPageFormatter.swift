@@ -910,7 +910,9 @@ enum BookPageFormatter {
     /// space where two are as near), so that no word stands alone on a
     /// line. A line of one word stays whole.
     static func verseHalves(_ line: String) -> [String] {
-        let words = line.split(separator: " ").map(String.init)
+        // Cut scalar by scalar, as on Android and desktop: a space with a
+        // mark on it is one Character, and a cut by Character would miss it.
+        let words = line.unicodeScalars.split(separator: " ").map { string($0) }
         guard words.count > 1 else { return [line] }
         let total = letterCount(words.joined(separator: " "))
         var best = Int.max
