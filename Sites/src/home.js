@@ -228,12 +228,15 @@ export function fitPage(site, inner) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Stage · ${esc(site.region)}</title><meta name="robots" content="noindex">
 <style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04150f}
+#fit{position:fixed;left:0;top:0;right:0;bottom:0;overflow:hidden}
 iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0}</style></head>
-<body><iframe id="stage" src="${esc(inner)}" title="The Zikr's stage" scrolling="no"></iframe>
+<body><div id="fit"><iframe id="stage" src="${esc(inner)}" title="The Zikr's stage" scrolling="no"></iframe></div>
 <script>(() => {
-  const frame = document.getElementById("stage");
+  // The 1920x1080 page held in a box that clips it (#fit, fixed to the view): a phone's web view the
+  // size of a 16:9 box never widens its page to the frame's own 1920 dots and zooms in on a corner.
+  const box = document.getElementById("fit"), frame = document.getElementById("stage");
   function fit() {
-    const w = innerWidth, h = innerHeight, s = Math.min(w / 1920, h / 1080);
+    const w = box.clientWidth, h = box.clientHeight, s = Math.min(w / 1920, h / 1080);
     frame.style.transform = "translate(" + (w - 1920 * s) / 2 + "px," + (h - 1080 * s) / 2 + "px) scale(" + s + ")";
   }
   fit();

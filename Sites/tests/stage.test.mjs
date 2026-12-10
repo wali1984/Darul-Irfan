@@ -189,6 +189,11 @@ test("the apps' stage: ?source=live follows the live feed's source, ?fit=1 holds
       || fit.includes('<iframe id="stage" src="/broadcast?leader=live&amp;source=live&amp;halqah=our-sheikh" title="The Zikr\'s stage" scrolling="no"></iframe>'), fit.slice(fit.indexOf("<iframe"), fit.indexOf("</iframe>")));
     assert.match(fit, /iframe\{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0\}/);
     assert.match(fit, /<meta name="viewport" content="width=device-width,initial-scale=1">/);
+    // The frame sits in a box fixed to the view that clips it, and is scaled to that box: a phone's web
+    // view the size of a 16:9 box must not widen to the frame's 1920 dots (it zoomed in on a corner).
+    assert.match(fit, /#fit\{position:fixed;left:0;top:0;right:0;bottom:0;overflow:hidden\}/);
+    assert.match(fit, /<div id="fit"><iframe id="stage" /);
+    assert.match(fit, /const w = box\.clientWidth, h = box\.clientHeight, s = Math\.min\(w \/ 1920, h \/ 1080\);/);
     assert.doesNotMatch(fit, /fonts\.googleapis|class="stage"|<audio|<video/);
     for (const code of scripts(fit)) assert.doesNotThrow(() => new Function(code));
     const policy = reply.headers.get("content-security-policy");
