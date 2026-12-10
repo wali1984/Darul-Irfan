@@ -46,8 +46,8 @@ final class GroupsModel {
     /// The member's own name, as their Halqah's admins and the meeting room
     /// show it.
     var displayName: String?
-    /// Signed in only as a public Our Sheikh visitor: the tab offers Sign in
-    /// with Apple for the invitation-only Halqahs.
+    /// Signed in with an account the public Our Sheikh visitor sign-in made
+    /// (see `isPlainVisitor`).
     var isVisitor = false
     var isSavingName = false
     var nameError: String?
@@ -62,10 +62,17 @@ final class GroupsModel {
     /// Phase 1 or the full app: told what the member's profile says of this
     /// account, and when the account leaves this phone.
     @ObservationIgnored private let appPhase: AppPhase
+    /// The phone's own record of the Our Sheikh visitor sign-in: the member
+    /// it admitted as a guest (`SheikhVisitorStore.admittedGuestMemberID`).
+    @ObservationIgnored private let admittedGuest: () -> String?
 
-    init(service: MemberGroupService = MemberGroupService(), appPhase: AppPhase? = nil) {
+    init(
+        service: MemberGroupService = MemberGroupService(), appPhase: AppPhase? = nil,
+        admittedGuest: @escaping () -> String? = SheikhVisitorStore.admittedGuestMemberID
+    ) {
         self.service = service
         self.appPhase = appPhase ?? .shared
+        self.admittedGuest = admittedGuest
         noticesModel = HalqahNoticesModel(service: service)
     }
 
@@ -86,6 +93,58 @@ final class GroupsModel {
         case .ready, .failed: return true
         case .signedOut, .loading: return false
         }
+    }
+
+    /// An admin of the Halqah section (`AppPhase.isHalqahAdmin`), from what
+    /// this page loaded: the Super admin, or an Administrator or Admin of a
+    /// Halqah. An account the Our Sheikh visitor sign-in made counts like any
+    /// other; being offered the full app does not count.
+    var isHalqahAdmin: Bool {
+        AppPhase.isHalqahAdmin(signedIn: memberID != nil, role: role, groups: groups)
+    }
+
+    /// Signed in only as a public Our Sheikh visitor, with nothing to run and
+    /// not chosen for the full app: offered Sign in with Apple for the
+    /// invitation-only Halqahs. An account the visitor sign-in made that is
+    /// an admin of the Halqah section, or is offered the full app, is not
+    /// offered it, since signing in with Apple would make another account,
+    /// without its Halqahs or its place on the full app's list.
+    var isPlainVisitor: Bool { isVisitor && !isHalqahAdmin && !appPhase.isOffered }
+
+    /// Whether Sign out asks first: only for an account the Our Sheikh
+    /// visitor sign-in made, which has no other way to sign in, so nobody can
+    /// open it again once it is signed out. The phone decides from what it
+    /// already knows, so a profile that has not answered yet, or could not
+    /// be read (the groups failed first), never skips the question: the
+    /// profile's answer on this page (`isVisitor`), the phone's own record
+    /// that its visitor sign-in admitted the member signed in (`memberID`)
+    /// as a guest (`admittedGuestID`), or the profile's last answer kept on
+    /// the phone for that member (`lastVisitorID`, `AppPhase.visitorMemberID`).
+    /// An account signed in with Apple has none of them and signs out with
+    /// no question.
+    nonisolated static func asksBeforeSignOut(isVisitor: Bool, memberID: String?, admittedGuestID: String?, lastVisitorID: String?) -> Bool {
+        if isVisitor { return true }
+        guard let memberID else { return false }
+        return memberID == admittedGuestID || memberID == lastVisitorID
+    }
+
+    /// The question before a visitor-made account signs out is on screen
+    /// (`requestSignOut`, `View.signOutQuestion(for:)`).
+    var isConfirmingSignOut = false
+
+    /// Every Sign out button of the account: an account the visitor sign-in
+    /// made is asked first and signs out only from the question's own Sign
+    /// out; any other account signs out at once.
+    func requestSignOut() async {
+        guard !endingSession else { return }
+        if Self.asksBeforeSignOut(
+            isVisitor: isVisitor, memberID: service.memberID,
+            admittedGuestID: admittedGuest(), lastVisitorID: appPhase.visitorMemberID
+        ) {
+            isConfirmingSignOut = true
+            return
+        }
+        await signOut()
     }
 
     func start() async { await refresh() }
@@ -115,6 +174,7 @@ final class GroupsModel {
         memberID = nil
         displayName = nil
         isVisitor = false
+        isConfirmingSignOut = false
         role = .member
         offerNotices = false
         phase = .signedOut
@@ -141,6 +201,7 @@ final class GroupsModel {
                 list.groups.filter { $0.id != "our-sheikh" }
             role = list.role ?? .member
             signedIn = list.signedIn
+            appPhase.heard(role: role, groups: groups)
             phase = .ready
             let profileRevision = nameRevision
             do {
@@ -150,6 +211,7 @@ final class GroupsModel {
                 if profileRevision == nameRevision && !isSavingName { displayName = profile.displayName }
                 isVisitor = profile.isVisitor == true
                 appPhase.heard(fullApp: profile.fullApp)
+                appPhase.heard(isVisitor: isVisitor, memberID: currentMember)
             } catch is CancellationError {
                 return
             } catch MemberGroupError.notSignedIn {
@@ -285,7 +347,17 @@ final class GroupsModel {
         } catch is CancellationError {
             return
         } catch {
-            if !Task.isCancelled { phase = .failed(error.localizedDescription) }
+            guard !Task.isCancelled else { return }
+            // The account and its sign-in are gone, and only the Our Sheikh
+            // visitor's key could not be taken off the phone: nobody is
+            // signed in here any more, so what the account left goes too.
+            let stillSignedIn = await service.isSignedIn
+            guard stillSignedIn else {
+                clearAccount()
+                noticesModel.reset()
+                return
+            }
+            phase = .failed(error.localizedDescription)
         }
     }
 

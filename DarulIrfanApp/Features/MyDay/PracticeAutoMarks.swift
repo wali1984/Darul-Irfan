@@ -218,8 +218,10 @@ struct PresenceMeter: Equatable, Sendable {
 /// tracker's record is compared with the five prayers' practice. One call
 /// from each place a deed is recorded: Your Daily Personal Zikr
 /// (`PersonalZikrStore`), Our Sheikh's stage (`ZikrStageModel.poll`), the
-/// Qur'an reader (`SurahReaderViewModel`) and a Tasbih counter reaching its
-/// number (`TasbihCounterViewModel`, told by notification).
+/// Qur'an reader (`SurahReaderViewModel`, and `SurahReaderView` for a surah's
+/// end) and a Tasbih counter reaching its number (`TasbihCounterViewModel`,
+/// told by notification). The reader also ticks the person's goals of
+/// reciting a passage (`GoalTicks`).
 @MainActor
 final class PracticeAutoMarker {
     static let shared = PracticeAutoMarker()
@@ -310,8 +312,10 @@ final class PracticeAutoMarker {
         }
     }
 
-    /// The Qur'an reader saved a new place.
-    func readingMoved(at now: Date = Date()) {
+    /// The Qur'an reader saved a new place: `surah:ayah`, when it says which.
+    /// Five minutes of reading mark Tilawat; a goal of reciting a passage
+    /// that ends at that ayah is ticked for the day (`GoalTicks`).
+    func readingMoved(at now: Date = Date(), surah: Int? = nil, ayah: Int? = nil) {
         let dayKey = DayKey.make(from: now)
         let before = reading
         let total = reading.sign(at: now, dayKey: dayKey, gap: PracticeAutoMarks.readingGap)
@@ -319,6 +323,16 @@ final class PracticeAutoMarker {
         if total >= PracticeAutoMarks.readingMeasure {
             store.markByApp(PracticeAutoMarks.Source.tilawat.practiceID, dayKey: dayKey)
         }
+        if let surah, let ayah {
+            store.tickGoalsByApp(at: now) { GoalTicks.placeReaches($0, surah: surah, ayah: ayah) }
+        }
+    }
+
+    /// The Qur'an reader showed the end of a surah of `ayahCount` ayat after
+    /// it had been scrolled into: a goal of reciting a passage that closes
+    /// that surah is ticked for the day (`GoalTicks`).
+    func readingReachedEnd(ofSurah surah: Int, ayahCount: Int, at now: Date = Date()) {
+        store.tickGoalsByApp(at: now) { GoalTicks.surahEndReaches($0, surah: surah, ayahCount: ayahCount) }
     }
 
     /// A Tasbih counter reached the number the person set on it: when it is

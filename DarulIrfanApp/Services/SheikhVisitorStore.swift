@@ -21,6 +21,13 @@ struct SheikhVisitorIdentity: Codable, Sendable {
         if let memberID { return memberID == admittedMemberID }
         return admittedAsGuest == true
     }
+
+    /// The account this record's admission made: the member admitted as a
+    /// guest, with no other way to sign in. Nil when the visitor joined with
+    /// an account already signed in (Apple), or was never admitted.
+    var guestMemberID: String? {
+        admitted && admittedAsGuest == true ? admittedMemberID : nil
+    }
 }
 
 /// Device-only Keychain item, separate from verified Apple member sessions.
@@ -52,6 +59,23 @@ enum SheikhVisitorStore {
         let identity = SheikhVisitorIdentity(guestSecret: bytes.map { String(format: "%02x", $0) }.joined(), profile: .init())
         try write(identity)
         return identity
+    }
+
+    /// The member this phone's visitor sign-in admitted as a guest
+    /// (`SheikhVisitorIdentity.guestMemberID`), read without creating,
+    /// changing or deleting anything; nil when there is no record or it
+    /// cannot be read. Sign out asks first for that account
+    /// (`GroupsModel.asksBeforeSignOut`).
+    static func admittedGuestMemberID() -> String? {
+        lock.lock(); defer { lock.unlock() }
+        var lookup = query
+        lookup[kSecReturnData as String] = true
+        lookup[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(lookup as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data,
+              let identity = try? JSONDecoder().decode(SheikhVisitorIdentity.self, from: data) else { return nil }
+        return identity.guestMemberID
     }
 
     static func save(_ identity: SheikhVisitorIdentity) throws {

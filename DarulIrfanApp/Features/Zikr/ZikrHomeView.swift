@@ -5,9 +5,10 @@ import UIKit
 /// head the day's ayah, hadith and saying on Zikr from the pool the Markaz
 /// keeps (Qur'an 13:28 while the pool has nothing to show); then the Our
 /// Sheikh card, one card for Daily Zikr and the Tahajjud zikr, both joined on
-/// Our Sheikh's live stage with the app's own live sound; the Shajra;
-/// Personal zikr; any halqah where zikr is live now; and the member's own
-/// practice (Tasbih and the illustrated Method of Zikr).
+/// Our Sheikh's live stage with the app's own live sound; Personal zikr;
+/// the Shajra; Self-accountability (Muhasba), which opens My Day; any
+/// halqah where zikr is live now; and the member's own practice (Tasbih and
+/// the illustrated Method of Zikr).
 @MainActor
 struct ZikrHomeView: View {
     @State private var viewModel: ZikrHomeViewModel
@@ -177,6 +178,12 @@ struct ZikrHomeView: View {
                 // Under Your Daily Personal Zikr (owner, 9 December 2026).
                 ZikrShajraLink()
                     .diAppear(delay: 0.14)
+
+                // Under the Chain of Transmission, in Your Daily Personal
+                // Zikr's look: My Day (owner's list of 9 December 2026,
+                // item 5).
+                MuhasbaLink(dependencies: dependencies, appState: appState)
+                    .diAppear(delay: 0.15)
 
                 liveHalqahs
 

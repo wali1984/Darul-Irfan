@@ -57,13 +57,22 @@ extension Notification.Name {
 /// The counter's name follows the app's language while it is the practice's
 /// own (`shownTitle`): an Urdu reader is not shown "Istighfar" in English
 /// letters because the counter happened to be made while the app was in
-/// English. A name the person types in its place stays as they typed it.
+/// English. A name the person types in its place stays as they typed it. A
+/// counter made under the practice's name before it was renamed is still the
+/// practice's own, and is shown under the new name (`formerTitles`).
 enum PracticeCounters {
     static let defaultsKey = "myday.practiceCounters"
     /// Where `Notification.Name.tasbihTargetReached` carries the counter.
     static let counterIDKey = "counterID"
     /// The practices a counter keeps.
     static let practiceIDs = ["istighfar", "durood"]
+    /// The names the practices had before the owner's of 9 December 2026, as
+    /// catalogue keys the catalogue keeps: a counter made under one of them,
+    /// in any language of the app, still counts as named after its practice.
+    static let formerTitles: [String: [String]] = [
+        "istighfar": ["Istighfar"],
+        "durood": ["Durood Sharif"],
+    ]
 
     /// The counter kept for the practice, if one was made.
     static func counterID(for practiceID: String, defaults: UserDefaults = .standard) -> UUID? {
@@ -137,12 +146,16 @@ enum PracticeCounters {
     }
 
     /// The practice's name in every language of the app, the catalogue's
-    /// key (the English) among them.
+    /// key (the English) among them, and the same for each name it had
+    /// before (`formerTitles`).
     static func ownNames(of practice: AccountabilityPractice, app: Bundle = .main) -> Set<String> {
-        var names: Set<String> = [practice.title]
+        let keys = [practice.title] + (formerTitles[practice.id] ?? [])
+        var names = Set(keys)
         for code in app.localizations {
             guard let path = app.path(forResource: code, ofType: "lproj"), let strings = Bundle(path: path) else { continue }
-            names.insert(strings.localizedString(forKey: practice.title, value: practice.title, table: nil))
+            for key in keys {
+                names.insert(strings.localizedString(forKey: key, value: key, table: nil))
+            }
         }
         return names
     }

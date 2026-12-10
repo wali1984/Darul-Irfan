@@ -7,7 +7,8 @@ import UserNotifications
 // Understand and Upcoming left Today in the October 2026 redesign (to the
 // My Day orb, the Theme of the day and the Zikr tab); their cards are kept
 // here for the screens that take them up. The Theme of the day came back to
-// Today in December 2026, alone under the prayer card (`TodayThemeOfTheDay`).
+// Today in December 2026 (`TodayThemeOfTheDay`), in Today's own look just
+// above Today's Light.
 
 // MARK: - Quick tools
 
@@ -364,10 +365,10 @@ struct TodayUnderstandCard: View {
         }
         .task {
             let topics = await Task.detached(priority: .utility) { SeedBundle.topics() }.value
-            guard !topics.isEmpty else { return }
-            // The same theme all day, a different one each day.
-            let day = Calendar.current.ordinality(of: .day, in: .era, for: Date()) ?? 0
-            topic = topics[day % topics.count]
+            // The same theme all day, a different one each day: the Theme of
+            // the day's own rule.
+            guard let chosen = ThemeOfTheDay.topic(from: topics) else { return }
+            topic = chosen
         }
     }
 }

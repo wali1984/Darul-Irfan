@@ -32,21 +32,10 @@ enum TodayLightKind: String, CaseIterable, Identifiable, Hashable {
 struct TodayLightCardHeader: View {
     let titleKey: LocalizedStringKey
     var onShare: (() -> Void)? = nil
-    @Environment(\.locale) private var locale
 
     var body: some View {
         HStack(spacing: 7) {
-            Circle()
-                .fill(TodayPalette.accent)
-                .frame(width: 7, height: 7)
-                .shadow(color: TodayPalette.accent, radius: 4)
-                .accessibilityHidden(true)
-            Text(titleKey)
-                .diInterfaceFont(.caption2, weight: .heavy)
-                .tracking(DIBrand.readsUrdu(locale) ? 0 : 1.7)
-                .textCase(.uppercase)
-                .foregroundStyle(TodayPalette.goldText)
-                .accessibilityAddTraits(.isHeader)
+            TodayEyebrow(titleKey: titleKey)
             Spacer(minLength: DISpacing.sm)
             if let onShare {
                 Button(action: onShare) {
@@ -65,6 +54,31 @@ struct TodayLightCardHeader: View {
                     .frame(width: 44, height: 44)
                     .accessibilityHidden(true)
             }
+        }
+    }
+}
+
+/// A card's title in small gold capitals after a glowing gold dot: the head
+/// of Today's Light's cards and of the Theme of the day (`TodayThemeCard`).
+struct TodayEyebrow: View {
+    let titleKey: LocalizedStringKey
+    /// A heading for VoiceOver; not inside a card read as one button.
+    var isHeader = true
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        HStack(spacing: 7) {
+            Circle()
+                .fill(TodayPalette.accent)
+                .frame(width: 7, height: 7)
+                .shadow(color: TodayPalette.accent, radius: 4)
+                .accessibilityHidden(true)
+            Text(titleKey)
+                .diInterfaceFont(.caption2, weight: .heavy)
+                .tracking(DIBrand.readsUrdu(locale) ? 0 : 1.7)
+                .textCase(.uppercase)
+                .foregroundStyle(TodayPalette.goldText)
+                .accessibilityAddTraits(isHeader ? .isHeader : [])
         }
     }
 }
@@ -353,7 +367,8 @@ struct TodayHadithCard: View {
 // MARK: - Saying
 
 /// Aqwal-e-Sheikh: the saying, large, and whose it is. Share only. A
-/// picture published for the day takes the saying's place.
+/// picture published for the day takes the saying's place; words published
+/// alone are the day's saying, drawn as the saying is.
 struct TodaySayingCard: View {
     @Environment(\.locale) private var locale
     let aqwal: DailyInspiration?
@@ -363,34 +378,47 @@ struct TodaySayingCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             TodayLightCardHeader(titleKey: "Aqwal-e-Sheikh", onShare: onShare)
-            if let picture {
+            if let picture, picture.imageURL != nil {
                 DailyPicture(item: picture)
                 Spacer(minLength: 0)
-            } else if let aqwal {
+            } else if let saying {
                 Text(verbatim: "\u{201C}")
                     .font(.system(size: 72, weight: .regular, design: .serif))
                     .foregroundStyle(TodayPalette.accent)
                     .diGoldGlow(radius: 10, opacity: 0.6)
                     .frame(height: 40, alignment: .top)
                     .accessibilityHidden(true)
-                if DIBrand.readsUrdu(locale) {
-                    TodayTranslationText(text: aqwal.text, urdu: true)
+                if saying.urdu {
+                    TodayTranslationText(text: saying.text, urdu: true)
                 } else {
-                    Text(aqwal.text).font(.system(.title3, design: .serif)).italic()
+                    Text(saying.text).font(.system(.title3, design: .serif)).italic()
                         .foregroundStyle(DIColor.textPrimary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
-                HStack(spacing: 10) {
-                    TodayGoldMedallion()
-                    Text(aqwal.attribution)
-                        .diInterfaceFont(.footnote, weight: .semibold)
-                        .foregroundStyle(DIColor.textMuted)
-                        .fixedSize(horizontal: false, vertical: true)
+                if let attribution = saying.attribution {
+                    HStack(spacing: 10) {
+                        TodayGoldMedallion()
+                        Text(attribution)
+                            .diInterfaceFont(.footnote, weight: .semibold)
+                            .foregroundStyle(DIColor.textMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             } else {
                 Spacer(minLength: 0)
             }
         }
+    }
+
+    /// The saying shown: words published for the day, in the script they are
+    /// written in; otherwise the day's own saying, in the reading language,
+    /// and whose it is.
+    private var saying: (text: String, urdu: Bool, attribution: String?)? {
+        if let words = picture?.words {
+            return (words, ScriptDirection.isRightToLeft(words, fallbackLanguage: DIBrand.readsUrdu(locale) ? "ur" : "en"), nil)
+        }
+        guard let aqwal else { return nil }
+        return (aqwal.text, DIBrand.readsUrdu(locale), aqwal.attribution)
     }
 }
 

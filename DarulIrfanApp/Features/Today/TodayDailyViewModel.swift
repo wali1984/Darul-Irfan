@@ -85,9 +85,10 @@ final class TodayDailyViewModel {
         self.poolsInUse = poolsInUse
     }
 
-    /// The published picture for a card, if there is one today.
+    /// What was published for a card today: a picture, or for the saying's
+    /// card also words alone (`DailyMediaItem.cardItem`).
     func picture(for slot: DailyMediaItem.Slot) -> DailyMediaItem? {
-        media.first { $0.slot == slot }
+        DailyMediaItem.cardItem(media, for: slot)
     }
 
     var announcements: [DailyMediaItem] { media.filter { $0.slot == .announcement } }
@@ -321,6 +322,10 @@ final class TodayDailyViewModel {
     }
 
     func aqwalShare() -> ShareableContent? {
+        // Words published for the day are the saying the card shows.
+        if let published = picture(for: .aqwal), published.imageURL == nil, let words = published.words {
+            return ShareableContent(badge: String(localized: "Aqwal-e-Sheikh"), arabic: nil, translation: words, attribution: "")
+        }
         guard let aqwal else { return nil }
         return ShareableContent(badge: String(localized: "Aqwal-e-Sheikh"), arabic: nil,
                                 translation: aqwal.text, attribution: aqwal.attribution)

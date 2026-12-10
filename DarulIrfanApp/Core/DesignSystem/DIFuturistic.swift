@@ -88,6 +88,9 @@ struct DIHeroBackground: View {
 struct DILightRays: View {
     var color: Color = DIColor.goldGlow
     var opacity: Double = 0.18
+    /// Where the rays start, within the frame: near the top for the Zikr
+    /// ayah, the middle for My Day's ring.
+    var center = UnitPoint(x: 0.5, y: 0.22)
     @State private var turning = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -105,7 +108,7 @@ struct DILightRays: View {
                     )
                 )
                 .rotationEffect(.degrees(turning ? 360 : 0))
-                .position(x: geo.size.width / 2, y: geo.size.height * 0.22)
+                .position(x: geo.size.width * center.x, y: geo.size.height * center.y)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)

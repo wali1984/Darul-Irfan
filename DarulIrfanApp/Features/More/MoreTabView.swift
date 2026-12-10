@@ -7,9 +7,14 @@ import SwiftUI
 /// in. Search is in the toolbar. Owns its own NavigationStack per the app
 /// navigation contract.
 ///
-/// In Phase 1 (`AppPhase`) the tab is named More and My Halqahs is not
-/// shown. Everything else on the page is the same, and the people who are
-/// offered the full app turn it back on with the last row of Settings.
+/// In Phase 1 (`AppPhase`) the tab is named More and the Halqah section is
+/// not on it (owner, 9 December 2026, 21:05): not My Halqahs, and not the
+/// Full Halqah section button either, for anyone. Everything else on the
+/// page is the same. The people who are offered the full app turn it back
+/// on with the last row of Settings; the Halqah section's admins open it
+/// from About Darul Irfan App > Admin sign-in, once signed in there
+/// (`AdminAccessView`). The account (Sign out, Delete my account) stays
+/// here while someone is signed in.
 ///
 /// What left, on the owner's word of 2026-12-08: the Silsila's pages (to
 /// Discover › Silsila), and the person's own practice, which Phase 1 listed
@@ -41,9 +46,12 @@ struct MoreTabView: View {
                     HalqahBrandHeader()
                         .diAppear()
 
-                    if MemberGroupsFeature.isEnabled && AppPhase.shared.showsFullApp {
+                    switch Self.top(AppPhase.shared) {
+                    case .myHalqahs:
                         MyHalqahsSection(model: groups, dependencies: dependencies)
                             .diAppear(delay: 0.05)
+                    case .nothing:
+                        EmptyView()
                     }
 
                     settingsSection
@@ -83,6 +91,18 @@ struct MoreTabView: View {
                 await groups.checkAgain()
             }
         }
+    }
+
+    /// What sits under the brand header.
+    enum Top: Equatable {
+        /// The full app: My Halqahs.
+        case myHalqahs
+        /// Phase 1, for everyone, the Halqah section's admins included.
+        case nothing
+    }
+
+    static func top(_ phase: AppPhase) -> Top {
+        MemberGroupsFeature.isEnabled && phase.showsFullApp ? .myHalqahs : .nothing
     }
 
     /// Every setting, in one list: the Halqah notices in Notifications are

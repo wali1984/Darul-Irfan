@@ -5,8 +5,17 @@ import SwiftUI
 // Hijri, beside one ring of three bands, the day's practices, its prayers
 // and its fast, with how much of the day is marked at its centre. A legend
 // beside the ring names each band with its count; a tap on one brings its
-// card up. The bands draw from nothing when the page opens and move with
-// every mark; under Reduce Motion they stand at their values.
+// card up. Over the day, the name the person gave under More > Name, when
+// they gave one (owner, 9 December 2026: "display it in Main card where the
+// date and summary is").
+//
+// Its motion (owner's list of 9 December 2026, item 4: "My Day page over all
+// is static and has no effects or animations"): each time the page comes on
+// the screen the bands draw from nothing and the number at the centre counts
+// up with them; they move with every mark; the card drifts and fades as the
+// page scrolls past it; and when the day's last practice is marked, a soft
+// light opens behind the ring once. Under Reduce Motion all of it stands
+// still at its values.
 
 /// The parts of My Day the head's legend leads to, in the page's order.
 enum MyDayPart: String, Hashable {
@@ -40,6 +49,9 @@ enum MyDayBand {
 
 struct MyDayHero: View {
     let day: Date
+    /// The name given under More > Name (`PersonalProfile`), shown as typed
+    /// over the weekday; nil when none was given.
+    var name: String? = nil
     /// The Hijri date in the app's language, with the person's own
     /// adjustment; empty when there is none to show.
     let hijriText: String
@@ -47,10 +59,31 @@ struct MyDayHero: View {
     let practicesTotal: Int
     let prayed: Int
     let fast: FastKind?
+    /// Changed each time the page comes back on the screen: the ring is
+    /// drawn afresh, its bands sweeping and its number counting up again.
+    var replay = 0
+    /// Whether the page is on the screen now.
+    var isOnScreen = true
+    /// Whether the page has read the day (its first load done): from then on
+    /// the day's last practice marked lights the ring, and a file read late
+    /// does not.
+    var settled = true
     let onOpen: (MyDayPart) -> Void
+
+    /// The day's last practice was marked and its light has not been seen.
+    @State private var lightWaits = false
+    /// The light behind the ring is showing.
+    @State private var lit = false
+    /// Once for the day shown: marking the last practice again, after taking
+    /// a mark off, does not light it a second time.
+    @State private var litOnce = false
+    /// At least half of the card is on the screen.
+    @State private var inView = true
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.locale) private var locale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let paleGold = Color(hex: 0xFFE9A8)
 
@@ -69,6 +102,19 @@ struct MyDayHero: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
+        // The light behind the ring, inside the card and under all it holds.
+        .backgroundPreferenceValue(MyDayRingBounds.self) { ringAnchor in
+            GeometryReader { geometry in
+                if lit, !reduceMotion, let ringAnchor {
+                    let bounds = geometry[ringAnchor]
+                    MyDayRingBloom()
+                        .position(x: bounds.midX, y: bounds.midY)
+                }
+            }
+            .clipShape(shape)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
         .background {
             ZStack {
                 DIHeroBackground(cornerRadius: 30)
@@ -79,12 +125,79 @@ struct MyDayHero: View {
                     .clipShape(shape)
             }
         }
+        .background { inViewReader }
+        .onPreferenceChange(MyDayHeroInView.self) { shown in
+            Task { @MainActor in inView = shown }
+        }
+        .onChange(of: practicesDone) { before, now in
+            practicesChanged(from: before, to: now)
+        }
+        // Back on the screen: after the bands have swept.
+        .onChange(of: isOnScreen) { _, shown in
+            if shown { lightIfWaiting(after: 1.0, onScreen: true, inView: inView) }
+        }
+        // Scrolled back to the card.
+        .onChange(of: inView) { _, shown in
+            if shown { lightIfWaiting(after: 0.3, onScreen: isOnScreen, inView: true) }
+        }
+    }
+
+    // MARK: The light behind the ring
+
+    /// Whether at least half of the card is on the screen. It heads the page,
+    /// so it leaves by the top.
+    private var inViewReader: some View {
+        GeometryReader { geometry in
+            Color.clear.preference(
+                key: MyDayHeroInView.self,
+                value: geometry.frame(in: .scrollView).maxY > geometry.size.height / 2
+            )
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// The day's last practice marked: its light waits for the card to be
+    /// seen. A mark taken off first leaves nothing to light.
+    private func practicesChanged(from before: Int, to now: Int) {
+        guard now >= practicesTotal else {
+            lightWaits = false
+            return
+        }
+        guard !reduceMotion,
+              MyDayBloomRule.lights(from: before, to: now, total: practicesTotal, settled: settled, alreadyLit: litOnce)
+        else { return }
+        lightWaits = true
+        lightIfWaiting(after: 0.2, onScreen: isOnScreen, inView: inView)
+    }
+
+    /// Lights the ring once, when its light is waiting and the card is seen.
+    private func lightIfWaiting(after wait: Double, onScreen: Bool, inView: Bool) {
+        guard lightWaits, onScreen, inView, !reduceMotion else { return }
+        lightWaits = false
+        litOnce = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(wait))
+            lit = true
+            // Let go when it has faded: nothing keeps turning out of sight.
+            try? await Task.sleep(for: .seconds(MyDayRingBloom.duration + 0.3))
+            lit = false
+        }
     }
 
     // MARK: The day
 
     private var dateBlock: some View {
         VStack(alignment: .leading, spacing: 3) {
+            // The person's name, as typed, on one line: it runs the way its
+            // own letters read, and is read with the date as one header.
+            if let shownName {
+                Text(verbatim: shownName)
+                    .diInterfaceFont(.headline, weight: .bold)
+                    .foregroundStyle(Self.paleGold)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .environment(\.layoutDirection, nameReadsRightToLeft(shownName) ? .rightToLeft : .leftToRight)
+            }
             Text(day, format: .dateTime.weekday(.wide))
                 .diInterfaceFont(.title, weight: .heavy)
                 .foregroundStyle(Color.white)
@@ -102,6 +215,16 @@ struct MyDayHero: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("my-day-hero-date")
+    }
+
+    /// The name to show: nil when none was given or only spaces were.
+    private var shownName: String? {
+        name.flatMap(PersonalProfile.cleanName)
+    }
+
+    /// With no letters in the name, the app's own language decides.
+    private func nameReadsRightToLeft(_ text: String) -> Bool {
+        ScriptDirection.isRightToLeft(text, fallbackLanguage: locale.language.languageCode?.identifier)
     }
 
     // MARK: The legend
@@ -193,7 +316,7 @@ struct MyDayHero: View {
             // the reader's own text size), and a second line no wider than
             // the opening is where it sits, in either language.
             VStack(spacing: -2) {
-                MyDayRollingText(text: Text(verbatim: "\(done)"), value: done)
+                MyDayCountUp(value: done)
                     .font(.system(size: 26, weight: .heavy, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(Color.white)
@@ -207,6 +330,133 @@ struct MyDayHero: View {
         }
         .frame(width: 136, height: 136)
         .accessibilityHidden(true)
+        .anchorPreference(key: MyDayRingBounds.self, value: .bounds) { $0 }
+        // Made afresh each time the page comes back: the bands sweep and the
+        // number counts up again.
+        .id(reduceMotion ? 0 : replay)
+    }
+}
+
+/// Where the ring is, for the light behind it.
+private struct MyDayRingBounds: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
+    }
+}
+
+/// Whether at least half of My Day's head is on the screen.
+private struct MyDayHeroInView: PreferenceKey {
+    static let defaultValue = true
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value && nextValue()
+    }
+}
+
+/// When the light behind My Day's ring opens: at the mark that completes the
+/// day's practices, once for the day shown, and only once the page has read
+/// the day (marks read from the phone are not marks made).
+enum MyDayBloomRule {
+    static func lights(from before: Int, to now: Int, total: Int, settled: Bool, alreadyLit: Bool) -> Bool {
+        guard settled, !alreadyLit, total > 0 else { return false }
+        return before == total - 1 && now == total
+    }
+}
+
+/// The soft light that opens once behind My Day's ring when the day's last
+/// practice is marked: slow gold rays and a glow that open out, then fade.
+/// Never shown under Reduce Motion.
+struct MyDayRingBloom: View {
+    /// From opening to gone, in seconds.
+    static let duration = 2.6
+
+    @State private var open = false
+    @State private var fading = false
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [DIColor.goldGlow.opacity(0.45), DIColor.goldGlow.opacity(0)],
+                        center: .center,
+                        startRadius: 8,
+                        endRadius: 112
+                    )
+                )
+            DILightRays(color: DIColor.goldGlow, opacity: 0.3, center: .center)
+        }
+        .frame(width: 240, height: 240)
+        .scaleEffect(open ? 1 : 0.5)
+        .opacity(fading ? 0 : (open ? 1 : 0))
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.9)) { open = true }
+            withAnimation(.easeInOut(duration: 1.3).delay(1.3)) { fading = true }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The number at the ring's centre: it counts up from nothing with the bands
+/// each time the ring is drawn afresh, then rolls with every mark. Under
+/// Reduce Motion it stands at its value.
+struct MyDayCountUp: View {
+    let value: Int
+    /// When the count begins: with the first band.
+    var delay: Double = 0.15
+
+    @State private var counted: Double = 0
+    @State private var counting = true
+    /// The latest count asked for: an earlier one ending does not end it.
+    @State private var run = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Group {
+            if counting && !reduceMotion {
+                MyDayCountingNumber(number: counted)
+            } else {
+                MyDayRollingText(text: Text(verbatim: "\(value)"), value: value)
+            }
+        }
+        .onAppear { count(to: value, over: 0.9, after: delay) }
+        // The day's marks read while it counts: the count goes on to them.
+        .onChange(of: value) { _, newValue in
+            if counting { count(to: newValue, over: 0.6, after: 0) }
+        }
+    }
+
+    private func count(to target: Int, over duration: Double, after wait: Double) {
+        guard !reduceMotion else {
+            counting = false
+            return
+        }
+        run += 1
+        let this = run
+        withAnimation(.easeOut(duration: duration).delay(wait)) {
+            counted = Double(target)
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(wait + duration))
+            if run == this { counting = false }
+        }
+    }
+}
+
+/// A whole number, drawn at the value it is passing through.
+private struct MyDayCountingNumber: View, Animatable {
+    var number: Double
+
+    var animatableData: Double {
+        get { number }
+        set { number = newValue }
+    }
+
+    var body: some View {
+        Text(verbatim: "\(Int(number.rounded()))")
     }
 }
 

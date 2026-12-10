@@ -52,7 +52,9 @@ struct DayTaskEditorView: View {
         self.onSave = onSave
         self.onDelete = onDelete
         let calendar = Calendar.current
-        _title = State(initialValue: task?.title ?? "")
+        // A goal still named after its suggestion shows that name in the
+        // language in use (`GoalSuggestions.shownTitle`).
+        _title = State(initialValue: task.map { GoalSuggestions.shownTitle(of: $0) } ?? "")
         _day = State(initialValue: task?.startDay ?? calendar.startOfDay(for: Date()))
         _repeatRule = State(initialValue: task?.repeatRule ?? .never)
         _remind = State(initialValue: task?.remind ?? false)
@@ -217,7 +219,7 @@ struct DayTaskEditorView: View {
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: DISpacing.sm) {
-                Text(original == nil ? "New task" : "Edit task")
+                Text(original == nil ? "New goal" : "Edit goal")
                     .diInterfaceFont(.headline)
                     .foregroundStyle(DIColor.textPrimary)
                     .multilineTextAlignment(.center)
@@ -287,7 +289,9 @@ struct DayTaskEditorView: View {
 
     private var builtTask: DayTask {
         var task = original ?? DayTask(id: newTaskID, title: "", startDay: day)
-        task.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        // A suggestion's name left as it is goes on following the language;
+        // any other is the person's own.
+        task.title = GoalSuggestions.titleToKeep(title.trimmingCharacters(in: .whitespacesAndNewlines), for: original)
         task.startDay = Calendar.current.startOfDay(for: day)
         task.timing = timing
         task.repeatRule = repeatRule
@@ -348,7 +352,7 @@ struct DayTaskEditorView: View {
                 return
             }
             let event = EKEvent(eventStore: store)
-            event.title = task.title
+            event.title = GoalSuggestions.shownTitle(of: task)
             event.startDate = start
             event.endDate = start.addingTimeInterval(30 * 60)
             event.notes = [task.note, MyDayPlanner.timingText(task.timing, resolved: start)]

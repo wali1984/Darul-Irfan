@@ -2,12 +2,15 @@ import SwiftUI
 
 /// Every setting, in one list. About Darul Irfan App is first (owner,
 /// 2026-12-08: it left the Silsila's rows for the top of Settings; its page
-/// ends with Admin sign-in). Then the order the redesign lists them in:
-/// Language, Location, Prayer calculation and Notifications (one screen for
-/// every alert and reminder); then Appearance, Widgets (how to place them),
-/// the Hijri calendar, Content and storage, and Privacy.
+/// ends with Admin sign-in). Name follows it (owner, 2026-12-09): the name
+/// and gender kept on this phone, in both phases, never the signed-in
+/// account's name. Then the order the redesign lists them in: Language,
+/// Location, Prayer calculation and Notifications (one screen for every
+/// alert and reminder); then Appearance, Widgets (how to place them), the
+/// Hijri calendar, Content and storage, and Privacy.
 enum SettingsEntry: String, CaseIterable, Identifiable {
     case about
+    case name
     case language
     case location
     case prayerCalculation
@@ -24,6 +27,7 @@ enum SettingsEntry: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .about: return "About Darul Irfan App"
+        case .name: return "Name"
         case .language: return "Language"
         case .location: return "Location"
         case .prayerCalculation: return "Prayer calculation"
@@ -39,6 +43,8 @@ enum SettingsEntry: String, CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .about: return "info.circle.fill"
+        // Not the account row's person.fill, so the two never look alike.
+        case .name: return "person.crop.circle.fill"
         case .language: return "globe"
         case .location: return "location.fill"
         case .prayerCalculation: return "clock.fill"
@@ -90,6 +96,11 @@ struct SettingsList: View {
             // The app's own page; Admin sign-in is its last row.
             SettingsRowLink(entry: entry, value: nil) {
                 AboutView(dependencies: dependencies)
+            }
+        case .name:
+            // The name kept on this phone, as typed; nothing when none is.
+            SettingsRowLink(entry: entry, value: appState.settings.profile.shownName.map { Text(verbatim: $0) }) {
+                PersonalNameSettingsView(appState: appState)
             }
         case .language:
             languageRow

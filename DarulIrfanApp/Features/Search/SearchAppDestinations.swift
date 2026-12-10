@@ -31,6 +31,8 @@ enum SearchAppDestination: String, CaseIterable, Identifiable {
     case officialAlerts
     case privacy
     case about
+    /// The name and gender kept on this phone (Settings, after About).
+    case name
 
     var id: String { rawValue }
 
@@ -68,6 +70,7 @@ enum SearchAppDestination: String, CaseIterable, Identifiable {
         // "About Darul Irfan App" is its row, the first of Settings;
         // "About" is the title of its page.
         case .about: return ["About Darul Irfan App", "About"]
+        case .name: return [SettingsEntry.name.title]
         }
     }
 
@@ -104,6 +107,7 @@ enum SearchAppDestination: String, CaseIterable, Identifiable {
         case .officialAlerts: return "dot.radiowaves.left.and.right"
         case .privacy: return "hand.raised.fill"
         case .about: return "info.circle.fill"
+        case .name: return SettingsEntry.name.systemImage
         }
     }
 
@@ -116,7 +120,7 @@ enum SearchAppDestination: String, CaseIterable, Identifiable {
         case .privateGroups:
             return fullApp ? "Halqah" : "More"
         case .settings, .language, .location, .calculation, .manualOffsets, .notifications, .appearance,
-             .hijri, .contentStorage, .officialAlerts, .privacy, .about:
+             .hijri, .contentStorage, .officialAlerts, .privacy, .about, .name:
             return "Settings"
         default:
             return "Tools"
@@ -244,6 +248,8 @@ struct SearchAppDestinationScreen: View {
             PrivacySettingsView(appState: appState, dependencies: dependencies)
         case .about:
             AboutView(dependencies: dependencies)
+        case .name:
+            PersonalNameSettingsView(appState: appState)
         }
     }
 }

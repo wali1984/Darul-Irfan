@@ -18,9 +18,35 @@ app shows two faces (`DarulIrfanApp/App/AppPhase.swift`; on the server `Server/s
 - **The way in.** More > Settings > About Darul Irfan App > Admin sign-in (`AdminAccessView`): Sign in with
   Apple or an invitation code, the same account and the same sign-in My Halqahs uses. About Darul Irfan App is
   the first row of Settings; until 2026-12-08 it was "About Darul Irfan", among the Silsila's rows.
+- **The Halqah section's admins** (owner, 2026-12-09). The Super admin and the Halqahs' Administrators and
+  Admins (by the account's role, or `canManage` in a Halqah of its list) keep the whole Halqah section in
+  Phase 1: once signed in on the Admin sign-in page, they find the Full Halqah section button under "Signed in
+  as" (`AppPhase.isHalqahAdmin`, `AdminAccessView.offersHalqahSection`). Since 21:05 that day it is nowhere
+  else: not on More, for anyone, and an account offered the full app is not shown it for that. Signing out,
+  deleting the account or a refused session takes it away at once, and the Full Halqah section page closes by
+  itself (`FullHalqahSectionView.staysOpen`).
+- **Signing out an account the Our Sheikh visitor sign-in made asks first.** Such an account has no other way
+  to sign in, so once signed out nobody can open it again. Every Sign out it can reach (the Admin sign-in page,
+  the account section of More, of the Halqah tab and of the Full Halqah section) asks "Sign out of this
+  account?" with Sign out and Cancel (`GroupsModel.requestSignOut`, `View.signOutQuestion(for:)`). The phone
+  decides from what it already knows, so the question is asked even before the account's profile has answered,
+  or when the page could not read it: the profile's answer, the phone's own record that its visitor sign-in
+  admitted this member as a guest (`SheikhVisitorStore.admittedGuestMemberID`, read without creating
+  anything), or the profile's last answer kept on the phone for this member (`AppPhase.visitorMemberID`,
+  forgotten on signing out). An account signed in with Apple has none of them and signs out with no question.
 - **Links.** A link or a notice that names a Halqah opens it in the full app. In Phase 1 Our Sheikh's goes to
-  the live stage on the Zikr tab and any other lands on the More tab (`PhaseOneRoutes`). Search leaves the
-  private groups' page out of Phase 1, and "Halqah Zikr live now" on the Zikr tab lists Our Sheikh's alone.
+  the live stage on the Zikr tab, an admin of the Halqah section's opens the Halqah as in the full app, and any
+  other lands on the More tab (`PhaseOneRoutes`). The phone learns who is an admin when the app opens or comes
+  back to the front (`AppPhase.refresh` reads the groups list beside the profile), so a link that opened the app
+  before that, and landed on More, opens its Halqah once the phone knows (`PhaseOneRoutes.awaitedGroup`): only
+  for the account that was signed in when the link came, and never once any account has signed out since, so a
+  member's link does not open for the next admin to sign in (`AppPhase.signOuts`). A
+  Halqah a link opened in Phase 1 closes by itself once the phone no longer holds an admin of the Halqah section
+  (signed out, the account deleted, a refused session, nobody signed in, or the groups list says the account
+  runs nothing), and so does one the full app opened when signing out takes the full app away
+  (`PhaseOneRoutes.keepsLinkedGroup`). Search
+  leaves the private groups' page out of Phase 1, and "Halqah Zikr live now" on the Zikr tab lists Our Sheikh's
+  alone.
 - **The Zikr tab opens on the ayah alone** (owner, 2026-12-08: "Under Zikr tab i still see Quran, Hadith,
   aqwal-e-sheikh tabs on top which needs to be removed and only show ayat and translation"). In Phase 1 the head
   panel is Qur'an 7:205, its Akram-ut-Tarajum translation in the reading language and its reference: no Hadith
@@ -38,8 +64,10 @@ app shows two faces (`DarulIrfanApp/App/AppPhase.swift`; on the server `Server/s
   `SelfAccountabilityView`): seven practices, a mark a day, a month's calendar and count. The person may switch a
   practice off and add their own. The marks are in My Day's file on the phone and are never sent.
 - **Tests.** A UI-test launch (any `--uitesting` argument) shows Phase 1 whatever the simulator holds;
-  `--uitesting-full-app` gives the full app, and `--uitesting-full-app-offered` an offered account with the
-  switch off. `ios-screens DI_SCREENSHOTS=phase1` takes the pictures.
+  `--uitesting-full-app` gives the full app, `--uitesting-full-app-offered` an offered account with the
+  switch off, and `--uitesting-halqah-admin` an admin of the Halqah section, signed in on the Admin sign-in
+  page by a server that answers on the phone (`HalqahAdminFixture`, DEBUG builds only).
+  `ios-screens DI_SCREENSHOTS=phase1` takes the pictures.
 
 ## Phase 1 community features (2026-10-27)
 

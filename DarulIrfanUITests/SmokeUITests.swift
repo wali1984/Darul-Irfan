@@ -26,8 +26,10 @@ final class SmokeUITests: XCTestCase {
     ///
     /// A test run shows Phase 1, as everyone sees the app, whatever the
     /// simulator's last run left behind. `phase` asks for the full app
-    /// ("--uitesting-full-app") or for an account that is offered it with the
-    /// switch still off ("--uitesting-full-app-offered").
+    /// ("--uitesting-full-app"), for an account that is offered it with the
+    /// switch still off ("--uitesting-full-app-offered"), or for an account
+    /// that runs Halqahs, signed in on the Admin sign-in page
+    /// ("--uitesting-halqah-admin").
     private func makeApp(completedOnboarding: Bool = true, phase: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
@@ -137,6 +139,34 @@ final class SmokeUITests: XCTestCase {
         shajra.tap()
         XCTAssertTrue(app.buttons["Close Shajra"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.navigationBars["Your Daily Personal Zikr"].exists)
+    }
+
+    /// Self-accountability (Muhasba), in Your Daily Personal Zikr's look,
+    /// follows the Chain of Transmission and opens My Day in the Zikr tab.
+    /// My Day's Online Zikr card, on a day without its mark, brings the tab
+    /// back to its own top; a day already marked is left as it was found.
+    func testMuhasbaOpensMyDayFromZikr() {
+        let app = makeApp()
+        app.launch()
+        openTab("Zikr", in: app)
+        let muhasba = app.buttons["muhasba-entry"]
+        reveal(muhasba, in: app)
+        XCTAssertTrue(muhasba.label.contains("Self-accountability (Muhasba)"), "The card is named Self-accountability (Muhasba), not \(muhasba.label)")
+        let shajra = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Chain of Transmission")).firstMatch
+        XCTAssertTrue(shajra.exists, "The Zikr tab keeps the Chain of Transmission")
+        XCTAssertGreaterThan(muhasba.frame.minY, shajra.frame.minY, "Self-accountability follows the Chain of Transmission")
+        muhasba.tap()
+        XCTAssertTrue(app.navigationBars["My Day"].waitForExistence(timeout: 10), "The card opens My Day")
+
+        let online = app.buttons["practice-open-online-zikr"]
+        if online.waitForExistence(timeout: 5) {
+            reveal(online, in: app)
+            online.tap()
+            XCTAssertTrue(muhasba.waitForExistence(timeout: 10), "Online Zikr brings the Zikr tab back to its top")
+            XCTAssertFalse(app.navigationBars["My Day"].exists, "My Day leaves the Zikr tab's stack")
+        } else {
+            XCTAssertTrue(app.buttons["practice-online-zikr"].exists, "My Day lists Online Zikr")
+        }
     }
 
     /// Verifies all five tabs exist and are tappable. If the install is fresh
@@ -265,6 +295,7 @@ final class SmokeUITests: XCTestCase {
         openTab("More", in: app)
         let about = app.buttons["settings-about"]
         reveal(about, in: app)
+        XCTAssertFalse(app.buttons["full-halqah-section"].exists, "Only an admin of the Halqah section is shown the Full Halqah section")
         XCTAssertTrue(about.label.contains("About Darul Irfan App"), "The row is named About Darul Irfan App, not \(about.label)")
         XCTAssertLessThan(about.frame.minY, app.buttons["settings-location"].frame.minY,
                           "About Darul Irfan App is the first row of Settings")
@@ -295,6 +326,43 @@ final class SmokeUITests: XCTestCase {
         flip(fullApp, to: "0")
         XCTAssertTrue(app.tabBars.buttons["More"].waitForExistence(timeout: 10), "Off must return to Phase 1")
         XCTAssertFalse(app.tabBars.buttons["Halqah"].exists)
+    }
+
+    /// An admin of the Halqah section ("--uitesting-halqah-admin": an account
+    /// that runs Halqahs, signed in on the Admin sign-in page by
+    /// `HalqahAdminFixture`) finds no Full Halqah section on More (owner,
+    /// 9 December 2026, 21:05). It is under "Signed in as" on the Admin
+    /// sign-in page, reached from About Darul Irfan App, and opens the Halqah
+    /// section on a page of its own. The full app, with My Halqahs on its
+    /// Halqah tab, never shows it.
+    func testAnAdminOpensTheFullHalqahSectionFromAdminSignIn() {
+        let app = makeApp(phase: "--uitesting-halqah-admin")
+        app.launch()
+        openTab("More", in: app)
+        let about = app.buttons["settings-about"]
+        reveal(about, in: app)
+        XCTAssertFalse(app.buttons["full-halqah-section"].exists, "More has no Full Halqah section, for an admin either")
+        about.tap()
+        let adminSignIn = app.buttons["about-admin-sign-in"]
+        reveal(adminSignIn, in: app)
+        adminSignIn.tap()
+        XCTAssertTrue(app.navigationBars["Admin sign-in"].waitForExistence(timeout: 10))
+        let signedIn = app.staticTexts["admin-signed-in"]
+        XCTAssertTrue(signedIn.waitForExistence(timeout: 10), "The admin is signed in on this page")
+        let section = app.buttons["full-halqah-section"]
+        XCTAssertTrue(section.waitForExistence(timeout: 10), "Signed in, an admin finds the Full Halqah section here")
+        XCTAssertTrue(section.label.contains("Full Halqah section"), "The button is named Full Halqah section, not \(section.label)")
+        XCTAssertLessThan(signedIn.frame.minY, section.frame.minY, "The button comes under Signed in as")
+        reveal(section, in: app)
+        section.tap()
+        XCTAssertTrue(app.navigationBars["Halqah"].waitForExistence(timeout: 10), "The button opens the Halqah section")
+
+        app.terminate()
+        app.launchArguments.append("--uitesting-full-app")
+        app.launch()
+        openTab("Halqah", in: app)
+        XCTAssertTrue(app.buttons["settings-about"].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["full-halqah-section"].exists, "The full app has My Halqahs in its place")
     }
 
     // MARK: - Discover and Today (the owner's order of December 2026)
@@ -344,9 +412,10 @@ final class SmokeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["silsila-tasawwuf"].waitForExistence(timeout: 10), "Teachings must list its pages")
     }
 
-    /// Today: the Theme of the day alone under the prayer card, over the
-    /// tools, My Day first; Today's Light names its zikr card Tasbih, on the
-    /// switch and in the card's heading; no Topics section.
+    /// Today: the tools, My Day first, then the Theme of the day alone, just
+    /// above Today's Light (owner's list of 9 December 2026, item 7); Today's
+    /// Light names its zikr card Tasbih, on the switch and in the card's
+    /// heading; no Topics section.
     func testTodayShowsTheThemeOfTheDayAndTasbihInTodaysLight() {
         let app = makeApp()
         app.launch()
@@ -357,7 +426,7 @@ final class SmokeUITests: XCTestCase {
         let myDay = app.buttons["quick-tool-checklist"]
         let duas = app.buttons["quick-tool-hands.and.sparkles"]
         XCTAssertTrue(myDay.waitForExistence(timeout: 5) && duas.exists, "Today must offer its tools")
-        XCTAssertGreaterThan(myDay.frame.minY, theme.frame.minY, "The tools follow the theme of the day")
+        XCTAssertLessThan(myDay.frame.minY, theme.frame.minY, "The theme of the day follows the tools")
         XCTAssertLessThan(myDay.frame.minX, duas.frame.minX, "My Day is the first tool")
 
         // The Tasbih orb above carries the same name: the switch's choice is
@@ -366,6 +435,7 @@ final class SmokeUITests: XCTestCase {
             NSPredicate(format: "label == %@ AND NOT (identifier BEGINSWITH %@)", "Tasbih", "quick-tool-")
         ).firstMatch
         bringIntoView(tasbih, in: app)
+        XCTAssertLessThan(theme.frame.minY, tasbih.frame.minY, "Today's Light follows the theme of the day")
         tasbih.tap()
         waitSelected(tasbih, true)
         XCTAssertTrue(app.buttons["today-zikr-count"].waitForExistence(timeout: 10), "Tasbih must show the day's tasbih")

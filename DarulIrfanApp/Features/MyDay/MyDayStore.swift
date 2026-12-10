@@ -115,18 +115,29 @@ final class MyDayStore {
         return save(candidate: candidate)
     }
 
+    /// One tap: ticks the task on that day, or takes its tick off. A tick
+    /// taken off a goal the reader ticks stays off that day (`GoalTicks`).
     @discardableResult
     func toggleDone(taskID: UUID, on day: Date) -> Bool {
         loadIfNeeded()
         var candidate = document
         guard let index = candidate.tasks.firstIndex(where: { $0.id == taskID }) else { return true }
-        let key = DayKey.make(from: day)
-        if candidate.tasks[index].completedDays.contains(key) {
-            candidate.tasks[index].completedDays.remove(key)
-        } else {
-            candidate.tasks[index].completedDays.insert(key)
-        }
+        candidate.tasks[index] = GoalTicks.toggledByHand(candidate.tasks[index], dayKey: DayKey.make(from: day))
         return save(candidate: candidate)
+    }
+
+    /// Ticks, for the day of `now`, each goal of reciting a passage that
+    /// `reached` says the reader saw read to its end (`GoalTicks.ticking`):
+    /// never one ticked already or unticked by hand that day. True when the
+    /// file changed; the reminders are then planned again.
+    @discardableResult
+    func tickGoalsByApp(at now: Date = Date(), calendar: Calendar = .current, reached: (QuranPassage) -> Bool) -> Bool {
+        loadIfNeeded()
+        guard canRead,
+              let candidate = GoalTicks.ticking(document, at: now, calendar: calendar, reached: reached),
+              save(candidate: candidate) else { return false }
+        NotificationCenter.default.post(name: .myDayGoalsTickedByApp, object: nil)
+        return true
     }
 
     // MARK: Notes
@@ -309,6 +320,13 @@ struct PlannedTask: Identifiable {
     var id: UUID { task.id }
 }
 
+/// A day of the week ahead with the goals first due on it.
+struct UpcomingDay: Identifiable {
+    let day: Date
+    let tasks: [DayTask]
+    var id: Date { day }
+}
+
 /// Works out when a task falls, from the clock or from the day's prayer times.
 enum MyDayPlanner {
     /// The time of `task` on `day`, or nil for an untimed task or when the
@@ -348,6 +366,28 @@ enum MyDayPlanner {
             case (nil, nil): return lhs.task.createdAt < rhs.task.createdAt
             }
         }
+    }
+
+    /// The goals of the `days` days after `day`, Your Goals' "Upcoming": each
+    /// goal once, under the first of those days it falls on, so a goal kept
+    /// every day is not listed seven times. Days with none are left out.
+    static func upcoming(
+        _ tasks: [DayTask],
+        after day: Date,
+        days: Int = 7,
+        calendar: Calendar = .current
+    ) -> [UpcomingDay] {
+        var placed = Set<UUID>()
+        var ahead: [UpcomingDay] = []
+        let start = calendar.startOfDay(for: day)
+        for offset in 1...max(1, days) {
+            guard let date = calendar.date(byAdding: .day, value: offset, to: start) else { continue }
+            let due = tasks.filter { !placed.contains($0.id) && $0.occurs(on: date, calendar: calendar) }
+            guard !due.isEmpty else { continue }
+            placed.formUnion(due.map(\.id))
+            ahead.append(UpcomingDay(day: date, tasks: due))
+        }
+        return ahead
     }
 
     /// The next time a task falls after `now` within the given schedules'
@@ -451,7 +491,7 @@ enum MyDayReminders {
             }
             await notifications.scheduleReminders(
                 id: id,
-                title: task.title,
+                title: reminderTitle(of: task),
                 body: MyDayPlanner.timingText(task.timing, resolved: first),
                 at: fires
             )
@@ -465,4 +505,10 @@ enum MyDayReminders {
     }
 
     static func reminderID(_ taskID: UUID) -> String { "myday.\(taskID.uuidString)" }
+
+    /// A reminder's title: the goal's name as My Day shows it, so a goal
+    /// still named after its suggestion is named in the language in use.
+    static func reminderTitle(of task: DayTask, inUse: Bundle = .main) -> String {
+        GoalSuggestions.shownTitle(of: task, inUse: inUse)
+    }
 }

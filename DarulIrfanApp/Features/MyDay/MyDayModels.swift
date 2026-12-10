@@ -62,6 +62,11 @@ struct DayTask: Codable, Sendable, Identifiable, Equatable {
     /// Days ("yyyy-MM-dd") on which this task was done.
     var completedDays: Set<String> = []
     var createdAt = Date()
+    /// The suggested goal it was made from (`GoalSuggestions`), if any.
+    var suggestion: String?
+    /// Days ("yyyy-MM-dd") whose tick the person took off by hand: the
+    /// reader does not tick the goal again on such a day (`GoalTicks`).
+    var handClearedDays: Set<String> = []
 
     /// Whether the task falls on `day` (any instant within it).
     func occurs(on day: Date, calendar: Calendar = .current) -> Bool {
@@ -216,6 +221,9 @@ extension DayTask {
         note = try? container.decodeIfPresent(String.self, forKey: .note)
         completedDays = (try? container.decodeIfPresent(Set<String>.self, forKey: .completedDays)) ?? []
         createdAt = (try? container.decodeIfPresent(Date.self, forKey: .createdAt)) ?? startDay
+        // Written by builds with Your Goals; an older file has neither.
+        suggestion = try? container.decodeIfPresent(String.self, forKey: .suggestion)
+        handClearedDays = (try? container.decodeIfPresent(Set<String>.self, forKey: .handClearedDays)) ?? []
     }
 }
 

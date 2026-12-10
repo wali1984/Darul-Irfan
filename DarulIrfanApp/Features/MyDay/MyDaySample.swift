@@ -5,9 +5,10 @@ import Foundation
 /// launch argument `--uitesting-my-day-sample`): three weeks of prayer marks
 /// with all four marks among them, a month of practices with one practice of
 /// the person's own among them (so the last 30 days have something to count),
-/// a few fasts and two tasks, so My Day, Self-accountability, the prayer
-/// tracker and the Fasting record are photographed as a person would see
-/// them.
+/// a few fasts, two goals and one suggested goal (with its way to the
+/// Qur'an), and a name for My Day's main card (`nameIfAsked`), so My Day,
+/// Self-accountability, the prayer tracker and the Fasting record are
+/// photographed as a person would see them.
 ///
 /// Written through the real stores, and only where they hold nothing: a day
 /// that carries a mark already is left as it is (but for yesterday's five
@@ -23,6 +24,7 @@ enum MyDaySample {
     private static let readingTask = UUID(uuidString: "6D7944A1-5A4D-4C1B-9E55-000000000001")
     private static let callTask = UUID(uuidString: "6D7944A1-5A4D-4C1B-9E55-000000000002")
     private static let ownPractice = UUID(uuidString: "6D7944A1-5A4D-4C1B-9E55-000000000003")
+    private static let suggestedGoal = UUID(uuidString: "6D7944A1-5A4D-4C1B-9E55-000000000004")
 
     static func seedIfAsked(store: MyDayStore, tracker: any TrackerRepositoryProtocol) async {
         guard ProcessInfo.processInfo.arguments.contains(argument) else { return }
@@ -110,12 +112,34 @@ enum MyDaySample {
                 ),
                 in: &sample
             )
+            // One of Your Goals' suggestions, with its way to the Qur'an; its
+            // name follows the app's language by itself.
+            if let mulk = GoalSuggestions.suggestion(id: "al-mulk-before-sleeping") {
+                var goal = GoalSuggestions.goal(from: mulk, now: now)
+                goal.id = suggestedGoal ?? UUID()
+                place(goal, in: &sample)
+            }
         }
         // What the app saw today, marked the way the app marks.
         store.applyAppMarks(adding: [
             PracticeDayMark(practiceID: PracticeAutoMarks.Source.personalZikr.practiceID, dayKey: key(0)),
             PracticeDayMark(practiceID: PracticeAutoMarks.Source.tilawat.practiceID, dayKey: key(0)),
         ])
+    }
+
+    /// A name under More > Name, so My Day's main card is photographed with
+    /// one: in the app's language, written only where no name is kept or the
+    /// one kept is the sample's own.
+    static func nameIfAsked(appState: AppState) async {
+        guard ProcessInfo.processInfo.arguments.contains(argument) else { return }
+        let urdu = Locale.preferredLanguages.first?.hasPrefix("ur") == true
+        let samples = (english: "Ahmad", urdu: "احمد")
+        let name = urdu ? samples.urdu : samples.english
+        if let kept = appState.settings.profile.shownName,
+           kept == name || (kept != samples.english && kept != samples.urdu) {
+            return
+        }
+        await appState.updateSettings { $0.profile.name = name }
     }
 
     /// A sample task: added once, and afterwards only its name follows the

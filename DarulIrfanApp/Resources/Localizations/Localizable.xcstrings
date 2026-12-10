@@ -17795,6 +17795,40 @@
         }
       }
     },
+    "Sign out of this account?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out of this account?"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اس اکاؤنٹ سے سائن آؤٹ کریں؟"
+          }
+        }
+      }
+    },
+    "This account was made when you joined Our Sheikh's Zikr on this phone. It has no other way to sign in, so after you sign out you cannot open it again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This account was made when you joined Our Sheikh's Zikr on this phone. It has no other way to sign in, so after you sign out you cannot open it again."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یہ اکاؤنٹ اس وقت بنا تھا جب آپ اس فون پر ہمارے شیخ کے ذکر میں شامل ہوئے تھے۔ اس میں سائن اِن کا کوئی اور طریقہ نہیں، اس لیے سائن آؤٹ کے بعد آپ اسے دوبارہ نہیں کھول سکیں گے۔"
+          }
+        }
+      }
+    },
     "Spiritual": {
       "extractionState": "manual",
       "localizations": {
@@ -40815,6 +40849,40 @@
         }
       }
     },
+    "Full Halqah section": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Halqah section"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حلقے کا مکمل حصہ"
+          }
+        }
+      }
+    },
+    "Your Halqahs are in the full Halqah section.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Halqahs are in the full Halqah section."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ کے حلقے «حلقے کا مکمل حصہ» میں ہیں۔"
+          }
+        }
+      }
+    },
     "%lld day": {
       "extractionState": "manual",
       "localizations": {
@@ -43582,6 +43650,822 @@
           "stringUnit": {
             "state": "translated",
             "value": "وقت کے نیچے"
+          }
+        }
+      }
+    },
+    "Gender": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gender"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جنس"
+          }
+        }
+      }
+    },
+    "Gender not set": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not set"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "طے نہیں"
+          }
+        }
+      }
+    },
+    "Male": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Male"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مرد"
+          }
+        }
+      }
+    },
+    "Female": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Female"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خاتون"
+          }
+        }
+      }
+    },
+    "Daily Online Zikr with Sheikh-ul-Mukarram": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily Online Zikr with Sheikh-ul-Mukarram"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شیخ المکرم کے ساتھ روزانہ آن لائن ذکر"
+          }
+        }
+      }
+    },
+    "Recite Qur'an": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recite Qur'an"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تلاوتِ قرآن"
+          }
+        }
+      }
+    },
+    "Nightly Prayer (Tahajjud)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nightly Prayer (Tahajjud)"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تہجد کی نماز"
+          }
+        }
+      }
+    },
+    "Daily Obligatory Prayers (Five Farz Prayers)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily Obligatory Prayers (Five Farz Prayers)"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روزانہ کی فرض نمازیں (پانچوں فرض نمازیں)"
+          }
+        }
+      }
+    },
+    "Tasbih - Astaghfar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasbih - Astaghfar"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسبیح - استغفار"
+          }
+        }
+      }
+    },
+    "Tasbih - Durood Sharif": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasbih - Durood Sharif"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسبیح - درود شریف"
+          }
+        }
+      }
+    },
+    "A name and gender you enter under More stay on this phone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A name and gender you enter under More stay on this phone."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«مزید» میں درج کیا گیا نام اور جنس اسی فون پر رہتے ہیں۔"
+          }
+        }
+      }
+    },
+    "What you do in the app is marked by itself: 30 minutes of Your Daily Personal Zikr, 10 minutes in the Daily Online Zikr with Sheikh-ul-Mukarram, 5 minutes of reciting the Qur'an, all five Farz prayers marked, alone or in congregation, and your number reached on the Tasbih counter for Astaghfar and for Durood Sharif.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you do in the app is marked by itself: 30 minutes of Your Daily Personal Zikr, 10 minutes in the Daily Online Zikr with Sheikh-ul-Mukarram, 5 minutes of reciting the Qur'an, all five Farz prayers marked, alone or in congregation, and your number reached on the Tasbih counter for Astaghfar and for Durood Sharif."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جو معمول آپ ایپ میں ادا کریں اس پر نشان خود لگ جاتا ہے: «آپ کا روزانہ ذاتی ذکر» کے 30 منٹ، «شیخ المکرم کے ساتھ روزانہ آن لائن ذکر» کے 10 منٹ، قرآن کی تلاوت کے 5 منٹ، پانچوں فرض نمازوں پر نشان، اکیلے یا باجماعت، اور استغفار اور درود شریف کے تسبیح کاؤنٹر پر اپنی تعداد پوری کرنا۔"
+          }
+        }
+      }
+    },
+    "Your Goals": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Goals"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ کے اہداف"
+          }
+        }
+      }
+    },
+    "Add a goal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a goal"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ہدف شامل کریں"
+          }
+        }
+      }
+    },
+    "Your own goal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your own goal"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اپنا ہدف"
+          }
+        }
+      }
+    },
+    "Suggested goals": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested goals"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تجویز کردہ اہداف"
+          }
+        }
+      }
+    },
+    "New goal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New goal"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نیا ہدف"
+          }
+        }
+      }
+    },
+    "Edit goal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit goal"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ہدف میں ترمیم"
+          }
+        }
+      }
+    },
+    "Every Friday": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every Friday"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ہر جمعہ"
+          }
+        }
+      }
+    },
+    "Nothing planned for today. Tap + to add a goal.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing planned for today. Tap + to add a goal."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آج کے لیے کچھ طے نہیں۔ ہدف شامل کرنے کے لیے + دبائیں۔"
+          }
+        }
+      }
+    },
+    "Every suggested goal is on your list.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every suggested goal is on your list."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ہر تجویز کردہ ہدف آپ کی فہرست میں شامل ہے۔"
+          }
+        }
+      }
+    },
+    "Open Surah %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Surah %@"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سورۃ %@ کھولیں"
+          }
+        }
+      }
+    },
+    "Open Surah %@, Ayah %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Surah %@, Ayah %lld"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سورۃ %1$@، آیت %2$lld کھولیں"
+          }
+        }
+      }
+    },
+    "Open Surah %@, Ayat %lld-%lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Surah %@, Ayat %lld-%lld"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سورۃ %1$@، آیات %2$lld تا %3$lld کھولیں"
+          }
+        }
+      }
+    },
+    "Give Sadaqah": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give Sadaqah"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صدقہ دیں"
+          }
+        }
+      }
+    },
+    "Offer Nafl prayer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offer Nafl prayer"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نفل نماز ادا کریں"
+          }
+        }
+      }
+    },
+    "Recite Surah Al-Kahf on Friday": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recite Surah Al-Kahf on Friday"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جمعہ کے دن سورۃ الکہف کی تلاوت کریں"
+          }
+        }
+      }
+    },
+    "Recite Surah Al-Mulk before sleeping": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recite Surah Al-Mulk before sleeping"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سونے سے پہلے سورۃ الملک کی تلاوت کریں"
+          }
+        }
+      }
+    },
+    "Recite Ayat al-Kursi before sleeping": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recite Ayat al-Kursi before sleeping"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سونے سے پہلے آیت الکرسی پڑھیں"
+          }
+        }
+      }
+    },
+    "Recite the last two ayat of Surah Al-Baqarah at night": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recite the last two ayat of Surah Al-Baqarah at night"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رات کو سورۃ البقرہ کی آخری دو آیات پڑھیں"
+          }
+        }
+      }
+    },
+    "Be good to your parents": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Be good to your parents"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "والدین کے ساتھ حسنِ سلوک کریں"
+          }
+        }
+      }
+    },
+    "Keep ties with your relatives": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep ties with your relatives"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رشتہ داروں سے صلہ رحمی کریں"
+          }
+        }
+      }
+    },
+    "Read the Silsila's books": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read the Silsila's books"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کتبِ سلسلہ کا مطالعہ کریں"
+          }
+        }
+      }
+    },
+    "A name and gender you enter under Halqah stay on this phone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A name and gender you enter under Halqah stay on this phone."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«حلقہ» میں درج کیا گیا نام اور جنس اسی فون پر رہتے ہیں۔"
+          }
+        }
+      }
+    },
+    "My Day report": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My Day report"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«میرا دن» کی رپورٹ"
+          }
+        }
+      }
+    },
+    "Share report": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share report"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رپورٹ شیئر کریں"
+          }
+        }
+      }
+    },
+    "Quarter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quarter"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سہ ماہی"
+          }
+        }
+      }
+    },
+    "Year": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Year"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سال"
+          }
+        }
+      }
+    },
+    "Previous quarter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous quarter"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پچھلی سہ ماہی"
+          }
+        }
+      }
+    },
+    "Next quarter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next quarter"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اگلی سہ ماہی"
+          }
+        }
+      }
+    },
+    "Previous year": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous year"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پچھلا سال"
+          }
+        }
+      }
+    },
+    "Next year": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next year"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اگلا سال"
+          }
+        }
+      }
+    },
+    "%lld days so far": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld days so far"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اب تک %lld دن"
+          }
+        }
+      }
+    },
+    "%lld day so far": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld day so far"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اب تک %lld دن"
+          }
+        }
+      }
+    },
+    "Self-accountability (Muhasba)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Self-accountability (Muhasba)"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اپنا محاسبہ"
+          }
+        }
+      }
+    },
+    "Your practices · Your goals · Your day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your practices · Your goals · Your day"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ کے معمولات · آپ کے اہداف · آپ کا دن"
+          }
+        }
+      }
+    },
+    "1 ayah": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 ayah"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 آیت"
+          }
+        }
+      }
+    },
+    "1 hadith": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 hadith"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 حدیث"
           }
         }
       }

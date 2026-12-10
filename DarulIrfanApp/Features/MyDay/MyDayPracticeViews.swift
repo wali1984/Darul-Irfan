@@ -82,7 +82,8 @@ struct PracticeAutoMarksNote: View {
                 .accessibilityHidden(true)
             Group {
                 if detailed {
-                    Text("What you do in the app is marked by itself: 30 minutes of Your Daily Personal Zikr, 10 minutes in the live Zikr with Hazrat ji, 5 minutes of reading the Qur'an, all five prayers marked, alone or in congregation, and your number reached on the Tasbih counter for Istighfar and for Durood Sharif.")
+                    // The practices by their names of 9 December 2026.
+                    Text("What you do in the app is marked by itself: 30 minutes of Your Daily Personal Zikr, 10 minutes in the Daily Online Zikr with Sheikh-ul-Mukarram, 5 minutes of reciting the Qur'an, all five Farz prayers marked, alone or in congregation, and your number reached on the Tasbih counter for Astaghfar and for Durood Sharif.")
                 } else {
                     Text("What you do in the app is marked by itself.")
                 }

@@ -6,8 +6,11 @@ import SwiftUI
 /// The fifth tab is More in Phase 1 and Halqah in the full app (`AppPhase`):
 /// the same tab and the same page, which shows My Halqahs only in the full
 /// app. A link or a notice that names a Halqah lands on that tab's root in
-/// Phase 1; Our Sheikh's, which is open to everyone, goes to its live stage
-/// on the Zikr tab.
+/// Phase 1, or opens the Halqah, as in the full app, for an admin of the
+/// Halqah section; Our Sheikh's, which is open to everyone, goes to its live
+/// stage on the Zikr tab (`PhaseOneRoutes`). A Halqah opened that way in
+/// Phase 1 closes by itself once the phone no longer holds such an admin
+/// (`PhaseOneRoutes.keepsLinkedGroup`).
 ///
 /// Five is a hard ceiling, not a preference. iPhone shows at most five tab-bar
 /// items and folds everything after that into a system "More" list — with six
@@ -33,8 +36,18 @@ struct RootView: View {
     /// Changed to bring the Halqah tab back to its root, with the member's
     /// Halqahs at the top, when a notification or a link asks for them.
     @State private var halqahStack = UUID()
-    /// A Halqah a notification opened, shown over the Halqah tab.
+    /// A Halqah a notification opened, shown over the Halqah tab. In Phase 1
+    /// it closes once the phone no longer holds an admin of the Halqah
+    /// section (`PhaseOneRoutes.keepsLinkedGroup`).
     @State private var linkedGroup: LinkedGroup?
+    /// A Halqah a link asked for in Phase 1 before the phone knew this
+    /// account is an admin of the Halqah section (a link that opened the app,
+    /// before `AppPhase.refresh` answered), kept with the account signed in
+    /// when it came: it landed on More, and opens once the phone learns that
+    /// same account is an admin, while the person is still on More and has
+    /// asked for nothing else. Any sign-out drops it
+    /// (`PhaseOneRoutes.awaitedGroup`).
+    @State private var groupAwaitingAdmin: PhaseOneRoutes.AwaitedGroup?
     /// A Markaz report the officers' digest opened, over the Halqah tab.
     @State private var linkedReport: LinkedMarkazReport?
     /// A desktop computer's QR, scanned with the phone's camera: Approve a computer, over the Halqah tab.
@@ -143,6 +156,41 @@ struct RootView: View {
             guard scenePhase == .active else { return }
             await appPhase.refresh()
         }
+        // The phone no longer holds an admin of the Halqah section (signed
+        // out, the account deleted, a refused session, nobody signed in, or
+        // the groups list says the account runs nothing): in Phase 1 a Halqah
+        // a link opened closes first. Then a Halqah link that landed on More
+        // before the phone knew this account runs Halqahs opens now that it
+        // does.
+        .onChange(of: appPhase.isHalqahAdmin) { _, admin in
+            if !PhaseOneRoutes.keepsLinkedGroup(fullApp: appPhase.showsFullApp, halqahAdmin: admin) {
+                linkedGroup = nil
+            }
+            let waiting = groupAwaitingAdmin
+            groupAwaitingAdmin = nil
+            guard selectedTab == .more,
+                  let id = PhaseOneRoutes.awaitedGroup(
+                      waiting, memberID: MemberGroupService.savedMemberID, signOuts: appPhase.signOuts,
+                      fullApp: appPhase.showsFullApp, halqahAdmin: admin
+                  ) else { return }
+            linkedGroup = LinkedGroup(id: id)
+        }
+        // The same when the full app goes (signing out forgets it): an
+        // account of the full app that runs no Halqah keeps no Halqah open
+        // in Phase 1.
+        .onChange(of: appPhase.showsFullApp) { _, fullApp in
+            if !PhaseOneRoutes.keepsLinkedGroup(fullApp: fullApp, halqahAdmin: appPhase.isHalqahAdmin) {
+                linkedGroup = nil
+            }
+        }
+        // Any sign-out drops a Halqah link left waiting on More: it never
+        // opens for the next account.
+        .onChange(of: appPhase.signOuts) { _, _ in
+            groupAwaitingAdmin = nil
+        }
+        .onChange(of: selectedTab) { _, tab in
+            if tab != .more { groupAwaitingAdmin = nil }
+        }
         .sheet(item: $linkedGroup) { group in
             NavigationStack {
                 GroupLinkView(groupID: group.id, dependencies: dependencies)
@@ -179,6 +227,8 @@ struct RootView: View {
     /// rest: the Read tab the reader and ayah, the Zikr screen the session,
     /// Discover the section, and so on.
     private func show(_ route: AppRoute) {
+        // A newer request replaces a Halqah link still waiting on More.
+        groupAwaitingAdmin = nil
         switch route {
         case .today:
             selectedTab = .today
@@ -197,7 +247,7 @@ struct RootView: View {
             router.clear(route)
         case .group(let id):
             router.clear(route)
-            switch PhaseOneRoutes.destination(forGroup: id, fullApp: appPhase.showsFullApp) {
+            switch PhaseOneRoutes.destination(forGroup: id, fullApp: appPhase.showsFullApp, halqahAdmin: appPhase.isHalqahAdmin) {
             case .halqah:
                 selectedTab = .more
                 linkedGroup = LinkedGroup(id: id)
@@ -211,6 +261,11 @@ struct RootView: View {
             case .moreTab:
                 halqahStack = UUID()
                 selectedTab = .more
+                // Opened after all if the phone learns this account runs
+                // Halqahs (`AppPhase.refresh`), for this account only.
+                groupAwaitingAdmin = PhaseOneRoutes.AwaitedGroup(
+                    id: id, memberID: MemberGroupService.savedMemberID, signOuts: appPhase.signOuts
+                )
             }
         case .markazReport(let monthly):
             selectedTab = .more
@@ -238,7 +293,9 @@ private struct LinkedGroup: Identifiable {
 /// Where a link to a Halqah goes ("groups/usa", a Halqah's notice, the
 /// Meeting room bar). The full app opens the Halqah, as it always has. Phase 1
 /// shows no Halqah but Our Sheikh's, which is open to everyone and is joined
-/// on the Zikr tab's live stage; any other lands on the More tab's root.
+/// on the Zikr tab's live stage; any other lands on the More tab's root,
+/// except for an admin of the Halqah section (`AppPhase.isHalqahAdmin`),
+/// whose Halqahs Phase 1 keeps: theirs opens the Halqah, as the full app does.
 enum PhaseOneRoutes {
     enum GroupDestination: Equatable {
         case halqah
@@ -246,9 +303,47 @@ enum PhaseOneRoutes {
         case moreTab
     }
 
-    static func destination(forGroup id: String, fullApp: Bool) -> GroupDestination {
+    static func destination(forGroup id: String, fullApp: Bool, halqahAdmin: Bool = false) -> GroupDestination {
         if fullApp { return .halqah }
-        return id == HalqahStage.ourSheikhID ? .sheikhStage : .moreTab
+        if id == HalqahStage.ourSheikhID { return .sheikhStage }
+        return halqahAdmin ? .halqah : .moreTab
+    }
+
+    /// A link to a Halqah that landed on More while the phone did not yet
+    /// know this account is an admin of the Halqah section, with the account
+    /// it came to.
+    struct AwaitedGroup: Equatable {
+        let id: String
+        /// The member signed in on the phone when the link came; nil for
+        /// nobody (`MemberGroupService.savedMemberID`).
+        let memberID: String?
+        /// How many sign-outs the phone had counted then (`AppPhase.signOuts`).
+        let signOuts: Int
+    }
+
+    /// The Halqah to open of a link that landed on More while the phone did
+    /// not yet know this account is an admin of the Halqah section, now that
+    /// the phone has heard again: the Halqah once it opens for this account
+    /// (`destination` is `.halqah`), and nothing for anyone else. Only for
+    /// the account the link came to, still signed in (`memberID`), with no
+    /// sign-out since (`signOuts`), so a link a member left waiting never
+    /// opens for the next account, nor for one that came with nobody signed
+    /// in.
+    static func awaitedGroup(_ waiting: AwaitedGroup?, memberID: String?, signOuts: Int, fullApp: Bool, halqahAdmin: Bool) -> String? {
+        guard let waiting, let memberID, waiting.memberID == memberID, waiting.signOuts == signOuts,
+              destination(forGroup: waiting.id, fullApp: fullApp, halqahAdmin: halqahAdmin) == .halqah else { return nil }
+        return waiting.id
+    }
+
+    /// Whether a Halqah a link opened (the root's sheet) stays open: in the
+    /// full app, as it always has, and in Phase 1 only while the phone holds
+    /// an admin of the Halqah section (owner, 9 December 2026, 21:05: gone
+    /// by itself after signing out). Once it does not (signed out, the
+    /// account deleted, a refused session, nobody signed in, or the groups
+    /// list says the account runs nothing), the sheet closes, so its
+    /// Members-only sign-in leads nobody to My Halqahs in Phase 1.
+    static func keepsLinkedGroup(fullApp: Bool, halqahAdmin: Bool) -> Bool {
+        fullApp || halqahAdmin
     }
 
     /// The Halqahs the Zikr tab lists under "Halqah Zikr live now": every one

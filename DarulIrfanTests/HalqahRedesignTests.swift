@@ -26,13 +26,14 @@ final class HalqahRedesignTests: XCTestCase {
 
     // MARK: - Settings
 
-    /// About Darul Irfan App first (owner, 2026-12-08), then the brief's
-    /// order, which Language leads.
+    /// About Darul Irfan App first (owner, 2026-12-08), Name right after it
+    /// (owner, 2026-12-09), then the brief's order, which Language leads.
     func testSettingsListAboutFirstThenTheBriefsOrder() {
         XCTAssertEqual(SettingsEntry.allCases.first, .about)
         XCTAssertEqual(SettingsEntry.about.id, "about")
         XCTAssertEqual(SettingsEntry.allCases.map(\.title), [
             "About Darul Irfan App",
+            "Name",
             "Language",
             "Location",
             "Prayer calculation",

@@ -538,8 +538,10 @@ final class SurahReaderViewModel {
             return
         }
         lastPersistedAyahNumber = ayahNumber
-        // Self-accountability marks Tilawat by itself after five minutes of reading.
-        PracticeAutoMarker.shared.readingMoved(at: progress.updatedAt)
+        // Self-accountability marks Tilawat by itself after five minutes of
+        // reading; a goal of reciting a passage that ends at this ayah is
+        // ticked for the day.
+        PracticeAutoMarker.shared.readingMoved(at: progress.updatedAt, surah: surah.id, ayah: ayahNumber)
         await devotionalMetrics.refresh(reference: progress.updatedAt)
     }
 }

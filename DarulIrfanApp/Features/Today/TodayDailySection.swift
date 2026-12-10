@@ -161,7 +161,9 @@ struct TodayDailySection: View {
             TodaySayingCard(
                 aqwal: viewModel.aqwal,
                 picture: viewModel.picture(for: .aqwal),
-                onShare: viewModel.picture(for: .aqwal) == nil ? shareAction(viewModel.aqwalShare()) : nil
+                // Words published alone are shared as the saying; a picture is
+                // shared from its own view.
+                onShare: viewModel.picture(for: .aqwal)?.imageURL == nil ? shareAction(viewModel.aqwalShare()) : nil
             )
         case .dua:
             TodayDuaCard(

@@ -5,9 +5,10 @@ import SwiftUI
 // manually"): today and the 89 days before it, today at the end. Each day
 // shows its weekday, its date and a small gold ring for how much of it is
 // marked; Jumu'ah carries a gold dot. The chosen day sits on an emerald pill
-// that springs from day to day, and everything under the strip shows and
-// changes that day. Over the strip, the chosen day's month and, on any other
-// day, the way back to today.
+// that springs from day to day (under Reduce Motion it fades from one to the
+// other), and everything under the strip shows and changes that day. Over
+// the strip, the chosen day's month and, on any other day, the way back to
+// today.
 
 struct MyDayStripHeader: View {
     let selected: Date
@@ -150,7 +151,7 @@ struct MyDayDayStrip: View {
                 if isSelected {
                     shape
                         .fill(TodayGradients.emerald)
-                        .matchedGeometryEffect(id: "my-day-strip-pill", in: pill)
+                        .matchedGeometryEffect(id: MyDayPillID.strip(dayKey: key(day), reduceMotion: reduceMotion), in: pill)
                         .shadow(color: Color(hex: 0x0B7250).opacity(0.35), radius: 8, y: 4)
                 } else if isToday {
                     shape.strokeBorder(TodayPalette.accent, lineWidth: 1.5)

@@ -16,7 +16,10 @@ import SwiftUI
 /// Friday) and the streak; the Fasting record; the day's tasks; the way to
 /// Private notes. Each part opens its full page from its card. A new day
 /// slides in from the side time moves to (it fades under Reduce Motion).
-/// Works with no account and keeps everything on this device.
+/// Each time the page comes on the screen the head's ring draws afresh, and
+/// the head drifts as the page scrolls past it (owner's list of 9 December
+/// 2026, item 4: "My Day page over all is static and has no effects or
+/// animations"). Works with no account and keeps everything on this device.
 @MainActor
 struct MyDayView: View {
     let dependencies: AppDependencies
@@ -36,7 +39,18 @@ struct MyDayView: View {
     @State private var saveFailed = false
     @State private var editing: DayTask?
     @State private var isAdding = false
+    @State private var showsSuggestions = false
+    @State private var isSharingReport = false
+    /// The page has been on the screen before: coming back, its head's ring
+    /// draws afresh (owner's list of 9 December 2026, item 4).
+    @State private var hasAppeared = false
+    @State private var returns = 0
+    /// The page is on the screen now.
+    @State private var onScreen = false
     @Namespace private var zoom
+    /// The chosen day's capsule in the prayer card's week, which slides from
+    /// one day's card to the next.
+    @Namespace private var weekPill
     @Environment(\.locale) private var locale
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.scenePhase) private var scenePhase
@@ -96,20 +110,40 @@ struct MyDayView: View {
         .navigationTitle("My Day")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // The report of a month, a quarter or a year, beside the plus.
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    isAdding = true
-                } label: {
+                MyDayReportToolbarButton(identifier: "my-day-share-report") { isSharingReport = true }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                MyDayAddGoalMenu(
+                    identifier: "my-day-toolbar-add-goal",
+                    onAddOwn: { isAdding = true },
+                    onSuggest: { showsSuggestions = true }
+                ) {
                     Image(systemName: "plus")
                         .foregroundStyle(DIColor.actionForeground)
                 }
-                .accessibilityLabel("Add a task")
             }
         }
         .sheet(isPresented: $isAdding) {
             NavigationStack {
                 DayTaskEditorView(task: nil, prayerSchedule: { prayerSchedule(on: $0) }) { task in save(task) }
             }
+        }
+        .sheet(isPresented: $showsSuggestions) {
+            NavigationStack {
+                GoalSuggestionsSheet(store: store, dependencies: dependencies, appState: appState) {
+                    refreshReminders()
+                }
+            }
+        }
+        .sheet(isPresented: $isSharingReport) {
+            MyDayReportSheet(
+                store: store,
+                tracker: dependencies.trackerRepository,
+                // Kept on this phone only (More > Name).
+                name: appState.settings.profile.shownName
+            )
         }
         .sheet(item: $editing) { task in
             NavigationStack {
@@ -123,7 +157,12 @@ struct MyDayView: View {
         .onAppear {
             store.loadIfNeeded()
             refreshToday()
+            // Back after leaving the screen (not a second call on the way in).
+            if hasAppeared && !onScreen { returns += 1 }
+            hasAppeared = true
+            onScreen = true
         }
+        .onDisappear { onScreen = false }
         .task {
             await load()
             // From now on a day chosen comes in with its day, not in turns.
@@ -208,6 +247,8 @@ struct MyDayView: View {
         let rises = !introduced
         return VStack(alignment: .leading, spacing: DISpacing.md) {
             hero(proxy)
+                // Drifts and fades as the page scrolls past it.
+                .diParallaxHero()
                 .myDayArrive(delay: 0.04, rises: rises)
             MyDayPracticeCard(
                 store: store,
@@ -228,6 +269,7 @@ struct MyDayView: View {
                 editable: editable,
                 schedule: prayerSchedule(on: noon(of: day)),
                 zoom: zoom,
+                weekPill: weekPill,
                 onSelect: { choose($0) }
             )
             .id(MyDayPart.prayers)
@@ -250,6 +292,7 @@ struct MyDayView: View {
                 isToday: isToday,
                 schedule: { prayerSchedule(on: $0) },
                 onAdd: { isAdding = true },
+                onSuggest: { showsSuggestions = true },
                 onOpen: { editing = $0 },
                 onChanged: { refreshReminders() },
                 onSaveFailed: { saveFailed = true }
@@ -273,6 +316,8 @@ struct MyDayView: View {
     private func hero(_ proxy: ScrollViewProxy) -> some View {
         MyDayHero(
             day: chosenDay,
+            // Kept on this phone only (More > Name).
+            name: appState.settings.profile.name,
             hijriText: dependencies.hijri.hijriDateText(
                 for: isToday ? Date() : noon(of: chosenDay),
                 offsetDays: appState.settings.hijri.dayOffset,
@@ -283,6 +328,9 @@ struct MyDayView: View {
             practicesTotal: store.practices.count,
             prayed: prayers.prayedCount(on: chosenDay),
             fast: store.fast(on: chosenDay),
+            replay: returns,
+            isOnScreen: onScreen,
+            settled: introduced,
             onOpen: { part in
                 if reduceMotion {
                     proxy.scrollTo(part, anchor: .top)
@@ -352,16 +400,21 @@ struct MyDayView: View {
     }
 }
 
-// MARK: - Tasks
+// MARK: - Your Goals
 
-/// The chosen day's tasks on My Day, or on today the week's as well: each
-/// with its done mark, its timing and its note, opened by a tap and deleted
-/// from its menu (a long press) or its own page.
+/// Your Goals (owner's list of 9 December 2026, item 21): the chosen day's
+/// goals, and on today those of the week ahead as well. Each has its tick,
+/// its timing and its note; a tap opens it, and its menu (a long press) edits
+/// or deletes it. A goal made from a suggestion with a passage of the Qur'an
+/// opens that passage from its row. The + adds the person's own goal or one
+/// of the suggested goals; the person's own are not limited in number.
 @MainActor
 struct MyDayTasksCard: View {
     enum Span: String, CaseIterable, Identifiable {
-        case today = "Today"
-        case week = "This week"
+        /// The goals due on the chosen day, repeating ones among them.
+        case daily = "Daily"
+        /// The goals due on the seven days after today.
+        case upcoming = "Upcoming"
         var id: String { rawValue }
     }
 
@@ -369,13 +422,16 @@ struct MyDayTasksCard: View {
     let day: Date
     let isToday: Bool
     let schedule: (Date) -> PrayerDaySchedule?
+    /// A goal of the person's own, in the editor.
     let onAdd: () -> Void
+    /// The suggested goals.
+    let onSuggest: () -> Void
     let onOpen: (DayTask) -> Void
     /// A task was marked or deleted: its reminders follow.
     let onChanged: () -> Void
     let onSaveFailed: () -> Void
 
-    @State private var span: Span = .today
+    @State private var span: Span = .daily
     @Environment(\.locale) private var locale
 
     var body: some View {
@@ -383,48 +439,61 @@ struct MyDayTasksCard: View {
         let done = tasks.filter { $0.isDone(on: day) }.count
         VStack(alignment: .leading, spacing: 12) {
             MyDayCardHeader(
-                titleKey: "Tasks",
-                systemImage: "checklist",
+                titleKey: "Your Goals",
+                systemImage: "target",
                 subtitle: tasks.isEmpty ? nil : Text("\(done) of \(tasks.count)"),
                 value: done,
                 subtitleIdentifier: "my-day-task-count"
             ) {
-                MyDayRoundButton(systemImage: "plus", label: "Add a task", identifier: "my-day-add-task") {
-                    onAdd()
+                MyDayAddGoalMenu(identifier: "my-day-add-task", onAddOwn: onAdd, onSuggest: onSuggest) {
+                    MyDayRoundFace(systemImage: "plus")
                 }
             }
             if isToday {
                 DISegmentedControl(items: Span.allCases, title: { LocalizedStringKey($0.rawValue) }, selection: $span)
                     .accessibilityLabel(Text("Show"))
+                    .accessibilityIdentifier("my-day-goal-span")
             }
             // A new identity for each span, so its list rises in afresh.
             lists
                 .diAppear()
-                .id(isToday ? span : .today)
+                .id(isToday ? span : .daily)
         }
         .myDayCard()
     }
 
     @ViewBuilder
     private var lists: some View {
-        if isToday && span == .week {
-            VStack(alignment: .leading, spacing: 10) {
-                ForEach(weekDays, id: \.self) { weekDay in
-                    dayList(weekDay, header: weekDay.formatted(.dateTime.weekday(.wide).day().month().locale(locale)))
-                }
-            }
+        if isToday && span == .upcoming {
+            upcomingList
         } else {
-            dayList(day, header: nil)
+            dayList(day, header: nil, tasks: store.tasks(on: day))
         }
     }
 
-    private var weekDays: [Date] {
-        let calendar = Calendar.current
-        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: day) }
+    /// The week ahead: each goal under the first of the seven days after
+    /// today it falls on.
+    private var upcomingList: some View {
+        let ahead = MyDayPlanner.upcoming(store.document.tasks, after: day)
+        return VStack(alignment: .leading, spacing: 10) {
+            if ahead.isEmpty {
+                Text("Nothing planned.")
+                    .diInterfaceFont(.subheadline)
+                    .foregroundStyle(DIColor.textMuted)
+                    .padding(.vertical, 4)
+            }
+            ForEach(ahead) { upcoming in
+                dayList(
+                    upcoming.day,
+                    header: upcoming.day.formatted(.dateTime.weekday(.wide).day().month().locale(locale)),
+                    tasks: upcoming.tasks
+                )
+            }
+        }
     }
 
-    private func dayList(_ listDay: Date, header: String?) -> some View {
-        let entries = MyDayPlanner.ordered(store.tasks(on: listDay), on: listDay, schedule: schedule(listDay))
+    private func dayList(_ listDay: Date, header: String?, tasks: [DayTask]) -> some View {
+        let entries = MyDayPlanner.ordered(tasks, on: listDay, schedule: schedule(listDay))
         return VStack(alignment: .leading, spacing: 0) {
             if let header {
                 Text(verbatim: header)
@@ -435,7 +504,7 @@ struct MyDayTasksCard: View {
             if entries.isEmpty {
                 Group {
                     if header == nil && isToday {
-                        Text("Nothing planned for today. Tap + to add a task.")
+                        Text("Nothing planned for today. Tap + to add a goal.")
                     } else {
                         Text("Nothing planned.")
                     }
@@ -457,6 +526,11 @@ struct MyDayTasksCard: View {
                     onOpen(entry.task)
                 }
                 .contextMenu {
+                    Button {
+                        onOpen(entry.task)
+                    } label: {
+                        Label("Edit", systemImage: "pencil")
+                    }
                     Button(role: .destructive) {
                         delete(entry.task)
                     } label: {
@@ -485,7 +559,8 @@ struct MyDayTasksCard: View {
     }
 }
 
-/// One task with its done mark, timing and note.
+/// One goal with its tick, timing and note. A goal made from a suggestion
+/// with a passage of the Qur'an has the way to that passage at its end.
 struct DayTaskRow: View {
     let task: DayTask
     let time: Date?
@@ -506,7 +581,7 @@ struct DayTaskRow: View {
 
             Button(action: onOpen) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: task.title)
+                    Text(verbatim: GoalSuggestions.shownTitle(of: task))
                         .diInterfaceFont(.body)
                         .strikethrough(done)
                         .foregroundStyle(done ? DIColor.textMuted : DIColor.textPrimary)
@@ -530,6 +605,9 @@ struct DayTaskRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(DIPressableStyle())
+            if let passage = GoalSuggestions.passage(of: task) {
+                GoalPassageButton(passage: passage)
+            }
         }
         .accessibilityElement(children: .contain)
     }
