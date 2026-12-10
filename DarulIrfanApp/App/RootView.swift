@@ -175,11 +175,6 @@ struct RootView: View {
                   ) else { return }
             linkedGroup = LinkedGroup(id: id)
         }
-        // Any sign-out drops a Halqah link left waiting on More: it never
-        // opens for the next account.
-        .onChange(of: appPhase.signOuts) { _, _ in
-            groupAwaitingAdmin = nil
-        }
         // The same when the full app goes (signing out forgets it): an
         // account of the full app that runs no Halqah keeps no Halqah open
         // in Phase 1.
@@ -187,6 +182,11 @@ struct RootView: View {
             if !PhaseOneRoutes.keepsLinkedGroup(fullApp: fullApp, halqahAdmin: appPhase.isHalqahAdmin) {
                 linkedGroup = nil
             }
+        }
+        // Any sign-out drops a Halqah link left waiting on More: it never
+        // opens for the next account.
+        .onChange(of: appPhase.signOuts) { _, _ in
+            groupAwaitingAdmin = nil
         }
         .onChange(of: selectedTab) { _, tab in
             if tab != .more { groupAwaitingAdmin = nil }
