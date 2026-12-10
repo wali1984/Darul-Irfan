@@ -283,17 +283,61 @@ final class ZikrTabTests: XCTestCase {
                        "Live in the evening is Daily Zikr, though the Tahajjud zikr begins next")
         XCTAssertEqual(OurSheikhCard.named(isLive: false, counting: nil, at: lateEvening), .daily)
 
-        XCTAssertEqual(OurSheikhCard.nameKey(.daily), "Daily Zikr")
+        XCTAssertEqual(OurSheikhCard.nameKey(.daily), "Daily Online Zikr")
         XCTAssertEqual(OurSheikhCard.nameKey(.tahajjud), "Tahajjud Zikr")
     }
 
     /// The one Join names the session the heading names; one who leads Our
     /// Sheikh sees Start.
     func testTheJoinNamesTheSessionTheHeadingNames() {
-        XCTAssertEqual(OurSheikhCard.joinKey(.daily, starts: false), "Join Daily Zikr")
-        XCTAssertEqual(OurSheikhCard.joinKey(.daily, starts: true), "Start Daily Zikr")
+        XCTAssertEqual(OurSheikhCard.joinKey(.daily, starts: false), "Join Daily Online Zikr")
+        XCTAssertEqual(OurSheikhCard.joinKey(.daily, starts: true), "Start Daily Online Zikr")
         XCTAssertEqual(OurSheikhCard.joinKey(.tahajjud, starts: false), "Join Tahajjud Zikr")
         XCTAssertEqual(OurSheikhCard.joinKey(.tahajjud, starts: true), "Start Tahajjud Zikr")
+    }
+
+    /// The card calls Daily Zikr "Daily Online Zikr" in its heading, its Join
+    /// and its Start (owner, 2026-12-09), in English and in Urdu. The Tahajjud
+    /// zikr's words on the card stay, and so do the old keys, which the Join
+    /// form, Today, My Halqahs, the reminders and the widgets still use.
+    func testTheCardCallsDailyZikrDailyOnlineZikrInEnglishAndUrdu() throws {
+        let card = [
+            OurSheikhCard.nameKey(.daily),
+            OurSheikhCard.joinKey(.daily, starts: false),
+            OurSheikhCard.joinKey(.daily, starts: true),
+        ]
+        XCTAssertEqual(card, ["Daily Online Zikr", "Join Daily Online Zikr", "Start Daily Online Zikr"])
+        XCTAssertEqual(OurSheikhCard.name(.daily), String(localized: "Daily Online Zikr"))
+        XCTAssertEqual(OurSheikhCard.name(.tahajjud), String(localized: "Tahajjud Zikr"))
+
+        // English is the catalogue's key. Where the English strings hold
+        // their keys, as the old Join's shows, the card's are there as well.
+        let missing = "<missing>"
+        if let english = Bundle.main.path(forResource: "en", ofType: "lproj").flatMap({ Bundle(path: $0) }),
+           english.localizedString(forKey: "Join Daily Zikr", value: missing, table: nil) != missing {
+            for key in card {
+                XCTAssertEqual(english.localizedString(forKey: key, value: missing, table: nil), key, key)
+            }
+        }
+
+        let urdu = try XCTUnwrap(Bundle.main.path(forResource: "ur", ofType: "lproj").flatMap { Bundle(path: $0) })
+        let expected = [
+            // The card's own words for Daily Zikr.
+            "Daily Online Zikr": "روزانہ آن لائن ذکر",
+            "Join Daily Online Zikr": "روزانہ آن لائن ذکر میں شامل ہوں",
+            "Start Daily Online Zikr": "روزانہ آن لائن ذکر شروع کریں",
+            // The Tahajjud zikr's, on the same card, as they were.
+            "Tahajjud Zikr": "تہجد ذکر",
+            "Join Tahajjud Zikr": "تہجد ذکر میں شامل ہوں",
+            "Start Tahajjud Zikr": "تہجد ذکر شروع کریں",
+            // The old keys, used on the other screens, as they were.
+            "Daily Zikr": "روزانہ ذکر",
+            "Join Daily Zikr": "روزانہ ذکر میں شامل ہوں",
+            "Start Daily Zikr": "روزانہ ذکر شروع کریں",
+        ]
+        for (key, value) in expected {
+            XCTAssertEqual(urdu.localizedString(forKey: key, value: missing, table: nil), value, key)
+        }
     }
 
     /// Under the countdown: the other session and its next start in this
@@ -313,6 +357,14 @@ final class ZikrTabTests: XCTestCase {
 
         let urdu = OurSheikhCard.otherLine(other, timeZone: TestDates.newYork, locale: Locale(identifier: "ur"))
         XCTAssertTrue(urdu.contains("\u{2066}"), "In Urdu the clock is a left-to-right run of its own")
+
+        // Daily Zikr, when the Tahajjud zikr is the one counted to, is named
+        // as the card names it.
+        let dailyNext = OurSheikhCard.Other(which: .daily, start: start)
+        XCTAssertEqual(
+            OurSheikhCard.otherLine(dailyNext, timeZone: TestDates.newYork, locale: locale),
+            "\(String(localized: "Daily Online Zikr")) · \(clock)"
+        )
     }
 
     // MARK: - Joining

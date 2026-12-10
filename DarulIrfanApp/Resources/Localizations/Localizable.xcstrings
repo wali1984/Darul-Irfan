@@ -2242,6 +2242,40 @@
         }
       }
     },
+    "Join Daily Online Zikr": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join Daily Online Zikr"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روزانہ آن لائن ذکر میں شامل ہوں"
+          }
+        }
+      }
+    },
+    "Start Daily Online Zikr": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Daily Online Zikr"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روزانہ آن لائن ذکر شروع کریں"
+          }
+        }
+      }
+    },
     "Guided Zikr": {
       "extractionState": "manual",
       "localizations": {
@@ -16006,6 +16040,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "روزانہ ذکر"
+          }
+        }
+      }
+    },
+    "Daily Online Zikr": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily Online Zikr"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روزانہ آن لائن ذکر"
           }
         }
       }

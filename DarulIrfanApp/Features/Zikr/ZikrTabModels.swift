@@ -164,25 +164,33 @@ enum OurSheikhCard {
     }
 
     /// The session the card's small heading and its Join name: the one that
-    /// is live ("Tahajjud Zikr" before 07:00 in Pakistan, "Daily Zikr"
-    /// otherwise), or else the one it counts to. Daily Zikr with neither.
+    /// is live ("Tahajjud Zikr" before 07:00 in Pakistan, "Daily Online
+    /// Zikr" otherwise), or else the one it counts to. Daily Zikr with
+    /// neither.
     static func named(isLive: Bool, counting: Counting?, at now: Date) -> SheikhLiveZikr.Session {
         if isLive { return SheikhLiveZikr.session(at: now) }
         return counting?.which ?? .daily
     }
 
-    /// The session's name, as a catalogue key.
+    // The card calls Daily Zikr "Daily Online Zikr" in its heading, its Join
+    // and Start and the line under its countdown (owner, 2026-12-09: "Rename
+    // Daily Zikr card heading to Daily Online Zikr"). These keys are the
+    // card's own: "Daily Zikr", "Join Daily Zikr" and "Start Daily Zikr" stay
+    // as they are for the Join form, Today, My Halqahs, the reminders, the
+    // widgets and the Watch.
+
+    /// The session's name on the card, as a catalogue key.
     static func nameKey(_ which: SheikhLiveZikr.Session) -> String {
         switch which {
-        case .daily: return "Daily Zikr"
+        case .daily: return "Daily Online Zikr"
         case .tahajjud: return "Tahajjud Zikr"
         }
     }
 
-    /// The session's name in the app's language.
+    /// The session's name on the card, in the app's language.
     static func name(_ which: SheikhLiveZikr.Session) -> String {
         switch which {
-        case .daily: return String(localized: "Daily Zikr")
+        case .daily: return String(localized: "Daily Online Zikr")
         case .tahajjud: return String(localized: "Tahajjud Zikr")
         }
     }
@@ -191,7 +199,7 @@ enum OurSheikhCard {
     /// heading names. One who leads Our Sheikh sees "Start" before it begins.
     static func joinKey(_ which: SheikhLiveZikr.Session, starts: Bool) -> String {
         switch which {
-        case .daily: return starts ? "Start Daily Zikr" : "Join Daily Zikr"
+        case .daily: return starts ? "Start Daily Online Zikr" : "Join Daily Online Zikr"
         case .tahajjud: return starts ? "Start Tahajjud Zikr" : "Join Tahajjud Zikr"
         }
     }
