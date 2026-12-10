@@ -105,8 +105,21 @@ writes with `--write`, and each leaves the seed alone where it is not as the ste
    names its place, its old and new text and how often the old stands there; nothing is written unless
    every place is as listed. Writes `book_pages.json`, `library_items.json` and `book_links.json`, and
    `verify_arabic.py` lets them change there only.
+10. `fix_asrar_honorifics.py` - the honorific marks of the English Asrar-at-Tanzil book pages
+   (`asrar-<surah>-en`) written out as the app writes them everywhere else (`asrar_honorific_fixes.json`;
+   content 72, 10 December 2026): "Prophet-SAW", "Prophets^AS", "Companions-RAU", "Mālik-RUA",
+   "Qatada RA", "Kulsum(RA)", "YūsufAS" become "Prophet (Sall Allah-o Alaihi wa Sallam)",
+   "Prophets (Alaihim as-Salam)", "Companions (Radi Allah-o Anhum)", "Mālik (Rahmat Ullah Alaihi)" and so
+   on, 7,448 marks on 1,564 pages of 106 books. The form is the one the same book's passages in the Qur'an
+   reader (`quran_tafsir.json`) write at that place where they hold it in the mark's own family (6,968);
+   elsewhere the page's own mark by the word's number and gender (431); 36 places are put right, each with
+   its reason (women given "Anhu", a plural given a singular form, "Messengers-SAW", "Companions-RUA",
+   Abū Bakr Ṣiddīq with -RUA, a mark misplaced on Thamūd); 13 were read by hand. Only the capitals
+   subtitle "(PROPHET NŪḤ AS)" keeps its mark. Each page is pinned by the sha256 of its text before and
+   after. Writes `book_pages.json` only: no link's words hold a mark, and the tafsir passages, the
+   translations and every Arabic letter stay as they are.
 
-Steps 3, 4, 5, 6, 7, 8 and 9 can be run again on their own result: they say all is in and write nothing.
+Steps 3, 4, 5, 6, 7, 8, 9 and 10 can be run again on their own result: they say all is in and write nothing.
 Run again after a later step, an earlier one finds some of its links changed (step 7 makes whole
 links of pieces that steps 4 and 6 put) and writes nothing: to build again, run them all in this
 order from the register. Then
