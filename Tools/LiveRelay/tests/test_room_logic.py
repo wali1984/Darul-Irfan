@@ -2546,6 +2546,61 @@ check("a stage moved by a typed cue counts as life: the hour runs from it",
 check("38 min deaf mid-Zikr (18 November): not ended", quiet["deaf"] == 0, f"{quiet}")
 check("no lease: the hour's end is not sent", quiet["standby"] == 0, f"{quiet}")
 
+
+# 9 December: the room opened again at 12:18 and was joined with its speaker
+# reading on; Paltalk sent digital zero for 7 h 25 min, through the whole
+# Tahajjud and Haleem9's typed stages. A host's typed stage in a live Zikr with
+# nothing heard since the join is a join that cannot hear: it is joined again.
+def deaf_room(audio="silent", cue_round=30, rounds=260, live=True):
+    chat = [[] for _ in range(rounds)]
+    if cue_round is not None:
+        chat[cue_round] = [("ghazi_faiz", "2nd latifa")]
+    relay, calls, clock = build([IN] * rounds, speaker=[True], chat=chat, platform_live=live, stage="latifa-1")
+    if audio == "loud":
+        relay.room_audio = loud(clock)
+    elif audio == "chime":
+        relay.room_audio.last_sound = clock.now + 2  # one second of Paltalk's chime just after the join, then nothing
+    elif audio == "heard-then-quiet":
+        relay.room_audio.last_sound = clock.now + 20  # heard once joined (the room's Zikr), then a long Muraqaba
+    else:
+        relay.room_audio.last_sound = clock.now - 7 * 3600  # last heard before this join
+    left = []
+    pt.leave_room = lambda view, name: (left.append(clock.now - relay.joined_at if relay.joined_at else None), True)[1]
+    run(relay)
+    return relay, calls, left
+
+
+said_lines.clear()
+relay, calls, left = deaf_room()
+check("9 Dec: a typed stage in a live Zikr never heard since the join (speaker on): the room is joined again, once",
+      len(left) == 1 and said("[speaker] rejoining the room (left it): a host's typed stage, and nothing heard in") == 1,
+      f"leaves={left}")
+check("...not before REJOIN_QUIET s in the room", left and left[0] is not None and left[0] >= ra.REJOIN_QUIET, f"leaves={left}")
+relay, calls, left = deaf_room(audio="chime")
+check("a chime 2 s into the join and nothing since: still a join that cannot hear (joined again once, at REJOIN_QUIET)",
+      len(left) == 1 and left[0] is not None and ra.REJOIN_QUIET <= left[0] < ra.REJOIN_QUIET + 10, f"leaves={left}")
+relay, calls, left = deaf_room(audio="loud")
+check("the same typed stage in a room heard throughout: never left", left == [], f"leaves={left}")
+relay, calls, left = deaf_room(audio="heard-then-quiet")
+check("a room heard after the join and silent since (a Muraqaba): never left", left == [], f"leaves={left}")
+relay, calls, left = deaf_room(cue_round=None)
+check("a silent live room with no typed stage (an early opening): never left (the hour's end is for it)", left == [],
+      f"leaves={left}")
+relay, calls, left = deaf_room(live=False)
+check("9 Dec 19:00: the typed stage starts the Zikr in the silent room, and the room is joined again once",
+      calls["start"] == 1 and len(left) == 1, f"starts={calls['start']} leaves={left}")
+relay, calls, left = deaf_room(live=False, cue_round=None)
+check("no Zikr live and no typed stage: a silent room is never left (whatever its opening starts)", left == [],
+      f"starts={calls['start']} leaves={left}")
+relay, calls, clock = build([IN] * 3, platform_live=True, stage="latifa-1")
+run(relay)
+relay.joined, relay.joined_at, relay.typed_cue_at = "room open", clock.now - 60, clock.now - 5
+relay.room_audio.last_sound = clock.now - 7 * 3600
+check("a typed stage 60 s into a silent join: not yet (REJOIN_QUIET)", not relay._deaf_join(clock.now))
+relay.typed_cue_at = relay.joined_at - 5
+clock.now += ra.REJOIN_QUIET
+check("a typed stage before the join only: not a sign", not relay._deaf_join(clock.now))
+
 ra.log = _real_log
 
 ra.DUA_FILE.unlink(missing_ok=True)

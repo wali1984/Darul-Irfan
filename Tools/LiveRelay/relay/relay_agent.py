@@ -61,6 +61,7 @@ RECONNECT_RESTART = 240.0  # seconds of Paltalk's "Reconnecting" dialog before t
 RECONNECT_SEEN = 45.0
 PALTALK_RESTART_EVERY = 900.0  # and not again this soon
 REJOIN_QUIET = 90.0  # ...but only this long when a live Zikr's room is silent and its speaker not on (T09: 7 silent minutes)
+JOIN_CHIME = 5.0     # seconds after a join or a speaker press whose sound may be Paltalk's own chime, not the room (9 Dec 12:18: one second of it)
 # A speaker seen on during this join that reads off again is most likely the
 # room closing: Paltalk greys the icon some 26 s before its "not open" notice
 # (D10, D11, D13 closings, each pressed into). It is pressed only if still off
@@ -759,6 +760,7 @@ class Relay:
         self.platform_last_ended = 0.0  # ...and when the platform says it last ended one (lastEnded; kept over restarts)
         self.reopen_said = 0.0          # the join the reopening's hold was logged for
         self.quiet_ended = False        # the last session was ended for an hour without sound: a new one needs sound only
+        self.typed_cue_at = 0.0         # when a host's typed stage was last taken from the chat (_deaf_join)
         self.platform_stage: str | None = None
         self.stage_set_at = 0.0     # when this relay last set the stage itself
         self.heard_at: dict[str, float] = {}  # stage -> when the picker gave it
@@ -1226,6 +1228,8 @@ class Relay:
                 await self._prove_room(fresh)
             elif self.joined and self.speaker_state is not True and (self.speaker_tries >= SPEAKER_TRIES or self._unheard(now)):
                 await self._recover_room(now)
+            elif self._deaf_join(now):
+                await self._recover_room(now, deaf=True)
             # The session's end (_session_end) is watch_session's alone, once
             # a second: this round's `now` can be a minute old by here, and a
             # cue sent from it would hold up the room, chat and speaker.
@@ -1346,6 +1350,27 @@ class Relay:
         # join says the silence is the relay's, not the room's.
         return (self.speaker_state is False or self.speaker_tries > 0
                 or self.room_audio.last_sound < self.joined_at)
+
+    def _deaf_join(self, now: float) -> bool:
+        """A live Zikr's room joined with its speaker reading on, a host's
+        typed stage taken since the join, and not one sound heard since it:
+        the silence is the relay's. 9 December: the room was opened again at
+        12:18 (New York) and joined, its icon on; Paltalk sent digital zero
+        from then on, 7 h 25 min, through the whole Tahajjud and Haleem9's 14
+        typed stages - every screen and YouTube carried silence, and the
+        rejoin (_recover_room) was only for a speaker that reads off. In 68
+        sessions (9 Nov - 9 Dec, 722 typed stages in a live room) this was
+        seen only on 10-13 November and 9 December: Tahajjuds led aloud for
+        20 minutes or more that the relay did not hear.
+        A typed stage is the Zikr being led; a quiet room without one (an
+        early opening, a Muraqaba after sound) is left alone. A second of
+        sound at the join or at a press of the speaker may be Paltalk's own
+        chime, not the room's (JOIN_CHIME)."""
+        heard_from = max(self.joined_at, self.speaker_fixed_at) + JOIN_CHIME
+        return (bool(self.joined) and (self.platform_is_live or self.platform_live)
+                and self.typed_cue_at > self.joined_at
+                and self.room_audio.last_sound < heard_from
+                and now - self.joined_at >= REJOIN_QUIET)
 
     def _open_room(self, now: float) -> tuple[str, bool]:
         """Why the open room's Zikr may start now ("" for not yet), and
@@ -1721,14 +1746,16 @@ class Relay:
             f"{'; no more presses - a rejoin follows' if self.speaker_tries >= SPEAKER_TRIES else ''}")
         self.speaker_state = None if not back else False
 
-    async def _recover_room(self, now: float) -> None:
+    async def _recover_room(self, now: float, deaf: bool = False) -> None:
         """The speaker could not be switched on after SPEAKER_TRIES presses:
         after REJOIN_AFTER seconds in the room, leave it and join again (a
         half-drawn room comes back whole), at most once in REJOIN_EVERY
         seconds - and never while a Zikr is live and the room is heard. A
         live Zikr's room with its speaker not on and a silent minute waits
-        only REJOIN_QUIET: listeners are hearing nothing meanwhile."""
-        wait = REJOIN_QUIET if self._unheard(now) else REJOIN_AFTER
+        only REJOIN_QUIET: listeners are hearing nothing meanwhile. `deaf`:
+        its speaker reads on, but a host's typed stage came and nothing has
+        been heard since the join (_deaf_join)."""
+        wait = REJOIN_QUIET if deaf or self._unheard(now) else REJOIN_AFTER
         if now - self.joined_at < wait or now - self.rejoined_at < REJOIN_EVERY:
             return
         if self.platform_is_live and now - self.room_audio.last_sound < 60:
@@ -1737,9 +1764,12 @@ class Relay:
         # The walk inside the thread too: on the event loop it held up the
         # listeners' sound for as long as it took.
         left = await asyncio.to_thread(lambda: pt.leave_room(pt.look(), self.room))
-        log(f"[speaker] rejoining the room ({'left it' if left else 'could not find its close button'})")
+        why = (f"a host's typed stage, and nothing heard in {(now - self.joined_at) / 60:.0f} min since the join"
+               " with the speaker on" if deaf else "")
+        log(f"[speaker] rejoining the room ({'left it' if left else 'could not find its close button'})"
+            + (f": {why}" if why else ""))
         if left:
-            self._left("rejoining: the speaker could not be switched on")
+            self._left("rejoining: " + (why or "the speaker could not be switched on"))
             self.last_join_try = now - 60  # join on the next round
 
     async def _icon_becomes(self, icon, wanted: bool, seconds: float) -> bool:  # noqa: ANN001
@@ -1834,6 +1864,7 @@ class Relay:
             if stage in self.cues_done and not returning:
                 continue  # the same cue again (a redraw, or a repeat)
             self.cues_done.add(stage)
+            self.typed_cue_at = time.time()
             log(f"cue from {sender}: {text[:60]!r} -> {stage}" + (" (the return)" if returning else ""))
             asyncio.ensure_future(self._typed_cue(stage, text, self.generation))
         for sender, text in fresh:
