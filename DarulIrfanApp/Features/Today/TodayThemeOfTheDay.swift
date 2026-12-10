@@ -134,19 +134,24 @@ enum TodayThemeCounts {
         return shown
     }
 
-    /// One part in the app's language.
-    static func text(_ part: Part) -> String {
+    /// One part in the app's language, the number in Western digits in every
+    /// language (`GoalText.format`).
+    static func text(_ part: Part, inUse strings: Bundle = .main) -> String {
         switch part {
         case .ayat(let count):
-            return count == 1 ? String(localized: "1 ayah") : String(localized: "\(count) ayahs")
+            return count == 1 ? GoalText.format("1 ayah", inUse: strings) : GoalText.format("%lld ayahs", count, inUse: strings)
         case .hadith(let count):
-            return count == 1 ? String(localized: "1 hadith") : String(localized: "\(count) hadith")
+            return count == 1 ? GoalText.format("1 hadith", inUse: strings) : GoalText.format("%lld hadith", count, inUse: strings)
         }
     }
 
-    static func line(for topic: Topic) -> String? {
-        let shown = parts(for: topic)
-        return shown.isEmpty ? nil : shown.map(text).joined(separator: " · ")
+    static func line(for topic: Topic, inUse strings: Bundle = .main) -> String? {
+        line(parts(for: topic), inUse: strings)
+    }
+
+    /// The parts on one line, or nothing when there are none.
+    static func line(_ shown: [Part], inUse strings: Bundle = .main) -> String? {
+        shown.isEmpty ? nil : shown.map { text($0, inUse: strings) }.joined(separator: " · ")
     }
 }
 

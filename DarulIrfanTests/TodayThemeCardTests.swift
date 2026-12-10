@@ -42,6 +42,22 @@ final class TodayThemeCardTests: XCTestCase {
         XCTAssertEqual(TodayThemeCounts.line(for: topic("narrations", hadith: ["a|1|1", "a|1|2"])), "2 hadith")
     }
 
+    /// In Urdu the numbers are Western digits, as everywhere in the app:
+    /// "9 آیات · 24 احادیث", never Eastern Arabic or Persian digits.
+    func testTheCountKeepsWesternDigitsInUrdu() throws {
+        let path = Bundle.main.path(forResource: "ur", ofType: "lproj")
+        try XCTSkipIf(path == nil, "The Urdu strings are not visible to this test host")
+        let urdu = try XCTUnwrap(path.flatMap { Bundle(path: $0) })
+        XCTAssertEqual(TodayThemeCounts.line([.ayat(9), .hadith(24)], inUse: urdu), "9 آیات · 24 احادیث")
+        XCTAssertEqual(TodayThemeCounts.line([.ayat(1), .hadith(1)], inUse: urdu), "1 آیت · 1 حدیث")
+        let line = try XCTUnwrap(TodayThemeCounts.line([.ayat(1234567890), .hadith(9876543210)], inUse: urdu))
+        XCTAssertTrue(line.contains("1234567890") && line.contains("9876543210"), line)
+        XCTAssertFalse(
+            line.unicodeScalars.contains { (0x0660...0x0669).contains($0.value) || (0x06F0...0x06F9).contains($0.value) },
+            line
+        )
+    }
+
     // MARK: - The day
 
     /// The day is counted in the Gregorian calendar in the phone's time
