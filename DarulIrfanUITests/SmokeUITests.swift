@@ -309,12 +309,15 @@ final class SmokeUITests: XCTestCase {
 
     /// An account that is offered the full app finds the switch at the end of
     /// Settings, off. On brings the Halqah tab back; off returns to More.
+    /// Since Name joined Settings, the switch can open behind the floating
+    /// tab bar, where it still counts as hittable and a tap reaches the tab
+    /// bar instead: each flip first brings it clear of the tab bar.
     func testTheSwitchTurnsTheFullAppOnAndOff() {
         let app = makeApp(phase: "--uitesting-full-app-offered")
         app.launch()
         openTab("More", in: app)
         let fullApp = app.switches["full-app-switch"]
-        reveal(fullApp, in: app)
+        bringIntoView(fullApp, in: app)
         XCTAssertEqual(fullApp.value as? String, "0", "The switch starts off: Phase 1 until it is turned on")
 
         flip(fullApp, to: "1")
@@ -322,7 +325,7 @@ final class SmokeUITests: XCTestCase {
         XCTAssertFalse(app.tabBars.buttons["More"].exists)
         XCTAssertEqual(app.tabBars.buttons.count, fullAppTabLabels.count)
 
-        reveal(fullApp, in: app)
+        bringIntoView(fullApp, in: app)
         flip(fullApp, to: "0")
         XCTAssertTrue(app.tabBars.buttons["More"].waitForExistence(timeout: 10), "Off must return to Phase 1")
         XCTAssertFalse(app.tabBars.buttons["Halqah"].exists)
