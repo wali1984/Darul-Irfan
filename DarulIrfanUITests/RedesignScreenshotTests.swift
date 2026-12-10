@@ -21,6 +21,8 @@ import XCTest
 /// after midnight included; then Today with My Day the first tool and the
 /// Theme of the day alone below Today's Light, Updates without Posts, Personal Zikr's
 /// sequence, and the next-prayer Live Activity at the phone's own time.
+/// DI_SCREENSHOTS=book-format takes the book pages and articles the layout
+/// pass of 10 December 2026 changed (bookFormatTour).
 /// Required routes and reading endpoints assert
 /// their presence; screenshots remain available on failure.
 final class RedesignScreenshotTests: XCTestCase {
@@ -57,7 +59,7 @@ final class RedesignScreenshotTests: XCTestCase {
 
     override func setUpWithError() throws {
         try XCTSkipUnless(
-            ["1", "books", "shajra", "today", "audit", "silsila", "practice", "pages", "settings", "companion", "companion-fixes", "timezone", "resources", "guide-recovery", "parahs", "reader-controls", "reader-audit", "reader-performance", "reader-position", "halqah-resources", "personal-history", "appearance-controls", "notification-choices", "tasbih-preset", "teaching-resources", "reading-controls", "audio-follow", "audio-transport", "halqah-history", "halqah-duas", "dua-race", "sheikh-stage", "pdf-controls", "halqah-schedule", "picture-refresh", "directory-detail", "recording-library", "playback-choices", "phase1", "more-discover", "posts-notices", "myday", "leader", "prayer-focus"].contains(ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] ?? ""),
+            ["1", "books", "shajra", "today", "audit", "silsila", "practice", "pages", "settings", "companion", "companion-fixes", "timezone", "resources", "guide-recovery", "parahs", "reader-controls", "reader-audit", "reader-performance", "reader-position", "halqah-resources", "personal-history", "appearance-controls", "notification-choices", "tasbih-preset", "teaching-resources", "reading-controls", "audio-follow", "audio-transport", "halqah-history", "halqah-duas", "dua-race", "sheikh-stage", "pdf-controls", "halqah-schedule", "picture-refresh", "directory-detail", "recording-library", "playback-choices", "phase1", "more-discover", "posts-notices", "myday", "leader", "prayer-focus", "book-format"].contains(ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] ?? ""),
             "Screenshots run only in the ios-screens workflow"
         )
         continueAfterFailure = true
@@ -357,6 +359,10 @@ final class RedesignScreenshotTests: XCTestCase {
             // Dhuhr where the card is. Updates lists the platform's own feed.
             app.launchArguments.append(focusClock("12:40"))
         }
+        if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "book-format" {
+            bookFormatTour()
+            return
+        }
         app.launch()
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "playback-choices" {
             playbackChoicesTour()
@@ -643,6 +649,63 @@ final class RedesignScreenshotTests: XCTestCase {
         // Leave Read on the Quran, as a fresh install opens it.
         scrollToTop()
         _ = tap(button("Quran"))
+    }
+
+    /// The pages the books' layout pass changed (BookFormattingPassTests), each
+    /// opened where "Keep reading" leaves it: a front page set centred, a
+    /// quotation over its translation, a row of stars as a section break with
+    /// a poem's title over its verse, a long verse line in halves, and a
+    /// translated speech's credit in Urdu and English. The app is opened anew
+    /// for each, told (in the arguments' defaults) which work was read last and
+    /// at which page.
+    private func bookFormatTour() {
+        let opening = app.launchArguments
+        let pages: [(item: String, page: Int?, name: String)] = [
+            ("uploads-books-naqoosh-e-haq", 3, "front-page"),
+            ("uploads-books-tareeq-e-saluk-fi-adab-e-shayuk", 162, "pairs"),
+            ("uploads-books-tareeq-e-saluk-fi-adab-e-shayuk", 16, "pairs-two"),
+            ("uploads-books-rah-nawerd-e-shauk-2", 168, "breaks-verse"),
+            ("book-ocr-dil-darwaza", 9, "verse-halves"),
+            ("what-is-tasawwuf-ur", nil, "credit-urdu"),
+            ("what-is-tasawwuf", nil, "credit-english"),
+        ]
+        for entry in pages {
+            app.terminate()
+            app.launchArguments = opening + ["-library.lastBook", entry.item]
+            if let page = entry.page {
+                app.launchArguments += ["-bookText.page.\(entry.item)", "\(page)", "-library.book.choice.\(entry.item)", "text"]
+            }
+            app.launch()
+            guard app.tabBars.buttons.firstMatch.waitForExistence(timeout: 180) else {
+                shot("\(entry.name)-no-tab-bar")
+                continue
+            }
+            pause(4)
+            closePopup()
+            selectTab(1)
+            pause(2)
+            scrollToTop()
+            _ = tap(button("Books"))
+            pause(3)
+            let card = onScreen(app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", label("Keep reading"))))
+            guard tap(card) else {
+                shot("\(entry.name)-no-keep-reading")
+                continue
+            }
+            pause(4)
+            if entry.page != nil {
+                // The book's page: its gold button opens the text where it was left.
+                let read = onScreen(app.buttons.matching(NSPredicate(
+                    format: "label BEGINSWITH[c] %@ OR label BEGINSWITH[c] %@", label("Keep reading"), label("Read in App")
+                )))
+                if !tap(read) {
+                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).tap()
+                }
+                pause(6)
+            }
+            shot(entry.name)
+            scrollShots(entry.name, count: 2)
+        }
     }
 
     /// The Shajra: the Zikr tab's button under the ayah, the chain it opens
