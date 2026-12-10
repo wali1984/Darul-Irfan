@@ -6,8 +6,9 @@ import SwiftUI
 /// The fifth tab is More in Phase 1 and Halqah in the full app (`AppPhase`):
 /// the same tab and the same page, which shows My Halqahs only in the full
 /// app. A link or a notice that names a Halqah lands on that tab's root in
-/// Phase 1; Our Sheikh's, which is open to everyone, goes to its live stage
-/// on the Zikr tab.
+/// Phase 1, or opens the Halqah, as in the full app, for an admin of the
+/// Halqah section; Our Sheikh's, which is open to everyone, goes to its live
+/// stage on the Zikr tab (`PhaseOneRoutes`).
 ///
 /// Five is a hard ceiling, not a preference. iPhone shows at most five tab-bar
 /// items and folds everything after that into a system "More" list — with six
@@ -197,7 +198,7 @@ struct RootView: View {
             router.clear(route)
         case .group(let id):
             router.clear(route)
-            switch PhaseOneRoutes.destination(forGroup: id, fullApp: appPhase.showsFullApp) {
+            switch PhaseOneRoutes.destination(forGroup: id, fullApp: appPhase.showsFullApp, halqahAdmin: appPhase.isHalqahAdmin) {
             case .halqah:
                 selectedTab = .more
                 linkedGroup = LinkedGroup(id: id)
@@ -238,7 +239,9 @@ private struct LinkedGroup: Identifiable {
 /// Where a link to a Halqah goes ("groups/usa", a Halqah's notice, the
 /// Meeting room bar). The full app opens the Halqah, as it always has. Phase 1
 /// shows no Halqah but Our Sheikh's, which is open to everyone and is joined
-/// on the Zikr tab's live stage; any other lands on the More tab's root.
+/// on the Zikr tab's live stage; any other lands on the More tab's root,
+/// except for an admin of the Halqah section (`AppPhase.isHalqahAdmin`),
+/// whose Halqahs Phase 1 keeps: theirs opens the Halqah, as the full app does.
 enum PhaseOneRoutes {
     enum GroupDestination: Equatable {
         case halqah
@@ -246,9 +249,10 @@ enum PhaseOneRoutes {
         case moreTab
     }
 
-    static func destination(forGroup id: String, fullApp: Bool) -> GroupDestination {
+    static func destination(forGroup id: String, fullApp: Bool, halqahAdmin: Bool = false) -> GroupDestination {
         if fullApp { return .halqah }
-        return id == HalqahStage.ourSheikhID ? .sheikhStage : .moreTab
+        if id == HalqahStage.ourSheikhID { return .sheikhStage }
+        return halqahAdmin ? .halqah : .moreTab
     }
 
     /// The Halqahs the Zikr tab lists under "Halqah Zikr live now": every one

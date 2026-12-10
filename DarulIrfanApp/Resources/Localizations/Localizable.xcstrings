@@ -40594,6 +40594,40 @@
         }
       }
     },
+    "Full Halqah section": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Halqah section"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حلقے کا مکمل حصہ"
+          }
+        }
+      }
+    },
+    "Your Halqahs are in the full Halqah section.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Halqahs are in the full Halqah section."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ کے حلقے «حلقے کا مکمل حصہ» میں ہیں۔"
+          }
+        }
+      }
+    },
     "%lld day": {
       "extractionState": "manual",
       "localizations": {

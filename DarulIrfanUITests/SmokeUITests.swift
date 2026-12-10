@@ -26,8 +26,9 @@ final class SmokeUITests: XCTestCase {
     ///
     /// A test run shows Phase 1, as everyone sees the app, whatever the
     /// simulator's last run left behind. `phase` asks for the full app
-    /// ("--uitesting-full-app") or for an account that is offered it with the
-    /// switch still off ("--uitesting-full-app-offered").
+    /// ("--uitesting-full-app"), for an account that is offered it with the
+    /// switch still off ("--uitesting-full-app-offered"), or for an account
+    /// that runs Halqahs ("--uitesting-halqah-admin").
     private func makeApp(completedOnboarding: Bool = true, phase: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
@@ -265,6 +266,7 @@ final class SmokeUITests: XCTestCase {
         openTab("More", in: app)
         let about = app.buttons["settings-about"]
         reveal(about, in: app)
+        XCTAssertFalse(app.buttons["full-halqah-section"].exists, "Only an admin of the Halqah section is shown the Full Halqah section")
         XCTAssertTrue(about.label.contains("About Darul Irfan App"), "The row is named About Darul Irfan App, not \(about.label)")
         XCTAssertLessThan(about.frame.minY, app.buttons["settings-location"].frame.minY,
                           "About Darul Irfan App is the first row of Settings")
@@ -295,6 +297,29 @@ final class SmokeUITests: XCTestCase {
         flip(fullApp, to: "0")
         XCTAssertTrue(app.tabBars.buttons["More"].waitForExistence(timeout: 10), "Off must return to Phase 1")
         XCTAssertFalse(app.tabBars.buttons["Halqah"].exists)
+    }
+
+    /// An admin of the Halqah section ("--uitesting-halqah-admin": an account
+    /// that runs Halqahs) finds the Full Halqah section button at the top of
+    /// More in Phase 1, and it opens the Halqah section on a page of its own.
+    /// The full app, with My Halqahs on its Halqah tab, never shows it.
+    func testAnAdminOpensTheFullHalqahSectionFromMore() {
+        let app = makeApp(phase: "--uitesting-halqah-admin")
+        app.launch()
+        openTab("More", in: app)
+        let section = app.buttons["full-halqah-section"]
+        XCTAssertTrue(section.waitForExistence(timeout: 10), "An admin finds the Full Halqah section on More")
+        XCTAssertTrue(section.label.contains("Full Halqah section"), "The button is named Full Halqah section, not \(section.label)")
+        XCTAssertLessThan(section.frame.minY, app.buttons["settings-about"].frame.minY, "The button comes before Settings")
+        section.tap()
+        XCTAssertTrue(app.navigationBars["Halqah"].waitForExistence(timeout: 10), "The button opens the Halqah section")
+
+        app.terminate()
+        app.launchArguments.append("--uitesting-full-app")
+        app.launch()
+        openTab("Halqah", in: app)
+        XCTAssertTrue(app.buttons["settings-about"].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["full-halqah-section"].exists, "The full app has My Halqahs in its place")
     }
 
     // MARK: - Discover and Today (the owner's order of December 2026)

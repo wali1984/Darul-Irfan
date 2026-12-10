@@ -9,7 +9,10 @@ import SwiftUI
 ///
 /// In Phase 1 (`AppPhase`) the tab is named More and My Halqahs is not
 /// shown. Everything else on the page is the same, and the people who are
-/// offered the full app turn it back on with the last row of Settings.
+/// offered the full app turn it back on with the last row of Settings. An
+/// admin of the Halqah section finds the Full Halqah section button in its
+/// place, which opens My Halqahs and the account on a page of their own
+/// (`FullHalqahSectionView`).
 ///
 /// What left, on the owner's word of 2026-12-08: the Silsila's pages (to
 /// Discover › Silsila), and the person's own practice, which Phase 1 listed
@@ -41,9 +44,15 @@ struct MoreTabView: View {
                     HalqahBrandHeader()
                         .diAppear()
 
-                    if MemberGroupsFeature.isEnabled && AppPhase.shared.showsFullApp {
+                    switch Self.top(AppPhase.shared) {
+                    case .myHalqahs:
                         MyHalqahsSection(model: groups, dependencies: dependencies)
                             .diAppear(delay: 0.05)
+                    case .halqahSectionButton:
+                        FullHalqahSectionLink(dependencies: dependencies)
+                            .diAppear(delay: 0.05)
+                    case .nothing:
+                        EmptyView()
                     }
 
                     settingsSection
@@ -83,6 +92,23 @@ struct MoreTabView: View {
                 await groups.checkAgain()
             }
         }
+    }
+
+    /// What sits under the brand header.
+    enum Top: Equatable {
+        /// The full app: My Halqahs.
+        case myHalqahs
+        /// Phase 1, for an admin of the Halqah section: the Full Halqah
+        /// section button (`AppPhase.showsHalqahSectionButton`).
+        case halqahSectionButton
+        /// Phase 1, for everyone else.
+        case nothing
+    }
+
+    static func top(_ phase: AppPhase) -> Top {
+        guard MemberGroupsFeature.isEnabled else { return .nothing }
+        if phase.showsFullApp { return .myHalqahs }
+        return phase.showsHalqahSectionButton ? .halqahSectionButton : .nothing
     }
 
     /// Every setting, in one list: the Halqah notices in Notifications are
