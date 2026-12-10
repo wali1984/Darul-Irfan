@@ -46,8 +46,8 @@ final class GroupsModel {
     /// The member's own name, as their Halqah's admins and the meeting room
     /// show it.
     var displayName: String?
-    /// Signed in only as a public Our Sheikh visitor: the tab offers Sign in
-    /// with Apple for the invitation-only Halqahs.
+    /// Signed in with an account the public Our Sheikh visitor sign-in made
+    /// (see `isPlainVisitor`).
     var isVisitor = false
     var isSavingName = false
     var nameError: String?
@@ -87,6 +87,21 @@ final class GroupsModel {
         case .signedOut, .loading: return false
         }
     }
+
+    /// An admin of the Halqah section (`AppPhase.isHalqahAdmin`), from what
+    /// this page loaded: the Super admin, an Admin or Administrator of one
+    /// of the Halqahs, or someone offered the full app. An account the Our
+    /// Sheikh visitor sign-in made counts like any other.
+    var isHalqahAdmin: Bool {
+        AppPhase.isHalqahAdmin(signedIn: memberID != nil, role: role, groups: groups, fullApp: appPhase.isOffered)
+    }
+
+    /// Signed in only as a public Our Sheikh visitor, with nothing to run:
+    /// offered Sign in with Apple for the invitation-only Halqahs. An
+    /// account the visitor sign-in made that is an admin of the Halqah
+    /// section is not offered it, since signing in with Apple would make
+    /// another account, without its Halqahs.
+    var isPlainVisitor: Bool { isVisitor && !isHalqahAdmin }
 
     func start() async { await refresh() }
 
@@ -141,6 +156,7 @@ final class GroupsModel {
                 list.groups.filter { $0.id != "our-sheikh" }
             role = list.role ?? .member
             signedIn = list.signedIn
+            appPhase.heard(role: role, groups: groups)
             phase = .ready
             let profileRevision = nameRevision
             do {
@@ -285,7 +301,17 @@ final class GroupsModel {
         } catch is CancellationError {
             return
         } catch {
-            if !Task.isCancelled { phase = .failed(error.localizedDescription) }
+            guard !Task.isCancelled else { return }
+            // The account and its sign-in are gone, and only the Our Sheikh
+            // visitor's key could not be taken off the phone: nobody is
+            // signed in here any more, so what the account left goes too.
+            let stillSignedIn = await service.isSignedIn
+            guard stillSignedIn else {
+                clearAccount()
+                noticesModel.reset()
+                return
+            }
+            phase = .failed(error.localizedDescription)
         }
     }
 
