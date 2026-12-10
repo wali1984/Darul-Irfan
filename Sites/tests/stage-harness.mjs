@@ -44,12 +44,13 @@ export const LEADERS = [
   { key: "haleem", heading: "Zikr led by Khalifa-e-Majaz", name: "Haleem" },
 ];
 
-/** A platform whose state the test sets: live or not, the stage now, and who leads (state.leader: a key, or none known). */
+/** A platform whose state the test sets: live or not, the stage now, and who leads (state.leader: a key, or none known).
+ *  state.stageAt, when set, is the stage's own start (an ISO time) in place of the fixed one. */
 export function mockPlatform() {
   const state = { live: true, stageID: "maiyyat", isTest: false, picture: PICTURE, startedAt: "2026-11-09T23:23:19.305Z", calls: 0, leader: null };
   let at = 0;
   const stage = () => state.stageID
-    ? { stageID: state.stageID, title: TITLES[state.stageID]?.[0] ?? state.stageID, titleUr: TITLES[state.stageID]?.[1] ?? "", ...(ARABIC[state.stageID] ? { arabic: ARABIC[state.stageID] } : {}), at: new Date(Date.UTC(2026, 10, 10, 0, 0, at)).toISOString() }
+    ? { stageID: state.stageID, title: TITLES[state.stageID]?.[0] ?? state.stageID, titleUr: TITLES[state.stageID]?.[1] ?? "", ...(ARABIC[state.stageID] ? { arabic: ARABIC[state.stageID] } : {}), at: state.stageAt ?? new Date(Date.UTC(2026, 10, 10, 0, 0, at)).toISOString() }
     : null;
   const env = {
     CLOSED_DOMAINS: "naqshbandiaowaisiah.us",

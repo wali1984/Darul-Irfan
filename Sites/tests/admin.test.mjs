@@ -293,7 +293,17 @@ test("every other site is unchanged; North America only swaps its Halqah (and it
     // Owner 2026-12-10, on purpose: the stage picture's faces come from the site itself (src/faces.js), not
     // from Google; the same faces, the same rules (stage.test.mjs holds the files to that).
     .replace(/<style>\/\* The stage picture's faces, from the site itself \*\/[\s\S]*?<\/style>/,
-      '<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@500;600&family=Amiri:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">');
+      '<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@500;600&family=Amiri:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">')
+    // 72's review of the stage in the apps (2026-12-10), on purpose: the stage picture's sky holds no more dots
+    // than 1920x1080, a late joiner's Shajra starts on the room's line (and steps with Reduce Motion), and a
+    // framed page sends a heartbeat (stage.test.mjs holds all three). Set aside; the rest must be the same.
+    .replace("const r = Math.min(devicePixelRatio || 1, Math.sqrt(2073600 / Math.max(1, innerWidth * innerHeight)));", "const r = devicePixelRatio || 1;")
+    .replace(/^  const preview = ([^\n]*);\n([\s\S]*?)^  show\(\);\n/m, "$2  show();\n  const preview = $1;\n")
+    .replace("    const before = shown;\n", "")
+    .replace(/    if \(shown !== before && !preview\) requestAnimationFrame\([^\n]*\n/, "")
+    .replace(/  \/\/ The Shajra as the room has it[\s\S]*?(?=  show\(\);\n)/, "")
+    .replace(/    \/\/ A heartbeat for whoever holds this page in a frame[\s\S]*?    function beat\(\) \{[^\n]*\n/, "")
+    .replace(" show(); beat(); }", " show(); }").replace("    beat();\n", "");
   for (const [host, paths, northAmerica] of pages) {
     for (const path of paths) {
       const request = () => new Request(`https://${host}${path}`);

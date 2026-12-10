@@ -359,6 +359,62 @@ try {
     state.leader = null;
   });
 
+  await check("the apps' stage (72's review, 2026-12-10): the sky holds 1920x1080 dots at most, a late joiner's Shajra is on the room's line, Reduce Motion steps it, the heartbeat reaches the app through ?fit=1", async () => {
+    state.live = true; go("shajra");
+    // The Shajra's pace, as the page itself has it (stage.js's SHAJRA_PER_LINE).
+    const PER_LINE = Number((await (await sites.worker.fetch(new Request("https://oursheikh.wajidali.us/broadcast"), platform.env)).text()).match(/PER_LINE = ([\d.]+);/)[1]);
+    assert.ok(PER_LINE > 3 && PER_LINE < 5, String(PER_LINE));
+    const roll = page => page.evaluate(() => {
+      const lines = document.querySelector("#b-stage .lines"), y = new DOMMatrixReadOnly(getComputedStyle(lines).transform).m42;
+      return { delay: lines.style.animationDelay, run: lines.classList.contains("run"), y, line: lines.children[1].offsetTop - lines.children[0].offsetTop };
+    });
+    // On time: the roll waits its second, as before. Twenty seconds late: it is where the room is.
+    state.stageAt = new Date().toISOString();
+    const now = await open(oursheikh.base, "/broadcast?halqah=our-sheikh", { width: 1920, height: 1080 });
+    const onTime = await roll(now);
+    assert.ok(onTime.run && parseFloat(onTime.delay) > 0 && parseFloat(onTime.delay) <= 1, JSON.stringify(onTime));
+    assert.ok(onTime.y > -onTime.line, JSON.stringify(onTime));
+    await now.context().close();
+    state.stageAt = new Date(Date.now() - 20000).toISOString();
+    const late = await open(oursheikh.base, "/broadcast?halqah=our-sheikh", { width: 1920, height: 1080 });
+    const lateRoll = await roll(late);
+    assert.ok(lateRoll.run && parseFloat(lateRoll.delay) <= -18 && parseFloat(lateRoll.delay) > -21, JSON.stringify(lateRoll));
+    assert.ok(lateRoll.y <= -3 * lateRoll.line, JSON.stringify(lateRoll));
+    // The sky: one dot a pixel at 1920x1080, as the relay captures it.
+    assert.deepEqual(await late.evaluate(() => [document.getElementById("sky").width, document.getElementById("sky").height]), [1920, 1080]);
+    await late.context().close();
+    // Reduce Motion: no animation, the lines step to the room's line and on from there.
+    state.stageAt = new Date(Date.now() - (5 * PER_LINE + 1.5) * 1000).toISOString();
+    const still = await open(oursheikh.base, "/broadcast?halqah=our-sheikh", { width: 1920, height: 1080, reducedMotion: "reduce" });
+    const first = await roll(still);
+    assert.ok(!first.run, JSON.stringify(first));
+    assert.ok(Math.abs(first.y + 5 * first.line) <= 2, JSON.stringify(first));
+    await still.waitForTimeout(PER_LINE * 1000 + 600);
+    const next = await roll(still);
+    assert.ok(Math.abs(next.y + 6 * next.line) <= 2, JSON.stringify(next));
+    await still.context().close();
+    // A drawn-ahead picture for the relay is left as it was: held at ?roll=, never moved by the clock.
+    const held = await open(oursheikh.base, "/broadcast?stage=shajra&roll=0", { width: 1920, height: 1080 });
+    assert.equal((await roll(held)).delay, "");
+    await held.context().close();
+    // A phone's web view at 3x, the size of a 16:9 box, holding ?fit=1 (the apps): the stage's sky stays
+    // 1920x1080 dots, and the page's heartbeat reaches the app through the frame in between.
+    state.stageAt = undefined;
+    const context = await browser.newContext({ viewport: { width: 390, height: 219 }, deviceScaleFactor: 3 });
+    const app = await context.newPage();
+    app.on("pageerror", e => errors.push(`app frame: ${e.message}`));
+    await app.addInitScript(() => { window.WebSocket = class { constructor() { this.readyState = 1; } send() {} close() {} }; });
+    await app.setContent(`<style>html,body{margin:0}iframe{border:0;width:390px;height:219px}</style>
+      <script>window.beats = []; addEventListener("message", e => window.beats.push(e.data));</script>
+      <iframe src="${oursheikh.base}/broadcast?fit=1&halqah=our-sheikh"></iframe>`);
+    await app.waitForFunction(() => window.beats.length >= 2, null, { timeout: 12000 });
+    const beats = await app.evaluate(() => window.beats);
+    for (const b of beats) { assert.deepEqual(Object.keys(b).sort(), ["at", "ok", "type"]); assert.equal(b.type, "darul-irfan-stage"); assert.equal(b.ok, true); }
+    const stage = app.frames().find(f => /\/broadcast\?halqah=/.test(f.url()));
+    assert.deepEqual(await stage.evaluate(() => [devicePixelRatio, document.getElementById("sky").width, document.getElementById("sky").height]), [3, 1920, 1080]);
+    await context.close();
+  });
+
   assert.deepEqual(errors, []);
   console.log(`\n${passed.length} checks passed; screenshots in ${shots}`);
 } finally {

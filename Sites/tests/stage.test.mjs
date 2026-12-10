@@ -214,6 +214,28 @@ test("the apps' stage: ?source=live follows the live feed's source, ?fit=1 holds
   }
 });
 
+test("the apps' stage after 72's review (2026-12-10): a sky of 1920x1080 dots at most, the Shajra from the stage's own start, a heartbeat for the frame", async () => {
+  const page = await get("oursheikh.wajidali.us", "/broadcast?leader=live&source=live");
+  // The sky: no more dots than 1920x1080 whatever the screen (a phone at 3x drew 5760x3240); every other page's sky is as it was.
+  assert.ok(page.includes("const r = Math.min(devicePixelRatio || 1, Math.sqrt(2073600 / Math.max(1, innerWidth * innerHeight)));"));
+  assert.ok(!page.includes("const r = devicePixelRatio || 1;"));
+  assert.ok((await get("oursheikh.wajidali.us")).includes("const r = devicePixelRatio || 1;"));
+  // The Shajra follows the stage's "at", at the page's own pace, and never on a picture drawn ahead of time.
+  assert.match(page, /PER_LINE = 3\.8;/);
+  assert.ok(page.includes("if (shown !== before && !preview) requestAnimationFrame(() => requestAnimationFrame(() => followShajra(h && h.stage)));"));
+  assert.ok(page.includes("const began = Date.parse(s && s.at), from = Number.isFinite(began) && began <= Date.now() ? began : Date.now();"));
+  // preview is read by show(), so it is there before show() first runs.
+  assert.ok(page.indexOf("const preview = null;") > 0 && page.indexOf("const preview = null;") < page.indexOf("\n  show();\n"));
+  // The heartbeat: only to a frame's holder, only the time, after each good answer.
+  assert.ok(page.includes('function beat() { if (parent !== window) parent.postMessage({ type: "darul-irfan-stage", ok: true, at: Date.now() }, "*"); }'));
+  assert.ok(page.includes("show(); beat(); }"));
+  for (const code of scripts(page)) assert.doesNotThrow(() => new Function(code));
+  // ?fit=1 passes on its own frame's heartbeat, and nothing else.
+  const fit = await get("oursheikh.wajidali.us", "/broadcast?fit=1&leader=live&source=live");
+  assert.ok(fit.includes('if (e.source === frame.contentWindow && e.data && e.data.type === "darul-irfan-stage" && parent !== window) parent.postMessage(e.data, "*");'));
+  for (const code of scripts(fit)) assert.doesNotThrow(() => new Function(code));
+});
+
 test("the stage picture's faces come from the site itself, Google's own files and rules: nothing from a third party (owner's apps, 2026-12-10)", async () => {
   const { readFile } = await import("node:fs/promises");
   const pages = ["/broadcast", "/broadcast?leader=live&source=live", "/broadcast?stage=latifa-2", "/broadcast?strip=sheikh", "/broadcast?strip=source-app"];

@@ -9,7 +9,7 @@ import { FACES_CSS } from "./faces.js";
 import { animatedLogo, esc, QURAN_FONT, shell, SKY_SCRIPT, STYLE as STAGE_BASE } from "./layout.js";
 import SHAJRA from "./content/shajra.json";
 
-import { STAGES, STAGE_SCRIPT, STAGE_STYLE, stageScreen } from "./stage.js";
+import { SHAJRA_PER_LINE, STAGES, STAGE_SCRIPT, STAGE_STYLE, stageScreen } from "./stage.js";
 
 const STYLE = `${QURAN_FONT}
 .now .arabic{font-family:IndoPakQuran,Amiri,serif}
@@ -152,6 +152,12 @@ function sourceBox(source) {
 }
 // The stage picture's faces from the site itself (src/faces.js): the apps show this page, with nothing from a third party.
 const FACES = `<style>${FACES_CSS}</style>`;
+// The stage picture's sky holds no more dots than a 1920x1080 picture: the apps draw the page at
+// 1920x1080 in a frame, and a phone's 3x screen made the canvas 5760x3240 (above what WebKit allows).
+// The relay captures at 1920x1080 with one dot a pixel, so its pictures are drawn as before.
+const SKY_DOTS = "const r = devicePixelRatio || 1;";
+if (SKY_SCRIPT.split(SKY_DOTS).length !== 2) throw new Error("the sky's dots are not where they were");
+const STAGE_SKY = SKY_SCRIPT.replace(SKY_DOTS, "const r = Math.min(devicePixelRatio || 1, Math.sqrt(2073600 / Math.max(1, innerWidth * innerHeight)));");
 
 export function broadcastPage(site, initial, halqahID, preview = null, leader = null, source = null) {
   const sheikh = halqahID === "our-sheikh";
@@ -171,11 +177,12 @@ ${stageScreen("b-stage", "", { rail: false })}
 ${sheikh ? `<header class="mast"><i class="rule"></i>${animatedLogo(`${MAST.logo}px`)}<div class="words"><b>Silsila Naqshbandia Owaisiah</b><span class="bar"></span><small>${esc(site.region)}</small></div><i class="rule r"></i></header>` : ""}
 <div class="brandline">${sheikh ? "Silsila " : ""}Naqshbandia Owaisiah · ${esc(site.region)}</div>${sheikh && source === "live" ? `\n<div class="source" id="b-source" hidden></div>` : sheikh && sourceBox(source) ? `\n${sourceBox(source)}` : ""}
 <script type="application/json" id="initial">${state}</script>
-<script>${SKY_SCRIPT}${STAGE_SCRIPT}
+<script>${STAGE_SKY}${STAGE_SCRIPT}
 (() => {
   const $ = id => document.getElementById(id);
   let data = JSON.parse($("initial").textContent), shown = null;
   const leader = ${who};
+  const preview = ${JSON.stringify(preview)};
   // ?source=live: the "live from" box follows where the sound comes from (data.json's source).
   const sources = ${sheikh && source === "live" ? JSON.stringify(SOURCES).replace(/</g, "\\u003c") : "null"};
   function showSource(name) {
@@ -199,11 +206,33 @@ ${sheikh ? `<header class="mast"><i class="rule"></i>${animatedLogo(`${MAST.logo
     showSource(data.source);
     const h = data.halqahs.find(x => x.id === data.halqahID) || data.halqahs[0];
     // Hazrat ji's picture beside Our Sheikh's stage only.
+    const before = shown;
     shown = showStage($("b-stage"), h && h.stage, h && h.live, { last: shown, waiting: "", minTitle: 48, leader,
       picture: ${sheikh} ? data.picture || data.pictureFallback : null, fallback: data.pictureFallback });
+    if (shown !== before && !preview) requestAnimationFrame(() => requestAnimationFrame(() => followShajra(h && h.stage)));
+  }
+  // The Shajra as the room has it (72's review, 10 December): someone who joins late sees the line the
+  // room is on, from the stage's own start (its "at"), not the first line; with Reduce Motion its lines
+  // step one at a time (they used to stay on the first lines for good).
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches, PER_LINE = ${SHAJRA_PER_LINE};
+  let stepper = null;
+  function followShajra(s) {
+    clearInterval(stepper); stepper = null;
+    const roll = document.querySelector("#b-stage .roll"), lines = roll && roll.querySelector(".lines");
+    if (!lines || roll.hidden || !lines.children.length) return;
+    const began = Date.parse(s && s.at), from = Number.isFinite(began) && began <= Date.now() ? began : Date.now();
+    if (!still) { lines.style.animationDelay = (1 - (Date.now() - from) / 1000) + "s"; return; }
+    const dist = Math.max(0, lines.scrollHeight - roll.clientHeight);
+    const step = () => {
+      const line = Math.min(lines.children.length - 1, Math.max(0, Math.floor(((Date.now() - from) / 1000 - 1) / PER_LINE)));
+      const y = Math.min(dist, lines.children[line].offsetTop - lines.children[0].offsetTop);
+      lines.style.transform = "translateY(" + -y + "px)";
+      if (y >= dist) { clearInterval(stepper); stepper = null; }
+    };
+    step();
+    stepper = setInterval(step, 500);
   }
   show();
-  const preview = ${JSON.stringify(preview)};
   if (preview) {
     // A stage drawn ahead of time for the relay (?stage=): still, never
     // followed; the Shajra's lines held where ?roll= (0 to 1) puts them.
@@ -214,7 +243,11 @@ ${sheikh ? `<header class="mast"><i class="rule"></i>${animatedLogo(`${MAST.logo
       lines.style.transform = "translateY(" + (-Math.max(0, lines.scrollHeight - roll.clientHeight) * preview.roll) + "px)";
     }, 100);
   } else {
-    setInterval(async () => { try { const r = await fetch(sources ? "/data.json?source=1" : "/data.json", { cache: "no-store" }); const next = r.ok ? await r.json() : null; if (next && next.ok !== false) { data = { ...next, halqahID: data.halqahID }; show(); } } catch {} }, 3000);
+    // A heartbeat for whoever holds this page in a frame (the apps, 72's review): after each good look
+    // at the stage, so a frame that stops beating can be loaded again. Nothing in it but the time.
+    function beat() { if (parent !== window) parent.postMessage({ type: "darul-irfan-stage", ok: true, at: Date.now() }, "*"); }
+    setInterval(async () => { try { const r = await fetch(sources ? "/data.json?source=1" : "/data.json", { cache: "no-store" }); const next = r.ok ? await r.json() : null; if (next && next.ok !== false) { data = { ...next, halqahID: data.halqahID }; show(); beat(); } } catch {} }, 3000);
+    beat();
   }
 })();
 </script></body></html>`;
@@ -241,6 +274,10 @@ iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transf
   }
   fit();
   addEventListener("resize", fit);
+  // The page's heartbeat (darul-irfan-stage), passed on to whatever holds this one in a frame in turn.
+  addEventListener("message", e => {
+    if (e.source === frame.contentWindow && e.data && e.data.type === "darul-irfan-stage" && parent !== window) parent.postMessage(e.data, "*");
+  });
 })();
 </script></body></html>`;
 }
