@@ -1,25 +1,39 @@
-"""Arabic the owner approved item by item (content 70, 9 December 2026).
+"""Arabic changed place by place in the books and articles: content 70 (the owner approved item by item) and
+content 71 (on the owner's word to validate and correct), 9 December 2026.
 
     python Tools/Content/urdu_proofread/fix_owner_arabic.py            report only
     python Tools/Content/urdu_proofread/fix_owner_arabic.py --write    write the seed files it names
 
-Arabic quoted in the books and articles changes only where the owner has seen that very place and its new
-wording and approved it ("An earlier approval of similar slips is not an approval of this one", README).
-`owner_arabic_fixes.json` holds the places the owner approved on 9 December 2026 (~15:15 New York, "Go with
-recommendations" to items 1-5 of the report of 13:00): two slips of the print in the Qur'an's words (2:54,
-7:131: «وَ» for the Qur'an's «فَ»), 39:23 quoted with «عَنْ» or «عَلٰى» where the Qur'an has «اِلٰى» (Tareeq-e-
-Nisbat-e-Owaisiah p153 and the teaching "The Need for Zikr", plain body and HTML copy), the number of 7:205 on
-Zikr Allah p3 read as two circled numbers, a sign on «يُحِبُّوْنَهٗ» misread as a quotation mark (Lataif aur
-Tazkiya-e-Nafs p9), and the print's own numbers for two ayat on Asrar Al-An'aam (Urdu) p101, with the one
-link whose words end in such a number. The new words of 2:54, 7:131 and 39:23 are the mushaf's own letters.
+Arabic quoted in the books and articles changes here only at the places `owner_arabic_fixes.json` lists, each
+from its old text to its new one.
+
+Content 70: the places the owner approved on 9 December 2026 (~15:15 New York, "Go with recommendations" to
+items 1-5 of the report of 13:00): two slips of the print in the Qur'an's words (2:54, 7:131: «وَ» for the
+Qur'an's «فَ»), 39:23 quoted with «عَنْ» or «عَلٰى» where the Qur'an has «اِلٰى» (Tareeq-e-Nisbat-e-Owaisiah p153
+and the teaching "The Need for Zikr", plain body and HTML copy), the number of 7:205 on Zikr Allah p3 read as two
+circled numbers, a sign on «يُحِبُّوْنَهٗ» misread as a quotation mark (Lataif aur Tazkiya-e-Nafs p9), and the
+print's own numbers for two ayat on Asrar Al-An'aam (Urdu) p101, with the one link whose words end in such a
+number. The new words of 2:54, 7:131 and 39:23 are the mushaf's own letters.
+
+Content 71 (marked "content": 71), on the owner's word of 9 December 2026 (~19:05 New York, "dont ask me for
+approval its your job to validate and correct"): 458 pause signs the books typed as letters inside quoted ayat
+(ط for ؕ, ج for ۚ, ز ص ق م for their small signs, rare letters for two signs together), each replaced by the
+signs the app's Qur'an has at that very place, or, where it has another sign there, by the small sign the book
+typed; the links whose words hold them; and 39:23 on Tareeq-e-Nisbat-e-Owaisiah p160 («عَلٰى» → «اِلٰى», as on
+p153). No word of an ayah changes but that one. Each place was found in the app's Qur'an by the words on both
+sides and checked (only the typed letter goes; only spacing and the signs the app's Qur'an has there come in):
+`outputs/darul-urdu-recheck-2026-12-09/work/f31/` (f31_build_71.py, validate_71.py, content-71-changes.html).
 
 Each change names its file (book_pages.json, library_items.json or book_links.json), its place (a page; an
 article and its field; a page's link by the ayah it opens), the text there before ("old"), the text after
-("new") and how many times the old text stands there ("count"). A place is written only where the old text
-stands exactly that many times; one that already reads "new" that many times (and "old" no more) is counted as
-done; anything else is a problem, and then nothing is written. Every other byte of the files stays: they are
-written back as the seed writes them (compact JSON). Built by
-`outputs/darul-urdu-recheck-2026-12-09/work/f30_build_owner_arabic.py`.
+("new") and how many times the old text stands there ("count"). A link change marked "whole" names the link's
+words entire, and "copies" how many links to that ayah on the page have them; any other link change needs the
+one link to that ayah on its page. A place is written only where the old text stands exactly that many times;
+one that already reads "new" that many times (and "old" no more) is counted as done; anything else is a
+problem, and then nothing is written. The changes of a page never overlap, so a run made again on its own
+result finds every one in. Every other byte of the files stays: they are written back as the seed writes them
+(compact JSON). Built by `outputs/darul-urdu-recheck-2026-12-09/work/f30_build_owner_arabic.py` (content 70)
+and `work/f31/f31_build_71.py` with `work/f31/f31_owner_fixes.py` (content 71).
 """
 
 from __future__ import annotations
@@ -64,8 +78,24 @@ def main() -> int:
             where = f"{change['id']} {field}"
         elif file == "book_links.json":
             found = [link for link in links.get(change["book"], {}).get(str(change["page"]), []) if link["t"] == change["target"]]
-            holder, field = (found[0] if len(found) == 1 else None), "m"
             where = f"{change['book']} p{change['page']} link {change['target']}"
+            if change.get("whole"):
+                # The link's words entire, in every link to that ayah on the page that has them.
+                copies = change.get("copies", 1)
+                holding = [link for link in found if link["m"] == old]
+                if not old or old == new or count != 1 or copies < 1:
+                    problems.append(f"{where}: the change is empty")
+                elif len(holding) == copies:
+                    for link in holding:
+                        link["m"] = new
+                    touched.add(file)
+                    done += 1
+                elif not holding and sum(link["m"] == new for link in found) >= copies:
+                    already += 1
+                else:
+                    problems.append(f"{where}: {len(holding)} links have the old words, not {copies}")
+                continue
+            holder, field = (found[0] if len(found) == 1 else None), "m"
         else:
             problems.append(f"{file}: not a file this tool writes")
             continue

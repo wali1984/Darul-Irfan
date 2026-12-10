@@ -1,6 +1,7 @@
 {
- "about": "Arabic changed by the owner's approval, item by item: 9 December 2026, ~15:15 New York, \"Go with recommendations\" to items 1-5 of the report of 13:00 (each place and its new wording were shown). Each change names its file and place, the text there before content 70 (old), the text after (new) and how many times it stands. Nothing else of the Arabic changes; an approval here is for these places only, never for a like slip elsewhere. Written by fix_owner_arabic.py; built by outputs/darul-urdu-recheck-2026-12-09/work/f30_build_owner_arabic.py.",
+ "about": "Arabic changed in the books and articles, place by place. Content 70: by the owner's approval, item by item: 9 December 2026, ~15:15 New York, \"Go with recommendations\" to items 1-5 of the report of 13:00 (each place and its new wording were shown); that approval is for those places only, never for a like slip elsewhere. Content 71 (\"content\": 71): on the owner's word of 9 December 2026, ~19:05 New York (\"dont ask me for approval its your job to validate and correct\"): pause signs the books typed as letters inside quoted ayat, each replaced by the signs the app's Qur'an (quran_ayahs.json) has at that very place, or, where it has another sign there, by the small sign the book typed; the links whose words hold them; and 39:23 on Tareeq-e-Nisbat-e-Owaisiah p160 («عَلٰى» for the Qur'an's «اِلٰى», as on p153). Each place was found in the app's Qur'an by the words on both sides and checked: only the typed letter goes, only spacing and the signs the app's Qur'an has there come in. Each change names its file and place, the text there before (old), the text after (new) and how many times it stands (count); a link change marked whole names the link's words entire, and copies how many links to that ayah on the page have them. The changes of a page never overlap. Nothing else of the Arabic changes. Written by fix_owner_arabic.py; built by outputs/darul-urdu-recheck-2026-12-09/work/f30_build_owner_arabic.py (content 70) and work/f31/f31_build_71.py with f31_owner_fixes.py (content 71, checked by work/f31/validate_71.py).",
  "approved": "2026-12-09T15:15-05:00",
+ "delegated": "2026-12-09T19:05-05:00",
  "changes": [
   {
    "item": 1,
@@ -122,6 +123,6611 @@
    "new": "يَصْدِفُوْنَ ﴿۱۵۸﴾",
    "count": 1,
    "why": "the link's words end in the ayah's printed number, which changes with the page; it still opens 6:157"
+  },
+  {
+   "content": 71,
+   "items": [
+    42
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-10-ur",
+   "page": 27,
+   "old": "فِي الصُّدُوْرِ ڏ وَهُدًى وَّرَحْمَةٌ",
+   "new": "فِي الصُّدُوْرِۙ  وَهُدًى وَّرَحْمَةٌ",
+   "count": 1,
+   "why": "10:57: «ڏ» typed for U+06D9 U+E021, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    43
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-13-ur",
+   "page": 7,
+   "old": "الْاَعْمٰى وَالْبَصِيْرُ ڏ اَمْ هَلْ",
+   "new": "الْاَعْمٰى وَالْبَصِيْرُ ۙ اَمْ هَلْ",
+   "count": 1,
+   "why": "13:16: «ڏ» typed for U+06D9 U+E021, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    44
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-13-ur",
+   "page": 7,
+   "old": "الظُّلُمٰتُ وَالنُّوْرُ ڬ اَمْ جَعَلُوْا",
+   "new": "الظُّلُمٰتُ وَالنُّوْرُ ۚ اَمْ جَعَلُوْا",
+   "count": 1,
+   "why": "13:16: «ڬ» typed for U+E021 U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    45
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-13-ur",
+   "page": 7,
+   "old": "الْحَقَّ وَالْبَاطِلَ ڛ فَاَمَّا الزَّبَدُ",
+   "new": "الْحَقَّ وَالْبَاطِلَ ؕ  فَاَمَّا الزَّبَدُ",
+   "count": 1,
+   "why": "13:17: «ڛ» typed for U+0615 U+E021, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    46
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-13-ur",
+   "page": 7,
+   "old": "سُوْۗءُ الْحِسَابِ ڏ وَمَاْوٰىهُمْ جَهَنَّمُ",
+   "new": "سُوْۗءُ الْحِسَابِ ۙ وَمَاْوٰىهُمْ جَهَنَّمُ",
+   "count": 1,
+   "why": "13:18: «ڏ» typed for U+E021 U+06D9, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    47
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-14-ur",
+   "page": 1,
+   "old": "اِلَى النُّوْرِ ڏ وَذَكِّرْهُمْ بِاَيّٰىمِ",
+   "new": "اِلَى النُّوْرِ ۙ وَذَكِّرْهُمْ بِاَيّٰىمِ",
+   "count": 1,
+   "why": "14:5: «ڏ» typed for U+E021 U+06D9, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    48
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-14-ur",
+   "page": 23,
+   "old": "وَمِنْ ذُرِّيَّتِيْ ڰ رَبَّنَا وَتَقَبَّلْ",
+   "new": "وَمِنْ ذُرِّيَّتِيْ​​ ۖ  رَبَّنَا وَتَقَبَّلْ",
+   "count": 1,
+   "why": "14:40: «ڰ» typed for U+06D6 U+E01C, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    49
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-18-ur",
+   "page": 11,
+   "old": "اِلَّا قَلِيْلٌ ڶ فَلَا تُمَارِ",
+   "new": "اِلَّا قَلِيْلٌ  فَلَا تُمَارِ",
+   "count": 1,
+   "why": "18:22: «ڶ» typed for U+E021 U+E01E, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    50
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-18-ur",
+   "page": 39,
+   "old": "عِنْدَهَا قَوْمًا ڛ قُلْنَا يٰذَا",
+   "new": "عِنْدَهَا قَوْمًا ؕ ​قُلْنَا يٰذَا",
+   "count": 1,
+   "why": "18:86: «ڛ» typed for U+E021 U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    51
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-2-ur",
+   "page": 28,
+   "old": "اَبٰى وَاسْتَكْبَرَ ڭ وَكَانَ مِنَ",
+   "new": "اَبٰى وَاسْتَكْبَرَ  وَكَانَ مِنَ",
+   "count": 1,
+   "why": "2:34: «ڭ» typed for U+E01A U+E01C, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    52
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-2-ur",
+   "page": 143,
+   "old": "اللّٰهِ اَمْوَاتٌ ط بَلْ اَحْيَآءٌ",
+   "new": "اللّٰهِ اَمْوَاتٌ ؕ بَلْ اَحْيَآءٌ",
+   "count": 1,
+   "why": "2:154: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    53
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-20-ur",
+   "page": 9,
+   "old": "مَحَبَّةً مِّنِّيْ ڬ وَلِتُصْنَعَ عَلٰي",
+   "new": "مَحَبَّةً مِّنِّيْ ۚ وَلِتُصْنَعَ عَلٰي",
+   "count": 1,
+   "why": "20:39: «ڬ» typed for U+E021 U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    54
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-20-ur",
+   "page": 9,
+   "old": "وَلَا تَحْزَنَ ڛ وَقَتَلْتَ نَفْسًا",
+   "new": "وَلَا تَحْزَنَ ؕ وَقَتَلْتَ نَفْسًا",
+   "count": 1,
+   "why": "20:40: «ڛ» typed for U+E021 U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    55
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-20-ur",
+   "page": 9,
+   "old": "وَفَتَنّٰكَ فُتُوْنًا ڛ فَلَبِثْتَ سِنِيْنَ",
+   "new": "وَفَتَنّٰكَ فُتُوْنًا فَلَبِثْتَ سِنِيْنَ",
+   "count": 1,
+   "why": "20:40: «ڛ» typed for U+E021 U+E01E, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    56
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-20-ur",
+   "page": 9,
+   "old": "اَهْلِ مَدْيَنَ ڏ ثُمَّ جِئْتَ",
+   "new": "اَهْلِ مَدْيَنَ ۙ ثُمَّ جِئْتَ",
+   "count": 1,
+   "why": "20:40: «ڏ» typed for U+E021 U+06D9, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    57
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-20-ur",
+   "page": 9,
+   "old": "بَنِيْٓ اِسْرَاۗءِيْلَ ڏ وَلَا تُعَذِّبْهُمْ",
+   "new": "بَنِيْٓ اِسْرَاۗءِيْلَ ۙ وَلَا تُعَذِّبْهُمْ",
+   "count": 1,
+   "why": "20:47: «ڏ» typed for U+E021 U+06D9, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    58
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-22-ur",
+   "page": 5,
+   "old": "وَالَّذِيْنَ اَشْرَكُوْٓا ڰ اِنَّ اللّٰهَ",
+   "new": "وَالَّذِيْنَ اَشْرَكُوْٓا ​ۖ  اِنَّ اللّٰهَ",
+   "count": 1,
+   "why": "22:17: «ڰ» typed for U+06D6 U+E01C, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    59
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-22-ur",
+   "page": 13,
+   "old": "فِيْهَا خَيْرٌ ڰ فَاذْكُرُوا اسْمَ",
+   "new": "فِيْهَا خَيْرٌ​ ​ۖ  فَاذْكُرُوا اسْمَ",
+   "count": 1,
+   "why": "22:36: «ڰ» typed for U+06D6 U+E01C, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    60,
+    61
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-29-ur",
+   "page": 17,
+   "old": "تَحْمِلُ رِزْقَهَا ڰ اَللّٰهُ يَرْزُقُهَا وَاِيَّاكُمْ ڮ وَهُوَ السَّمِيْعُ",
+   "new": "تَحْمِلُ رِزْقَهَا ۖ اَللّٰهُ يَرْزُقُهَا وَاِيَّاكُمْ​​ۖ وَهُوَ السَّمِيْعُ",
+   "count": 1,
+   "why": "29:60: «ڰ» typed for U+06D6 U+E01C, the app's Qur'an's signs there; 29:60: «ڮ» typed for U+06D6 U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    62
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-3-ur",
+   "page": 17,
+   "old": "الدُّنْیَا وَالْاٰخِرَةِ ز وَمَا لَھُمْ",
+   "new": "الدُّنْیَا وَالْاٰخِرَةِ وَمَا لَھُمْ",
+   "count": 1,
+   "why": "3:22: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    63
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-3-ur",
+   "page": 17,
+   "old": "اَیَّامًا مَّعْدُوْدٰتٍ ص وَّغَرَّھُمْ فِیْ",
+   "new": "اَیَّامًا مَّعْدُوْدٰتٍ​ وَّغَرَّھُمْ فِیْ",
+   "count": 1,
+   "why": "3:24: «ص» typed for U+E01B, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    64,
+    65
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-3-ur",
+   "page": 17,
+   "old": "مَنْ تَشَآءُ ط بِیَدِکَ الْخَیْرُ ط اِنَّکَ عَلٰی",
+   "new": "مَنْ تَشَآءُ​ ؕ بِیَدِکَ الْخَیْرُ​ؕ اِنَّکَ عَلٰی",
+   "count": 1,
+   "why": "3:26: «ط» typed for U+0615, the app's Qur'an's signs there; 3:26: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    62
+   ],
+   "file": "book_links.json",
+   "book": "asrar-3-ur",
+   "page": 17,
+   "target": "q:3:22",
+   "whole": true,
+   "copies": 1,
+   "old": "اُولٰٓئِکَ الَّذِیْنَ حَبِطَتْ اَعْمَالُھُمْ فِی الدُّنْیَا وَالْاٰخِرَةِ ز وَمَا لَھُمْ مِّنْ نّٰصِرِیْنَ ﴿۲۲﴾",
+   "new": "اُولٰٓئِکَ الَّذِیْنَ حَبِطَتْ اَعْمَالُھُمْ فِی الدُّنْیَا وَالْاٰخِرَةِ وَمَا لَھُمْ مِّنْ نّٰصِرِیْنَ ﴿۲۲﴾",
+   "count": 1,
+   "why": "the link's words hold 3:22: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    63
+   ],
+   "file": "book_links.json",
+   "book": "asrar-3-ur",
+   "page": 17,
+   "target": "q:3:24",
+   "whole": true,
+   "copies": 1,
+   "old": "ذٰلِکَ بِاَنَّھُمْ قَالُوْا لَنْ تَمَسَّنَا النَّارُ اِلَّآ اَیَّامًا مَّعْدُوْدٰتٍ ص وَّغَرَّھُمْ فِیْ دِیْنِھِمْ مَّا کَانُوْا یَفْتَرُوْنَ ﴿۲۴﴾",
+   "new": "ذٰلِکَ بِاَنَّھُمْ قَالُوْا لَنْ تَمَسَّنَا النَّارُ اِلَّآ اَیَّامًا مَّعْدُوْدٰتٍ​ وَّغَرَّھُمْ فِیْ دِیْنِھِمْ مَّا کَانُوْا یَفْتَرُوْنَ ﴿۲۴﴾",
+   "count": 1,
+   "why": "the link's words hold 3:24: «ص» typed for U+E01B, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    64,
+    65
+   ],
+   "file": "book_links.json",
+   "book": "asrar-3-ur",
+   "page": 17,
+   "target": "q:3:26",
+   "whole": true,
+   "copies": 1,
+   "old": "قُلِ اللّٰھُمَّ مٰلِکَ الْمُلْکِ تُؤْتِی الْمُلْکَ مَنْ تَشَآءُ وَتَنْزِعُ الْمُلْکَ مِمَّنْ تَشَآءُ وَتُعِزُّ مَنْ تَشَآءُ وَتُذِلُّ مَنْ تَشَآءُ ط بِیَدِکَ الْخَیْرُ ط اِنَّکَ عَلٰی کُلِّ شَیْءٍ قَدِیْرٌ ﴿۲۶﴾",
+   "new": "قُلِ اللّٰھُمَّ مٰلِکَ الْمُلْکِ تُؤْتِی الْمُلْکَ مَنْ تَشَآءُ وَتَنْزِعُ الْمُلْکَ مِمَّنْ تَشَآءُ وَتُعِزُّ مَنْ تَشَآءُ وَتُذِلُّ مَنْ تَشَآءُ​ ؕ بِیَدِکَ الْخَیْرُ​ؕ اِنَّکَ عَلٰی کُلِّ شَیْءٍ قَدِیْرٌ ﴿۲۶﴾",
+   "count": 1,
+   "why": "the link's words hold 3:26: «ط» typed for U+0615, the app's Qur'an's signs there; 3:26: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    66
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-3-ur",
+   "page": 33,
+   "old": "بِكَلِمَةٍ مِّنْهُ ڰ اسْمُهُ الْمَسِيْحُ",
+   "new": "بِكَلِمَةٍ مِّنْهُ ۖ اسْمُهُ الْمَسِيْحُ",
+   "count": 1,
+   "why": "3:45: «ڰ» typed for U+06D6 U+E01C, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    67
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-30-ur",
+   "page": 5,
+   "old": "دَعَاكُمْ دَعْوَةً ڰ مِّنَ الْاَرْضِ",
+   "new": "دَعَاكُمْ دَعْوَةً  ​ۖ مِّنَ الْاَرْضِ",
+   "count": 1,
+   "why": "30:25: «ڰ» typed for U+06D6 U+E01C, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    68
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-35-ur",
+   "page": 1,
+   "old": "اِلَّا هُوَ ڮ فَاَنّٰى تُؤْفَكُوْنَ",
+   "new": "اِلَّا هُوَۖ فَاَنّٰى تُؤْفَكُوْنَ",
+   "count": 1,
+   "why": "35:3: «ڮ» typed for U+06D6 U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    69
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-35-ur",
+   "page": 1,
+   "old": "عَذَابٌ شَدِيْدٌ ڛ وَالَّذِيْنَ اٰمَنُوْا",
+   "new": "عَذَابٌ شَدِيْدٌ ؕ وَالَّذِيْنَ اٰمَنُوْا",
+   "count": 1,
+   "why": "35:7: «ڛ» typed for U+E021 U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    70
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-35-ur",
+   "page": 14,
+   "old": "اَنْ تَزُوْلَا ڬ وَلَئِنْ زَالَتَآ",
+   "new": "اَنْ تَزُوْلَا ۚوَلَئِنْ زَالَتَآ",
+   "count": 1,
+   "why": "35:41: «ڬ» typed for U+E021 U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    71
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-35-ur",
+   "page": 14,
+   "old": "اللّٰهِ تَبْدِيْلًا ڬ وَلَنْ تَجِدَ",
+   "new": "اللّٰهِ تَبْدِيْلًا ۚ وَلَنْ تَجِدَ",
+   "count": 1,
+   "why": "35:43: «ڬ» typed for U+E021 U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    72
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-36-ur",
+   "page": 9,
+   "old": "اللّٰهُ اَطْعَمَهٗٓ ڰ اِنْ اَنْتُمْ",
+   "new": "اللّٰهُ اَطْعَمَهٗٓ ۖ  اِنْ اَنْتُمْ",
+   "count": 1,
+   "why": "36:47: «ڰ» typed for U+06D6 U+E01C, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    73
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-36-ur",
+   "page": 17,
+   "old": "يَّخْلُقَ مِثْلَهُمْ ڲ بَلٰي ۤ وَهُوَ",
+   "new": "يَّخْلُقَ مِثْلَهُمْؕ بَلٰي ۤ وَهُوَ",
+   "count": 1,
+   "why": "36:81: «ڲ» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    74
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-39-ur",
+   "page": 1,
+   "old": "فِيْهِ يَخْتَلِفُوْنَ ڛ اِنَّ اللّٰهَ",
+   "new": "فِيْهِ يَخْتَلِفُوْنَ ؕ اِنَّ اللّٰهَ",
+   "count": 1,
+   "why": "39:3: «ڛ» typed for U+E021 U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    75
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-39-ur",
+   "page": 2,
+   "old": "بِكُفْرِكَ قَلِيْلًا ڰ اِنَّكَ مِنْ",
+   "new": "بِكُفْرِكَ قَلِيْلًا ​ۖ  اِنَّكَ مِنْ",
+   "count": 1,
+   "why": "39:8: «ڰ» typed for U+06D6 U+E01C, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    76
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-4-ur",
+   "page": 91,
+   "old": "اَضَلَّ اللّٰهُ ط وَمَنْ يُّضْلِلِ",
+   "new": "اَضَلَّ اللّٰهُ​ ؕ وَمَنْ يُّضْلِلِ",
+   "count": 1,
+   "why": "4:88: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    77
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-40-ur",
+   "page": 11,
+   "old": "الدُّنْیَا مَتَاعٌ ز وَّاِنَّ الْاٰخِرَۃَ",
+   "new": "الدُّنْیَا مَتَاعٌ وَّاِنَّ الْاٰخِرَۃَ",
+   "count": 1,
+   "why": "40:39: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    77
+   ],
+   "file": "book_links.json",
+   "book": "asrar-40-ur",
+   "page": 11,
+   "target": "q:40:39",
+   "whole": true,
+   "copies": 1,
+   "old": "یٰقَوْمِ اِنَّمَا ھٰذِہِ الْحَیٰوۃُ الدُّنْیَا مَتَاعٌ ز وَّاِنَّ الْاٰخِرَۃَ ھِیَ دَارُ الْقَرَارِ ﴿۳۹﴾",
+   "new": "یٰقَوْمِ اِنَّمَا ھٰذِہِ الْحَیٰوۃُ الدُّنْیَا مَتَاعٌ وَّاِنَّ الْاٰخِرَۃَ ھِیَ دَارُ الْقَرَارِ ﴿۳۹﴾",
+   "count": 1,
+   "why": "the link's words hold 40:39: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    78
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-40-ur",
+   "page": 20,
+   "old": "فِي الْحَمِيْمِ ڏ ثُمَّ فِي",
+   "new": "فِي الْحَمِيْمِ ۙ ثُمَّ فِي",
+   "count": 1,
+   "why": "40:72: «ڏ» typed for U+E021 U+06D9, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    79
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-42-ur",
+   "page": 1,
+   "old": "حَفِيْظٌ عَلَيْهِمْ ڮ وَمَآ اَنْتَ",
+   "new": "حَفِيْظٌ عَلَيْهِمْ​ۖ وَمَآ اَنْتَ",
+   "count": 1,
+   "why": "42:6: «ڮ» typed for U+06D6 U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    80
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-46-ur",
+   "page": 4,
+   "old": "الَّذِيْنَ ظَلَمُوْا ڰ وَبُشْرٰى لِلْمُحْسِنِيْنَ",
+   "new": "الَّذِيْنَ ظَلَمُوْا ​ۖ  وَبُشْرٰى لِلْمُحْسِنِيْنَ",
+   "count": 1,
+   "why": "46:12: «ڰ» typed for U+06D6 U+E01C, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    81
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-48-ur",
+   "page": 16,
+   "old": "فِي الْاِنْجِيْلِ ڗ كَزَرْعٍ اَخْرَجَ",
+   "new": "فِي الْاِنْجِيْلِ ۛۚ كَزَرْعٍ اَخْرَجَ",
+   "count": 1,
+   "why": "48:29: «ڗ» typed for U+06DB U+06DA U+E01E, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    82
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-5-ur",
+   "page": 28,
+   "old": "اٰدَمَ بِالْحَقِّ م اِذْ قَرَّبَا",
+   "new": "اٰدَمَ بِالْحَقِّ​ۘ اِذْ قَرَّبَا",
+   "count": 1,
+   "why": "5:27: «م» typed for U+06D8, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    83
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-55-ur",
+   "page": 4,
+   "old": "مِّنْ نَّارٍ ڏ وَّنُحَاسٌ فَلَا",
+   "new": "مِّنْ نَّارٍ ۙ وَّنُحَاسٌ فَلَا",
+   "count": 1,
+   "why": "55:35: «ڏ» typed for U+E021 U+06D9, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    84
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-57-ur",
+   "page": 7,
+   "old": "هُمُ الصِّدِّيْقُوْنَ ڰ وَالشُّهَدَاۗءُ عِنْدَ",
+   "new": "هُمُ الصِّدِّيْقُوْنَۖ وَالشُّهَدَاۗءُ عِنْدَ",
+   "count": 1,
+   "why": "57:19: «ڰ» typed for U+06D6 U+E01C, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    85
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-6-ur",
+   "page": 101,
+   "old": "صِرَاطٍ مُّسْتَقِيْمٍ ڬ دِيْنًا قِيَمًا",
+   "new": "صِرَاطٍ مُّسْتَقِيْمٍۚ دِيْنًا قِيَمًا",
+   "count": 1,
+   "why": "6:161: «ڬ» typed for U+E021 U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    86
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-6-ur",
+   "page": 101,
+   "old": "سَرِيْعُ الْعِقَابِ ڮ وَاِنَّهٗ لَغَفُوْرٌ",
+   "new": "سَرِيْعُ الْعِقَابِ  ۖ وَاِنَّهٗ لَغَفُوْرٌ",
+   "count": 1,
+   "why": "6:165: «ڮ» typed for U+E01A U+06D6, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    87
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-7-ur",
+   "page": 74,
+   "old": "وَكَادُوْا يَقْتُلُوْنَنِيْ ڮ فَلَا تُشْمِتْ",
+   "new": "وَكَادُوْا يَقْتُلُوْنَنِيْ ​ۖ  فَلَا تُشْمِتْ",
+   "count": 1,
+   "why": "7:150: «ڮ» typed for U+06D6 U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    88
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-7-ur",
+   "page": 74,
+   "old": "فِيْ رَحْمَتِكَ ڮ وَاَنْتَ اَرْحَمُ",
+   "new": "فِيْ رَحْمَتِكَ ​ۖ  وَاَنْتَ اَرْحَمُ",
+   "count": 1,
+   "why": "7:151: «ڮ» typed for U+06D6 U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    89
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-8-ur",
+   "page": 44,
+   "old": "عَرَضَ الدُّنْيَا ڰ وَاللّٰهُ يُرِيْدُ",
+   "new": "عَرَضَ الدُّنْيَا ۖ  وَاللّٰهُ يُرِيْدُ",
+   "count": 1,
+   "why": "8:67: «ڰ» typed for U+06D6 U+E01C, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    90
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-8-ur",
+   "page": 44,
+   "old": "حَلٰلًا طَيِّبًا ڮ وَّاتَّقُوا اللّٰهَ",
+   "new": "حَلٰلًا طَيِّبًا ۖ  وَّاتَّقُوا اللّٰهَ",
+   "count": 1,
+   "why": "8:69: «ڮ» typed for U+06D6 U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    91
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-85-ur",
+   "page": 1,
+   "old": "تَحْتِهَا الْاَنْهٰرُ ڛ ذٰلِكَ الْفَوْزُ",
+   "new": "تَحْتِهَا الْاَنْهٰرُ ؕ ذٰلِكَ الْفَوْزُ",
+   "count": 1,
+   "why": "85:11: «ڛ» typed for U+0615 U+E021, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    92
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-89-ur",
+   "page": 2,
+   "old": "النَّفْسُ الْمُطْمَىِٕنَّةُ ڰ ﴿۲۷﴾\n\nارْجِعِيْٓ اِلٰى",
+   "new": "النَّفْسُ الْمُطْمَىِٕنَّةُ  ۖ ﴿۲۷﴾\n\nارْجِعِيْٓ اِلٰى",
+   "count": 1,
+   "why": "89:27: «ڰ» typed for U+E01C U+06D6, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    92
+   ],
+   "file": "book_links.json",
+   "book": "asrar-89-ur",
+   "page": 2,
+   "target": "q:89:27",
+   "whole": true,
+   "copies": 1,
+   "old": "يٰٓاَيَّتُهَا النَّفْسُ الْمُطْمَىِٕنَّةُ ڰ",
+   "new": "يٰٓاَيَّتُهَا النَّفْسُ الْمُطْمَىِٕنَّةُ  ۖ",
+   "count": 1,
+   "why": "the link's words hold 89:27: «ڰ» typed for U+E01C U+06D6, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    93
+   ],
+   "file": "book_pages.json",
+   "book": "book-hayyat-e-tayyabah-i",
+   "page": 259,
+   "old": "بِذِکْرِ اللّٰہِ ط\nاَلَا بِذِکْرِ",
+   "new": "بِذِکْرِ اللّٰہِ​ ؕ اَلَا بِذِکْرِ",
+   "count": 1,
+   "why": "13:28: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    94
+   ],
+   "file": "book_pages.json",
+   "book": "book-hayyat-e-tayyabah-i",
+   "page": 291,
+   "old": "كَمْ لَبِثْتَ ط\n\n(اللہ تعالیٰ",
+   "new": "كَمْ لَبِثْتَ​ؕ\n\n(اللہ تعالیٰ",
+   "count": 1,
+   "why": "2:259: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    95
+   ],
+   "file": "book_pages.json",
+   "book": "book-hayyat-e-tayyabah-i",
+   "page": 291,
+   "old": "بَعْضَ يَوْمٍ ط\n\n(اس نے",
+   "new": "بَعْضَ يَوْمٍ​ؕ\n\n(اس نے",
+   "count": 1,
+   "why": "2:259: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    96
+   ],
+   "file": "book_pages.json",
+   "book": "book-hayyat-e-tayyabah-i",
+   "page": 357,
+   "old": "اِلٰی مَعَادٍ ط\n\nبیشک جس",
+   "new": "اِلٰی مَعَادٍ​ ؕ\n\nبیشک جس",
+   "count": 1,
+   "why": "28:85: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    97
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-hasht-roza-course",
+   "page": 37,
+   "old": "ذٰلِكُمْ فِسْقٌ ط اَلْيَوْمَ يَئِسَ",
+   "new": "ذٰلِكُمْ فِسْقٌ​ ؕ اَلْيَوْمَ يَئِسَ",
+   "count": 1,
+   "why": "5:3: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    98
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-hasht-roza-course",
+   "page": 37,
+   "old": "تَخْشَوْهُمْ وَاخْشَوْنِ ط اَلْيَوْمَ\n\nناامید",
+   "new": "تَخْشَوْهُمْ وَاخْشَوْنِ​ ؕ اَلْيَوْمَ\n\nناامید",
+   "count": 1,
+   "why": "5:3: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    99
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-hasht-roza-course",
+   "page": 37,
+   "old": "الْاِسْلَامَ دِيْنًا ط فَمَنِ اضْطُرَّ",
+   "new": "الْاِسْلَامَ دِيْنًا​ ؕ فَمَنِ اضْطُرَّ",
+   "count": 1,
+   "why": "5:3: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    100
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-hasht-roza-course",
+   "page": 174,
+   "old": "رَّسُوْلُ اللّٰهِ ط\n\nترجمہ: الٰہی",
+   "new": "رَّسُوْلُ اللّٰهِ​ ؕ\n\nترجمہ: الٰہی",
+   "count": 1,
+   "why": "48:29: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    2
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-hasht-roza-course",
+   "page": 181,
+   "old": "الرَّحْمٰنِ الرَّحِیْمِ ط\n\nاللہ کے",
+   "new": "الرَّحْمٰنِ الرَّحِیْمِ ؕ\n\nاللہ کے",
+   "count": 1,
+   "why": "27:30: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    101
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 62,
+   "old": "تَبَرَّاْنَآ اِلَيْكَ ز\n\nہم نے",
+   "new": "تَبَرَّاْنَآ اِلَيْكَ​\n\nہم نے",
+   "count": 1,
+   "why": "28:63: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    102
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 170,
+   "old": "هَدٰىنَا سُبُلَنَا ط\n\nاور ہم",
+   "new": "هَدٰىنَا سُبُلَنَا​ؕ\n\nاور ہم",
+   "count": 1,
+   "why": "14:12: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    103
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 170,
+   "old": "مَآ اٰذَيْتُمُوْنَا ط وَعَلَى اللّٰهِ",
+   "new": "مَآ اٰذَيْتُمُوْنَا​ؕ وَعَلَى اللّٰهِ",
+   "count": 1,
+   "why": "14:12: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    104,
+    105
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 306,
+   "old": "مَنْ تَشَآءُ ط بِیَدِکَ الْخَیْرُ ط اِنَّکَ عَلٰی",
+   "new": "مَنْ تَشَآءُ​ ؕ بِیَدِکَ الْخَیْرُ​ؕ اِنَّکَ عَلٰی",
+   "count": 1,
+   "why": "3:26: «ط» typed for U+0615, the app's Qur'an's signs there; 3:26: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    3
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 310,
+   "old": "الرَّحْمٰنِ الرَّحِیْمِ ط\n\nاللہ کے",
+   "new": "الرَّحْمٰنِ الرَّحِیْمِ ؕ\n\nاللہ کے",
+   "count": 1,
+   "why": "27:30: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    4
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 315,
+   "old": "الرَّحْمٰنِ الرَّحِيْمِ ط\n\nشروع اللہ",
+   "new": "الرَّحْمٰنِ الرَّحِيْمِ ؕ\n\nشروع اللہ",
+   "count": 1,
+   "why": "1:1: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    106
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 315,
+   "old": "نہ\n\nنَوْمٌ ط لَه مَا",
+   "new": "نہ\n\nنَوْمٌ​ؕ لَه مَا",
+   "count": 1,
+   "why": "2:255: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    107
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 315,
+   "old": "فِی الْاَرْضِ ط\n\nنیند۔ اسی",
+   "new": "فِی الْاَرْضِ​ؕ\n\nنیند۔ اسی",
+   "count": 1,
+   "why": "2:255: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    108
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 315,
+   "old": "اِلَّا بِاِذْنِه ط یَعْلَمُ مَا",
+   "new": "اِلَّا بِاِذْنِه​ؕ یَعْلَمُ مَا",
+   "count": 1,
+   "why": "2:255: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    5
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 316,
+   "old": "الرَّحْمٰنِ الرَّحِيْمِ ط\n\nاللہ کے",
+   "new": "الرَّحْمٰنِ الرَّحِيْمِ ؕ\n\nاللہ کے",
+   "count": 1,
+   "why": "1:1: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    6
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 317,
+   "old": "الرَّحْمٰنِ الرَّحِيْمِ ط يٰۤـاَيُّهَا الَّذِيْنَ",
+   "new": "الرَّحْمٰنِ الرَّحِيْمِ ؕ يٰۤـاَيُّهَا الَّذِيْنَ",
+   "count": 1,
+   "why": "1:1: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    109
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 317,
+   "old": "بِه وَالْاَرْحَامَ ط اِنَّ اللّٰهَ",
+   "new": "بِه وَالْاَرْحَامَ​ ؕ اِنَّ اللّٰهَ",
+   "count": 1,
+   "why": "4:1: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    7
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 320,
+   "old": "وَالْمُنْكَرِ وَالْبَغْيِ ط يَعِظُكُمْ لَعَلَّكُمْ",
+   "new": "وَالْمُنْكَرِ وَالْبَغْيِ ؕ يَعِظُكُمْ لَعَلَّكُمْ",
+   "count": 1,
+   "why": "16:90: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    110
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 23,
+   "old": "الْمُلْكُ الْيَوْمَ ط بتاؤ آج",
+   "new": "الْمُلْكُ الْيَوْمَ ؕ بتاؤ آج",
+   "count": 1,
+   "why": "40:16: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    111
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 82,
+   "old": "الْاَرْضِ خَلِیْفَةً ط میں زمین",
+   "new": "الْاَرْضِ خَلِیْفَةً ؕ میں زمین",
+   "count": 1,
+   "why": "2:30: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    112
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 110,
+   "old": "تَتْلُوْنَ الْكِتٰبَ ط حالانکہ تم",
+   "new": "تَتْلُوْنَ الْكِتٰبَ​ؕ حالانکہ تم",
+   "count": 1,
+   "why": "2:44: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    113
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 110,
+   "old": "بِالصَّبْرِ وَالصَّلٰوةِ ط دو چیزیں",
+   "new": "بِالصَّبْرِ وَالصَّلٰوةِ ​ؕ دو چیزیں",
+   "count": 1,
+   "why": "2:45: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    114
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 140,
+   "old": "الْمَنَّ وَالسَّلْوٰى ط ہم نے",
+   "new": "الْمَنَّ وَالسَّلْوٰى​ؕ ہم نے",
+   "count": 1,
+   "why": "2:57: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    115
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 159,
+   "old": "هُمْ اَضَلُّ ط (الاعراف:179) وہ",
+   "new": "هُمْ اَضَلُّ​ ؕ (الاعراف:179) وہ",
+   "count": 1,
+   "why": "7:179: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    8
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 159,
+   "old": "هُمْ اَضَلُّ ط وہ جانوروں",
+   "new": "هُمْ اَضَلُّ ؕ وہ جانوروں",
+   "count": 1,
+   "why": "7:179: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    9
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 178,
+   "old": "مَا هِيَ ط کہنے لگے",
+   "new": "مَا هِيَ ؕ کہنے لگے",
+   "count": 1,
+   "why": "2:68: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    116,
+    117
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 178,
+   "old": "وَّلَا بِكْرٌ ط عَوَانٌۢ بَيْنَ ذٰلِكَ ط فَافْعَلُوْا مَا",
+   "new": "وَّلَا بِكْرٌؕ عَوَانٌۢ بَيْنَ ذٰلِكَ​ؕ فَافْعَلُوْا مَا",
+   "count": 1,
+   "why": "2:68: «ط» typed for U+0615, the app's Qur'an's signs there; 2:68: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    118
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 179,
+   "old": "مَا لَوْنُهَا ط پھر انہوں",
+   "new": "مَا لَوْنُهَا ​ؕ پھر انہوں",
+   "count": 1,
+   "why": "2:69: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    119
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 179,
+   "old": "مَا لَوْنُهَا ط\n\nامت محمدیہ",
+   "new": "مَا لَوْنُهَا ​ؕ\n\nامت محمدیہ",
+   "count": 1,
+   "why": "2:69: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    120
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 179,
+   "old": "تَشٰبَهَ عَلَيْنَا ط یہ جانور",
+   "new": "تَشٰبَهَ عَلَيْنَا ؕ یہ جانور",
+   "count": 1,
+   "why": "2:70: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    121
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 179,
+   "old": "تَشٰبَهَ عَلَيْنَا ط ہمیں بہت",
+   "new": "تَشٰبَهَ عَلَيْنَا ؕ ہمیں بہت",
+   "count": 1,
+   "why": "2:70: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    122
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 199,
+   "old": "مِّنْ دِيَارِهِمْ ز تَظٰهَرُوْنَ عَلَيْهِمْ",
+   "new": "مِّنْ دِيَارِهِمْ تَظٰهَرُوْنَ عَلَيْهِمْ",
+   "count": 1,
+   "why": "2:85: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    123
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 199,
+   "old": "الدُّنْيَا بِالْاٰخِرَةِ ز فَلَا يُخَفَّفُ",
+   "new": "الدُّنْيَا بِالْاٰخِرَةِ​ فَلَا يُخَفَّفُ",
+   "count": 1,
+   "why": "2:86: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    122
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-1",
+   "page": 199,
+   "target": "q:2:85",
+   "whole": true,
+   "copies": 1,
+   "old": "ثُمَّ اَنْتُمْ هٰٓؤُلَآءِ تَقْتُلُوْنَ اَنْفُسَكُمْ وَتُخْرِجُوْنَ فَرِيْقًا مِّنْكُمْ مِّنْ دِيَارِهِمْ ز تَظٰهَرُوْنَ عَلَيْهِمْ بِالْاِثْمِ وَالْعُدْوَانِ ؕ وَاِنْ يَّاْتُوْكُمْ اُسٰرٰى تُفٰدُوْهُمْ وَهُوَ مُحَرَّمٌ عَلَيْكُمْ اِخْرَاجُهُمْ ؕ اَفَتُؤْمِنُوْنَ بِبَعْضِ الْكِتٰبِ وَتَكْفُرُوْنَ بِبَعْضٍ ۚ فَمَا جَزَآءُ مَنْ يَّفْعَلُ ذٰلِكَ مِنْكُمْ اِلَّا خِزْيٌ فِي الْحَيٰوةِ الدُّنْيَا ۚ وَيَوْمَ الْقِيٰمَةِ يُرَدُّوْنَ اِلٰٓى اَشَدِّ الْعَذَابِ ؕ وَمَا اللّٰهُ بِغَافِلٍ عَمَّا تَعْمَلُوْنَ ﴿۸۵﴾",
+   "new": "ثُمَّ اَنْتُمْ هٰٓؤُلَآءِ تَقْتُلُوْنَ اَنْفُسَكُمْ وَتُخْرِجُوْنَ فَرِيْقًا مِّنْكُمْ مِّنْ دِيَارِهِمْ تَظٰهَرُوْنَ عَلَيْهِمْ بِالْاِثْمِ وَالْعُدْوَانِ ؕ وَاِنْ يَّاْتُوْكُمْ اُسٰرٰى تُفٰدُوْهُمْ وَهُوَ مُحَرَّمٌ عَلَيْكُمْ اِخْرَاجُهُمْ ؕ اَفَتُؤْمِنُوْنَ بِبَعْضِ الْكِتٰبِ وَتَكْفُرُوْنَ بِبَعْضٍ ۚ فَمَا جَزَآءُ مَنْ يَّفْعَلُ ذٰلِكَ مِنْكُمْ اِلَّا خِزْيٌ فِي الْحَيٰوةِ الدُّنْيَا ۚ وَيَوْمَ الْقِيٰمَةِ يُرَدُّوْنَ اِلٰٓى اَشَدِّ الْعَذَابِ ؕ وَمَا اللّٰهُ بِغَافِلٍ عَمَّا تَعْمَلُوْنَ ﴿۸۵﴾",
+   "count": 1,
+   "why": "the link's words hold 2:85: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    123
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-1",
+   "page": 199,
+   "target": "q:2:86",
+   "whole": true,
+   "copies": 1,
+   "old": "اُولٰٓئِكَ الَّذِيْنَ اشْتَرَوُا الْحَيٰوةَ الدُّنْيَا بِالْاٰخِرَةِ ز فَلَا يُخَفَّفُ عَنْهُمُ الْعَذَابُ وَلَا هُمْ يُنْصَرُوْنَ ﴿۸۶﴾",
+   "new": "اُولٰٓئِكَ الَّذِيْنَ اشْتَرَوُا الْحَيٰوةَ الدُّنْيَا بِالْاٰخِرَةِ​ فَلَا يُخَفَّفُ عَنْهُمُ الْعَذَابُ وَلَا هُمْ يُنْصَرُوْنَ ﴿۸۶﴾",
+   "count": 1,
+   "why": "the link's words hold 2:86: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    124
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 207,
+   "old": "بَعْدِہٖ بِالرُّسُلِ ز وَاٰتَیْنَا عِیْسَی",
+   "new": "بَعْدِہٖ بِالرُّسُلِ​ وَاٰتَیْنَا عِیْسَی",
+   "count": 1,
+   "why": "2:87: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    125
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 207,
+   "old": "بِرُوْحِ الْقُدُسِ ط اَفَکُلَّمَا جَآءَکُمْ",
+   "new": "بِرُوْحِ الْقُدُسِ​ؕ اَفَکُلَّمَا جَآءَکُمْ",
+   "count": 1,
+   "why": "2:87: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    126,
+    127
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 207,
+   "old": "اَنْفُسُکُمُ اسْتَکْبَرْتُمْ ج فَفَرِیْقًا کَذَّبْتُمْ ز وَفَرِیْقًا تَقْتُلُوْنَ",
+   "new": "اَنْفُسُکُمُ اسْتَکْبَرْتُمْ​ۚ فَفَرِیْقًا کَذَّبْتُمْ وَفَرِیْقًا تَقْتُلُوْنَ",
+   "count": 1,
+   "why": "2:87: «ج» typed for U+06DA, the app's Qur'an's signs there; 2:87: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    128
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 207,
+   "old": "قُلُوْبُنَا غُلْفٌ ط بَلْ لَّعَنَھُمُ",
+   "new": "قُلُوْبُنَا غُلْفٌ​ؕ بَلْ لَّعَنَھُمُ",
+   "count": 1,
+   "why": "2:88: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    129
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 207,
+   "old": "الَّذِیْنَ کَفَرُوْا ج فَلَمَّا جَآءَھُمْ",
+   "new": "الَّذِیْنَ کَفَرُوْا  ​ۖۚ فَلَمَّا جَآءَھُمْ",
+   "count": 1,
+   "why": "2:89: «ج» typed for U+06D6 U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    130
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 207,
+   "old": "کَفَرُوْا بِہٖ ز فَلَعْنَۃُ اللّٰہِ",
+   "new": "کَفَرُوْا بِہٖ​ فَلَعْنَۃُ اللّٰہِ",
+   "count": 1,
+   "why": "2:89: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    131
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 207,
+   "old": "مِنْ عِبَادِہٖ ج فَبَآءُوْ بِغَضَبٍ",
+   "new": "مِنْ عِبَادِہٖ​ۚ فَبَآءُوْ بِغَضَبٍ",
+   "count": 1,
+   "why": "2:90: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    132
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 207,
+   "old": "عَلٰی غَضَبٍ ط وَلِلْکٰفِرِیْنَ عَذَابٌ",
+   "new": "عَلٰی غَضَبٍ​ؕ وَلِلْکٰفِرِیْنَ عَذَابٌ",
+   "count": 1,
+   "why": "2:90: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    133
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 207,
+   "old": "بِمَا وَرَآءَہٗ ق وَھُوَ الْحَقُّ",
+   "new": "بِمَا وَرَآءَہٗ وَھُوَ الْحَقُّ",
+   "count": 1,
+   "why": "2:91: «ق» typed for U+E01C, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    134
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 207,
+   "old": "لِّمَا مَعَھُمْ ط قُلْ فَلِمَ",
+   "new": "لِّمَا مَعَھُمْ​ؕ قُلْ فَلِمَ",
+   "count": 1,
+   "why": "2:91: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    135
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 207,
+   "old": "فَوْقَکُمُ الطُّوْرَ ط خُذُوْا مَاۤ",
+   "new": "فَوْقَکُمُ الطُّوْرَ ؕ خُذُوْا مَاۤ",
+   "count": 1,
+   "why": "2:93: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    136,
+    137
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 207,
+   "old": "بِقُوَّۃٍ وَّاسْمَعُوْا ط قَالُوْا سَمِعْنَا وَعَصَیْنَا ق وَاُشْرِبُوْا فِیْ",
+   "new": "بِقُوَّۃٍ وَّاسْمَعُوْا ​ ؕ قَالُوْا سَمِعْنَا وَعَصَیْنَا  وَاُشْرِبُوْا فِیْ",
+   "count": 1,
+   "why": "2:93: «ط» typed for U+0615, the app's Qur'an's signs there; 2:93: «ق» typed for U+E01C, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    138
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 207,
+   "old": "الْعِجْلَ بِکُفْرِھِمْ ط قُلْ",
+   "new": "الْعِجْلَ بِکُفْرِھِمْ ​ؕ قُلْ",
+   "count": 1,
+   "why": "2:93: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    124,
+    125,
+    126,
+    127
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-1",
+   "page": 207,
+   "target": "q:2:87",
+   "whole": true,
+   "copies": 1,
+   "old": "وَلَقَدْ اٰتَیْنَا مُوْسَی الْکِتٰبَ وَقَفَّیْنَا مِنْۢ بَعْدِہٖ بِالرُّسُلِ ز وَاٰتَیْنَا عِیْسَی ابْنَ مَرْیَمَ الْبَیِّنٰتِ وَاَیَّدْنٰہُ بِرُوْحِ الْقُدُسِ ط اَفَکُلَّمَا جَآءَکُمْ رَسُوْلٌۢ بِمَا لَا تَھْوٰۤی اَنْفُسُکُمُ اسْتَکْبَرْتُمْ ج فَفَرِیْقًا کَذَّبْتُمْ ز وَفَرِیْقًا تَقْتُلُوْنَ ﴿۸۷﴾",
+   "new": "وَلَقَدْ اٰتَیْنَا مُوْسَی الْکِتٰبَ وَقَفَّیْنَا مِنْۢ بَعْدِہٖ بِالرُّسُلِ​ وَاٰتَیْنَا عِیْسَی ابْنَ مَرْیَمَ الْبَیِّنٰتِ وَاَیَّدْنٰہُ بِرُوْحِ الْقُدُسِ​ؕ اَفَکُلَّمَا جَآءَکُمْ رَسُوْلٌۢ بِمَا لَا تَھْوٰۤی اَنْفُسُکُمُ اسْتَکْبَرْتُمْ​ۚ فَفَرِیْقًا کَذَّبْتُمْ وَفَرِیْقًا تَقْتُلُوْنَ ﴿۸۷﴾",
+   "count": 1,
+   "why": "the link's words hold 2:87: «ز» typed for U+E01A, the app's Qur'an's signs there; 2:87: «ط» typed for U+0615, the app's Qur'an's signs there; 2:87: «ج» typed for U+06DA, the app's Qur'an's signs there; 2:87: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    128
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-1",
+   "page": 207,
+   "target": "q:2:88",
+   "whole": true,
+   "copies": 1,
+   "old": "وَقَالُوْا قُلُوْبُنَا غُلْفٌ ط بَلْ لَّعَنَھُمُ اللّٰہُ بِکُفْرِھِمْ فَقَلِیْلًا مَّا یُؤْمِنُوْنَ ﴿۸۸﴾",
+   "new": "وَقَالُوْا قُلُوْبُنَا غُلْفٌ​ؕ بَلْ لَّعَنَھُمُ اللّٰہُ بِکُفْرِھِمْ فَقَلِیْلًا مَّا یُؤْمِنُوْنَ ﴿۸۸﴾",
+   "count": 1,
+   "why": "the link's words hold 2:88: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    131,
+    132
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-1",
+   "page": 207,
+   "target": "q:2:90",
+   "whole": true,
+   "copies": 1,
+   "old": "بِئْسَمَا اشْتَرَوْا بِہٖۤ اَنْفُسَھُمْ اَنْ یَّکْفُرُوْا بِمَاۤ اَنْزَلَ اللّٰہُ بَغْیًا اَنْ یُّنَزِّلَ اللّٰہُ مِنْ فَضْلِہٖ عَلٰی مَنْ یَّشَآءُ مِنْ عِبَادِہٖ ج فَبَآءُوْ بِغَضَبٍ عَلٰی غَضَبٍ ط وَلِلْکٰفِرِیْنَ عَذَابٌ مُّھِیْنٌ ﴿۹۰﴾",
+   "new": "بِئْسَمَا اشْتَرَوْا بِہٖۤ اَنْفُسَھُمْ اَنْ یَّکْفُرُوْا بِمَاۤ اَنْزَلَ اللّٰہُ بَغْیًا اَنْ یُّنَزِّلَ اللّٰہُ مِنْ فَضْلِہٖ عَلٰی مَنْ یَّشَآءُ مِنْ عِبَادِہٖ​ۚ فَبَآءُوْ بِغَضَبٍ عَلٰی غَضَبٍ​ؕ وَلِلْکٰفِرِیْنَ عَذَابٌ مُّھِیْنٌ ﴿۹۰﴾",
+   "count": 1,
+   "why": "the link's words hold 2:90: «ج» typed for U+06DA, the app's Qur'an's signs there; 2:90: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    133,
+    134
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-1",
+   "page": 207,
+   "target": "q:2:91",
+   "whole": true,
+   "copies": 1,
+   "old": "وَاِذَا قِیْلَ لَھُمْ اٰمِنُوْا بِمَاۤ اَنْزَلَ اللّٰہُ قَالُوْا نُؤْمِنُ بِمَاۤ اُنْزِلَ عَلَیْنَا وَیَکْفُرُوْنَ بِمَا وَرَآءَہٗ ق وَھُوَ الْحَقُّ مُصَدِّقًا لِّمَا مَعَھُمْ ط قُلْ فَلِمَ تَقْتُلُوْنَ اَنْۢبِیَآءَ اللّٰہِ مِنْ قَبْلُ اِنْ کُنْتُمْ مُّؤْمِنِیْنَ ﴿۹۱﴾",
+   "new": "وَاِذَا قِیْلَ لَھُمْ اٰمِنُوْا بِمَاۤ اَنْزَلَ اللّٰہُ قَالُوْا نُؤْمِنُ بِمَاۤ اُنْزِلَ عَلَیْنَا وَیَکْفُرُوْنَ بِمَا وَرَآءَہٗ وَھُوَ الْحَقُّ مُصَدِّقًا لِّمَا مَعَھُمْ​ؕ قُلْ فَلِمَ تَقْتُلُوْنَ اَنْۢبِیَآءَ اللّٰہِ مِنْ قَبْلُ اِنْ کُنْتُمْ مُّؤْمِنِیْنَ ﴿۹۱﴾",
+   "count": 1,
+   "why": "the link's words hold 2:91: «ق» typed for U+E01C, the app's Qur'an's signs there; 2:91: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    139
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 214,
+   "old": "لِّمَا مَعَهُمْ ط یہ قرآن",
+   "new": "لِّمَا مَعَهُمْ​ؕ یہ قرآن",
+   "count": 1,
+   "why": "2:91: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    10
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 218,
+   "old": "قَدَّمَتْ اَیْدِیْهِمْ ط انہیں اپنے",
+   "new": "قَدَّمَتْ اَیْدِیْهِمْ ؕ انہیں اپنے",
+   "count": 1,
+   "why": "2:95: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    11
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 218,
+   "old": "قَدَّمَتْ اَیْدِیْهِمْ ط اُنہیں پتہ",
+   "new": "قَدَّمَتْ اَیْدِیْهِمْ ؕ اُنہیں پتہ",
+   "count": 1,
+   "why": "2:95: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    140
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 248,
+   "old": "انْظُرْنَا وَاسْمَعُوْا ط آپ یہ",
+   "new": "انْظُرْنَا وَاسْمَعُوْا ​ؕ آپ یہ",
+   "count": 1,
+   "why": "2:104: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    141
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 255,
+   "old": "مِنْ قَبْلُ ط کیا تم",
+   "new": "مِنْ قَبْلُ​ؕ کیا تم",
+   "count": 1,
+   "why": "2:108: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    142
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 263,
+   "old": "تِلْكَ اَمَانِیُّهُمْ ط یہ محض",
+   "new": "تِلْكَ اَمَانِیُّهُمْ​ؕ یہ محض",
+   "count": 1,
+   "why": "2:111: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    143
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 263,
+   "old": "تِلْكَ اَمَانِیُّهُمْ ط یہ اُن",
+   "new": "تِلْكَ اَمَانِیُّهُمْ​ؕ یہ اُن",
+   "count": 1,
+   "why": "2:111: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    144
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 285,
+   "old": "السَّمٰوٰتِ وَالْاَرْضِ ط وہ آسمانوں",
+   "new": "السَّمٰوٰتِ وَالْاَرْضِ​ؕ وہ آسمانوں",
+   "count": 1,
+   "why": "2:117: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    145
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 299,
+   "old": "لِّلنَّاسِ وَاَمْنًا ط اور یاد",
+   "new": "لِّلنَّاسِ وَاَمْنًا ؕ اور یاد",
+   "count": 1,
+   "why": "2:125: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    146
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 299,
+   "old": "اِبْرٰهٖمَ مُصَلًّى ط اور لوگو!",
+   "new": "اِبْرٰهٖمَ مُصَلًّى​ ؕ اور لوگو!",
+   "count": 1,
+   "why": "2:125: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    147
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 299,
+   "old": "اِبْرٰهٖمَ مُصَلًّى ط بیت اللہ",
+   "new": "اِبْرٰهٖمَ مُصَلًّى​ ؕ بیت اللہ",
+   "count": 1,
+   "why": "2:125: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    148
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 307,
+   "old": "الْفَحْشَآءِ وَالْمُنْكَرِ ط نماز بے",
+   "new": "الْفَحْشَآءِ وَالْمُنْكَرِ​ؕ نماز بے",
+   "count": 1,
+   "why": "29:45: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    149
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 311,
+   "old": "سَفِهَ نَفۡسَهٗ ط ایسا شخص",
+   "new": "سَفِهَ نَفۡسَهٗ ​ؕ ایسا شخص",
+   "count": 1,
+   "why": "2:130: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    150
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 22,
+   "old": "اَسْفَلَ مِنْكُمْ ط جس دن،",
+   "new": "اَسْفَلَ مِنْكُمْ​ؕ جس دن،",
+   "count": 1,
+   "why": "8:42: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    12
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 44,
+   "old": "اَخَافُ اللّٰہَ ط میں اللہ",
+   "new": "اَخَافُ اللّٰہَ ؕ میں اللہ",
+   "count": 1,
+   "why": "5:28: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    151
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 76,
+   "old": "عَلَی الْقِتَالِ ط فرمایا اے",
+   "new": "عَلَی الْقِتَالِ​ ؕ فرمایا اے",
+   "count": 1,
+   "why": "8:65: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    152
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 90,
+   "old": "اَوْلِیَآءُ بَعْضٍ ط\n\nایک دوسرا",
+   "new": "اَوْلِیَآءُ بَعْضٍ​ؕ\n\nایک دوسرا",
+   "count": 1,
+   "why": "8:72: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    13
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 107,
+   "old": "مُعْجِزِي اللّٰهِ ط اللہ کو",
+   "new": "مُعْجِزِي اللّٰهِ ؕ اللہ کو",
+   "count": 1,
+   "why": "9:2: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    153
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 110,
+   "old": "فَخَلُّوْا سَبِيْلَهُمْ ط تو ان",
+   "new": "فَخَلُّوْا سَبِيْلَهُمْ​ ؕ تو ان",
+   "count": 1,
+   "why": "9:5: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    154
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 111,
+   "old": "فَخَلُّوْا سَبِيْلَهُمْ ط پھر آپ",
+   "new": "فَخَلُّوْا سَبِيْلَهُمْ​ ؕ پھر آپ",
+   "count": 1,
+   "why": "9:5: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    155
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 130,
+   "old": "اَوَّلَ مَرَّةٍ ط اور یہ",
+   "new": "اَوَّلَ مَرَّةٍ​ ؕ اور یہ",
+   "count": 1,
+   "why": "9:13: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    14
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 152,
+   "old": "فِیْهَآ اَبَدًا ط اور وہ",
+   "new": "فِیْهَآ اَبَدًا ؕ اور وہ",
+   "count": 1,
+   "why": "4:57: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    156
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 152,
+   "old": "عَلَى الْاِیْمَانِ ط کسی کا",
+   "new": "عَلَى الْاِیْمَانِ​ ؕ کسی کا",
+   "count": 1,
+   "why": "9:23: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    157
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 197,
+   "old": "اَرْبَعَةٌ حُرُمٌ ط چار مہینے",
+   "new": "اَرْبَعَةٌ حُرُمٌ​ ؕ چار مہینے",
+   "count": 1,
+   "why": "9:36: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    158
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 199,
+   "old": "وَذَرُوا الْبَیْعَ ط (الجمعۃ:9) کاروبار",
+   "new": "وَذَرُوا الْبَیْعَ​ ؕ (الجمعۃ:9) کاروبار",
+   "count": 1,
+   "why": "62:9: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    159
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 208,
+   "old": "اِلَی الْاَرْضِ ط ارشاد باری",
+   "new": "اِلَی الْاَرْضِ​ ؕ ارشاد باری",
+   "count": 1,
+   "why": "9:38: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    160
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 208,
+   "old": "اِلَی الْاَرْضِ ط اَرَضِیْتُمْ بِالْحَیٰوۃِ",
+   "new": "اِلَی الْاَرْضِ​ ؕ اَرَضِیْتُمْ بِالْحَیٰوۃِ",
+   "count": 1,
+   "why": "9:38: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    161
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 221,
+   "old": "مَا کُنْتُمْ ط (الحدید:4) تم",
+   "new": "مَا کُنْتُمْ​ؕ (الحدید:4) تم",
+   "count": 1,
+   "why": "57:4: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    162
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 249,
+   "old": "اِحْدَى الْحُسْنَيَيْنِ ط ان سے",
+   "new": "اِحْدَى الْحُسْنَيَيْنِ​ؕ ان سے",
+   "count": 1,
+   "why": "9:52: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    163
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 293,
+   "old": "وَیَقْبِضُوْنَ اَیْدِیَھُمْ ط اور ان",
+   "new": "وَیَقْبِضُوْنَ اَیْدِیَھُمْ​ؕ اور ان",
+   "count": 1,
+   "why": "9:67: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    164
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 299,
+   "old": "سَيَرْحَمُهُمُ اللّٰهُ ط یہ وہ",
+   "new": "سَيَرْحَمُهُمُ اللّٰهُؕ یہ وہ",
+   "count": 1,
+   "why": "9:71: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    165
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 336,
+   "old": "فِي الْحَرِّ ط اتنی گرمی",
+   "new": "فِي الْحَرِّؕ اتنی گرمی",
+   "count": 1,
+   "why": "9:81: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    166
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 339,
+   "old": "اِلَّا وُسْعَهَا ط (البقرہ: 286) جو",
+   "new": "اِلَّا وُسْعَهَا ​ؕ (البقرہ: 286) جو",
+   "count": 1,
+   "why": "2:286: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    167
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 41,
+   "old": "مِنْ قَبْلُ ط اور جو",
+   "new": "مِنْ قَبْلُ​ؕ اور جو",
+   "count": 1,
+   "why": "9:107: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    168
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 41,
+   "old": "اِلَّا الْحُسْنٰى ط اور وہ",
+   "new": "اِلَّا الْحُسْنٰى​ؕ اور وہ",
+   "count": 1,
+   "why": "9:107: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    169
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 58,
+   "old": "بَايَعْتُمْ بِهٖ ط صد ہا",
+   "new": "بَايَعْتُمْ بِهٖ​ ؕ صد ہا",
+   "count": 1,
+   "why": "9:111: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    170
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 88,
+   "old": "لِيَنْفِرُوْا كَآفَّةً ط میں پہلے",
+   "new": "لِيَنْفِرُوْا كَآفَّةً​ ؕ میں پہلے",
+   "count": 1,
+   "why": "9:122: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    171
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 104,
+   "old": "ثُمَّ انْصَرَفُوْا ط جو بندہ",
+   "new": "ثُمَّ انْصَرَفُوْا​ ؕ جو بندہ",
+   "count": 1,
+   "why": "9:127: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    172
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 122,
+   "old": "یُدَبِّرُ الْاَمْرَ ط پھر وہ",
+   "new": "یُدَبِّرُ الْاَمْرَ​ؕ پھر وہ",
+   "count": 1,
+   "why": "10:3: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    173
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 126,
+   "old": "السِّنِيْنَ وَالْحِسَابَ ط ان کے",
+   "new": "السِّنِيْنَ وَالْحِسَابَ​ؕ ان کے",
+   "count": 1,
+   "why": "10:5: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    174
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 147,
+   "old": "مِّنْ قَبْلِهٖ ط اس سے",
+   "new": "مِّنْ قَبْلِهٖ ؕ اس سے",
+   "count": 1,
+   "why": "10:16: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    175
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 147,
+   "old": "مِّنْ قَبْلِهٖ ط میں نے",
+   "new": "مِّنْ قَبْلِهٖ ؕ میں نے",
+   "count": 1,
+   "why": "10:16: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    176
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 154,
+   "old": "عِنْدَ اللّٰهِ ط یہ اللہ",
+   "new": "عِنْدَ اللّٰهِ​ؕ یہ اللہ",
+   "count": 1,
+   "why": "10:18: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    177
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 170,
+   "old": "فِيْٓ اٰيَاتِنَا ط وہ ایک",
+   "new": "فِيْٓ اٰيَاتِنَا​ ؕ وہ ایک",
+   "count": 1,
+   "why": "10:21: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    178
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 170,
+   "old": "فِيْٓ اٰيَاتِنَا ط ہمارے احکام",
+   "new": "فِيْٓ اٰيَاتِنَا​ ؕ ہمارے احکام",
+   "count": 1,
+   "why": "10:21: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    179
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 174,
+   "old": "النَّاسُ وَالْاَنْعَامُ ط دنیا کی",
+   "new": "النَّاسُ وَالْاَنْعَامُؕ دنیا کی",
+   "count": 1,
+   "why": "10:24: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    180
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 176,
+   "old": "دَارِ السَّلٰمِ ط وہ ہمیشہ",
+   "new": "دَارِ السَّلٰمِؕ وہ ہمیشہ",
+   "count": 1,
+   "why": "10:25: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    181
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 180,
+   "old": "الْحُسْنٰى وَزِيَادَةٌ ط کہ جو",
+   "new": "الْحُسْنٰى وَزِيَادَةٌ ؕ کہ جو",
+   "count": 1,
+   "why": "10:26: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    182
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 182,
+   "old": "وَتَرْهَقُهُمْ ذِلَّةٌ ط اور ان",
+   "new": "وَتَرْهَقُهُمْ ذِلَّةٌ  ؕ اور ان",
+   "count": 1,
+   "why": "10:27: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    183
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 182,
+   "old": "مِنْ عَاصِمٍ ج اللہ کی",
+   "new": "مِنْ عَاصِمٍ​​ ۚ اللہ کی",
+   "count": 1,
+   "why": "10:27: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    184
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 182,
+   "old": "الَّيْلِ مُظْلِمًا ط ان کے",
+   "new": "الَّيْلِ مُظْلِمًا ​ؕ ان کے",
+   "count": 1,
+   "why": "10:27: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    15
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 182,
+   "old": "اَصْحٰبُ النَّارِ ج یہ لوگ",
+   "new": "اَصْحٰبُ النَّارِ ۚ یہ لوگ",
+   "count": 1,
+   "why": "2:39: «ج» typed for the pause sign U+06DA, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    185
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 182,
+   "old": "الْاَرْضِ جَمِيْعًا ق (البقرہ:29) زمین",
+   "new": "الْاَرْضِ جَمِيْعًا (البقرہ:29) زمین",
+   "count": 1,
+   "why": "2:29: «ق» typed for U+E01C, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    186
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 206,
+   "old": "یَتَعَارَفُوْنَ بَیْنَهُمْ ط دنیا میں",
+   "new": "یَتَعَارَفُوْنَ بَیْنَهُمْ​ؕ دنیا میں",
+   "count": 1,
+   "why": "10:45: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    187
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 206,
+   "old": "اللّٰهِ اَمْوَاتٌ ط (البقرہ:154) قتل",
+   "new": "اللّٰهِ اَمْوَاتٌ ؕ (البقرہ:154) قتل",
+   "count": 1,
+   "why": "2:154: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    188
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 206,
+   "old": "یَتَعَارَفُوْنَ بَیْنَهُمْ ط کہیں گے",
+   "new": "یَتَعَارَفُوْنَ بَیْنَهُمْ​ؕ کہیں گے",
+   "count": 1,
+   "why": "10:45: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    189
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 210,
+   "old": "شَآءَ اللّٰهُ ط فرمایا، اے",
+   "new": "شَآءَ اللّٰهُؕ فرمایا، اے",
+   "count": 1,
+   "why": "10:49: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    16
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 210,
+   "old": "شَآءَ اللّٰهُ ط سوائے اس",
+   "new": "شَآءَ اللّٰهُ ؕ سوائے اس",
+   "count": 1,
+   "why": "6:128: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    190
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 243,
+   "old": "وَالنَّهَارَ مُبْصِرًا ط اللہ کی",
+   "new": "وَالنَّهَارَ مُبْصِرًا​ ؕ اللہ کی",
+   "count": 1,
+   "why": "10:67: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    17
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 245,
+   "old": "هُوَ الْغَنِيُّ ط اور اس",
+   "new": "هُوَ الْغَنِيُّ ؕ اور اس",
+   "count": 1,
+   "why": "10:68: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    18
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 245,
+   "old": "هُوَ الْغَنِيُّ ط وہ تو",
+   "new": "هُوَ الْغَنِيُّ ؕ وہ تو",
+   "count": 1,
+   "why": "31:26: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    19
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 245,
+   "old": "فِي الْاَرْضِ ط آسمانوں، زمینوں،",
+   "new": "فِي الْاَرْضِ ؕ آسمانوں، زمینوں،",
+   "count": 1,
+   "why": "2:255: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    191
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 245,
+   "old": "سُلْطٰنٍۭ بِهٰذَا ط فرمایا یہ",
+   "new": "سُلْطٰنٍۭ بِهٰذَا ؕ فرمایا یہ",
+   "count": 1,
+   "why": "10:68: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    192
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 278,
+   "old": "جَآءَهُمُ الْعِلْمُ ط جب ان",
+   "new": "جَآءَهُمُ الْعِلْمُ​ؕ جب ان",
+   "count": 1,
+   "why": "10:93: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    193
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 284,
+   "old": "بِاِذْنِ اللّٰهِ ط اور کسی",
+   "new": "بِاِذْنِ اللّٰهِ​ؕ اور کسی",
+   "count": 1,
+   "why": "10:100: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    194
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 23,
+   "old": "اَحْسَنُ عَمَلًا ط تا کہ",
+   "new": "اَحْسَنُ عَمَلًا ؕ تا کہ",
+   "count": 1,
+   "why": "11:7: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    195
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 23,
+   "old": "مَا یَحْبِسُهٗ ط کافر ایسا",
+   "new": "مَا یَحْبِسُهٗؕ کافر ایسا",
+   "count": 1,
+   "why": "11:8: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    196
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 38,
+   "old": "اِمَامًا وَّرَحْمَةً ط تقابل کر",
+   "new": "اِمَامًا وَّرَحْمَةً​  ؕ تقابل کر",
+   "count": 1,
+   "why": "11:17: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    20
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 41,
+   "old": "اللّٰہِ كَذِبًا ط جو اللہ",
+   "new": "اللّٰہِ كَذِبًا ؕ جو اللہ",
+   "count": 1,
+   "why": "6:21: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    197
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 51,
+   "old": "هُمْ اَضَلُّ ط (الاعراف:179) یہ",
+   "new": "هُمْ اَضَلُّ​ ؕ (الاعراف:179) یہ",
+   "count": 1,
+   "why": "7:179: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    198
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 51,
+   "old": "بَادِيَ الرَّاْيِ ج اور ان",
+   "new": "بَادِيَ الرَّاْيِ​ۚ اور ان",
+   "count": 1,
+   "why": "11:27: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    199
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 59,
+   "old": "اللّٰهُ خَیْرًا ط اور میں",
+   "new": "اللّٰهُ خَیْرًا​ ؕ اور میں",
+   "count": 1,
+   "why": "11:31: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    200
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 82,
+   "old": "وَتِلْکَ عَادٌ ڗ جَحَدُوْا بِاٰیٰتِ",
+   "new": "وَتِلْکَ عَادٌ​ جَحَدُوْا بِاٰیٰتِ",
+   "count": 1,
+   "why": "11:59: «ڗ» typed for U+E01E, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    21
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 86,
+   "old": "عَلَيْهِ اَجْرًا ط میں نے",
+   "new": "عَلَيْهِ اَجْرًا ؕ میں نے",
+   "count": 1,
+   "why": "6:90: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    201
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 103,
+   "old": "ثَلٰثَةَ اَيَّامٍ ط صالحؑ نے",
+   "new": "ثَلٰثَةَ اَيَّامٍ ​ؕ صالحؑ نے",
+   "count": 1,
+   "why": "11:65: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    202
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 115,
+   "old": "مَوْعِدَھُمُ الصُّبْحُ ط فرشتوں نے",
+   "new": "مَوْعِدَھُمُ الصُّبْحُ​ؕ فرشتوں نے",
+   "count": 1,
+   "why": "11:81: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    203
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 131,
+   "old": "اِنِّیْ عَامِلٌ ط اگر تم",
+   "new": "اِنِّیْ عَامِلٌ​ ؕ اگر تم",
+   "count": 1,
+   "why": "11:93: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    204
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 131,
+   "old": "هُوَ کَاذِبٌ ط کوئی دیر",
+   "new": "هُوَ کَاذِبٌ​ ؕ کوئی دیر",
+   "count": 1,
+   "why": "11:93: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    205
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 152,
+   "old": "مِّنَ الَّیْلِ ط دن کے",
+   "new": "مِّنَ الَّیْلِ​ ؕ دن کے",
+   "count": 1,
+   "why": "11:114: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    206
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 152,
+   "old": "یُذْھِبْنَ السَّیِّاٰتِ ط نیکیاں، گزشتہ",
+   "new": "یُذْھِبْنَ السَّیِّاٰتِ ​ؕ نیکیاں، گزشتہ",
+   "count": 1,
+   "why": "11:114: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    207
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 157,
+   "old": "رَّحِمَ رَبُّكَ ط اب وہی",
+   "new": "رَّحِمَ رَبُّكَ​ ؕ اب وہی",
+   "count": 1,
+   "why": "11:119: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    208
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 157,
+   "old": "وَلِذٰلِكَ خَلَقَهُمْ ط انسان کی",
+   "new": "وَلِذٰلِكَ خَلَقَهُمْ​ ؕ انسان کی",
+   "count": 1,
+   "why": "11:119: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    209
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 160,
+   "old": "وَتَوَكَّلْ عَلَيْهِ ط سو اسی",
+   "new": "وَتَوَكَّلْ عَلَيْهِ​ؕ سو اسی",
+   "count": 1,
+   "why": "11:123: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    210
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 201,
+   "old": "نَّفْسِہٖ فَاسْتَعْصَمَ ط میں نے",
+   "new": "نَّفْسِہٖ فَاسْتَعْصَمَ​ؕ میں نے",
+   "count": 1,
+   "why": "12:32: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    211
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 210,
+   "old": "اِلَّآ اِیَّاہُ ط اللہ نے",
+   "new": "اِلَّآ اِیَّاہُ​ؕ اللہ نے",
+   "count": 1,
+   "why": "12:40: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    212
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 210,
+   "old": "مِنْ رَّاْسِہٖ ط قُضِیَ الْاَمْرُ",
+   "new": "مِنْ رَّاْسِہٖ​ؕ قُضِیَ الْاَمْرُ",
+   "count": 1,
+   "why": "12:41: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    213
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 210,
+   "old": "مِنْ رَّاْسِہٖ ط اور پرندے",
+   "new": "مِنْ رَّاْسِہٖ​ؕ اور پرندے",
+   "count": 1,
+   "why": "12:41: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    214
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-13",
+   "page": 199,
+   "old": "وَمِنْ ذُرِّیَّتِیْ ڰ رَبَّنَا وَتَقَبَّلْ",
+   "new": "وَمِنْ ذُرِّیَّتِیْ​​ ۖ  رَبَّنَا وَتَقَبَّلْ",
+   "count": 1,
+   "why": "14:40: «ڰ» typed for U+06D6 U+E01C, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    215
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-15",
+   "page": 124,
+   "old": "فَهُوَ الْمُهْتَدِ ج وَمَنْ يُّضْلِلْ",
+   "new": "فَهُوَ الْمُهْتَدِ​ ۚ وَمَنْ يُّضْلِلْ",
+   "count": 1,
+   "why": "17:97: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    216
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-15",
+   "page": 124,
+   "old": "مِنْ دُوْنِهٖ ط وَنَحْشُرُهُمْ يَوْمَ",
+   "new": "مِنْ دُوْنِهٖ​ ؕ وَنَحْشُرُهُمْ يَوْمَ",
+   "count": 1,
+   "why": "17:97: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    217,
+    218
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-15",
+   "page": 124,
+   "old": "وَّبُكْمًا وَّصُمًّا ط مَاْوٰىهُمْ جَهَنَّمُ ط كُلَّمَا خَبَتْ",
+   "new": "وَّبُكْمًا وَّصُمًّا​ ؕ مَاْوٰىهُمْ جَهَنَّمُ​ ؕ كُلَّمَا خَبَتْ",
+   "count": 1,
+   "why": "17:97: «ط» typed for U+0615, the app's Qur'an's signs there; 17:97: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    219
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-15",
+   "page": 124,
+   "old": "رَيْبَ فِيْهِ ط فَاَبَى الظّٰلِمُوْنَ",
+   "new": "رَيْبَ فِيْهِ ؕ فَاَبَى الظّٰلِمُوْنَ",
+   "count": 1,
+   "why": "17:99: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    220
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-15",
+   "page": 124,
+   "old": "خَشْيَةَ الْاِنْفَاقِ ط وَكَانَ الْاِنْسَانُ",
+   "new": "خَشْيَةَ الْاِنْفَاقِ​ ؕ وَكَانَ الْاِنْسَانُ",
+   "count": 1,
+   "why": "17:100: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    215,
+    216,
+    217,
+    218
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-15",
+   "page": 124,
+   "target": "q:17:97",
+   "whole": true,
+   "copies": 1,
+   "old": "وَمَنْ يَّهْدِ اللّٰهُ فَهُوَ الْمُهْتَدِ ج وَمَنْ يُّضْلِلْ فَلَنْ تَجِدَ لَهُمْ اَوْلِيَآءَ مِنْ دُوْنِهٖ ط وَنَحْشُرُهُمْ يَوْمَ الْقِيٰمَةِ عَلٰى وُجُوْهِهِمْ عُمْيًا وَّبُكْمًا وَّصُمًّا ط مَاْوٰىهُمْ جَهَنَّمُ ط كُلَّمَا خَبَتْ زِدْنٰهُمْ سَعِيْرًا ﴿۹۷﴾",
+   "new": "وَمَنْ يَّهْدِ اللّٰهُ فَهُوَ الْمُهْتَدِ​ ۚ وَمَنْ يُّضْلِلْ فَلَنْ تَجِدَ لَهُمْ اَوْلِيَآءَ مِنْ دُوْنِهٖ​ ؕ وَنَحْشُرُهُمْ يَوْمَ الْقِيٰمَةِ عَلٰى وُجُوْهِهِمْ عُمْيًا وَّبُكْمًا وَّصُمًّا​ ؕ مَاْوٰىهُمْ جَهَنَّمُ​ ؕ كُلَّمَا خَبَتْ زِدْنٰهُمْ سَعِيْرًا ﴿۹۷﴾",
+   "count": 1,
+   "why": "the link's words hold 17:97: «ج» typed for U+06DA, the app's Qur'an's signs there; 17:97: «ط» typed for U+0615, the app's Qur'an's signs there; 17:97: «ط» typed for U+0615, the app's Qur'an's signs there; 17:97: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    219
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-15",
+   "page": 124,
+   "target": "q:17:99",
+   "whole": true,
+   "copies": 1,
+   "old": "اَوَلَمْ يَرَوْا اَنَّ اللّٰهَ الَّذِىْ خَلَقَ السَّمٰوٰتِ وَالْاَرْضَ قَادِرٌ عَلٰٓى اَنْ يَّخْلُقَ مِثْلَهُمْ وَجَعَلَ لَهُمْ اَجَلًا لَّا رَيْبَ فِيْهِ ط فَاَبَى الظّٰلِمُوْنَ اِلَّا كُفُوْرًا ﴿۹۹﴾",
+   "new": "اَوَلَمْ يَرَوْا اَنَّ اللّٰهَ الَّذِىْ خَلَقَ السَّمٰوٰتِ وَالْاَرْضَ قَادِرٌ عَلٰٓى اَنْ يَّخْلُقَ مِثْلَهُمْ وَجَعَلَ لَهُمْ اَجَلًا لَّا رَيْبَ فِيْهِ ؕ فَاَبَى الظّٰلِمُوْنَ اِلَّا كُفُوْرًا ﴿۹۹﴾",
+   "count": 1,
+   "why": "the link's words hold 17:99: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    220
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-15",
+   "page": 124,
+   "target": "q:17:100",
+   "whole": true,
+   "copies": 1,
+   "old": "قُلْ لَّوْ اَنْتُمْ تَمْلِكُوْنَ خَزَآئِنَ رَحْمَةِ رَبِّىْٓ اِذًا لَّاَمْسَكْتُمْ خَشْيَةَ الْاِنْفَاقِ ط وَكَانَ الْاِنْسَانُ قَتُوْرًا ﴿۱۰۰﴾",
+   "new": "قُلْ لَّوْ اَنْتُمْ تَمْلِكُوْنَ خَزَآئِنَ رَحْمَةِ رَبِّىْٓ اِذًا لَّاَمْسَكْتُمْ خَشْيَةَ الْاِنْفَاقِ​ ؕ وَكَانَ الْاِنْسَانُ قَتُوْرًا ﴿۱۰۰﴾",
+   "count": 1,
+   "why": "the link's words hold 17:100: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    221
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-15",
+   "page": 217,
+   "old": "قَدَّمَتْ یَدٰهُ ط اِنَّا جَعَلْنَا",
+   "new": "قَدَّمَتْ یَدٰهُ​ ؕ اِنَّا جَعَلْنَا",
+   "count": 1,
+   "why": "18:57: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    222
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-15",
+   "page": 217,
+   "old": "اٰذَانِھِمْ وَقْرًا ط وَاِنْ تَدْعُھُمْ",
+   "new": "اٰذَانِھِمْ وَقْرًا​ ؕ وَاِنْ تَدْعُھُمْ",
+   "count": 1,
+   "why": "18:57: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    223
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-15",
+   "page": 217,
+   "old": "ذُو الرَّحْمَةِ ط لَوْ یُؤَاخِذُھُمْ",
+   "new": "ذُو الرَّحْمَةِ​ ؕ لَوْ یُؤَاخِذُھُمْ",
+   "count": 1,
+   "why": "18:58: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    224
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-15",
+   "page": 217,
+   "old": "لَھُمُ الْعَذَابَ ط بَلْ لَّھُمْ",
+   "new": "لَھُمُ الْعَذَابَ​ ؕ بَلْ لَّھُمْ",
+   "count": 1,
+   "why": "18:58: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    221,
+    222
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-15",
+   "page": 217,
+   "target": "q:18:57",
+   "whole": true,
+   "copies": 1,
+   "old": "وَمَنْ اَظْلَمُ مِمَّنْ ذُکِّرَ بِاٰیٰتِ رَبِّهٖ فَاَعْرَضَ عَنْھَا وَنَسِیَ مَا قَدَّمَتْ یَدٰهُ ط اِنَّا جَعَلْنَا عَلٰی قُلُوْبِھِمْ اَکِنَّةً اَنْ یَّفْقَھُوْهُ وَفِیْٓ اٰذَانِھِمْ وَقْرًا ط وَاِنْ تَدْعُھُمْ اِلَی الْھُدٰی فَلَنْ یَّھْتَدُوْٓا اِذًا اَبَدًا ﴿۵۷﴾",
+   "new": "وَمَنْ اَظْلَمُ مِمَّنْ ذُکِّرَ بِاٰیٰتِ رَبِّهٖ فَاَعْرَضَ عَنْھَا وَنَسِیَ مَا قَدَّمَتْ یَدٰهُ​ ؕ اِنَّا جَعَلْنَا عَلٰی قُلُوْبِھِمْ اَکِنَّةً اَنْ یَّفْقَھُوْهُ وَفِیْٓ اٰذَانِھِمْ وَقْرًا​ ؕ وَاِنْ تَدْعُھُمْ اِلَی الْھُدٰی فَلَنْ یَّھْتَدُوْٓا اِذًا اَبَدًا ﴿۵۷﴾",
+   "count": 1,
+   "why": "the link's words hold 18:57: «ط» typed for U+0615, the app's Qur'an's signs there; 18:57: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    223,
+    224
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-15",
+   "page": 217,
+   "target": "q:18:58",
+   "whole": true,
+   "copies": 1,
+   "old": "وَرَبُّکَ الْغَفُوْرُ ذُو الرَّحْمَةِ ط لَوْ یُؤَاخِذُھُمْ بِمَا کَسَبُوْا لَعَجَّلَ لَھُمُ الْعَذَابَ ط بَلْ لَّھُمْ مَّوْعِدٌ لَّنْ یَّجِدُوْا مِنْ دُوْنِهٖ مَوْئِلًا ﴿۵۸﴾",
+   "new": "وَرَبُّکَ الْغَفُوْرُ ذُو الرَّحْمَةِ​ ؕ لَوْ یُؤَاخِذُھُمْ بِمَا کَسَبُوْا لَعَجَّلَ لَھُمُ الْعَذَابَ​ ؕ بَلْ لَّھُمْ مَّوْعِدٌ لَّنْ یَّجِدُوْا مِنْ دُوْنِهٖ مَوْئِلًا ﴿۵۸﴾",
+   "count": 1,
+   "why": "the link's words hold 18:58: «ط» typed for U+0615, the app's Qur'an's signs there; 18:58: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    225
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-18",
+   "page": 92,
+   "old": "الَّيْلِ وَالنَّهَارِ ط اَفَلَا تَعْقِلُوْنَ﴿۸۰﴾",
+   "new": "الَّيْلِ وَالنَّهَارِ​ؕ اَفَلَا تَعْقِلُوْنَ﴿۸۰﴾",
+   "count": 1,
+   "why": "23:80: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    226
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-18",
+   "page": 132,
+   "old": "فَصَبْرٌ جَمِيْلٌ ط وَاللّٰهُ الْمُسْتَعَانُ",
+   "new": "فَصَبْرٌ جَمِيْلٌ​ؕ وَاللّٰهُ الْمُسْتَعَانُ",
+   "count": 1,
+   "why": "12:18: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    227
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-18",
+   "page": 219,
+   "old": "حَتّٰی یَسْتَاْذِنُوْہُ ط اِنَّ الَّذِیْنَ",
+   "new": "حَتّٰی یَسْتَاْذِنُوْہُ​ ؕ اِنَّ الَّذِیْنَ",
+   "count": 1,
+   "why": "24:62: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    228
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-18",
+   "page": 219,
+   "old": "بِاللّٰہِ وَرَسُوْلِہٖ ج فَاِذَا اسْتَاْذَنُوْکَ",
+   "new": "بِاللّٰہِ وَرَسُوْلِہٖ​ ۚ فَاِذَا اسْتَاْذَنُوْکَ",
+   "count": 1,
+   "why": "24:62: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    229
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-18",
+   "page": 219,
+   "old": "لَھُمُ اللّٰہَ ط اِنَّ اللّٰہَ",
+   "new": "لَھُمُ اللّٰہَ​ؕ اِنَّ اللّٰہَ",
+   "count": 1,
+   "why": "24:62: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    230
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-18",
+   "page": 219,
+   "old": "بَعْضِکُمْ بَعْضًا ط قَدْ یَعْلَمُ",
+   "new": "بَعْضِکُمْ بَعْضًا​ ؕ قَدْ یَعْلَمُ",
+   "count": 1,
+   "why": "24:63: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    231
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-18",
+   "page": 219,
+   "old": "مِنْکُمْ لِوَاذًا ج فَلْیَحْذَرِ الَّذِیْنَ",
+   "new": "مِنْکُمْ لِوَاذًا​ ۚ فَلْیَحْذَرِ الَّذِیْنَ",
+   "count": 1,
+   "why": "24:63: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    232
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-18",
+   "page": 219,
+   "old": "السَّمٰوٰتِ وَالْاَرْضِ ط قَدْ یَعْلَمُ",
+   "new": "السَّمٰوٰتِ وَالْاَرْضِ ​ؕ قَدْ یَعْلَمُ",
+   "count": 1,
+   "why": "24:64: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    233
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-18",
+   "page": 219,
+   "old": "اَنْتُمْ عَلَیْہِ ط وَیَوْمَ یُرْجَعُوْنَ",
+   "new": "اَنْتُمْ عَلَیْہِؕ وَیَوْمَ یُرْجَعُوْنَ",
+   "count": 1,
+   "why": "24:64: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    234
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-18",
+   "page": 219,
+   "old": "بِمَا عَمِلُوْا ط وَاللّٰہُ بِکُلِّ",
+   "new": "بِمَا عَمِلُوْا ​ؕ وَاللّٰہُ بِکُلِّ",
+   "count": 1,
+   "why": "24:64: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    227,
+    228,
+    229
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-18",
+   "page": 219,
+   "target": "q:24:62",
+   "whole": true,
+   "copies": 1,
+   "old": "اِنَّمَا الْمُؤْمِنُوْنَ الَّذِیْنَ اٰمَنُوْا بِاللّٰہِ وَرَسُوْلِہٖ وَاِذَا کَانُوْا مَعَہٗ عَلٰٓی اَمْرٍ جَامِعٍ لَّمْ یَذْھَبُوْا حَتّٰی یَسْتَاْذِنُوْہُ ط اِنَّ الَّذِیْنَ یَسْتَاْذِنُوْنَکَ اُولٰٓئِکَ الَّذِیْنَ یُؤْمِنُوْنَ بِاللّٰہِ وَرَسُوْلِہٖ ج فَاِذَا اسْتَاْذَنُوْکَ لِبَعْضِ شَاْنِھِمْ فَاْذَنْ لِّمَنْ شِئْتَ مِنْھُمْ وَاسْتَغْفِرْ لَھُمُ اللّٰہَ ط اِنَّ اللّٰہَ غَفُوْرٌ رَّحِیْمٌ ﴿۶۲﴾",
+   "new": "اِنَّمَا الْمُؤْمِنُوْنَ الَّذِیْنَ اٰمَنُوْا بِاللّٰہِ وَرَسُوْلِہٖ وَاِذَا کَانُوْا مَعَہٗ عَلٰٓی اَمْرٍ جَامِعٍ لَّمْ یَذْھَبُوْا حَتّٰی یَسْتَاْذِنُوْہُ​ ؕ اِنَّ الَّذِیْنَ یَسْتَاْذِنُوْنَکَ اُولٰٓئِکَ الَّذِیْنَ یُؤْمِنُوْنَ بِاللّٰہِ وَرَسُوْلِہٖ​ ۚ فَاِذَا اسْتَاْذَنُوْکَ لِبَعْضِ شَاْنِھِمْ فَاْذَنْ لِّمَنْ شِئْتَ مِنْھُمْ وَاسْتَغْفِرْ لَھُمُ اللّٰہَ​ؕ اِنَّ اللّٰہَ غَفُوْرٌ رَّحِیْمٌ ﴿۶۲﴾",
+   "count": 1,
+   "why": "the link's words hold 24:62: «ط» typed for U+0615, the app's Qur'an's signs there; 24:62: «ج» typed for U+06DA, the app's Qur'an's signs there; 24:62: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    230,
+    231
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-18",
+   "page": 219,
+   "target": "q:24:63",
+   "whole": true,
+   "copies": 1,
+   "old": "لَا تَجْعَلُوْا دُعَآءَ الرَّسُوْلِ بَیْنَکُمْ کَدُعَآءِ بَعْضِکُمْ بَعْضًا ط قَدْ یَعْلَمُ اللّٰہُ الَّذِیْنَ یَتَسَلَّلُوْنَ مِنْکُمْ لِوَاذًا ج فَلْیَحْذَرِ الَّذِیْنَ یُخَالِفُوْنَ عَنْ اَمْرِہٖٓ اَنْ تُصِیْبَھُمْ فِتْنَۃٌ اَوْ یُصِیْبَھُمْ عَذَابٌ اَلِیْمٌ ﴿۶۳﴾",
+   "new": "لَا تَجْعَلُوْا دُعَآءَ الرَّسُوْلِ بَیْنَکُمْ کَدُعَآءِ بَعْضِکُمْ بَعْضًا​ ؕ قَدْ یَعْلَمُ اللّٰہُ الَّذِیْنَ یَتَسَلَّلُوْنَ مِنْکُمْ لِوَاذًا​ ۚ فَلْیَحْذَرِ الَّذِیْنَ یُخَالِفُوْنَ عَنْ اَمْرِہٖٓ اَنْ تُصِیْبَھُمْ فِتْنَۃٌ اَوْ یُصِیْبَھُمْ عَذَابٌ اَلِیْمٌ ﴿۶۳﴾",
+   "count": 1,
+   "why": "the link's words hold 24:63: «ط» typed for U+0615, the app's Qur'an's signs there; 24:63: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    232,
+    233,
+    234
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-18",
+   "page": 219,
+   "target": "q:24:64",
+   "whole": true,
+   "copies": 1,
+   "old": "اَلَآ اِنَّ لِلّٰہِ مَا فِی السَّمٰوٰتِ وَالْاَرْضِ ط قَدْ یَعْلَمُ مَآ اَنْتُمْ عَلَیْہِ ط وَیَوْمَ یُرْجَعُوْنَ اِلَیْہِ فَیُنَبِّئُھُمْ بِمَا عَمِلُوْا ط وَاللّٰہُ بِکُلِّ شَیْءٍ عَلِیْمٌ ﴿۶۴﴾",
+   "new": "اَلَآ اِنَّ لِلّٰہِ مَا فِی السَّمٰوٰتِ وَالْاَرْضِ ​ؕ قَدْ یَعْلَمُ مَآ اَنْتُمْ عَلَیْہِؕ وَیَوْمَ یُرْجَعُوْنَ اِلَیْہِ فَیُنَبِّئُھُمْ بِمَا عَمِلُوْا ​ؕ وَاللّٰہُ بِکُلِّ شَیْءٍ عَلِیْمٌ ﴿۶۴﴾",
+   "count": 1,
+   "why": "the link's words hold 24:64: «ط» typed for U+0615, the app's Qur'an's signs there; 24:64: «ط» typed for U+0615, the app's Qur'an's signs there; 24:64: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    235
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-19",
+   "page": 31,
+   "old": "کَذَّبُوْا بِاٰیٰتِنَا ط فَدَمَّرْنٰہُمْ تَدْمِیْرًا",
+   "new": "کَذَّبُوْا بِاٰیٰتِنَاؕ فَدَمَّرْنٰہُمْ تَدْمِیْرًا",
+   "count": 1,
+   "why": "25:36: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    236
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-19",
+   "page": 31,
+   "old": "لِلنَّاسِ اٰیَۃً ط وَاَعْتَدْنَا لِلظّٰلِمِیْنَ",
+   "new": "لِلنَّاسِ اٰیَۃً ​ ؕ وَاَعْتَدْنَا لِلظّٰلِمِیْنَ",
+   "count": 1,
+   "why": "25:37: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    237
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-19",
+   "page": 31,
+   "old": "لَہُ الْاَمْثَالَ ز وَکُلًّا تَبَّرْنَا",
+   "new": "لَہُ الْاَمْثَالَ​ وَکُلًّا تَبَّرْنَا",
+   "count": 1,
+   "why": "25:39: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    238,
+    239
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-19",
+   "page": 31,
+   "old": "مَطَرَ السَّوْءِ ط اَفَلَمْ یَکُوْنُوْا یَرَوْنَہَا ج بَلْ کَانُوْا",
+   "new": "مَطَرَ السَّوْءِ​ ؕ اَفَلَمْ یَکُوْنُوْا یَرَوْنَہَا ​ۚ بَلْ کَانُوْا",
+   "count": 1,
+   "why": "25:40: «ط» typed for U+0615, the app's Qur'an's signs there; 25:40: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    240
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-19",
+   "page": 31,
+   "old": "اِلَّا ہُزُوًا ط اَہٰذَا الَّذِیْ",
+   "new": "اِلَّا ہُزُوًا ؕ اَہٰذَا الَّذِیْ",
+   "count": 1,
+   "why": "25:41: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    241
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-19",
+   "page": 31,
+   "old": "صَبَرْنَا عَلَیْہَا ط وَسَوْفَ یَعْلَمُوْنَ",
+   "new": "صَبَرْنَا عَلَیْہَا​ ؕ وَسَوْفَ یَعْلَمُوْنَ",
+   "count": 1,
+   "why": "25:42: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    242
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-19",
+   "page": 31,
+   "old": "اِلٰہَہٗ ہَوٰىہُ ط اَفَاَنْتَ تَکُوْنُ",
+   "new": "اِلٰہَہٗ ہَوٰىہُ ؕ اَفَاَنْتَ تَکُوْنُ",
+   "count": 1,
+   "why": "25:43: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    243
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-19",
+   "page": 31,
+   "old": "اَوْ یَعْقِلُوْنَ ط اِنْ ہُمْ",
+   "new": "اَوْ یَعْقِلُوْنَ​ ؕ اِنْ ہُمْ",
+   "count": 1,
+   "why": "25:44: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    235
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-19",
+   "page": 31,
+   "target": "q:25:36",
+   "whole": true,
+   "copies": 1,
+   "old": "فَقُلْنَا اذْہَبَآ اِلَی الْقَوْمِ الَّذِیْنَ کَذَّبُوْا بِاٰیٰتِنَا ط فَدَمَّرْنٰہُمْ تَدْمِیْرًا ﴿۳۶﴾",
+   "new": "فَقُلْنَا اذْہَبَآ اِلَی الْقَوْمِ الَّذِیْنَ کَذَّبُوْا بِاٰیٰتِنَاؕ فَدَمَّرْنٰہُمْ تَدْمِیْرًا ﴿۳۶﴾",
+   "count": 1,
+   "why": "the link's words hold 25:36: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    236
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-19",
+   "page": 31,
+   "target": "q:25:37",
+   "whole": true,
+   "copies": 1,
+   "old": "وَقَوْمَ نُوْحٍ لَّمَّا کَذَّبُوا الرُّسُلَ اَغْرَقْنٰہُمْ وَجَعَلْنٰہُمْ لِلنَّاسِ اٰیَۃً ط وَاَعْتَدْنَا لِلظّٰلِمِیْنَ عَذَابًا اَلِیْمًا ﴿۳۷﴾",
+   "new": "وَقَوْمَ نُوْحٍ لَّمَّا کَذَّبُوا الرُّسُلَ اَغْرَقْنٰہُمْ وَجَعَلْنٰہُمْ لِلنَّاسِ اٰیَۃً ​ ؕ وَاَعْتَدْنَا لِلظّٰلِمِیْنَ عَذَابًا اَلِیْمًا ﴿۳۷﴾",
+   "count": 1,
+   "why": "the link's words hold 25:37: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    237
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-19",
+   "page": 31,
+   "target": "q:25:39",
+   "whole": true,
+   "copies": 1,
+   "old": "وَکُلًّا ضَرَبْنَا لَہُ الْاَمْثَالَ ز وَکُلًّا تَبَّرْنَا تَتْبِیْرًا ﴿۳۹﴾",
+   "new": "وَکُلًّا ضَرَبْنَا لَہُ الْاَمْثَالَ​ وَکُلًّا تَبَّرْنَا تَتْبِیْرًا ﴿۳۹﴾",
+   "count": 1,
+   "why": "the link's words hold 25:39: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    238,
+    239
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-19",
+   "page": 31,
+   "target": "q:25:40",
+   "whole": true,
+   "copies": 1,
+   "old": "وَلَقَدْ اَتَوْا عَلَی الْقَرْیَۃِ الَّتِیْٓ اُمْطِرَتْ مَطَرَ السَّوْءِ ط اَفَلَمْ یَکُوْنُوْا یَرَوْنَہَا ج بَلْ کَانُوْا لَا یَرْجُوْنَ نُشُوْرًا ﴿۴۰﴾",
+   "new": "وَلَقَدْ اَتَوْا عَلَی الْقَرْیَۃِ الَّتِیْٓ اُمْطِرَتْ مَطَرَ السَّوْءِ​ ؕ اَفَلَمْ یَکُوْنُوْا یَرَوْنَہَا ​ۚ بَلْ کَانُوْا لَا یَرْجُوْنَ نُشُوْرًا ﴿۴۰﴾",
+   "count": 1,
+   "why": "the link's words hold 25:40: «ط» typed for U+0615, the app's Qur'an's signs there; 25:40: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    240
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-19",
+   "page": 31,
+   "target": "q:25:41",
+   "whole": true,
+   "copies": 1,
+   "old": "وَاِذَا رَاَوْکَ اِنْ یَّتَّخِذُوْنَکَ اِلَّا ہُزُوًا ط اَہٰذَا الَّذِیْ بَعَثَ اللّٰہُ رَسُوْلًا ﴿۴۱﴾",
+   "new": "وَاِذَا رَاَوْکَ اِنْ یَّتَّخِذُوْنَکَ اِلَّا ہُزُوًا ؕ اَہٰذَا الَّذِیْ بَعَثَ اللّٰہُ رَسُوْلًا ﴿۴۱﴾",
+   "count": 1,
+   "why": "the link's words hold 25:41: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    241
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-19",
+   "page": 31,
+   "target": "q:25:42",
+   "whole": true,
+   "copies": 1,
+   "old": "اِنْ کَادَ لَیُضِلُّنَا عَنْ اٰلِہَتِنَا لَوْلَآ اَنْ صَبَرْنَا عَلَیْہَا ط وَسَوْفَ یَعْلَمُوْنَ حِیْنَ یَرَوْنَ الْعَذَابَ مَنْ اَضَلُّ سَبِیْلًا ﴿۴۲﴾",
+   "new": "اِنْ کَادَ لَیُضِلُّنَا عَنْ اٰلِہَتِنَا لَوْلَآ اَنْ صَبَرْنَا عَلَیْہَا​ ؕ وَسَوْفَ یَعْلَمُوْنَ حِیْنَ یَرَوْنَ الْعَذَابَ مَنْ اَضَلُّ سَبِیْلًا ﴿۴۲﴾",
+   "count": 1,
+   "why": "the link's words hold 25:42: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    242
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-19",
+   "page": 31,
+   "target": "q:25:43",
+   "whole": true,
+   "copies": 1,
+   "old": "اَرَءَیْتَ مَنِ اتَّخَذَ اِلٰہَہٗ ہَوٰىہُ ط اَفَاَنْتَ تَکُوْنُ عَلَیْہِ وَکِیْلًا ﴿۴۳﴾",
+   "new": "اَرَءَیْتَ مَنِ اتَّخَذَ اِلٰہَہٗ ہَوٰىہُ ؕ اَفَاَنْتَ تَکُوْنُ عَلَیْہِ وَکِیْلًا ﴿۴۳﴾",
+   "count": 1,
+   "why": "the link's words hold 25:43: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    243
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-19",
+   "page": 31,
+   "target": "q:25:44",
+   "whole": true,
+   "copies": 1,
+   "old": "اَمْ تَحْسَبُ اَنَّ اَکْثَرَہُمْ یَسْمَعُوْنَ اَوْ یَعْقِلُوْنَ ط اِنْ ہُمْ اِلَّا کَالْاَنْعَامِ بَلْ ہُمْ اَضَلُّ سَبِیْلًا ﴿۴۴﴾",
+   "new": "اَمْ تَحْسَبُ اَنَّ اَکْثَرَہُمْ یَسْمَعُوْنَ اَوْ یَعْقِلُوْنَ​ ؕ اِنْ ہُمْ اِلَّا کَالْاَنْعَامِ بَلْ ہُمْ اَضَلُّ سَبِیْلًا ﴿۴۴﴾",
+   "count": 1,
+   "why": "the link's words hold 25:44: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    244
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-19",
+   "page": 79,
+   "old": "خٰلِدِيْنَ فِيْهَا ط حَسُنَتْ مُسْتَقَرًّا",
+   "new": "خٰلِدِيْنَ فِيْهَا​ ؕ حَسُنَتْ مُسْتَقَرًّا",
+   "count": 1,
+   "why": "25:76: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    245
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-2",
+   "page": 208,
+   "old": "لِمَنِ اتَّقٰی ط وَاتَّقُوا اللّٰہَ",
+   "new": "لِمَنِ اتَّقٰی ؕ وَاتَّقُوا اللّٰہَ",
+   "count": 1,
+   "why": "2:203: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    22
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-2",
+   "page": 260,
+   "old": "عَنِ الْمَحِيْضِ ط قُلْ هُوَ",
+   "new": "عَنِ الْمَحِيْضِ ؕ قُلْ هُوَ",
+   "count": 1,
+   "why": "2:222: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    246
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-2",
+   "page": 260,
+   "old": "حَتّٰى يَطْهُرْنَ ج فَاِذَا تَطَهَّرْنَ",
+   "new": "حَتّٰى يَطْهُرْنَ​​ۚ فَاِذَا تَطَهَّرْنَ",
+   "count": 1,
+   "why": "2:222: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    247
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-2",
+   "page": 260,
+   "old": "اَمَرَكُمُ اللّٰهُ ط اِنَّ اللّٰهَ",
+   "new": "اَمَرَكُمُ اللّٰهُ​ؕ اِنَّ اللّٰهَ",
+   "count": 1,
+   "why": "2:222: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    248
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-2",
+   "page": 260,
+   "old": "حَرْثٌ لَّكُمْ ص فَاْتُوْا حَرْثَكُمْ",
+   "new": "حَرْثٌ لَّكُمْ فَاْتُوْا حَرْثَكُمْ",
+   "count": 1,
+   "why": "2:223: «ص» typed for U+E01B, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    249,
+    250
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-2",
+   "page": 260,
+   "old": "اَنّٰى شِئْتُمْ ز وَقَدِّمُوْا لِاَنْفُسِكُمْ ط وَاتَّقُوا اللّٰهَ",
+   "new": "اَنّٰى شِئْتُمْ​  وَقَدِّمُوْا لِاَنْفُسِكُمْ​ؕ وَاتَّقُوا اللّٰهَ",
+   "count": 1,
+   "why": "2:223: «ز» typed for U+E01A, the app's Qur'an's signs there; 2:223: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    251
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-2",
+   "page": 260,
+   "old": "اَنَّكُمْ مُّلٰقُوْهُ ط وَبَشِّرِ الْمُؤْمِنِيْنَ",
+   "new": "اَنَّكُمْ مُّلٰقُوْهُ ​ؕ وَبَشِّرِ الْمُؤْمِنِيْنَ",
+   "count": 1,
+   "why": "2:223: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    252
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-2",
+   "page": 260,
+   "old": "بَيْنَ النَّاسِ ط وَاللّٰهُ سَمِيْعٌ",
+   "new": "بَيْنَ النَّاسِ​ؕ وَاللّٰهُ سَمِيْعٌ",
+   "count": 1,
+   "why": "2:224: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    253
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-2",
+   "page": 260,
+   "old": "كَسَبَتْ قُلُوْبُكُمْ ط وَاللّٰهُ غَفُوْرٌ",
+   "new": "كَسَبَتْ قُلُوْبُكُمْ​ؕ وَاللّٰهُ غَفُوْرٌ",
+   "count": 1,
+   "why": "2:225: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    254
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-2",
+   "page": 260,
+   "old": "اَرْبَعَةِ اَشْهُرٍ ج فَاِنْ فَآءُوْ",
+   "new": "اَرْبَعَةِ اَشْهُرٍ​​ۚ فَاِنْ فَآءُوْ",
+   "count": 1,
+   "why": "2:226: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    255
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-2",
+   "page": 260,
+   "old": "ثَلٰثَةَ قُرُوْٓءٍ ط وَلَا يَحِلُّ",
+   "new": "ثَلٰثَةَ قُرُوْٓءٍ ​ؕ وَلَا يَحِلُّ",
+   "count": 1,
+   "why": "2:228: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    256
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-2",
+   "page": 260,
+   "old": "وَالْيَوْمِ الْاٰخِرِ ط وَبُعُوْلَتُهُنَّ اَحَقُّ",
+   "new": "وَالْيَوْمِ الْاٰخِرِ​ؕ وَبُعُوْلَتُهُنَّ اَحَقُّ",
+   "count": 1,
+   "why": "2:228: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    257
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-2",
+   "page": 260,
+   "old": "اَرَادُوْٓا اِصْلَاحًا ط وَلَهُنَّ مِثْلُ",
+   "new": "اَرَادُوْٓا اِصْلَاحًا ​ؕ وَلَهُنَّ مِثْلُ",
+   "count": 1,
+   "why": "2:228: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    258,
+    259
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-2",
+   "page": 260,
+   "old": "عَلَيْهِنَّ بِالْمَعْرُوْفِ ص وَلِلرِّجَالِ عَلَيْهِنَّ دَرَجَةٌ ط وَاللّٰهُ عَزِيْزٌ",
+   "new": "عَلَيْهِنَّ بِالْمَعْرُوْفِ​ وَلِلرِّجَالِ عَلَيْهِنَّ دَرَجَةٌ ​ ؕ وَاللّٰهُ عَزِيْزٌ",
+   "count": 1,
+   "why": "2:228: «ص» typed for U+E01B, the app's Qur'an's signs there; 2:228: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    253
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-2",
+   "page": 260,
+   "target": "q:2:225",
+   "whole": true,
+   "copies": 1,
+   "old": "لَا يُؤَاخِذُكُمُ اللّٰهُ بِاللَّغْوِ فِيْٓ اَيْمَانِكُمْ وَلٰكِنْ يُّؤَاخِذُكُمْ بِمَا كَسَبَتْ قُلُوْبُكُمْ ط وَاللّٰهُ غَفُوْرٌ حَلِيْمٌ ﴿۲۲۵﴾",
+   "new": "لَا يُؤَاخِذُكُمُ اللّٰهُ بِاللَّغْوِ فِيْٓ اَيْمَانِكُمْ وَلٰكِنْ يُّؤَاخِذُكُمْ بِمَا كَسَبَتْ قُلُوْبُكُمْ​ؕ وَاللّٰهُ غَفُوْرٌ حَلِيْمٌ ﴿۲۲۵﴾",
+   "count": 1,
+   "why": "the link's words hold 2:225: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    254
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-2",
+   "page": 260,
+   "target": "q:2:226",
+   "whole": true,
+   "copies": 1,
+   "old": "لِلَّذِيْنَ يُؤْلُوْنَ مِنْ نِّسَآئِهِمْ تَرَبُّصُ اَرْبَعَةِ اَشْهُرٍ ج فَاِنْ فَآءُوْ فَاِنَّ اللّٰهَ غَفُوْرٌ رَّحِيْمٌ ﴿۲۲۶﴾",
+   "new": "لِلَّذِيْنَ يُؤْلُوْنَ مِنْ نِّسَآئِهِمْ تَرَبُّصُ اَرْبَعَةِ اَشْهُرٍ​​ۚ فَاِنْ فَآءُوْ فَاِنَّ اللّٰهَ غَفُوْرٌ رَّحِيْمٌ ﴿۲۲۶﴾",
+   "count": 1,
+   "why": "the link's words hold 2:226: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    255,
+    256,
+    257,
+    258,
+    259
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-2",
+   "page": 260,
+   "target": "q:2:228",
+   "whole": true,
+   "copies": 1,
+   "old": "وَالْمُطَلَّقٰتُ يَتَرَبَّصْنَ بِاَنْفُسِهِنَّ ثَلٰثَةَ قُرُوْٓءٍ ط وَلَا يَحِلُّ لَهُنَّ اَنْ يَّكْتُمْنَ مَا خَلَقَ اللّٰهُ فِيْٓ اَرْحَامِهِنَّ اِنْ كُنَّ يُؤْمِنَّ بِاللّٰهِ وَالْيَوْمِ الْاٰخِرِ ط وَبُعُوْلَتُهُنَّ اَحَقُّ بِرَدِّهِنَّ فِيْ ذٰلِكَ اِنْ اَرَادُوْٓا اِصْلَاحًا ط وَلَهُنَّ مِثْلُ الَّذِيْ عَلَيْهِنَّ بِالْمَعْرُوْفِ ص وَلِلرِّجَالِ عَلَيْهِنَّ دَرَجَةٌ ط وَاللّٰهُ عَزِيْزٌ حَكِيْمٌ ﴿۲۲۸﴾",
+   "new": "وَالْمُطَلَّقٰتُ يَتَرَبَّصْنَ بِاَنْفُسِهِنَّ ثَلٰثَةَ قُرُوْٓءٍ ​ؕ وَلَا يَحِلُّ لَهُنَّ اَنْ يَّكْتُمْنَ مَا خَلَقَ اللّٰهُ فِيْٓ اَرْحَامِهِنَّ اِنْ كُنَّ يُؤْمِنَّ بِاللّٰهِ وَالْيَوْمِ الْاٰخِرِ​ؕ وَبُعُوْلَتُهُنَّ اَحَقُّ بِرَدِّهِنَّ فِيْ ذٰلِكَ اِنْ اَرَادُوْٓا اِصْلَاحًا ​ؕ وَلَهُنَّ مِثْلُ الَّذِيْ عَلَيْهِنَّ بِالْمَعْرُوْفِ​ وَلِلرِّجَالِ عَلَيْهِنَّ دَرَجَةٌ ​ ؕ وَاللّٰهُ عَزِيْزٌ حَكِيْمٌ ﴿۲۲۸﴾",
+   "count": 1,
+   "why": "the link's words hold 2:228: «ط» typed for U+0615, the app's Qur'an's signs there; 2:228: «ط» typed for U+0615, the app's Qur'an's signs there; 2:228: «ط» typed for U+0615, the app's Qur'an's signs there; 2:228: «ص» typed for U+E01B, the app's Qur'an's signs there; 2:228: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    260
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-2",
+   "page": 266,
+   "old": "کَسَبَتْ قُلُوْبُکُمْ ط وَاللّٰہُ غَفُوْرٌ",
+   "new": "کَسَبَتْ قُلُوْبُکُمْ​ؕ وَاللّٰہُ غَفُوْرٌ",
+   "count": 1,
+   "why": "2:225: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    260
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-2",
+   "page": 266,
+   "target": "q:2:225",
+   "whole": true,
+   "copies": 1,
+   "old": "لَا یُؤَاخِذُکُمُ اللّٰہُ بِاللَّغْوِ فِیْٓ اَیْمَانِکُمْ وَلٰکِنْ یُّؤَاخِذُکُمْ بِمَا کَسَبَتْ قُلُوْبُکُمْ ط وَاللّٰہُ غَفُوْرٌ حَلِیْمٌ ﴿۲۲۵﴾",
+   "new": "لَا یُؤَاخِذُکُمُ اللّٰہُ بِاللَّغْوِ فِیْٓ اَیْمَانِکُمْ وَلٰکِنْ یُّؤَاخِذُکُمْ بِمَا کَسَبَتْ قُلُوْبُکُمْ​ؕ وَاللّٰہُ غَفُوْرٌ حَلِیْمٌ ﴿۲۲۵﴾",
+   "count": 1,
+   "why": "the link's words hold 2:225: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    261
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-2",
+   "page": 338,
+   "old": "بِاِذْنِ اللّٰهِ ڐ وَقَتَلَ دَاوٗدُ",
+   "new": "بِاِذْنِ اللّٰهِ ۙ وَقَتَلَ دَاوٗدُ",
+   "count": 1,
+   "why": "2:251: «ڐ» typed for U+E01E U+06D9, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    262
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-20",
+   "page": 31,
+   "old": "بَيْنَهُمْ بِحُكْمِهٖ ج وَهُوَ الْعَزِيْزُ",
+   "new": "بَيْنَهُمْ بِحُكْمِهٖ​ۚ وَهُوَ الْعَزِيْزُ",
+   "count": 1,
+   "why": "27:78: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    263
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-20",
+   "page": 31,
+   "old": "عَلَى اللّٰهِ ط اِنَّكَ عَلَى",
+   "new": "عَلَى اللّٰهِ​ؕ اِنَّكَ عَلَى",
+   "count": 1,
+   "why": "27:79: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    264
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-20",
+   "page": 31,
+   "old": "عَنْ ضَلٰلَتِهِمْ ط اِنْ تُسْمِعُ",
+   "new": "عَنْ ضَلٰلَتِهِمْ​ؕ اِنْ تُسْمِعُ",
+   "count": 1,
+   "why": "27:81: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    265
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-20",
+   "page": 65,
+   "old": "لَا تَقْتُلُوْهُ ڰ عَسٰٓى اَنْ",
+   "new": "لَا تَقْتُلُوْهُ ​ۖ  عَسٰٓى اَنْ",
+   "count": 1,
+   "why": "28:9: «ڰ» typed for U+06D6 U+E01C, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    266
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-20",
+   "page": 119,
+   "old": "اُوْتِيَ مُوْسٰى ط اَوَلَمْ يَكْفُرُوْا",
+   "new": "اُوْتِيَ مُوْسٰى​ ؕ اَوَلَمْ يَكْفُرُوْا",
+   "count": 1,
+   "why": "28:48: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    267
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-21",
+   "page": 35,
+   "old": "يَسْتَعْجِلُوْنَكَ بِالْعَذَابِ ط وَاِنَّ جَهَنَّمَ",
+   "new": "يَسْتَعْجِلُوْنَكَ بِالْعَذَابِؕ وَاِنَّ جَهَنَّمَ",
+   "count": 1,
+   "why": "29:54: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    268
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-21",
+   "page": 58,
+   "old": "بَعْدَ مَوْتِهَا ط وَكَذٰلِكَ تُخْرَجُوْنَ",
+   "new": "بَعْدَ مَوْتِهَا ​ؕ وَكَذٰلِكَ تُخْرَجُوْنَ",
+   "count": 1,
+   "why": "30:19: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    269
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-21",
+   "page": 91,
+   "old": "عَنْ ضَلٰلَتِهِمْ ط اِنْ تُسْمِعُ",
+   "new": "عَنْ ضَلٰلَتِهِمْ​ؕ اِنْ تُسْمِعُ",
+   "count": 1,
+   "why": "27:81: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    270
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-21",
+   "page": 156,
+   "old": "عَنْ وَّلَدِهٖ ز وَلَا مَوْلُوْدٌ",
+   "new": "عَنْ وَّلَدِهٖ وَلَا مَوْلُوْدٌ",
+   "count": 1,
+   "why": "31:33: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    271
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-22",
+   "page": 25,
+   "old": "مِنْ اَمْرِهِمْ ط وَمَنْ يَّعْصِ",
+   "new": "مِنْ اَمْرِهِمْ ؕ وَمَنْ يَّعْصِ",
+   "count": 1,
+   "why": "33:36: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    272
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-22",
+   "page": 25,
+   "old": "وَتَخْشَى النَّاسَ ج وَاللّٰهُ اَحَقُّ",
+   "new": "وَتَخْشَى النَّاسَ ​ۚ وَاللّٰهُ اَحَقُّ",
+   "count": 1,
+   "why": "33:37: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    273
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-22",
+   "page": 25,
+   "old": "اَنْ تَخْشٰىهُ ط فَلَمَّا قَضٰى",
+   "new": "اَنْ تَخْشٰىهُ ؕ فَلَمَّا قَضٰى",
+   "count": 1,
+   "why": "33:37: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    274
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-22",
+   "page": 25,
+   "old": "مِنْهُنَّ وَطَرًا ط وَكَانَ اَمْرُ",
+   "new": "مِنْهُنَّ وَطَرًا ؕ وَكَانَ اَمْرُ",
+   "count": 1,
+   "why": "33:37: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    275
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-22",
+   "page": 25,
+   "old": "اللّٰهُ لَهٗ ط سُنَّةَ اللّٰهِ",
+   "new": "اللّٰهُ لَهٗ ؕ سُنَّةَ اللّٰهِ",
+   "count": 1,
+   "why": "33:38: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    276
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-22",
+   "page": 25,
+   "old": "مِنْ قَبْلُ ط وَكَانَ اَمْرُ",
+   "new": "مِنْ قَبْلُ ؕ وَكَانَ اَمْرُ",
+   "count": 1,
+   "why": "33:38: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    277
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-22",
+   "page": 25,
+   "old": "اِلَّا اللّٰهَ ط وَكَفٰى بِاللّٰهِ",
+   "new": "اِلَّا اللّٰهَ ؕ وَكَفٰى بِاللّٰهِ",
+   "count": 1,
+   "why": "33:39: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    278
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-22",
+   "page": 25,
+   "old": "وَخَاتَمَ النَّبِيّٖنَ ط وَكَانَ اللّٰهُ",
+   "new": "وَخَاتَمَ النَّبِيّٖنَ ؕ وَكَانَ اللّٰهُ",
+   "count": 1,
+   "why": "33:40: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    271
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-22",
+   "page": 25,
+   "target": "q:33:36",
+   "whole": true,
+   "copies": 1,
+   "old": "وَمَا كَانَ لِمُؤْمِنٍ وَّلَا مُؤْمِنَةٍ اِذَا قَضَى اللّٰهُ وَرَسُوْلُهٗٓ اَمْرًا اَنْ يَّكُوْنَ لَهُمُ الْخِيَرَةُ مِنْ اَمْرِهِمْ ط وَمَنْ يَّعْصِ اللّٰهَ وَرَسُوْلَهٗ فَقَدْ ضَلَّ ضَلٰلًا مُّبِيْنًا ﴿٣٦﴾",
+   "new": "وَمَا كَانَ لِمُؤْمِنٍ وَّلَا مُؤْمِنَةٍ اِذَا قَضَى اللّٰهُ وَرَسُوْلُهٗٓ اَمْرًا اَنْ يَّكُوْنَ لَهُمُ الْخِيَرَةُ مِنْ اَمْرِهِمْ ؕ وَمَنْ يَّعْصِ اللّٰهَ وَرَسُوْلَهٗ فَقَدْ ضَلَّ ضَلٰلًا مُّبِيْنًا ﴿٣٦﴾",
+   "count": 1,
+   "why": "the link's words hold 33:36: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    272,
+    273,
+    274
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-22",
+   "page": 25,
+   "target": "q:33:37",
+   "whole": true,
+   "copies": 1,
+   "old": "وَاِذْ تَقُوْلُ لِلَّذِيْٓ اَنْعَمَ اللّٰهُ عَلَيْهِ وَاَنْعَمْتَ عَلَيْهِ اَمْسِكْ عَلَيْكَ زَوْجَكَ وَاتَّقِ اللّٰهَ وَتُخْفِيْ فِيْ نَفْسِكَ مَا اللّٰهُ مُبْدِيْهِ وَتَخْشَى النَّاسَ ج وَاللّٰهُ اَحَقُّ اَنْ تَخْشٰىهُ ط فَلَمَّا قَضٰى زَيْدٌ مِّنْهَا وَطَرًا زَوَّجْنٰكَهَا لِكَيْ لَا يَكُوْنَ عَلَى الْمُؤْمِنِيْنَ حَرَجٌ فِيْٓ اَزْوَاجِ اَدْعِيَآئِهِمْ اِذَا قَضَوْا مِنْهُنَّ وَطَرًا ط وَكَانَ اَمْرُ اللّٰهِ مَفْعُوْلًا ﴿٣٧﴾",
+   "new": "وَاِذْ تَقُوْلُ لِلَّذِيْٓ اَنْعَمَ اللّٰهُ عَلَيْهِ وَاَنْعَمْتَ عَلَيْهِ اَمْسِكْ عَلَيْكَ زَوْجَكَ وَاتَّقِ اللّٰهَ وَتُخْفِيْ فِيْ نَفْسِكَ مَا اللّٰهُ مُبْدِيْهِ وَتَخْشَى النَّاسَ ​ۚ وَاللّٰهُ اَحَقُّ اَنْ تَخْشٰىهُ ؕ فَلَمَّا قَضٰى زَيْدٌ مِّنْهَا وَطَرًا زَوَّجْنٰكَهَا لِكَيْ لَا يَكُوْنَ عَلَى الْمُؤْمِنِيْنَ حَرَجٌ فِيْٓ اَزْوَاجِ اَدْعِيَآئِهِمْ اِذَا قَضَوْا مِنْهُنَّ وَطَرًا ؕ وَكَانَ اَمْرُ اللّٰهِ مَفْعُوْلًا ﴿٣٧﴾",
+   "count": 1,
+   "why": "the link's words hold 33:37: «ج» typed for U+06DA, the app's Qur'an's signs there; 33:37: «ط» typed for U+0615, the app's Qur'an's signs there; 33:37: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    275,
+    276
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-22",
+   "page": 25,
+   "target": "q:33:38",
+   "whole": true,
+   "copies": 1,
+   "old": "مَا كَانَ عَلَى النَّبِيِّ مِنْ حَرَجٍ فِيْمَا فَرَضَ اللّٰهُ لَهٗ ط سُنَّةَ اللّٰهِ فِي الَّذِيْنَ خَلَوْا مِنْ قَبْلُ ط وَكَانَ اَمْرُ اللّٰهِ قَدَرًا مَّقْدُوْرًا ﴿٣٨﴾",
+   "new": "مَا كَانَ عَلَى النَّبِيِّ مِنْ حَرَجٍ فِيْمَا فَرَضَ اللّٰهُ لَهٗ ؕ سُنَّةَ اللّٰهِ فِي الَّذِيْنَ خَلَوْا مِنْ قَبْلُ ؕ وَكَانَ اَمْرُ اللّٰهِ قَدَرًا مَّقْدُوْرًا ﴿٣٨﴾",
+   "count": 1,
+   "why": "the link's words hold 33:38: «ط» typed for U+0615, the app's Qur'an's signs there; 33:38: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    277
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-22",
+   "page": 25,
+   "target": "q:33:39",
+   "whole": true,
+   "copies": 1,
+   "old": "الَّذِيْنَ يُبَلِّغُوْنَ رِسٰلٰتِ اللّٰهِ وَيَخْشَوْنَهٗ وَلَا يَخْشَوْنَ اَحَدًا اِلَّا اللّٰهَ ط وَكَفٰى بِاللّٰهِ حَسِيْبًا ﴿٣٩﴾",
+   "new": "الَّذِيْنَ يُبَلِّغُوْنَ رِسٰلٰتِ اللّٰهِ وَيَخْشَوْنَهٗ وَلَا يَخْشَوْنَ اَحَدًا اِلَّا اللّٰهَ ؕ وَكَفٰى بِاللّٰهِ حَسِيْبًا ﴿٣٩﴾",
+   "count": 1,
+   "why": "the link's words hold 33:39: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    278
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-22",
+   "page": 25,
+   "target": "q:33:40",
+   "whole": true,
+   "copies": 1,
+   "old": "مَا كَانَ مُحَمَّدٌ اَبَآ اَحَدٍ مِّنْ رِّجَالِكُمْ وَلٰكِنْ رَّسُوْلَ اللّٰهِ وَخَاتَمَ النَّبِيّٖنَ ط وَكَانَ اللّٰهُ بِكُلِّ شَيْءٍ عَلِيْمًا ﴿٤٠﴾",
+   "new": "مَا كَانَ مُحَمَّدٌ اَبَآ اَحَدٍ مِّنْ رِّجَالِكُمْ وَلٰكِنْ رَّسُوْلَ اللّٰهِ وَخَاتَمَ النَّبِيّٖنَ ؕ وَكَانَ اللّٰهُ بِكُلِّ شَيْءٍ عَلِيْمًا ﴿٤٠﴾",
+   "count": 1,
+   "why": "the link's words hold 33:40: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    279
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-22",
+   "page": 127,
+   "old": "فِيْهَا السَّيْرَ ط سِيْرُوْا فِيْهَا",
+   "new": "فِيْهَا السَّيْرَ ؕ سِيْرُوْا فِيْهَا",
+   "count": 1,
+   "why": "34:18: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    279
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-22",
+   "page": 127,
+   "target": "q:34:18",
+   "whole": true,
+   "copies": 1,
+   "old": "وَجَعَلْنَا بَيْنَهُمْ وَبَيْنَ الْقُرَى الَّتِي بٰرَكْنَا فِيْهَا قُرًى ظَاهِرَةً وَّقَدَّرْنَا فِيْهَا السَّيْرَ ط سِيْرُوْا فِيْهَا لَيَالِيَ وَاَيَّامًا اٰمِنِيْنَ ﴿١٨﴾",
+   "new": "وَجَعَلْنَا بَيْنَهُمْ وَبَيْنَ الْقُرَى الَّتِي بٰرَكْنَا فِيْهَا قُرًى ظَاهِرَةً وَّقَدَّرْنَا فِيْهَا السَّيْرَ ؕ سِيْرُوْا فِيْهَا لَيَالِيَ وَاَيَّامًا اٰمِنِيْنَ ﴿١٨﴾",
+   "count": 1,
+   "why": "the link's words hold 34:18: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    280
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-23",
+   "page": 23,
+   "old": "اللّٰهُ اَطْعَمَهٗٓ ڰ اِنْ اَنْتُمْ",
+   "new": "اللّٰهُ اَطْعَمَهٗٓ ۖ  اِنْ اَنْتُمْ",
+   "count": 1,
+   "why": "36:47: «ڰ» typed for U+06D6 U+E01C, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    281
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-24",
+   "page": 141,
+   "old": "الدُّنْيَا بِمَصَابِيْحَ ڰ وَحِفْظًا ۭ ذٰلِكَ",
+   "new": "الدُّنْيَا بِمَصَابِيْحَ ​ۖ  وَحِفْظًا ۭ ذٰلِكَ",
+   "count": 1,
+   "why": "41:12: «ڰ» typed for U+06D6 U+E01C, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    282
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-24",
+   "page": 147,
+   "old": "سَمَآءٍ اَمْرَهَا ط وَزَيَّنَّا السَّمَآءَ",
+   "new": "سَمَآءٍ اَمْرَهَا​ ؕ وَزَيَّنَّا السَّمَآءَ",
+   "count": 1,
+   "why": "41:12: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    283
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-24",
+   "page": 147,
+   "old": "بِمَصَابِيْحَ ۖ وَحِفْظًا ط ذٰلِكَ تَقْدِيْرُ",
+   "new": "بِمَصَابِيْحَ ۖ وَحِفْظًا ​ؕ ذٰلِكَ تَقْدِيْرُ",
+   "count": 1,
+   "why": "41:12: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    282,
+    283
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-24",
+   "page": 147,
+   "target": "q:41:12",
+   "whole": true,
+   "copies": 1,
+   "old": "فَقَضٰىهُنَّ سَبْعَ سَمٰوَاتٍ فِيْ يَوْمَيْنِ وَاَوْحٰى فِيْ كُلِّ سَمَآءٍ اَمْرَهَا ط وَزَيَّنَّا السَّمَآءَ الدُّنْيَا بِمَصَابِيْحَ ۖ وَحِفْظًا ط ذٰلِكَ تَقْدِيْرُ الْعَزِيْزِ الْعَلِيْمِ ﴿۱۲﴾",
+   "new": "فَقَضٰىهُنَّ سَبْعَ سَمٰوَاتٍ فِيْ يَوْمَيْنِ وَاَوْحٰى فِيْ كُلِّ سَمَآءٍ اَمْرَهَا​ ؕ وَزَيَّنَّا السَّمَآءَ الدُّنْيَا بِمَصَابِيْحَ ۖ وَحِفْظًا ​ؕ ذٰلِكَ تَقْدِيْرُ الْعَزِيْزِ الْعَلِيْمِ ﴿۱۲﴾",
+   "count": 1,
+   "why": "the link's words hold 41:12: «ط» typed for U+0615, the app's Qur'an's signs there; 41:12: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    284
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-25",
+   "page": 42,
+   "old": "السَّمٰوٰتِ وَالْاَرْضِ ط جَعَلَ لَكُمْ",
+   "new": "السَّمٰوٰتِ وَالْاَرْضِ​ؕ جَعَلَ لَكُمْ",
+   "count": 1,
+   "why": "42:11: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    285
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-25",
+   "page": 42,
+   "old": "الْاَنْعَامِ اَزْوَاجًا ج يَذْرَؤُكُمْ فِيْهِ",
+   "new": "الْاَنْعَامِ اَزْوَاجًا​ ۚ يَذْرَؤُكُمْ فِيْهِ",
+   "count": 1,
+   "why": "42:11: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    286
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-25",
+   "page": 207,
+   "old": "بَصَرِہٖ غِشٰوَۃً ط فَمَنْ یَّھْدِیْہِ",
+   "new": "بَصَرِہٖ غِشٰوَۃً  ؕ فَمَنْ یَّھْدِیْہِ",
+   "count": 1,
+   "why": "45:23: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    287
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-25",
+   "page": 207,
+   "old": "بَعْدِ اللّٰہِ ط اَفَلَا تَذَکَّرُوْنَ",
+   "new": "بَعْدِ اللّٰہِ​ ؕ اَفَلَا تَذَکَّرُوْنَ",
+   "count": 1,
+   "why": "45:23: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    23
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-25",
+   "page": 207,
+   "old": "اِلَّا الدَّھْرُ ج وَمَا لَھُمْ",
+   "new": "اِلَّا الدَّھْرُ ۚ وَمَا لَھُمْ",
+   "count": 1,
+   "why": "45:24: «ج» typed for the pause sign U+06DA, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    288
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-25",
+   "page": 207,
+   "old": "مِنْ عِلْمٍ ج اِنْ ھُمْ",
+   "new": "مِنْ عِلْمٍ​ ۚ اِنْ ھُمْ",
+   "count": 1,
+   "why": "45:24: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    286,
+    287
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-25",
+   "page": 207,
+   "target": "q:45:23",
+   "whole": true,
+   "copies": 1,
+   "old": "اَفَرَءَیْتَ مَنِ اتَّخَذَ اِلٰھَہٗ ھَوٰىہُ وَاَضَلَّہُ اللّٰہُ عَلٰی عِلْمٍ وَّخَتَمَ عَلٰی سَمْعِہٖ وَقَلْبِہٖ وَجَعَلَ عَلٰی بَصَرِہٖ غِشٰوَۃً ط فَمَنْ یَّھْدِیْہِ مِنْ بَعْدِ اللّٰہِ ط اَفَلَا تَذَکَّرُوْنَ ﴿۲۳﴾",
+   "new": "اَفَرَءَیْتَ مَنِ اتَّخَذَ اِلٰھَہٗ ھَوٰىہُ وَاَضَلَّہُ اللّٰہُ عَلٰی عِلْمٍ وَّخَتَمَ عَلٰی سَمْعِہٖ وَقَلْبِہٖ وَجَعَلَ عَلٰی بَصَرِہٖ غِشٰوَۃً  ؕ فَمَنْ یَّھْدِیْہِ مِنْ بَعْدِ اللّٰہِ​ ؕ اَفَلَا تَذَکَّرُوْنَ ﴿۲۳﴾",
+   "count": 1,
+   "why": "the link's words hold 45:23: «ط» typed for U+0615, the app's Qur'an's signs there; 45:23: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    23,
+    288
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-25",
+   "page": 207,
+   "target": "q:45:24",
+   "whole": true,
+   "copies": 1,
+   "old": "وَقَالُوْا مَا ھِیَ اِلَّا حَیَاتُنَا الدُّنْیَا نَمُوْتُ وَنَحْیَا وَمَا یُھْلِکُنَآ اِلَّا الدَّھْرُ ج وَمَا لَھُمْ بِذٰلِکَ مِنْ عِلْمٍ ج اِنْ ھُمْ اِلَّا یَظُنُّوْنَ ﴿۲۴﴾",
+   "new": "وَقَالُوْا مَا ھِیَ اِلَّا حَیَاتُنَا الدُّنْیَا نَمُوْتُ وَنَحْیَا وَمَا یُھْلِکُنَآ اِلَّا الدَّھْرُ ۚ وَمَا لَھُمْ بِذٰلِکَ مِنْ عِلْمٍ​ ۚ اِنْ ھُمْ اِلَّا یَظُنُّوْنَ ﴿۲۴﴾",
+   "count": 1,
+   "why": "the link's words hold 45:24: «ج» typed for the pause sign U+06DA, as printed; 45:24: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    289
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-26",
+   "page": 179,
+   "old": "خَیْرًا لَّھُمْ ط وَاللّٰہُ غَفُوْرٌ",
+   "new": "خَیْرًا لَّھُمْ​ؕ وَاللّٰہُ غَفُوْرٌ",
+   "count": 1,
+   "why": "49:5: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    290
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-27",
+   "page": 79,
+   "old": "وَاسِعُ الْمَغْفِرَۃِ ط هُوَ اَعْلَمُ",
+   "new": "وَاسِعُ الْمَغْفِرَۃِ​ؕ هُوَ اَعْلَمُ",
+   "count": 1,
+   "why": "53:32: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    291
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-27",
+   "page": 144,
+   "old": "فَاَصْحٰبُ الْمَيْمَنَةِ ەۙ مَآ اَصْحٰبُ",
+   "new": "فَاَصْحٰبُ الْمَيْمَنَةِ ۙ مَآ اَصْحٰبُ",
+   "count": 1,
+   "why": "56:8: «ە» typed for U+E021 U+06D9, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    292
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-27",
+   "page": 144,
+   "old": "وَاَصْحٰبُ الْمَشْـَٔمَةِ ەۙ مَآ اَصْحٰبُ",
+   "new": "وَاَصْحٰبُ الْمَشْـَٔمَةِ ۙ مَآ اَصْحٰبُ",
+   "count": 1,
+   "why": "56:9: «ە» typed for U+E021 U+06D9, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    293
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-27",
+   "page": 200,
+   "old": "هُمُ الصِّدِّيْقُوْنَ ڰ وَالشُّهَدَاۗءُ عِنْدَ",
+   "new": "هُمُ الصِّدِّيْقُوْنَۖ وَالشُّهَدَاۗءُ عِنْدَ",
+   "count": 1,
+   "why": "57:19: «ڰ» typed for U+06D6 U+E01C, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    294
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-28",
+   "page": 66,
+   "old": "قُوْتِلْتُمْ لَنَنْصُرَنَّكُمْ ط وَاللّٰهُ يَشْهَدُ",
+   "new": "قُوْتِلْتُمْ لَنَنْصُرَنَّكُمْ ؕ وَاللّٰهُ يَشْهَدُ",
+   "count": 1,
+   "why": "59:11: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    295,
+    296
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-28",
+   "page": 66,
+   "old": "وَّرَآءِ جُدُرٍ ط بَاْسُهُمْ بَيْنَهُمْ شَدِيْدٌ ط تَحْسَبُهُمْ جَمِيْعًا",
+   "new": "وَّرَآءِ جُدُرٍؕ بَاْسُهُمْ بَيْنَهُمْ شَدِيْدٌ ​ؕ تَحْسَبُهُمْ جَمِيْعًا",
+   "count": 1,
+   "why": "59:14: «ط» typed for U+0615, the app's Qur'an's signs there; 59:14: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    297
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-28",
+   "page": 66,
+   "old": "وَّقُلُوْبُهُمْ شَتّٰى ط ذٰلِكَ بِاَنَّهُمْ",
+   "new": "وَّقُلُوْبُهُمْ شَتّٰى​ؕ ذٰلِكَ بِاَنَّهُمْ",
+   "count": 1,
+   "why": "59:14: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    298
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-28",
+   "page": 66,
+   "old": "خَالِدَيْنِ فِيْهَا ط وَذٰلِكَ جَزٰٓؤُا",
+   "new": "خَالِدَيْنِ فِيْهَا​ ؕ وَذٰلِكَ جَزٰٓؤُا",
+   "count": 1,
+   "why": "59:17: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    294
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-28",
+   "page": 66,
+   "target": "q:59:11",
+   "whole": true,
+   "copies": 1,
+   "old": "اَلَمْ تَرَ اِلَى الَّذِيْنَ نَافَقُوْا يَقُوْلُوْنَ لِاِخْوَانِهِمُ الَّذِيْنَ كَفَرُوْا مِنْ اَهْلِ الْكِتٰبِ لَئِنْ اُخْرِجْتُمْ لَنَخْرُجَنَّ مَعَكُمْ وَلَا نُطِيْعُ فِيْكُمْ اَحَدًا اَبَدًا وَّاِنْ قُوْتِلْتُمْ لَنَنْصُرَنَّكُمْ ط وَاللّٰهُ يَشْهَدُ اِنَّهُمْ لَكٰذِبُوْنَ ﴿١١﴾",
+   "new": "اَلَمْ تَرَ اِلَى الَّذِيْنَ نَافَقُوْا يَقُوْلُوْنَ لِاِخْوَانِهِمُ الَّذِيْنَ كَفَرُوْا مِنْ اَهْلِ الْكِتٰبِ لَئِنْ اُخْرِجْتُمْ لَنَخْرُجَنَّ مَعَكُمْ وَلَا نُطِيْعُ فِيْكُمْ اَحَدًا اَبَدًا وَّاِنْ قُوْتِلْتُمْ لَنَنْصُرَنَّكُمْ ؕ وَاللّٰهُ يَشْهَدُ اِنَّهُمْ لَكٰذِبُوْنَ ﴿١١﴾",
+   "count": 1,
+   "why": "the link's words hold 59:11: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    295,
+    296,
+    297
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-28",
+   "page": 66,
+   "target": "q:59:14",
+   "whole": true,
+   "copies": 1,
+   "old": "لَا يُقَاتِلُوْنَكُمْ جَمِيْعًا اِلَّا فِيْ قُرًى مُّحَصَّنَةٍ اَوْ مِنْ وَّرَآءِ جُدُرٍ ط بَاْسُهُمْ بَيْنَهُمْ شَدِيْدٌ ط تَحْسَبُهُمْ جَمِيْعًا وَّقُلُوْبُهُمْ شَتّٰى ط ذٰلِكَ بِاَنَّهُمْ قَوْمٌ لَّا يَعْقِلُوْنَ ﴿١٤﴾",
+   "new": "لَا يُقَاتِلُوْنَكُمْ جَمِيْعًا اِلَّا فِيْ قُرًى مُّحَصَّنَةٍ اَوْ مِنْ وَّرَآءِ جُدُرٍؕ بَاْسُهُمْ بَيْنَهُمْ شَدِيْدٌ ​ؕ تَحْسَبُهُمْ جَمِيْعًا وَّقُلُوْبُهُمْ شَتّٰى​ؕ ذٰلِكَ بِاَنَّهُمْ قَوْمٌ لَّا يَعْقِلُوْنَ ﴿١٤﴾",
+   "count": 1,
+   "why": "the link's words hold 59:14: «ط» typed for U+0615, the app's Qur'an's signs there; 59:14: «ط» typed for U+0615, the app's Qur'an's signs there; 59:14: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    298
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-28",
+   "page": 66,
+   "target": "q:59:17",
+   "whole": true,
+   "copies": 1,
+   "old": "فَكَانَ عَاقِبَتَهُمَآ اَنَّهُمَا فِي النَّارِ خَالِدَيْنِ فِيْهَا ط وَذٰلِكَ جَزٰٓؤُا الظّٰلِمِيْنَ ﴿١٧﴾",
+   "new": "فَكَانَ عَاقِبَتَهُمَآ اَنَّهُمَا فِي النَّارِ خَالِدَيْنِ فِيْهَا​ ؕ وَذٰلِكَ جَزٰٓؤُا الظّٰلِمِيْنَ ﴿١٧﴾",
+   "count": 1,
+   "why": "the link's words hold 59:17: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    299
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-29",
+   "page": 19,
+   "old": "اَحْسَنُ عَمَلًا ط وَھُوَ الْعَزِیْزُ",
+   "new": "اَحْسَنُ عَمَلًا ؕ وَھُوَ الْعَزِیْزُ",
+   "count": 1,
+   "why": "67:2: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    299
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-29",
+   "page": 19,
+   "target": "q:67:2",
+   "whole": true,
+   "copies": 1,
+   "old": "الَّذِیْ خَلَقَ الْمَوْتَ وَالْحَیٰوۃَ لِیَبْلُوَکُمْ اَیُّکُمْ اَحْسَنُ عَمَلًا ط وَھُوَ الْعَزِیْزُ الْغَفُوْرُ ﴿۲﴾",
+   "new": "الَّذِیْ خَلَقَ الْمَوْتَ وَالْحَیٰوۃَ لِیَبْلُوَکُمْ اَیُّکُمْ اَحْسَنُ عَمَلًا ؕ وَھُوَ الْعَزِیْزُ الْغَفُوْرُ ﴿۲﴾",
+   "count": 1,
+   "why": "the link's words hold 67:2: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    300
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-29",
+   "page": 117,
+   "old": "اسْتَغْفِرُوْا رَبَّكُمْ ط اِنَّهٗ كَانَ",
+   "new": "اسْتَغْفِرُوْا رَبَّكُمْؕ اِنَّهٗ كَانَ",
+   "count": 1,
+   "why": "71:10: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    24
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 16,
+   "old": "عَلٰى بَعْضٍ م ہم نے",
+   "new": "عَلٰى بَعْضٍ ۘ ہم نے",
+   "count": 1,
+   "why": "2:253: «م» typed for the pause sign U+06D8, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    25
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 17,
+   "old": "عَلٰى بَعْضٍ م بعض کو",
+   "new": "عَلٰى بَعْضٍ ۘ بعض کو",
+   "count": 1,
+   "why": "2:253: «م» typed for the pause sign U+06D8, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    301
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 60,
+   "old": "تُحْيِ الْمَوْتٰى ط جب ابراہیم",
+   "new": "تُحْيِ الْمَوْتٰى ؕ جب ابراہیم",
+   "count": 1,
+   "why": "2:260: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    302
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 60,
+   "old": "تُحْيِ الْمَوْتٰى ط کس طرح",
+   "new": "تُحْيِ الْمَوْتٰى ؕ کس طرح",
+   "count": 1,
+   "why": "2:260: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    303
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 62,
+   "old": "تُحْیِ الْمَوْتٰی ط اللہ! اپنے",
+   "new": "تُحْیِ الْمَوْتٰی ؕ اللہ! اپنے",
+   "count": 1,
+   "why": "2:260: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    304
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 62,
+   "old": "تُحْیِ الْمَوْتٰی ط مجھے دکھا",
+   "new": "تُحْیِ الْمَوْتٰی ؕ مجھے دکھا",
+   "count": 1,
+   "why": "2:260: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    305
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 74,
+   "old": "وَابِلٌ فَطَلٌّ ط اور وہ",
+   "new": "وَابِلٌ فَطَلٌّ​ؕ اور وہ",
+   "count": 1,
+   "why": "2:265: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    306
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 74,
+   "old": "نَارٌ فَاحْتَرَقَتْ ط اس حالت",
+   "new": "نَارٌ فَاحْتَرَقَتْ​ؕ اس حالت",
+   "count": 1,
+   "why": "2:266: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    307
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 88,
+   "old": "اللّٰهَ يَعْلَمُهٗ ط اللہ کو",
+   "new": "اللّٰهَ يَعْلَمُهٗ ؕ اللہ کو",
+   "count": 1,
+   "why": "2:270: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    308
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 88,
+   "old": "فَنِعِمَّا هِيَ ج اگر تم",
+   "new": "فَنِعِمَّا هِيَ​ۚ اگر تم",
+   "count": 1,
+   "why": "2:271: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    26
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 88,
+   "old": "خَيْرٌ لَّكُمْ ط وہ تمہارے",
+   "new": "خَيْرٌ لَّكُمْ ؕ وہ تمہارے",
+   "count": 1,
+   "why": "2:271: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    27
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 90,
+   "old": "مَنْ يَّشَآءُ ط لیکن اللہ",
+   "new": "مَنْ يَّشَآءُ ؕ لیکن اللہ",
+   "count": 1,
+   "why": "2:272: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    309
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 90,
+   "old": "اِقْرَاْ كِتٰبَكَ ط اپنا اعمال",
+   "new": "اِقْرَاْ كِتٰبَكَ ؕ اپنا اعمال",
+   "count": 1,
+   "why": "17:14: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    310
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 100,
+   "old": "مِنَ الْمَسِّ ط روز حشر",
+   "new": "مِنَ الْمَسِّ​ؕ روز حشر",
+   "count": 1,
+   "why": "2:275: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    311
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 101,
+   "old": "وَحَرَّمَ الرِّبٰوا ط مالک کائنات",
+   "new": "وَحَرَّمَ الرِّبٰوا​ ؕ مالک کائنات",
+   "count": 1,
+   "why": "2:275: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    312
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 102,
+   "old": "مَا سَلَفَ ط تو وہ",
+   "new": "مَا سَلَفَؕ تو وہ",
+   "count": 1,
+   "why": "2:275: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    313
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 102,
+   "old": "اِلَى اللّٰهِ ط اب اس",
+   "new": "اِلَى اللّٰهِ​ؕ اب اس",
+   "count": 1,
+   "why": "2:275: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    314
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 102,
+   "old": "اِلَى اللّٰهِ ط دل کا",
+   "new": "اِلَى اللّٰهِ​ؕ دل کا",
+   "count": 1,
+   "why": "2:275: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    315
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 102,
+   "old": "اَصْحٰبُ النَّارِ ج لیکن جو",
+   "new": "اَصْحٰبُ النَّارِ​ۚ لیکن جو",
+   "count": 1,
+   "why": "2:275: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    316
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 111,
+   "old": "الْفَحْشَآءِ وَالْمُنْکَرِ ط عبادت' نماز",
+   "new": "الْفَحْشَآءِ وَالْمُنْکَرِ​ؕ عبادت' نماز",
+   "count": 1,
+   "why": "29:45: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    317
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 169,
+   "old": "اِقْرَاْ كِتٰبَكَ ط یہ اپنے",
+   "new": "اِقْرَاْ كِتٰبَكَ ؕ یہ اپنے",
+   "count": 1,
+   "why": "17:14: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    318
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 169,
+   "old": "مِّنْ ذٰلِكُمْ ط لِلَّذِيْنَ اتَّقَوْا",
+   "new": "مِّنْ ذٰلِكُمْ​ؕ لِلَّذِيْنَ اتَّقَوْا",
+   "count": 1,
+   "why": "3:15: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    319
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 169,
+   "old": "مِّنَ اللّٰهِ ط وَاللّٰهُ بَصِيْرٌ",
+   "new": "مِّنَ اللّٰهِ​ؕ وَاللّٰهُ بَصِيْرٌ",
+   "count": 1,
+   "why": "3:15: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    320
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 169,
+   "old": "قَآئِمًا بِالْقِسْطِ ط لَآ اِلٰهَ",
+   "new": "قَآئِمًا بِالْقِسْطِ​ؕ لَآ اِلٰهَ",
+   "count": 1,
+   "why": "3:18: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    318,
+    319
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-3",
+   "page": 169,
+   "target": "q:3:15",
+   "whole": true,
+   "copies": 1,
+   "old": "قُلْ اَؤُنَبِّئُكُمْ بِخَيْرٍ مِّنْ ذٰلِكُمْ ط لِلَّذِيْنَ اتَّقَوْا عِنْدَ رَبِّهِمْ جَنّٰتٌ تَجْرِيْ مِنْ تَحْتِهَا الْاَنْهٰرُ خٰلِدِيْنَ فِيْهَا وَاَزْوَاجٌ مُّطَهَّرَةٌ وَّرِضْوَانٌ مِّنَ اللّٰهِ ط وَاللّٰهُ بَصِيْرٌ بِالْعِبَادِ ﴿۱۵﴾",
+   "new": "قُلْ اَؤُنَبِّئُكُمْ بِخَيْرٍ مِّنْ ذٰلِكُمْ​ؕ لِلَّذِيْنَ اتَّقَوْا عِنْدَ رَبِّهِمْ جَنّٰتٌ تَجْرِيْ مِنْ تَحْتِهَا الْاَنْهٰرُ خٰلِدِيْنَ فِيْهَا وَاَزْوَاجٌ مُّطَهَّرَةٌ وَّرِضْوَانٌ مِّنَ اللّٰهِ​ؕ وَاللّٰهُ بَصِيْرٌ بِالْعِبَادِ ﴿۱۵﴾",
+   "count": 1,
+   "why": "the link's words hold 3:15: «ط» typed for U+0615, the app's Qur'an's signs there; 3:15: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    28
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 172,
+   "old": "مِّنَ اللّٰهِ ط اللہ کی",
+   "new": "مِّنَ اللّٰهِ ؕ اللہ کی",
+   "count": 1,
+   "why": "3:15: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    29
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 172,
+   "old": "مِّنَ اللّٰهِ ط جنت اللہ",
+   "new": "مِّنَ اللّٰهِ ؕ جنت اللہ",
+   "count": 1,
+   "why": "3:15: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    30
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 172,
+   "old": "مِّنَ اللّٰهِ ط کو سب",
+   "new": "مِّنَ اللّٰهِ ؕ کو سب",
+   "count": 1,
+   "why": "3:15: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    321
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 205,
+   "old": "اِلَّا هُوَ ط اس کی",
+   "new": "اِلَّا هُوَ ​ؕ اس کی",
+   "count": 1,
+   "why": "74:31: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    322
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 205,
+   "old": "فِي الْاَرْضِ ط وَاللّٰهُ عَلٰى",
+   "new": "فِي الْاَرْضِؕ​ وَاللّٰهُ عَلٰى",
+   "count": 1,
+   "why": "3:29: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    323,
+    324
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 208,
+   "old": "الْفَحْشَآءِ وَالْمُنْکَرِ ط وَلَذِکْرُ اللّٰہِ اَکْبَرُ ط عبادت بے",
+   "new": "الْفَحْشَآءِ وَالْمُنْکَرِ​ؕ وَلَذِکْرُ اللّٰہِ اَکْبَرُ ​ؕ عبادت بے",
+   "count": 1,
+   "why": "29:45: «ط» typed for U+0615, the app's Qur'an's signs there; 29:45: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    325
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 208,
+   "old": "اللّٰہِ اَکْبَرُ ط اور اسے",
+   "new": "اللّٰہِ اَکْبَرُ ​ؕ اور اسے",
+   "count": 1,
+   "why": "29:45: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    326
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 216,
+   "old": "لَکُمْ ذُنُوْبَکُمْ ط اللہ تمہارے",
+   "new": "لَکُمْ ذُنُوْبَکُمْؕ اللہ تمہارے",
+   "count": 1,
+   "why": "3:31: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    327
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 216,
+   "old": "لَکُمْ ذُنُوْبَکُمْ ط اللہ سارے",
+   "new": "لَکُمْ ذُنُوْبَکُمْؕ اللہ سارے",
+   "count": 1,
+   "why": "3:31: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    328
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 222,
+   "old": "وَضَعْتُهَآ اُنْثٰی ط اور جب",
+   "new": "وَضَعْتُهَآ اُنْثٰیؕ اور جب",
+   "count": 1,
+   "why": "3:36: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    329
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 222,
+   "old": "وَضَعْتُهَآ اُنْثٰی ط میری تو",
+   "new": "وَضَعْتُهَآ اُنْثٰیؕ میری تو",
+   "count": 1,
+   "why": "3:36: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    330
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 223,
+   "old": "بِمَا وَضَعَتْ ط اللہ کریم",
+   "new": "بِمَا وَضَعَتْؕ اللہ کریم",
+   "count": 1,
+   "why": "3:36: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    331
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 229,
+   "old": "لَکِ ھٰذَا ط کہ آپ",
+   "new": "لَکِ ھٰذَا ؕ کہ آپ",
+   "count": 1,
+   "why": "3:37: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    332
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 229,
+   "old": "عِنْدِ اللّٰہِ ط یہ تو",
+   "new": "عِنْدِ اللّٰہِ​ؕ یہ تو",
+   "count": 1,
+   "why": "3:37: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    333
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 229,
+   "old": "زَکَرِیَّا رَبَّہٗ ج اس موقعہ",
+   "new": "زَکَرِیَّا رَبَّہٗ​ ​ۚ اس موقعہ",
+   "count": 1,
+   "why": "3:38: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    334
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 266,
+   "old": "اِلَی اللّٰہِ ط بے شمار",
+   "new": "اِلَی اللّٰہِ​ؕ بے شمار",
+   "count": 1,
+   "why": "3:52: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    335
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 266,
+   "old": "اَنْصَارُ اللّٰہِ ج ان لوگوں",
+   "new": "اَنْصَارُ اللّٰہِ​ۚ ان لوگوں",
+   "count": 1,
+   "why": "3:52: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    336
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 269,
+   "old": "وَمَكَرَ اللّٰهُ ط اور اللہ",
+   "new": "وَمَكَرَ اللّٰهُ ​ؕ اور اللہ",
+   "count": 1,
+   "why": "3:54: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    337
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 290,
+   "old": "الْفَحْشَآءِ وَالْمُنْكَرِ ط نماز بے",
+   "new": "الْفَحْشَآءِ وَالْمُنْكَرِ​ؕ نماز بے",
+   "count": 1,
+   "why": "29:45: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    338
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 290,
+   "old": "دُوْنِ اللّٰهِ ط ہم اللہ",
+   "new": "دُوْنِ اللّٰهِ​ؕ ہم اللہ",
+   "count": 1,
+   "why": "3:64: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    339
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 326,
+   "old": "قَالُوْا بَلٰى ڔ تمہیں پیدا",
+   "new": "قَالُوْا بَلٰى​ ۛۚ تمہیں پیدا",
+   "count": 1,
+   "why": "7:172: «ڔ» typed for U+06DB U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    340
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-3",
+   "page": 340,
+   "old": "مِنَ النَّاسِ ط اے نبی",
+   "new": "مِنَ النَّاسِ​ ؕ اے نبی",
+   "count": 1,
+   "why": "5:67: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    341
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-30",
+   "page": 121,
+   "old": "السَّمٰوٰتِ وَالْاَرْضِ ط وَاللّٰهُ عَلٰى",
+   "new": "السَّمٰوٰتِ وَالْاَرْضِ​ؕ وَاللّٰهُ عَلٰى",
+   "count": 1,
+   "why": "85:9: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    342
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 24,
+   "old": "الْفَحْشَآءِ وَالْمُنْکَرِ ط (العنکبوت 45) کہ",
+   "new": "الْفَحْشَآءِ وَالْمُنْکَرِ​ؕ (العنکبوت 45) کہ",
+   "count": 1,
+   "why": "29:45: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    343
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 41,
+   "old": "وَفِيْكُمْ رَسُوْلُهٗ ط اس کا",
+   "new": "وَفِيْكُمْ رَسُوْلُهٗ ​ؕ اس کا",
+   "count": 1,
+   "why": "3:101: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    344
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 41,
+   "old": "وَفِيْكُمْ رَسُوْلُهٗ ط حضور صلی",
+   "new": "وَفِيْكُمْ رَسُوْلُهٗ ​ؕ حضور صلی",
+   "count": 1,
+   "why": "3:101: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    345
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 42,
+   "old": "وَفِيْكُمْ رَسُوْلُهٗ ط سے مراد",
+   "new": "وَفِيْكُمْ رَسُوْلُهٗ ​ؕ سے مراد",
+   "count": 1,
+   "why": "3:101: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    346
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 42,
+   "old": "وَفِيْكُمْ رَسُوْلُهٗ ط سے محروم",
+   "new": "وَفِيْكُمْ رَسُوْلُهٗ ​ؕ سے محروم",
+   "count": 1,
+   "why": "3:101: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    347
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 42,
+   "old": "وَفِيْكُمْ رَسُوْلُهٗ ط کا مطلب",
+   "new": "وَفِيْكُمْ رَسُوْلُهٗ ​ؕ کا مطلب",
+   "count": 1,
+   "why": "3:101: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    31
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 64,
+   "old": "عَلَيْكَ بِالْحَقِّ ط جو کتاب",
+   "new": "عَلَيْكَ بِالْحَقِّ ؕ جو کتاب",
+   "count": 1,
+   "why": "2:252: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    348
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 83,
+   "old": "اَنْفُسَهُمْ فَاَهْلَكَتْهُ ط اس مال",
+   "new": "اَنْفُسَهُمْ فَاَهْلَكَتْهُ ​ؕ اس مال",
+   "count": 1,
+   "why": "3:117: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    349
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 125,
+   "old": "لَنَهۡدِیَنَّهُمۡ سُبُلَنَا ط (العنکبوت:69) جو",
+   "new": "لَنَهۡدِیَنَّهُمۡ سُبُلَنَا ​ؕ (العنکبوت:69) جو",
+   "count": 1,
+   "why": "29:69: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    350
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 146,
+   "old": "عَنِ النَّاسِ ط متقین کی",
+   "new": "عَنِ النَّاسِ​ؕ متقین کی",
+   "count": 1,
+   "why": "3:134: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    351
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 167,
+   "old": "اللّٰهَ شَيْـًٔا ط اور جو",
+   "new": "اللّٰهَ شَيْـًٔا​ ؕ اور جو",
+   "count": 1,
+   "why": "3:144: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    352
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 167,
+   "old": "اللّٰهَ شَيْـًٔا ط وہ اللہ",
+   "new": "اللّٰهَ شَيْـًٔا​ ؕ وہ اللہ",
+   "count": 1,
+   "why": "3:144: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    353
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 168,
+   "old": "بُرُوْجٍ مُّشَيَّدَةٍ ط (النسا:78) خواہ",
+   "new": "بُرُوْجٍ مُّشَيَّدَةٍ​ ؕ (النسا:78) خواہ",
+   "count": 1,
+   "why": "4:78: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    354
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 199,
+   "old": "ظَنَّ الْجَاهِلِيَّةِ ط ان کی",
+   "new": "ظَنَّ الْجَاهِلِيَّةِ​ؕ ان کی",
+   "count": 1,
+   "why": "3:154: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    355
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 199,
+   "old": "كُلَّهٗ لِلّٰهِ ط حکم دینا",
+   "new": "كُلَّهٗ لِلّٰهِ​ؕ حکم دینا",
+   "count": 1,
+   "why": "3:154: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    356
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 199,
+   "old": "قُتِلْنَا هٰهُنَا ط",
+   "new": "قُتِلْنَا هٰهُنَا ​ؕ",
+   "count": 1,
+   "why": "3:154: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    357
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 210,
+   "old": "مَا كُنْتُمْ ط تم جہاں",
+   "new": "مَا كُنْتُمْ​ؕ تم جہاں",
+   "count": 1,
+   "why": "57:4: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    358
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 224,
+   "old": "عَلَى اللّٰهِ ط حضور صلی",
+   "new": "عَلَى اللّٰهِ​ؕ حضور صلی",
+   "count": 1,
+   "why": "3:159: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    359
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 228,
+   "old": "اَنْ يَّغُلَّ ط اور نبی",
+   "new": "اَنْ يَّغُلَّ​ؕ اور نبی",
+   "count": 1,
+   "why": "3:161: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    360
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 233,
+   "old": "عِنْدَ اللّٰهِ ط نیک و",
+   "new": "عِنْدَ اللّٰهِ ​ؕ نیک و",
+   "count": 1,
+   "why": "3:163: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    361
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 239,
+   "old": "ذِكْرِ اللّٰهِ ط (الزمر:23)\n\nکھال",
+   "new": "ذِكْرِ اللّٰهِ​ ؕ (الزمر:23)\n\nکھال",
+   "count": 1,
+   "why": "39:23: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    362
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 275,
+   "old": "رِضْوَانَ اللّٰهِ ط میں صحابہ",
+   "new": "رِضْوَانَ اللّٰهِ ​ؕ میں صحابہ",
+   "count": 1,
+   "why": "3:174: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    363
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 280,
+   "old": "مِنَ الطَّيِّبِ ط\n\nاللہ انہیں",
+   "new": "مِنَ الطَّيِّبِ​ؕ\n\nاللہ انہیں",
+   "count": 1,
+   "why": "3:179: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    364
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 286,
+   "old": "يَوْمَ الْقِيٰمَةِ ط میدان حشر",
+   "new": "يَوْمَ الْقِيٰمَةِ ​ؕ میدان حشر",
+   "count": 1,
+   "why": "3:180: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    365
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 288,
+   "old": "وَّنَحْنُ اَغْنِیَآءُ م سَنَکْتُبُ مَا",
+   "new": "وَّنَحْنُ اَغْنِیَآءُ ​ۘ سَنَکْتُبُ مَا",
+   "count": 1,
+   "why": "3:181: «م» typed for U+06D8, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    366
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 288,
+   "old": "تَاْکُلُہُ النَّارُ ط قُلْ قَدْ",
+   "new": "تَاْکُلُہُ النَّارُ​ؕ قُلْ قَدْ",
+   "count": 1,
+   "why": "3:183: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    367
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 288,
+   "old": "ذَآئِقَۃُ الْمَوْتِ ط وَاِنَّمَا تُوَفَّوْنَ",
+   "new": "ذَآئِقَۃُ الْمَوْتِ​ؕ وَاِنَّمَا تُوَفَّوْنَ",
+   "count": 1,
+   "why": "3:185: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    368
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 288,
+   "old": "یَوْمَ الْقِیٰمَۃِ ط فَمَنْ زُحْزِحَ",
+   "new": "یَوْمَ الْقِیٰمَۃِ​ؕ فَمَنْ زُحْزِحَ",
+   "count": 1,
+   "why": "3:185: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    369
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 288,
+   "old": "فَقَدْ فَازَ ط وَمَا الْحَیٰوۃُ",
+   "new": "فَقَدْ فَازَ ​ؕ وَمَا الْحَیٰوۃُ",
+   "count": 1,
+   "why": "3:185: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    370
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 288,
+   "old": "اَذًی کَثِیْرًا ط وَاِنْ تَصْبِرُوْا",
+   "new": "اَذًی کَثِیْرًا​ؕ وَاِنْ تَصْبِرُوْا",
+   "count": 1,
+   "why": "3:186: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    371
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 288,
+   "old": "وَلَا تَکْتُمُوْنَہٗ ز فَنَبَذُوْہُ وَرَآءَ",
+   "new": "وَلَا تَکْتُمُوْنَہٗ فَنَبَذُوْہُ وَرَآءَ",
+   "count": 1,
+   "why": "3:187: «ز» typed for U+E01A U+E01C, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    372
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 288,
+   "old": "ثَمَنًا قَلِیْلًا ط فَبِئْسَ مَا",
+   "new": "ثَمَنًا قَلِیْلًاؕ فَبِئْسَ مَا",
+   "count": 1,
+   "why": "3:187: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    373
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 288,
+   "old": "مِّنَ الْعَذَابِ ج وَلَھُمْ عَذَابٌ",
+   "new": "مِّنَ الْعَذَابِ​ۚ وَلَھُمْ عَذَابٌ",
+   "count": 1,
+   "why": "3:188: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    374
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 288,
+   "old": "السَّمٰوٰتِ وَالْاَرْضِ ط وَاللّٰہُ",
+   "new": "السَّمٰوٰتِ وَالْاَرْضِ​ؕ وَاللّٰہُ",
+   "count": 1,
+   "why": "3:189: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    32
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 295,
+   "old": "ذَآئِقَةُ الْمَوْتِ ط ہر جان",
+   "new": "ذَآئِقَةُ الْمَوْتِ ؕ ہر جان",
+   "count": 1,
+   "why": "3:185: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    375
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 295,
+   "old": "اللّٰهِ اَمْوَاتًا ط بَلْ اَحْيَآءٌ",
+   "new": "اللّٰهِ اَمْوَاتًا ​ؕ بَلْ اَحْيَآءٌ",
+   "count": 1,
+   "why": "3:169: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    33
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 296,
+   "old": "ذَآئِقَةُ الْمَوْتِ ط میں موت",
+   "new": "ذَآئِقَةُ الْمَوْتِ ؕ میں موت",
+   "count": 1,
+   "why": "3:185: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    376
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 296,
+   "old": "فَقَدْ فَازَ ط اس دن",
+   "new": "فَقَدْ فَازَ ​ؕ اس دن",
+   "count": 1,
+   "why": "3:185: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    34
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 297,
+   "old": "ذَآئِقَةُ الْمَوْتِ ط ہر کسی",
+   "new": "ذَآئِقَةُ الْمَوْتِ ؕ ہر کسی",
+   "count": 1,
+   "why": "3:185: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    377
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 305,
+   "old": "ثَمَنًا قَلِيْلًا ط کیونکہ وہ",
+   "new": "ثَمَنًا قَلِيْلًاؕ کیونکہ وہ",
+   "count": 1,
+   "why": "3:187: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    378
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 313,
+   "old": "ذِكْرِ اللهِ ط الزمر:23 کہ",
+   "new": "ذِكْرِ اللهِ​ ؕ الزمر:23 کہ",
+   "count": 1,
+   "why": "39:23: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    379
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 328,
+   "old": "ثَمَنًا قَلِیْلًا ط دین پیشہ",
+   "new": "ثَمَنًا قَلِیْلًا ​ؕ دین پیشہ",
+   "count": 1,
+   "why": "3:199: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    380
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 328,
+   "old": "عِنْدَ رَبِّهِمْ ط ایسے لوگوں",
+   "new": "عِنْدَ رَبِّهِمْ​ؕ ایسے لوگوں",
+   "count": 1,
+   "why": "3:199: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    381
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-4",
+   "page": 373,
+   "old": "قَدْ سَلَفَ ط ظہور اسلام",
+   "new": "قَدْ سَلَفَ​ ؕ ظہور اسلام",
+   "count": 1,
+   "why": "4:22: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    382
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 33,
+   "old": "یَتُوْبَ عَلَیْکُمْ ط اللہ کریم",
+   "new": "یَتُوْبَ عَلَیْکُمْ​ ؕ اللہ کریم",
+   "count": 1,
+   "why": "4:26: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    383
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 37,
+   "old": "یَتُوْبَ عَلَیْکُمْ ط اللہ کریم",
+   "new": "یَتُوْبَ عَلَیْکُمْ​ ؕ اللہ کریم",
+   "count": 1,
+   "why": "4:26: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    384
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 56,
+   "old": "مَلَكَتْ اَيْمَانُكُمْ ط اور جو",
+   "new": "مَلَكَتْ اَيْمَانُكُمْ​ ؕ اور جو",
+   "count": 1,
+   "why": "4:3: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    385
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 66,
+   "old": "بِهِمُ الْاَرْضُ ط کاش وہ",
+   "new": "بِهِمُ الْاَرْضُ ؕ کاش وہ",
+   "count": 1,
+   "why": "4:42: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    386
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 76,
+   "old": "فِی الدِّیْنِ ط ان حرکتوں",
+   "new": "فِی الدِّیْنِ​ ؕ ان حرکتوں",
+   "count": 1,
+   "why": "4:46: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    387
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 84,
+   "old": "اللّٰهِ الْكَذِبَ ط دیکھو یہ",
+   "new": "اللّٰهِ الْكَذِبَ​ؕ دیکھو یہ",
+   "count": 1,
+   "why": "4:50: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    35
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 98,
+   "old": "وَالْيَوْمِ الْاٰخِرِ ط اگر تم",
+   "new": "وَالْيَوْمِ الْاٰخِرِ ؕ اگر تم",
+   "count": 1,
+   "why": "4:59: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    388
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 142,
+   "old": "اللّٰهِ اَمْوَاتًا ط یہ سوچو",
+   "new": "اللّٰهِ اَمْوَاتًا ​ؕ یہ سوچو",
+   "count": 1,
+   "why": "3:169: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    389
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 142,
+   "old": "عِنْدِ اللّٰهِ ج اگر تو",
+   "new": "عِنْدِ اللّٰهِ​ ۚ اگر تو",
+   "count": 1,
+   "why": "4:78: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    390
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 142,
+   "old": "مِنْ عِنْدِكَ ط کہ ساری",
+   "new": "مِنْ عِنْدِكَ​ ؕ کہ ساری",
+   "count": 1,
+   "why": "4:78: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    391
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 142,
+   "old": "عِنْدِ اللّٰهِ ط سب کچھ",
+   "new": "عِنْدِ اللّٰهِ​ ؕ سب کچھ",
+   "count": 1,
+   "why": "4:78: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    392
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 142,
+   "old": "فَمِنَ اللّٰهِ ز اے انسان",
+   "new": "فَمِنَ اللّٰهِ​ اے انسان",
+   "count": 1,
+   "why": "4:79: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    393
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 147,
+   "old": "فَمِنَ اللّٰهِ ز جو بھلائی",
+   "new": "فَمِنَ اللّٰهِ​ جو بھلائی",
+   "count": 1,
+   "why": "4:79: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    394
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 149,
+   "old": "فَمِنَ اللّٰهِ ز فرمایا کوئی",
+   "new": "فَمِنَ اللّٰهِ​ فرمایا کوئی",
+   "count": 1,
+   "why": "4:79: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    395
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 149,
+   "old": "فَمِنْ نَّفْسِكَ ط تو وہ",
+   "new": "فَمِنْ نَّفْسِكَ​ ؕ تو وہ",
+   "count": 1,
+   "why": "4:79: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    396
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 149,
+   "old": "لِلنَّاسِ رَسُوْلًا ط اے میرے",
+   "new": "لِلنَّاسِ رَسُوْلًا​ ؕ اے میرے",
+   "count": 1,
+   "why": "4:79: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    397
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 156,
+   "old": "يَقُوْلُوْنَ طَاعَةٌ ز فَاِذَا بَرَزُوْا",
+   "new": "يَقُوْلُوْنَ طَاعَةٌ فَاِذَا بَرَزُوْا",
+   "count": 1,
+   "why": "4:81: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    397
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-5",
+   "page": 156,
+   "target": "q:4:81",
+   "whole": true,
+   "copies": 1,
+   "old": "وَ يَقُوْلُوْنَ طَاعَةٌ ز فَاِذَا بَرَزُوْا مِنْ عِنْدِكَ بَيَّتَ طَآىِٕفَةٌ مِّنْهُمْ غَيْرَ الَّذِيْ تَقُوْلُ ؕ وَ اللّٰهُ يَكْتُبُ مَا يُبَيِّتُوْنَ ۚ فَاَعْرِضْ عَنْهُمْ وَ تَوَكَّلْ عَلَى اللّٰهِ ؕ وَ كَفٰى بِاللّٰهِ وَكِيْلًا ﴿۸۱﴾",
+   "new": "وَ يَقُوْلُوْنَ طَاعَةٌ فَاِذَا بَرَزُوْا مِنْ عِنْدِكَ بَيَّتَ طَآىِٕفَةٌ مِّنْهُمْ غَيْرَ الَّذِيْ تَقُوْلُ ؕ وَ اللّٰهُ يَكْتُبُ مَا يُبَيِّتُوْنَ ۚ فَاَعْرِضْ عَنْهُمْ وَ تَوَكَّلْ عَلَى اللّٰهِ ؕ وَ كَفٰى بِاللّٰهِ وَكِيْلًا ﴿۸۱﴾",
+   "count": 1,
+   "why": "the link's words hold 4:81: «ز» typed for U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    398
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 167,
+   "old": "اَضَلَّ اللّٰهُ ط جس کو",
+   "new": "اَضَلَّ اللّٰهُ​ ؕ جس کو",
+   "count": 1,
+   "why": "4:88: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    399
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 167,
+   "old": "سَبِيْلِ اللّٰهِ ط ہاں کوئی",
+   "new": "سَبِيْلِ اللّٰهِ​ ؕ ہاں کوئی",
+   "count": 1,
+   "why": "4:89: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    400
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 167,
+   "old": "حَيْثُ وَجَدْتُّمُوْهُمْ ص اللہ کی",
+   "new": "حَيْثُ وَجَدْتُّمُوْهُمْ​ اللہ کی",
+   "count": 1,
+   "why": "4:89: «ص» typed for U+E01B, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    401
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 184,
+   "old": "فِی الْاَرْضِ ط ہم تو",
+   "new": "فِی الْاَرْضِ​ؕ ہم تو",
+   "count": 1,
+   "why": "4:97: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    402
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 184,
+   "old": "فَتُهَاجِرُوْا فِیْهَا ط تم کہیں",
+   "new": "فَتُهَاجِرُوْا فِیْهَا​ؕ تم کہیں",
+   "count": 1,
+   "why": "4:97: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    403
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 202,
+   "old": "لَا یَرْجُوْنَ ط تم اللہ",
+   "new": "لَا یَرْجُوْنَ​ ؕ تم اللہ",
+   "count": 1,
+   "why": "4:104: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    404
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 206,
+   "old": "اَرٰىكَ اللّٰهُ ط اسلئے کہ",
+   "new": "اَرٰىكَ اللّٰهُ​ ؕ اسلئے کہ",
+   "count": 1,
+   "why": "4:105: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    405
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 206,
+   "old": "اَرٰىكَ اللّٰهُ ط کی مثال",
+   "new": "اَرٰىكَ اللّٰهُ​ ؕ کی مثال",
+   "count": 1,
+   "why": "4:105: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    406
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 206,
+   "old": "اَرٰىكَ اللّٰهُ ط جو کچھ",
+   "new": "اَرٰىكَ اللّٰهُ​ ؕ جو کچھ",
+   "count": 1,
+   "why": "4:105: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    407
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 208,
+   "old": "اَرٰىكَ اللّٰهُ ط کہ اللہ",
+   "new": "اَرٰىكَ اللّٰهُ​ ؕ کہ اللہ",
+   "count": 1,
+   "why": "4:105: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    408
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 235,
+   "old": "وَنُصْلِهٖ جَهَنَّمَ ط دنیا میں",
+   "new": "وَنُصْلِهٖ جَهَنَّمَ​ ؕ دنیا میں",
+   "count": 1,
+   "why": "4:115: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    409
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 251,
+   "old": "مَا كُنْتُمْ ط (الحدید آیت",
+   "new": "مَا كُنْتُمْ​ؕ (الحدید آیت",
+   "count": 1,
+   "why": "57:4: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    410
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 258,
+   "old": "فِي النِّسَآءِ ط آپ ﷺ",
+   "new": "فِي النِّسَآءِ ​ؕ آپ ﷺ",
+   "count": 1,
+   "why": "4:127: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    36
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 265,
+   "old": "فِي الْاَرْضِ ط ارض وسما",
+   "new": "فِي الْاَرْضِ ؕ ارض وسما",
+   "count": 1,
+   "why": "3:109: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    411
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-6",
+   "page": 33,
+   "old": "قُلُوْبُنَا غُلْفٌ ط کہ بہت",
+   "new": "قُلُوْبُنَا غُلْفٌ ؕ کہ بہت",
+   "count": 1,
+   "why": "4:155: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    412
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-6",
+   "page": 48,
+   "old": "بِاللّٰهِ وَرُسُلِهٖ ڟ وَلَا",
+   "new": "بِاللّٰهِ وَرُسُلِهٖ​ ​ۚ وَلَا",
+   "count": 1,
+   "why": "4:171: «ڟ» typed for U+E01E U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    413
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-6",
+   "page": 202,
+   "old": "مِنَ الْاَرْضِ ط یا پھر",
+   "new": "مِنَ الْاَرْضِ​ؕ یا پھر",
+   "count": 1,
+   "why": "5:33: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    414
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-7",
+   "page": 159,
+   "old": "اَكْبَرُ شَهَادَةً ط میرے حبیب",
+   "new": "اَكْبَرُ شَهَادَةً  ؕ میرے حبیب",
+   "count": 1,
+   "why": "6:19: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    415
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-7",
+   "page": 159,
+   "old": "وَمَنْۢ بَلَغَ ط فرمایا میرے",
+   "new": "وَمَنْۢ بَلَغَ​ ؕ فرمایا میرے",
+   "count": 1,
+   "why": "6:19: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    416
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-7",
+   "page": 160,
+   "old": "وَمَنْۢ بَلَغَ ط جہاں تک",
+   "new": "وَمَنْۢ بَلَغَ​ ؕ جہاں تک",
+   "count": 1,
+   "why": "6:19: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    417
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-7",
+   "page": 294,
+   "old": "وَ اتَّقُوْهُ ط وَھُوَ الَّذِیْٓ",
+   "new": "وَ اتَّقُوْهُ​ ؕ وَھُوَ الَّذِیْٓ",
+   "count": 1,
+   "why": "6:72: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    37
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-7",
+   "page": 294,
+   "old": "وَ اتَّقُوْهُ ط اور تقویٰ",
+   "new": "وَ اتَّقُوْهُ ؕ اور تقویٰ",
+   "count": 1,
+   "why": "6:72: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    417
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-7",
+   "page": 294,
+   "target": "q:6:72",
+   "whole": true,
+   "copies": 1,
+   "old": "وَاَنْ اَقِیْمُوا الصَّلٰوۃَ وَ اتَّقُوْهُ ط وَھُوَ الَّذِیْٓ اِلَیْہِ تُحْشَرُوْنَ ﴿۷۲﴾",
+   "new": "وَاَنْ اَقِیْمُوا الصَّلٰوۃَ وَ اتَّقُوْهُ​ ؕ وَھُوَ الَّذِیْٓ اِلَیْہِ تُحْشَرُوْنَ ﴿۷۲﴾",
+   "count": 1,
+   "why": "the link's words hold 6:72: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    418
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-7",
+   "page": 359,
+   "old": "وَالْقَمَرَ حُسْبَانًا ط شمس یعنی",
+   "new": "وَالْقَمَرَ حُسْبَانًا​ ؕ شمس یعنی",
+   "count": 1,
+   "why": "6:96: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    419
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-8",
+   "page": 36,
+   "old": "صِدْقًا وَّعَدْلًا ط اللہ جل",
+   "new": "صِدْقًا وَّعَدْلًا  ؕ اللہ جل",
+   "count": 1,
+   "why": "6:115: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    420
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-8",
+   "page": 90,
+   "old": "اَجَّلْتَ لَنَا ط تو نے",
+   "new": "اَجَّلْتَ لَنَا​​ ؕ تو نے",
+   "count": 1,
+   "why": "6:128: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    38
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-8",
+   "page": 90,
+   "old": "شَآءَ اللّٰهُ ط یہ الگ",
+   "new": "شَآءَ اللّٰهُ ؕ یہ الگ",
+   "count": 1,
+   "why": "6:128: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    421
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-8",
+   "page": 122,
+   "old": "جَزَيْنٰهُمْ بِبَغْيِهِمْ ڮ وَاِنَّا لَصٰدِقُوْنَ",
+   "new": "جَزَيْنٰهُمْ بِبَغْيِهِمْ​​ ۖ وَاِنَّا لَصٰدِقُوْنَ",
+   "count": 1,
+   "why": "6:146: «ڮ» typed for U+06D6 U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    422
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-8",
+   "page": 126,
+   "old": "جَزَيْنٰهُمْ بِبَغْيِهِمْ ڮ وَاِنَّا لَصٰدِقُوْنَ",
+   "new": "جَزَيْنٰهُمْ بِبَغْيِهِمْ​​ ۖ وَاِنَّا لَصٰدِقُوْنَ",
+   "count": 1,
+   "why": "6:146: «ڮ» typed for U+06D6 U+E01A, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    423
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-8",
+   "page": 158,
+   "old": "وَصَدَفَ عَنْهَا ط اور اللہ",
+   "new": "وَصَدَفَ عَنْهَا​ ؕ اور اللہ",
+   "count": 1,
+   "why": "6:157: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    424
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-8",
+   "page": 158,
+   "old": "وَصَدَفَ عَنْهَا ط ایسے لوگوں",
+   "new": "وَصَدَفَ عَنْهَا​ ؕ ایسے لوگوں",
+   "count": 1,
+   "why": "6:157: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    425
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-8",
+   "page": 185,
+   "old": "فِيْهَا مَعَايِشَ ط فرمایا: یہ",
+   "new": "فِيْهَا مَعَايِشَ ؕ فرمایا: یہ",
+   "count": 1,
+   "why": "7:10: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    426
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-8",
+   "page": 252,
+   "old": "فِی النَّارِ ط ہر کافر",
+   "new": "فِی النَّارِ​ ؕ ہر کافر",
+   "count": 1,
+   "why": "7:38: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    427
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-8",
+   "page": 259,
+   "old": "ابْنُ اللّٰهِ ط التوبہ:30 نصاریٰ",
+   "new": "ابْنُ اللّٰهِ​ؕ التوبہ:30 نصاریٰ",
+   "count": 1,
+   "why": "9:30: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    428
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-8",
+   "page": 271,
+   "old": "رَبُّكُمْ حَقًّا ط تمہارے پروردگار",
+   "new": "رَبُّكُمْ حَقًّا​ ؕ تمہارے پروردگار",
+   "count": 1,
+   "why": "7:44: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    429
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-8",
+   "page": 287,
+   "old": "رَزَقَكُمُ اللّٰهُ ط اور جو",
+   "new": "رَزَقَكُمُ اللّٰهُ ​ؕ اور جو",
+   "count": 1,
+   "why": "7:50: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    430
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-8",
+   "page": 295,
+   "old": "كُنَّا نَعْمَلُ ط پھر کہیں",
+   "new": "كُنَّا نَعْمَلُ​ؕ پھر کہیں",
+   "count": 1,
+   "why": "7:53: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    431
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-8",
+   "page": 306,
+   "old": "يَدَيْ رَحْمَتِهٖ ط جب کبھی",
+   "new": "يَدَيْ رَحْمَتِهٖ ​ؕ جب کبھی",
+   "count": 1,
+   "why": "7:57: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    432
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-8",
+   "page": 306,
+   "old": "كُلِّ الثَّمَرٰتِ ط ہم پھر",
+   "new": "كُلِّ الثَّمَرٰتِ​ؕ ہم پھر",
+   "count": 1,
+   "why": "7:57: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    39
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-8",
+   "page": 323,
+   "old": "مِّنْكُمْ لِيُنْذِرَكُمْ ط تمہیں اس",
+   "new": "مِّنْكُمْ لِيُنْذِرَكُمْ ؕ تمہیں اس",
+   "count": 1,
+   "why": "7:63: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    433
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-8",
+   "page": 323,
+   "old": "شَيْءٍ حَيٍّ ط الانبیاء: 30 فرمایا،",
+   "new": "شَيْءٍ حَيٍّ​ ؕ الانبیاء: 30 فرمایا،",
+   "count": 1,
+   "why": "21:30: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    40
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-8",
+   "page": 334,
+   "old": "اِلٰهٍ غَيْرُهٗ ط اس کے",
+   "new": "اِلٰهٍ غَيْرُهٗ ؕ اس کے",
+   "count": 1,
+   "why": "7:59: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    434
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 21,
+   "old": "شَيْءٍ عِلْمًا ط ہمارے پروردگار",
+   "new": "شَيْءٍ عِلْمًا​ؕ ہمارے پروردگار",
+   "count": 1,
+   "why": "7:89: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    41
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 21,
+   "old": "اللّٰهِ تَوَكَّلْنَا ط ہمارا بھروسہ",
+   "new": "اللّٰهِ تَوَكَّلْنَا ؕ ہمارا بھروسہ",
+   "count": 1,
+   "why": "7:89: «ط» typed for the pause sign U+0615, as printed"
+  },
+  {
+   "content": 71,
+   "items": [
+    435
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 43,
+   "old": "اِلَّا الْحَقَّ ط یہ یقینی",
+   "new": "اِلَّا الْحَقَّ​ ؕ یہ یقینی",
+   "count": 1,
+   "why": "7:105: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    436
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 63,
+   "old": "الْبَرِّ وَالْبَحْرِ ط وَمَا تَسْقُطُ",
+   "new": "الْبَرِّ وَالْبَحْرِ​ؕ وَمَا تَسْقُطُ",
+   "count": 1,
+   "why": "6:59: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    437
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 84,
+   "old": "بِغَيْرِ الْحَقِّ ط جب یہ",
+   "new": "بِغَيْرِ الْحَقِّ ؕ جب یہ",
+   "count": 1,
+   "why": "7:146: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    438
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 92,
+   "old": "سَيِّاٰتِهِمْ حَسَنٰتٍ ط الفرقان :70 اللہ",
+   "new": "سَيِّاٰتِهِمْ حَسَنٰتٍ​ ؕ الفرقان :70 اللہ",
+   "count": 1,
+   "why": "25:70: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    439
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 99,
+   "old": "الْحَیٰوۃِ الدُّنْیَا ط جن لوگوں",
+   "new": "الْحَیٰوۃِ الدُّنْیَا​ ؕ جن لوگوں",
+   "count": 1,
+   "why": "7:152: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    440
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 101,
+   "old": "خَاتَمَ النَّبِیّٖنَ ط الاحزاب:40 نبوت",
+   "new": "خَاتَمَ النَّبِیّٖنَ ؕ الاحزاب:40 نبوت",
+   "count": 1,
+   "why": "33:40: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    441
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 114,
+   "old": "هُدْنَاۤ اِلَيْكَ ط اے اللہ",
+   "new": "هُدْنَاۤ اِلَيْكَ ​ؕ اے اللہ",
+   "count": 1,
+   "why": "7:156: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    442
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 114,
+   "old": "كُلَّ شَيْءٍ ط اے میرے",
+   "new": "كُلَّ شَيْءٍ​ ؕ اے میرے",
+   "count": 1,
+   "why": "7:156: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    443
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 136,
+   "old": "اُنَاسٍ مَّشْرَبَهُمْ ط ہر آدمی",
+   "new": "اُنَاسٍ مَّشْرَبَهُمْ​ؕ ہر آدمی",
+   "count": 1,
+   "why": "2:60: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    444
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 146,
+   "old": "عَذَابًا شَدِيْدًا ط یا ان",
+   "new": "عَذَابًا شَدِيْدًا​ ؕ یا ان",
+   "count": 1,
+   "why": "7:164: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    445
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 189,
+   "old": "مِّنْ جِنَّةٍ ط انہیں یہ",
+   "new": "مِّنْ جِنَّةٍ​ؕ انہیں یہ",
+   "count": 1,
+   "why": "7:184: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    446
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 198,
+   "old": "عِنْدَ رَبِّیْ ج قیامت قائم",
+   "new": "عِنْدَ رَبِّیْ​ ۚ قیامت قائم",
+   "count": 1,
+   "why": "7:187: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    447
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 236,
+   "old": "عَنِ الْاَنْفَالِ ط انفال، منافع،",
+   "new": "عَنِ الْاَنْفَالِ​ ؕ انفال، منافع،",
+   "count": 1,
+   "why": "8:1: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    448
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 236,
+   "old": "عَنِ الْاَنْفَالِ ط آپ سے",
+   "new": "عَنِ الْاَنْفَالِ​ ؕ آپ سے",
+   "count": 1,
+   "why": "8:1: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    449
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 303,
+   "old": "وَيَمْكُرُ اللّٰهُ ط انہوں نے",
+   "new": "وَيَمْكُرُ اللّٰهُ​ؕ انہوں نے",
+   "count": 1,
+   "why": "8:30: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    450
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 312,
+   "old": "وَاَنْتَ فِيهِمْ ط یہ سب",
+   "new": "وَاَنْتَ فِيهِمْ​ؕ یہ سب",
+   "count": 1,
+   "why": "8:33: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    451
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 320,
+   "old": "سَبِیْلِ اللّٰہِ ط ان کے",
+   "new": "سَبِیْلِ اللّٰہِ​ ؕ ان کے",
+   "count": 1,
+   "why": "8:36: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    452
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 320,
+   "old": "سَبِیْلِ اللّٰہِ ط اپنے مال",
+   "new": "سَبِیْلِ اللّٰہِ​ ؕ اپنے مال",
+   "count": 1,
+   "why": "8:36: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    453
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-kanooz-e-dil-urdu",
+   "page": 43,
+   "old": "کَمَثَلِ اٰدَمَ ط (آل عمران:۵۹)",
+   "new": "کَمَثَلِ اٰدَمَ​ؕ (آل عمران:۵۹)",
+   "count": 1,
+   "why": "3:59: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    454
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-kanooz-e-dil-urdu",
+   "page": 105,
+   "old": "حُبًّا لِّلّٰهِ ط (البقرۃ:۱۶۵)\n\nکہ",
+   "new": "حُبًّا لِّلّٰهِ ؕ (البقرۃ:۱۶۵)\n\nکہ",
+   "count": 1,
+   "why": "2:165: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    455
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-kanooz-e-dil-urdu",
+   "page": 147,
+   "old": "الدُّنیَا وَالْاٰخِرَۃَ ط (الحج:۱۱) کا",
+   "new": "الدُّنیَا وَالْاٰخِرَۃَ ​ ؕ (الحج:۱۱) کا",
+   "count": 1,
+   "why": "22:11: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    456
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-mahafil-e-sheikh",
+   "page": 135,
+   "old": "یعون اللہ ط ید اللہ",
+   "new": "یعون اللہ ؕ ید اللہ",
+   "count": 1,
+   "why": "48:10: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    457
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-mahafil-e-sheikh",
+   "page": 135,
+   "old": "فوق ایدیھم ج فمن نکث",
+   "new": "فوق ایدیھم​ ۚ فمن نکث",
+   "count": 1,
+   "why": "48:10: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    458
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-mahafil-e-sheikh",
+   "page": 135,
+   "old": "علیٰ نفسہ ج و من",
+   "new": "علیٰ نفسہ​ۚ و من",
+   "count": 1,
+   "why": "48:10: «ج» typed for U+06DA, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    459
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 166,
+   "old": "یبایعون اللہ ط یداللّٰہ فوق",
+   "new": "یبایعون اللہ ؕ یداللّٰہ فوق",
+   "count": 1,
+   "why": "48:10: «ط» typed for U+0615, the app's Qur'an's signs there"
+  },
+  {
+   "content": 71,
+   "items": [
+    1
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-nisbat-owaisiah",
+   "page": 160,
+   "old": "وَ قُلُوْبُهُمْ عَلٰى ذِكْرِ اللّٰهِ",
+   "new": "وَ قُلُوْبُهُمْ اِلٰى ذِكْرِ اللّٰهِ",
+   "count": 1,
+   "why": "39:23: «عَلٰى» for the Qur'an's «اِلٰى», as on p153"
   }
  ]
 }
