@@ -60,8 +60,15 @@ enum QuranQuotation {
     /// True when one way finds the words in the mushaf, as written or with
     /// every one-letter word joined to the next.
     static func isFound(_ words: [String], way: Way) -> Bool {
+        // Asked before the mushaf index: no way gives more keys than the
+        // words give letter for letter, as written, and fewer than three are
+        // never compared. So English, digits or one or two Arabic words are
+        // refused without building the index (a Markaz article is laid out on
+        // the main thread, with no warm-up).
+        let plainLetters = keys(of: words, check: .letters, joiningLetters: false)
+        guard plainLetters.count >= 3 else { return false }
         guard let own = wayIndex(for: way) else {
-            return isKnown(keys(of: words, check: .letters, joiningLetters: false), check: .letters)
+            return isKnown(plainLetters, check: .letters)
                 || isKnown(keys(of: words, check: .letters, joiningLetters: true), check: .letters)
         }
         let plain = keys(of: words, leavingOut: way, alphabet: own.alphabet, joiningLetters: false)
