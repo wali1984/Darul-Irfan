@@ -21,6 +21,21 @@ final class SheikhPublicJoinTests: XCTestCase {
         XCTAssertEqual(visitor.profile.name, "Visitor")
         XCTAssertFalse(visitor.canResume(as: nil))
         XCTAssertFalse(visitor.canResume(as: "other"))
+        XCTAssertNil(visitor.guestMemberID, "An older record names no guest account")
+    }
+
+    /// The account the visitor sign-in made on this phone (Sign out asks
+    /// first for it): the member it admitted as a guest, and no other.
+    func testTheGuestAccountIsTheMemberAdmittedAsAGuest() {
+        var visitor = SheikhVisitorIdentity(guestSecret: "secret", profile: .init(), admitted: true, admittedMemberID: "guest", admittedAsGuest: true)
+        XCTAssertEqual(visitor.guestMemberID, "guest")
+        visitor.admittedAsGuest = false
+        XCTAssertNil(visitor.guestMemberID, "Joined with an account already signed in")
+        visitor.admittedAsGuest = nil
+        XCTAssertNil(visitor.guestMemberID)
+        visitor.admittedAsGuest = true
+        visitor.admitted = false
+        XCTAssertNil(visitor.guestMemberID, "Not admitted")
     }
     func testGuestAdmissionStoresReturnedSession() async throws {
         let store = SheikhJoinTestSession()

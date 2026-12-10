@@ -41,18 +41,25 @@ final class AppPhase {
     /// (`signedOut`); not kept. A Halqah link left waiting on More for an
     /// account is dropped at each (`PhaseOneRoutes.awaitedGroup`).
     private(set) var signOuts = 0
+    /// The account the member's profile last said the Our Sheikh visitor
+    /// sign-in made (`isVisitor`), by its member id; nil for any other.
+    /// Sign out asks first for it even when its profile cannot be read
+    /// (`GroupsModel.asksBeforeSignOut`).
+    private(set) var visitorMemberID: String?
     /// Where they are kept; nil for a state that is fixed (see `init(offered:chosen:runsHalqahs:)`).
     @ObservationIgnored private let defaults: UserDefaults?
 
     static let offeredKey = "appPhase.fullApp.offered"
     static let chosenKey = "appPhase.fullApp.chosen"
     static let runsHalqahsKey = "appPhase.halqahAdmin.runsHalqahs"
+    static let visitorMemberIDKey = "appPhase.visitor.memberID"
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         isOffered = defaults.bool(forKey: Self.offeredKey)
         isChosen = defaults.bool(forKey: Self.chosenKey)
         runsHalqahs = defaults.bool(forKey: Self.runsHalqahsKey)
+        visitorMemberID = defaults.string(forKey: Self.visitorMemberIDKey)
     }
 
     /// A state of its own that no server answer changes and nothing keeps:
@@ -62,6 +69,7 @@ final class AppPhase {
         isOffered = offered
         isChosen = offered && chosen
         self.runsHalqahs = runsHalqahs
+        visitorMemberID = nil
     }
 
     /// The full app is shown: offered to this account, and chosen here.
@@ -77,6 +85,21 @@ final class AppPhase {
         guard offered != isOffered else { return }
         isOffered = offered
         defaults.set(offered, forKey: Self.offeredKey)
+    }
+
+    /// What the member's profile says of the account signed in on this
+    /// phone, `memberID`: whether the Our Sheikh visitor sign-in made it.
+    /// Kept for the next launch, with the account it is about.
+    func heard(isVisitor: Bool, memberID: String) {
+        guard let defaults else { return }
+        let visitor = isVisitor ? memberID : nil
+        guard visitor != visitorMemberID else { return }
+        visitorMemberID = visitor
+        if let visitor {
+            defaults.set(visitor, forKey: Self.visitorMemberIDKey)
+        } else {
+            defaults.removeObject(forKey: Self.visitorMemberIDKey)
+        }
     }
 
     /// Nobody is signed in on this phone any more: Phase 1, and the next
@@ -97,6 +120,10 @@ final class AppPhase {
         if runsHalqahs {
             runsHalqahs = false
             defaults.set(false, forKey: Self.runsHalqahsKey)
+        }
+        if visitorMemberID != nil {
+            visitorMemberID = nil
+            defaults.removeObject(forKey: Self.visitorMemberIDKey)
         }
     }
 
@@ -131,7 +158,10 @@ final class AppPhase {
         // Signed out, or another account signed in, while the answers came:
         // they are of an account no longer on this phone.
         guard service.memberID == member else { return }
-        if case .success(let value) = heardProfile { heard(fullApp: value.fullApp) }
+        if case .success(let value) = heardProfile {
+            heard(fullApp: value.fullApp)
+            heard(isVisitor: value.isVisitor == true, memberID: member)
+        }
         if case .success(let value) = heardList { heard(role: value.role ?? .member, groups: value.groups) }
     }
 

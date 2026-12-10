@@ -62,10 +62,17 @@ final class GroupsModel {
     /// Phase 1 or the full app: told what the member's profile says of this
     /// account, and when the account leaves this phone.
     @ObservationIgnored private let appPhase: AppPhase
+    /// The phone's own record of the Our Sheikh visitor sign-in: the member
+    /// it admitted as a guest (`SheikhVisitorStore.admittedGuestMemberID`).
+    @ObservationIgnored private let admittedGuest: () -> String?
 
-    init(service: MemberGroupService = MemberGroupService(), appPhase: AppPhase? = nil) {
+    init(
+        service: MemberGroupService = MemberGroupService(), appPhase: AppPhase? = nil,
+        admittedGuest: @escaping () -> String? = SheikhVisitorStore.admittedGuestMemberID
+    ) {
         self.service = service
         self.appPhase = appPhase ?? .shared
+        self.admittedGuest = admittedGuest
         noticesModel = HalqahNoticesModel(service: service)
     }
 
@@ -106,9 +113,20 @@ final class GroupsModel {
 
     /// Whether Sign out asks first: only for an account the Our Sheikh
     /// visitor sign-in made, which has no other way to sign in, so nobody can
-    /// open it again once it is signed out. An account signed in with Apple
-    /// signs out with no question.
-    nonisolated static func asksBeforeSignOut(isVisitor: Bool) -> Bool { isVisitor }
+    /// open it again once it is signed out. The phone decides from what it
+    /// already knows, so a profile that has not answered yet, or could not
+    /// be read (the groups failed first), never skips the question: the
+    /// profile's answer on this page (`isVisitor`), the phone's own record
+    /// that its visitor sign-in admitted the member signed in (`memberID`)
+    /// as a guest (`admittedGuestID`), or the profile's last answer kept on
+    /// the phone for that member (`lastVisitorID`, `AppPhase.visitorMemberID`).
+    /// An account signed in with Apple has none of them and signs out with
+    /// no question.
+    nonisolated static func asksBeforeSignOut(isVisitor: Bool, memberID: String?, admittedGuestID: String?, lastVisitorID: String?) -> Bool {
+        if isVisitor { return true }
+        guard let memberID else { return false }
+        return memberID == admittedGuestID || memberID == lastVisitorID
+    }
 
     /// The question before a visitor-made account signs out is on screen
     /// (`requestSignOut`, `View.signOutQuestion(for:)`).
@@ -119,7 +137,10 @@ final class GroupsModel {
     /// out; any other account signs out at once.
     func requestSignOut() async {
         guard !endingSession else { return }
-        if Self.asksBeforeSignOut(isVisitor: isVisitor) {
+        if Self.asksBeforeSignOut(
+            isVisitor: isVisitor, memberID: service.memberID,
+            admittedGuestID: admittedGuest(), lastVisitorID: appPhase.visitorMemberID
+        ) {
             isConfirmingSignOut = true
             return
         }
@@ -190,6 +211,7 @@ final class GroupsModel {
                 if profileRevision == nameRevision && !isSavingName { displayName = profile.displayName }
                 isVisitor = profile.isVisitor == true
                 appPhase.heard(fullApp: profile.fullApp)
+                appPhase.heard(isVisitor: isVisitor, memberID: currentMember)
             } catch is CancellationError {
                 return
             } catch MemberGroupError.notSignedIn {

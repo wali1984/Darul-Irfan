@@ -28,9 +28,12 @@ final class HalqahSectionAdminTests: XCTestCase {
     }
 
     /// A model whose server answers with the given groups list and profile.
-    private func makeModel(groups: String, profile: String, signedIn: Bool = true, phase: AppPhase) -> (GroupsModel, AdminTestSession) {
+    /// `admittedGuest` stands for the phone's own record of the Our Sheikh
+    /// visitor sign-in (the member it admitted as a guest), none by default:
+    /// the test host's keychain is never read.
+    private func makeModel(groups: String, profile: String, signedIn: Bool = true, phase: AppPhase, admittedGuest: String? = nil) -> (GroupsModel, AdminTestSession) {
         let (service, store) = makeService(groups: groups, profile: profile, signedIn: signedIn)
-        return (GroupsModel(service: service, appPhase: phase), store)
+        return (GroupsModel(service: service, appPhase: phase, admittedGuest: { admittedGuest }), store)
     }
 
     /// A service whose server answers with the given groups list and profile.
@@ -370,10 +373,140 @@ final class HalqahSectionAdminTests: XCTestCase {
     // MARK: - Signing out an account the visitor sign-in made
 
     /// Only an account the Our Sheikh visitor sign-in made is asked: it has
-    /// no other way to sign in.
+    /// no other way to sign in. The phone knows it from the profile's answer,
+    /// from its own record of the visitor sign-in, or from the profile's last
+    /// answer kept for that member.
     func testOnlyAVisitorMadeAccountIsAskedBeforeSigningOut() {
-        XCTAssertTrue(GroupsModel.asksBeforeSignOut(isVisitor: true))
-        XCTAssertFalse(GroupsModel.asksBeforeSignOut(isVisitor: false))
+        let member = Fixture.memberID
+        XCTAssertTrue(GroupsModel.asksBeforeSignOut(isVisitor: true, memberID: member, admittedGuestID: nil, lastVisitorID: nil), "The profile says so")
+        XCTAssertTrue(GroupsModel.asksBeforeSignOut(isVisitor: false, memberID: member, admittedGuestID: member, lastVisitorID: nil), "The phone's visitor sign-in admitted it as a guest")
+        XCTAssertTrue(GroupsModel.asksBeforeSignOut(isVisitor: false, memberID: member, admittedGuestID: nil, lastVisitorID: member), "The profile said so before")
+        XCTAssertFalse(GroupsModel.asksBeforeSignOut(isVisitor: false, memberID: member, admittedGuestID: nil, lastVisitorID: nil), "An account signed in with Apple")
+        XCTAssertFalse(GroupsModel.asksBeforeSignOut(isVisitor: false, memberID: member, admittedGuestID: "another-member", lastVisitorID: "another-member"), "What the phone knows of another account")
+        XCTAssertFalse(GroupsModel.asksBeforeSignOut(isVisitor: false, memberID: nil, admittedGuestID: member, lastVisitorID: member), "Nobody signed in")
+    }
+
+    /// The groups cannot be read: the page fails, keeps its Sign out in
+    /// reach, and has read no profile. A visitor-made account is asked all
+    /// the same, from what the phone knows: the profile's last answer kept
+    /// on the phone, or the phone's own record of the visitor sign-in.
+    func testAVisitorMadeAccountIsAskedWhenItsGroupsCannotBeRead() async {
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            // The app opening heard the profile of this account.
+            let (service, _) = makeService(groups: Fixture.visitorGroups, profile: Fixture.visitorProfile)
+            await phase.refresh(using: service)
+            XCTAssertEqual(phase.visitorMemberID, Fixture.memberID)
+            let (model, store) = makeModel(groups: "{}", profile: Fixture.visitorProfile, phase: phase)
+            AdminStubProtocol.serve(groups: "{}", profile: Fixture.visitorProfile, groupsStatus: 500)
+            await model.refresh()
+            guard case .failed = model.phase else { return XCTFail("The groups did not fail: \(model.phase)") }
+            XCTAssertTrue(model.showsAccount, "Sign out stays in reach")
+            XCTAssertFalse(model.isVisitor, "No profile was read")
+            await model.requestSignOut()
+            XCTAssertTrue(model.isConfirmingSignOut, "Asked first")
+            XCTAssertNotNil(store.load(), "Nothing is signed out by the question")
+        }
+        await withDefaults { defaults in
+            // A phone that has heard nothing, with its record of the visitor sign-in.
+            let phase = AppPhase(defaults: defaults)
+            let (model, store) = makeModel(groups: "{}", profile: Fixture.visitorProfile, phase: phase, admittedGuest: Fixture.memberID)
+            AdminStubProtocol.serve(groups: "{}", profile: Fixture.visitorProfile, groupsStatus: 500)
+            await model.refresh()
+            guard case .failed = model.phase else { return XCTFail("The groups did not fail: \(model.phase)") }
+            XCTAssertNil(phase.visitorMemberID)
+            await model.requestSignOut()
+            XCTAssertTrue(model.isConfirmingSignOut, "Asked first")
+            XCTAssertNotNil(store.load())
+        }
+    }
+
+    /// The profile has not answered yet (the page has only just opened), or
+    /// did not answer after the groups loaded, when the Admin sign-in page
+    /// already shows the account and its Sign out: a visitor-made account is
+    /// asked.
+    func testAVisitorMadeAccountIsAskedBeforeItsProfileAnswers() async {
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            let (model, store) = makeModel(groups: Fixture.visitorGroups, profile: Fixture.visitorProfile, phase: phase, admittedGuest: Fixture.memberID)
+            XCTAssertEqual(model.phase, .loading, "Nothing has answered")
+            XCTAssertFalse(model.isVisitor)
+            await model.requestSignOut()
+            XCTAssertTrue(model.isConfirmingSignOut, "Asked first")
+            XCTAssertNotNil(store.load())
+        }
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            phase.heard(isVisitor: true, memberID: Fixture.memberID)
+            let (model, store) = makeModel(groups: Fixture.visitorGroups, profile: Fixture.visitorProfile, phase: phase)
+            AdminStubProtocol.serve(groups: Fixture.visitorGroups, profile: "{}", status: 500, groupsStatus: 200)
+            await model.refresh()
+            XCTAssertEqual(model.phase, .ready)
+            XCTAssertFalse(model.isVisitor, "The profile did not answer")
+            XCTAssertEqual(AdminAccessView.card(for: model), .account, "The account card, with its Sign out")
+            await model.requestSignOut()
+            XCTAssertTrue(model.isConfirmingSignOut, "Asked first")
+            XCTAssertNotNil(store.load())
+            XCTAssertEqual(phase.visitorMemberID, Fixture.memberID, "A profile that did not answer changes nothing kept")
+        }
+    }
+
+    /// An account signed in with Apple signs out at once even when its groups
+    /// cannot be read: the phone knows of no visitor sign-in for it, whatever
+    /// it holds of another account.
+    func testAnAppleAccountIsNotAskedWhenItsDetailsCannotBeRead() async {
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            let (model, store) = makeModel(groups: Fixture.adminGroups, profile: Fixture.adminProfile, phase: phase, admittedGuest: "another-member")
+            await model.refresh()
+            XCTAssertFalse(model.isVisitor)
+            XCTAssertNil(phase.visitorMemberID)
+            phase.heard(isVisitor: true, memberID: "another-member")
+            AdminStubProtocol.serve(groups: "{}", profile: Fixture.adminProfile, groupsStatus: 500)
+            await model.refresh()
+            guard case .failed = model.phase else { return XCTFail("The groups did not fail: \(model.phase)") }
+            await model.requestSignOut()
+            XCTAssertFalse(model.isConfirmingSignOut, "No question")
+            XCTAssertNil(store.load(), "Signed out at once")
+            XCTAssertEqual(model.phase, .signedOut)
+        }
+    }
+
+    /// The profile's answer is kept on the phone with the account it is
+    /// about, by the app opening and by any page that reads it; a later
+    /// answer replaces it, and signing out or deleting the account forgets
+    /// it. The fixed state of the UI tests keeps nothing.
+    func testThePhoneKeepsTheProfilesVisitorAnswerForItsAccount() async {
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            XCTAssertNil(phase.visitorMemberID)
+            let (model, _) = makeModel(groups: Fixture.visitorAdministratorGroups, profile: Fixture.visitorAdministratorProfile, phase: phase)
+            await model.refresh()
+            XCTAssertEqual(phase.visitorMemberID, Fixture.memberID, "Heard by the page")
+            XCTAssertEqual(AppPhase(defaults: defaults).visitorMemberID, Fixture.memberID, "Kept for the next launch")
+            phase.heard(isVisitor: false, memberID: Fixture.memberID)
+            XCTAssertNil(phase.visitorMemberID, "A later answer replaces it")
+            XCTAssertNil(AppPhase(defaults: defaults).visitorMemberID)
+            phase.heard(isVisitor: true, memberID: Fixture.memberID)
+            await model.signOut()
+            XCTAssertNil(phase.visitorMemberID, "Signing out forgets it")
+            XCTAssertNil(defaults.string(forKey: AppPhase.visitorMemberIDKey))
+        }
+        await withDefaults { defaults in
+            let phase = AppPhase(defaults: defaults)
+            let (service, _) = makeService(groups: Fixture.visitorGroups, profile: Fixture.visitorProfile)
+            await phase.refresh(using: service)
+            XCTAssertEqual(phase.visitorMemberID, Fixture.memberID, "Heard when the app opens")
+            let (model, _) = makeModel(groups: Fixture.visitorGroups, profile: Fixture.visitorProfile, phase: phase)
+            await model.refresh()
+            await model.deleteAccount()
+            XCTAssertEqual(model.phase, .signedOut)
+            XCTAssertNil(phase.visitorMemberID, "Deleting the account forgets it")
+            XCTAssertNil(defaults.string(forKey: AppPhase.visitorMemberIDKey))
+        }
+        let fixed = AppPhase(offered: false, chosen: false)
+        fixed.heard(isVisitor: true, memberID: Fixture.memberID)
+        XCTAssertNil(fixed.visitorMemberID)
     }
 
     /// Sign out on a visitor-made admin's account asks first and signs
