@@ -18,10 +18,11 @@ byte for byte what they were, but for the Asrar English ayat that
 `asrar_english_fixes.json` lists (content 69), each changed from its "old"
 text to its "new" one and nothing else.
 
-Arabic the owner approved place by place (`owner_arabic_fixes.json`, content
-70) may change there only: on a listed page the words its old text had may go,
-every listed place must read as listed, and `library_items.json` may differ
-from the commit only in the listed places of its articles.
+The Arabic of `owner_arabic_fixes.json` (content 70, approved by the owner
+place by place; content 71, on the owner's word to validate and correct) may
+change there only: on a listed page the words its old text had may go, every
+listed place must read as listed, and `library_items.json` may differ from the
+commit only in the listed places of its articles.
 
     python Tools/Content/urdu_proofread/verify_arabic.py [commit]
 """
@@ -80,7 +81,7 @@ def added_pages() -> dict[tuple[str, int], str]:
 
 
 def owner_changes() -> list[dict]:
-    """The places of Arabic the owner approved one by one (fix_owner_arabic.py, content 70)."""
+    """The places of Arabic fix_owner_arabic.py changes (content 70 and 71)."""
     record = Path(__file__).with_name("owner_arabic_fixes.json")
     return json.loads(record.read_text(encoding="utf-8"))["changes"] if record.exists() else []
 
@@ -213,8 +214,8 @@ def main() -> int:
                             and unicodedata.normalize("NFC", bare(word)) not in in_mushaf:
                         problems += 1
                         print(f"page_text_fixes.json {page['book']} p{page['page']}: {bare(word)} is not a word of the mushaf")
-    # Arabic the owner approved place by place (fix_owner_arabic.py): on its page, the words the
-    # approved place had may go; the place must then read as approved (checked below).
+    # The places of fix_owner_arabic.py (content 70 and 71): on its page, the words a listed place
+    # had may go; the place must then read as listed (checked below).
     owner = owner_changes()
     owner_words: dict[tuple[str, int], set[str]] = {}
     if any(change["file"] == "book_pages.json" for change in owner):

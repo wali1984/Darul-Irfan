@@ -90,16 +90,21 @@ writes with `--write`, and each leaves the seed alone where it is not as the ste
    `outputs/darul-urdu-recheck-2026-12-09/work/f22_scan_check.py` with `f22_decide.py` and
    `f26_carry_walk.py`. Writes `quran_translations.json` only, and `verify_arabic.py` lets that
    file change in exactly those ayat, from their old text to their new one.
-9. `fix_owner_arabic.py` - Arabic the owner approved place by place on 9 December 2026 (content 70;
-   `owner_arabic_fixes.json`): 2:54 and 7:131 where the print has «وَ» for the Qur'an's «فَ»; 39:23
-   quoted with «عَنْ» or «عَلٰى» for the Qur'an's «اِلٰى» (Tareeq-e-Nisbat-e-Owaisiah p153 and the teaching
-   "The Need for Zikr", plain body and HTML copy); the number of 7:205 on Zikr Allah p3; a misread
-   sign on «يُحِبُّوْنَهٗ» (Lataif aur Tazkiya-e-Nafs p9); the print's numbers for two ayat on Asrar
-   Al-An'aam (Urdu) p101, with the one link whose words end in such a number. Each change names its
-   place, its old and new text and how often the old stands there; nothing is written unless every
-   place is as listed. Writes `book_pages.json`, `library_items.json` and `book_links.json`, and
-   `verify_arabic.py` lets them change there only. A like slip elsewhere waits for its own approval
-   (Tareeq-e-Nisbat-e-Owaisiah p160 has the same «عَلٰى»: not approved yet).
+9. `fix_owner_arabic.py` - Arabic changed place by place (`owner_arabic_fixes.json`). Content 70, which
+   the owner approved place by place on 9 December 2026: 2:54 and 7:131 where the print has «وَ» for the
+   Qur'an's «فَ»; 39:23 quoted with «عَنْ» or «عَلٰى» for the Qur'an's «اِلٰى» (Tareeq-e-Nisbat-e-Owaisiah
+   p153 and the teaching "The Need for Zikr", plain body and HTML copy); the number of 7:205 on Zikr
+   Allah p3; a misread sign on «يُحِبُّوْنَهٗ» (Lataif aur Tazkiya-e-Nafs p9); the print's numbers for
+   two ayat on Asrar Al-An'aam (Urdu) p101, with the one link whose words end in such a number.
+   Content 71, on the owner's word of the same evening to validate and correct without asking: 458
+   pause signs the books typed as letters inside quoted ayat (ط for ؕ, ج for ۚ, and others), each
+   replaced by the signs the app's Qur'an has at that very place (or, where it has another sign there,
+   by the small sign the book typed), with the 47 links whose words hold them; and 39:23 on
+   Tareeq-e-Nisbat-e-Owaisiah p160 («عَلٰى» → «اِلٰى», as on p153). Built and checked place by place by
+   `outputs/darul-urdu-recheck-2026-12-09/work/f31/f31_build_71.py` and `validate_71.py`. Each change
+   names its place, its old and new text and how often the old stands there; nothing is written unless
+   every place is as listed. Writes `book_pages.json`, `library_items.json` and `book_links.json`, and
+   `verify_arabic.py` lets them change there only.
 
 Steps 3, 4, 5, 6, 7, 8 and 9 can be run again on their own result: they say all is in and write nothing.
 Run again after a later step, an earlier one finds some of its links changed (step 7 makes whole
@@ -114,10 +119,13 @@ with the others, to the checkouts that share this one's name).
 ## What is never changed
 
 - `quran_ayahs.json`, ever; and Arabic wherever it is quoted, except the
-  findings the owner approved one by one (`arabic_approved.json`). A new slip
-  in Arabic is written to `arabic-awaiting-approval.json` and left as printed
-  until the owner has seen it and approved it. An earlier approval of similar
-  slips is not an approval of this one.
+  findings the owner approved one by one (`arabic_approved.json`) and the
+  places of `owner_arabic_fixes.json` (step 9). A new slip in Arabic found by
+  the reading is written to `arabic-awaiting-approval.json` and left as printed
+  until it is decided. An earlier decision on similar slips is not a decision
+  on this one. (Since 9 December 2026 the owner leaves such corrections to be
+  validated and made without asking; each is still checked against the
+  mushaf, place by place.)
 - The wording of the author where the printed book reads as the app does. Such
   findings are held for the owner (`HELD.csv`).
 
