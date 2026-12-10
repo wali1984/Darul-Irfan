@@ -687,7 +687,8 @@ final class RedesignScreenshotTests: XCTestCase {
             scrollToTop()
             _ = tap(button("Books"))
             pause(3)
-            let card = onScreen(app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", label("Keep reading"))))
+            // The card's label opens with the seal's, so look inside it.
+            let card = onScreen(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", label("Keep reading"))))
             guard tap(card) else {
                 shot("\(entry.name)-no-keep-reading")
                 continue
@@ -696,7 +697,7 @@ final class RedesignScreenshotTests: XCTestCase {
             if entry.page != nil {
                 // The book's page: its gold button opens the text where it was left.
                 let read = onScreen(app.buttons.matching(NSPredicate(
-                    format: "label BEGINSWITH[c] %@ OR label BEGINSWITH[c] %@", label("Keep reading"), label("Read in App")
+                    format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@", label("Keep reading"), label("Read in App")
                 )))
                 if !tap(read) {
                     app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).tap()
