@@ -81,8 +81,20 @@ def dismiss_prompt() -> bool:
     prompt), which otherwise sits over the room unattended."""
     window = main_window()
     try:
-        box = next((g for g in window.descendants(control_type="Group")
-                    if (g.element_info.automation_id or "").endswith("ConfirmationMessageBox")), None) if window else None
+        groups = window.descendants(control_type="Group") if window else []
+        # Paltalk's "no webcam" box, at every start on a server without a
+        # camera (10 Dec, the Ozonti server: Windows Server 2022 cannot run
+        # the Darul Irfan Stage camera). It sits over the main window until
+        # answered: Cancel, as for the camera prompt below.
+        webcam = next((g for g in groups if _aid(g).endswith("confirm.webcamError")), None)
+        if webcam is not None:
+            cancel = next((b for b in webcam.descendants(control_type="Button")
+                           if _aid(b).endswith("confirm.webcamError.reject")), None)
+            if cancel is not None:
+                cancel.invoke()
+                log("cancelled Paltalk's no-webcam box")
+                return True
+        box = next((g for g in groups if _aid(g).endswith("ConfirmationMessageBox")), None)
         if box is None:
             return False
         buttons = {b.element_info.name or "": b for b in box.parent().descendants(control_type="Button")}
