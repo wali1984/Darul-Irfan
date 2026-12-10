@@ -48,8 +48,9 @@ struct SurahReaderView: View {
     @State private var pendingScrollAyah: Int?
     /// The ayah the reader itself last scrolled to (the place it was opened
     /// at, Go to ayah, the ayah playing), until the person scrolls: that
-    /// ayah at the top of the screen is not the person's own place
-    /// (`ReaderJump`).
+    /// ayah at the top of the screen is not the person's own place until
+    /// then, and is counted when the person's scroll begins with it still
+    /// at the top (`ReaderJump`).
     @State private var jumpTarget: Int?
 
     init(
@@ -331,8 +332,9 @@ struct SurahReaderView: View {
             advanceToNextSurah()
         }
         .scrollPosition(id: $topAyah, anchor: .top)
-        // The person's own scroll ends the reader's jump (iOS 18 and later).
-        .modifier(ReaderScrolledByHand { jumpTarget = nil })
+        // The person's own scroll ends the reader's jump, and counts its
+        // ayah if that is still at the top.
+        .modifier(ReaderScrolledByHand { handMovedReader() })
         .alert("Bayan", isPresented: Binding(get: { bayanError != nil }, set: { if !$0 { bayanError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -387,6 +389,18 @@ struct SurahReaderView: View {
             if phase == .active { followPlayingAyah() }
         }
         }
+    }
+
+    /// The person moved the reader by hand: the reader's jump is over. Its
+    /// ayah, if still at the top, is the person's own place from now, and
+    /// is counted here, since the top has not changed (a long ayah read by
+    /// scrolling through it, such as Ayat al-Kursi opened from its goal).
+    private func handMovedReader() {
+        guard let target = jumpTarget else { return }
+        jumpTarget = nil
+        guard let ayah = ReaderJump.ayahToCount(whenHandEnds: target, top: topAyah) else { return }
+        if ayah > 1 { hasScrolledIntoSurah = true }
+        viewModel.topAyahChanged(ayah)
     }
 
     /// Resume and returning to the reader may keep the same ayah identity.
@@ -1714,8 +1728,10 @@ struct ReaderVisibleFrames: PreferenceKey {
 /// ayah, the ayah playing), that ayah reaching the top of the screen neither
 /// keeps the person's place nor enters the surah (so it ticks no goal and
 /// opens no next surah) until the person has scrolled since. iOS 18 and
-/// later say when a hand moves the reader (`onScrollPhaseChange`); before
-/// that, the top moving off the jump's ayah stands for it.
+/// later say when a hand moves the reader (`onScrollPhaseChange`); iOS 17
+/// hears a drag on the reader, and there the top moving off the jump's
+/// ayah ends the jump as well. A hand that ends a jump whose ayah is still
+/// at the top counts that ayah then (`ayahToCount(whenHandEnds:top:)`).
 enum ReaderJump {
     /// Whether the ayah now at the top is the person's own place: any ayah
     /// but the one the reader jumped to while the person has not scrolled.
@@ -1730,7 +1746,27 @@ enum ReaderJump {
         scrollPhaseTells || ayah == target ? target : nil
     }
 
-    /// Whether this iOS tells when a hand moves a scroll view.
+    /// The ayah to count when the person's hand ends the reader's jump to
+    /// `target`: the jump's own ayah if it is still at the top, which no
+    /// change of the top would count (a long ayah read by scrolling through
+    /// it); nothing when there was no jump, or the top is another ayah,
+    /// which counted when it came there.
+    static func ayahToCount(whenHandEnds target: Int?, top: Int?) -> Int? {
+        guard let target, top == target else { return nil }
+        return target
+    }
+
+    /// Whether a drag on the reader (iOS 17's sign of the hand) scrolls it:
+    /// more up or down than across. A swipe across, such as back to the
+    /// surah list, is not reading.
+    static func dragScrolls(_ translation: CGSize) -> Bool {
+        abs(translation.height) > abs(translation.width)
+    }
+
+    /// Whether this iOS's scroll phase tells when a hand moves a scroll view
+    /// (iOS 18 and later): there the hand alone ends a jump. A drag heard on
+    /// iOS 17 may miss a scroll, so the top moving off the jump's ayah ends
+    /// it there too.
     static var scrollPhaseTells: Bool {
         if #available(iOS 18.0, *) { return true }
         return false
@@ -1738,7 +1774,10 @@ enum ReaderJump {
 }
 
 /// Calls `action` when the person moves the reader by hand: iOS 18 and later
-/// (`ReaderJump.scrollPhaseTells`); earlier versions are not told.
+/// say so (`onScrollPhaseChange`, `.interacting`); on iOS 17 a drag up or
+/// down the reader, heard beside its own scrolling, stands for it (a swipe
+/// across, such as back to the list, is not reading). It may be called more
+/// than once in one scroll.
 private struct ReaderScrolledByHand: ViewModifier {
     let action: () -> Void
 
@@ -1749,7 +1788,11 @@ private struct ReaderScrolledByHand: ViewModifier {
                 if phase == .interacting { action() }
             }
         } else {
-            content
+            content.simultaneousGesture(
+                DragGesture(minimumDistance: 10).onChanged { drag in
+                    if ReaderJump.dragScrolls(drag.translation) { action() }
+                }
+            )
         }
     }
 }
