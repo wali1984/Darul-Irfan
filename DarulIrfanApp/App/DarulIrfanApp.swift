@@ -366,7 +366,11 @@ private struct ReadyRootView: View {
     var body: some View {
         let language = appState.settings.language
         let root = content
-            .modifier(LocalTimeThemeModifier(theme: appState.settings.theme, place: appState.activePlace))
+            .modifier(LocalTimeThemeModifier(
+                theme: appState.settings.theme,
+                place: appState.activePlace,
+                preferences: appState.settings.calculation
+            ))
             // Re-apply the bundle-level language and rebuild the tree so every
             // localized string re-resolves when the user switches language.
             .onChange(of: language) { _, newValue in

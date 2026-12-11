@@ -220,17 +220,20 @@ extension AppTheme {
 }
 
 
-/// Uses astronomical sunrise/sunset, independently of prayer offsets.
+/// Applies the appearance. Auto follows the prayer (`PrayerTheme`): dark in
+/// Fajr, Maghrib and Isha, light from sunrise to Maghrib, from the app's own
+/// prayer times for the place; without them, astronomical sunrise and
+/// sunset as before. System follows the phone; Light and Dark stay as chosen.
 struct LocalTimeThemeModifier: ViewModifier {
     let theme: AppTheme
     let place: PlaceCoordinate?
+    var preferences = PrayerCalculationPreferences()
     @State private var now = Date()
     @Environment(\.scenePhase) private var scenePhase
     private let clock = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
 
     private var automaticScheme: ColorScheme? {
-        guard let place, let night = PrayerCalculationService.solarNight(at: now, place: place) else { return nil }
-        return night ? .dark : .light
+        PrayerTheme.automaticScheme(at: now, place: place, preferences: preferences)
     }
 
     func body(content: Content) -> some View {
