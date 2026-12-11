@@ -6,6 +6,7 @@ import XCTest
 /// no greeting on Today, the last-prayer pill of the waiting state, the
 /// Zikr panel's seal while it loads, the leader's way to start the Zikr, and
 /// the one Reminders menu with Daily AND Tahajjud.
+@MainActor
 final class MarkazLookTests: XCTestCase {
     private static var sourceRoot: URL {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
