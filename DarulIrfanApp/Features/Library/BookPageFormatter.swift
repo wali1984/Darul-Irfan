@@ -382,6 +382,16 @@ enum BookPageFormatter {
         line.trimmingCharacters(in: .whitespaces).range(of: #"^رکوع\s*نمبر"#, options: .regularExpression) != nil
     }
 
+    /// A ruku line that runs on into the ayat it opens: the line's own words and the Arabic, or nil.
+    static func rukuSplit(_ line: String) -> (line: String, arabic: String)? {
+        let tokens = line.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        guard let first = tokens.firstIndex(where: { word in
+            word.unicodeScalars.filter { (0x064B...0x0652).contains($0.value) || $0.value == 0x0670 }.count >= 2
+        }), first >= 2, tokens.count - first >= 3 else { return nil }
+        let head = tokens[..<first].joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: ": "))
+        return (head, tokens[first...].joined(separator: " "))
+    }
+
     /// A line that is only an ayah's number or end mark.
     static func isLoneMark(_ line: String) -> Bool {
         line.range(of: #"^[\x{06D6}-\x{06ED}\x{200B}-\x{200F}\x{FD3E}\x{FD3F}\x{06DD}\x{25CB}\x{06F0}-\x{06F9}\x{0660}-\x{0669}0-9\s]+$"#, options: .regularExpression) != nil
@@ -547,8 +557,18 @@ enum BookPageFormatter {
             case .heading:
                 let words = writtenWords(of: part.text)
                 let confirmed = QuranQuotation.isVerified(words, check: check)
-                blocks.append(confirmed ? .quran(part.text) : .heading(part.text))
-                if confirmed { cuts.append(nil) }
+                if let split = isRukuLine(part.text) ? rukuSplit(part.text) : nil {
+                    let quoted = QuranQuotation.isVerified(writtenWords(of: split.arabic), check: check)
+                    blocks.append(.heading(split.line))
+                    blocks.append(quoted ? .quran(split.arabic) : .arabic(split.arabic))
+                    cuts.append(nil)
+                } else if !confirmed && isVowelledArabic(part.text) {
+                    blocks.append(.arabic(part.text))
+                    cuts.append(nil)
+                } else {
+                    blocks.append(confirmed ? .quran(part.text) : .heading(part.text))
+                    if confirmed { cuts.append(nil) }
+                }
             case .paragraph:
                 if isContentsList(part.text) {
                     blocks.append(.table(tableRows(part.text)))
@@ -842,7 +862,10 @@ enum BookPageFormatter {
     // MARK: - Blocks
 
     private static func blocks(for lines: [String], check: QuranQuotation.Check) -> [Block] {
-        if lines.count == 1, isRukuLine(lines[0]) { return [.heading(lines[0])] }
+        if lines.count == 1, isRukuLine(lines[0]) {
+            guard let split = rukuSplit(lines[0]) else { return [.heading(lines[0])] }
+            return [.heading(split.line)] + blocks(for: [split.arabic], check: check)
+        }
         if let interlinear = interlinearBlocks(lines, check: check) { return interlinear }
 
         // Short lines are a title page or verse: kept as printed.
@@ -857,6 +880,7 @@ enum BookPageFormatter {
         let quranic = verifiedQuranic(tokens, check: check)
         if tokens.count <= 8, !quranic.contains(true), let last = joined.last,
            last == ":" || !(terminators.contains(last) || last == "،" || last == ",") {
+            if isVowelledArabic(joined) { return [.arabic(joined)] }
             return [.heading(joined.trimmingCharacters(in: CharacterSet(charactersIn: ": ")))]
         }
 
