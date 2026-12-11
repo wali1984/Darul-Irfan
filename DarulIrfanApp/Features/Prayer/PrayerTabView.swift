@@ -34,46 +34,84 @@ struct PrayerTabView: View {
         _liveModel = State(initialValue: TodayLiveModel(platform: dependencies.officialPlatform))
     }
 
+    /// The page's width, for two columns on iPad.
+    @State private var pageWidth: CGFloat = 0
+    /// From this width Today stands in two columns (iPad, both ways round).
+    static let twoColumnWidth: CGFloat = 760
+
+    /// Only while Our Sheikh's Daily Zikr or Tahajjud zikr is live.
+    @ViewBuilder private var liveStrip: some View {
+        if let strip = liveModel.strip {
+            TodayOfficialSection(strip: strip)
+                .transition(.opacity)
+        }
+    }
+
+    /// The prayer card, what is coming, and the tools.
+    @ViewBuilder private var prayerColumn: some View {
+        // The language menu and Search sit in its header, as round glass
+        // buttons (the Markaz look): one tap from the first screen, as before.
+        TodayHeroView(
+            viewModel: viewModel,
+            dependencies: dependencies,
+            appState: appState,
+            language: languageBinding,
+            onSearch: { isSearchPresented = true }
+        )
+        .diAppear()
+        TodayUpcomingCard(dependencies: dependencies, appState: appState, liveShown: liveModel.strip != nil)
+        TodayQuickTools(dependencies: dependencies, appState: appState)
+            .diAppear(delay: 0.05)
+        // Offered once: how to put the widgets on the Lock and Home Screens.
+        TodayWidgetOffer(hasPlace: appState.activePlace != nil)
+    }
+
+    /// Today's Light and, just below it in its look (owner, 10 December
+    /// 2026), the Theme of the day; nothing while the themes cannot be read.
+    @ViewBuilder private var lightColumn: some View {
+        TodayDailySection(appState: appState, dependencies: dependencies, viewModel: dailyModel)
+            .diAppear(delay: 0.10)
+        if let theme = ThemeOfTheDay.topic(from: topics.topics) {
+            TodayThemeOfTheDay(topic: theme, dependencies: dependencies, appState: appState)
+                .diAppear(delay: 0.12)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: DISpacing.md) {
-                    // Only while Our Sheikh's Daily Zikr or Tahajjud zikr is live.
-                    if let strip = liveModel.strip {
-                        TodayOfficialSection(strip: strip)
-                            .transition(.opacity)
+                Group {
+                    if pageWidth >= Self.twoColumnWidth {
+                        // iPad: the prayer and the tools on the left, Today's
+                        // Light and the Theme of the day beside them.
+                        HStack(alignment: .top, spacing: DISpacing.lg) {
+                            VStack(alignment: .leading, spacing: DISpacing.md) {
+                                liveStrip
+                                prayerColumn
+                                TodayContinueCard(dependencies: dependencies)
+                            }
+                            .frame(maxWidth: .infinity)
+                            VStack(alignment: .leading, spacing: DISpacing.md) {
+                                lightColumn
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                        .frame(maxWidth: 1180)
+                        .frame(maxWidth: .infinity)
+                    } else {
+                        VStack(alignment: .leading, spacing: DISpacing.md) {
+                            liveStrip
+                            prayerColumn
+                            lightColumn
+                            TodayContinueCard(dependencies: dependencies)
+                        }
+                        .diResponsiveWidth()
                     }
-                    // The language menu and Search sit in its header, as round
-                    // glass buttons (the Markaz look): one tap from the first
-                    // screen, as before.
-                    TodayHeroView(
-                        viewModel: viewModel,
-                        dependencies: dependencies,
-                        appState: appState,
-                        language: languageBinding,
-                        onSearch: { isSearchPresented = true }
-                    )
-                    .diAppear()
-                    TodayUpcomingCard(dependencies: dependencies, appState: appState, liveShown: liveModel.strip != nil)
-                    TodayQuickTools(dependencies: dependencies, appState: appState)
-                        .diAppear(delay: 0.05)
-                    // Offered once: how to put the widgets on the Lock and Home Screens.
-                    TodayWidgetOffer(hasPlace: appState.activePlace != nil)
-                    TodayDailySection(appState: appState, dependencies: dependencies, viewModel: dailyModel)
-                        .diAppear(delay: 0.10)
-                    // Just below Today's Light, in its look (owner, 10
-                    // December 2026). Nothing while the themes cannot be
-                    // read: no empty box.
-                    if let theme = ThemeOfTheDay.topic(from: topics.topics) {
-                        TodayThemeOfTheDay(topic: theme, dependencies: dependencies, appState: appState)
-                            .diAppear(delay: 0.12)
-                    }
-                    TodayContinueCard(dependencies: dependencies)
                 }
                 .padding(DISpacing.md)
-                .diResponsiveWidth()
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: liveModel.strip)
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
             // The Markaz look: the Day or Night ground with its aurora,
             // pattern and turning octagram; the painting's own colours run
             // behind Today's top (TodayHeroView).

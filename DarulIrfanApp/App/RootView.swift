@@ -69,42 +69,77 @@ struct RootView: View {
         }
     }
 
-    private var tabShell: some View {
-        TabView(selection: $selectedTab) {
-            PrayerTabView(dependencies: dependencies, appState: appState)
-                .tabItem { Label("Today", systemImage: "moon.stars") }
-                .tag(AppTab.today)
-
-            // Quran and Hadith live here as peers: distinct bodies of
-            // knowledge, two equally weighted destinations, neither nested
-            // inside the other.
-            ReadTabView(dependencies: dependencies, appState: appState)
-                .onAppear { readTabShown = true }
-                .tabItem { Label("Read", systemImage: "books.vertical") }
-                .tag(AppTab.read)
-
-            NavigationStack {
-                ZikrHomeView(dependencies: dependencies, appState: appState)
+    /// The five places of the app. On iPad (iPadOS 18 and later) they are a
+    /// sidebar the person can show or hide, with the tabs along the top when
+    /// it is hidden; on iPhone they stay the tab bar at the foot.
+    @ViewBuilder private var tabs: some View {
+        if #available(iOS 18.0, *) {
+            TabView(selection: $selectedTab) {
+                Tab("Today", systemImage: "moon.stars", value: AppTab.today) { todayTab }
+                Tab("Read", systemImage: "books.vertical", value: AppTab.read) { readTab }
+                Tab("Zikr", systemImage: "sparkles", value: AppTab.zikr) { zikrTab }
+                Tab("Discover", systemImage: "safari", value: AppTab.explore) { exploreTab }
+                Tab(LocalizedStringKey(appPhase.showsFullApp ? "Halqah" : "More"),
+                    systemImage: appPhase.showsFullApp ? "person.3" : "ellipsis.circle",
+                    value: AppTab.more) { moreTab }
             }
-            .id(zikrStack)
-            .tabItem { Label("Zikr", systemImage: "sparkles") }
-            .tag(AppTab.zikr)
-
-            ExploreTabView(dependencies: dependencies, appState: appState)
-                .tabItem { Label("Discover", systemImage: "safari") }
-                .tag(AppTab.explore)
-
-            MoreTabView(dependencies: dependencies, appState: appState)
-                .id(halqahStack)
-                .tabItem {
-                    if appPhase.showsFullApp {
-                        Label("Halqah", systemImage: "person.3")
-                    } else {
-                        Label("More", systemImage: "ellipsis.circle")
+            .tabViewStyle(.sidebarAdaptable)
+        } else {
+            TabView(selection: $selectedTab) {
+                todayTab
+                    .tabItem { Label("Today", systemImage: "moon.stars") }
+                    .tag(AppTab.today)
+                readTab
+                    .tabItem { Label("Read", systemImage: "books.vertical") }
+                    .tag(AppTab.read)
+                zikrTab
+                    .tabItem { Label("Zikr", systemImage: "sparkles") }
+                    .tag(AppTab.zikr)
+                exploreTab
+                    .tabItem { Label("Discover", systemImage: "safari") }
+                    .tag(AppTab.explore)
+                moreTab
+                    .tabItem {
+                        if appPhase.showsFullApp {
+                            Label("Halqah", systemImage: "person.3")
+                        } else {
+                            Label("More", systemImage: "ellipsis.circle")
+                        }
                     }
-                }
-                .tag(AppTab.more)
+                    .tag(AppTab.more)
+            }
         }
+    }
+
+    private var todayTab: some View {
+        PrayerTabView(dependencies: dependencies, appState: appState)
+    }
+
+    // Quran and Hadith live here as peers: distinct bodies of knowledge, two
+    // equally weighted destinations, neither nested inside the other.
+    private var readTab: some View {
+        ReadTabView(dependencies: dependencies, appState: appState)
+            .onAppear { readTabShown = true }
+    }
+
+    private var zikrTab: some View {
+        NavigationStack {
+            ZikrHomeView(dependencies: dependencies, appState: appState)
+        }
+        .id(zikrStack)
+    }
+
+    private var exploreTab: some View {
+        ExploreTabView(dependencies: dependencies, appState: appState)
+    }
+
+    private var moreTab: some View {
+        MoreTabView(dependencies: dependencies, appState: appState)
+            .id(halqahStack)
+    }
+
+    private var tabShell: some View {
+        tabs
         .tint(DIColor.actionForeground)
         .environment(\.methodGuideReaderScale, appState.settings.readerFontScale.rawValue)
         // A newer build, while one is out, over every tab (owner 2026-11-19);
