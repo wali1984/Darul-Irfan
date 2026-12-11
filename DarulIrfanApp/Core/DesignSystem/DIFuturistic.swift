@@ -191,15 +191,31 @@ struct DINightGlass: ViewModifier {
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        if colorScheme == .dark {
+        if AppLookStore.shared.look != .fullPicture {
+            // The themes' card, as under Today's prayer: emerald lit at its
+            // corner at night, warm cream by day, in a fine gold edge.
+            let dark = colorScheme == .dark
             content
                 .background(
                     shape
                         .fill(LinearGradient(
-                            // Emerald on the themes' black pages, white glass on the emerald ones.
-                            colors: AppLookStore.shared.look.blackNight
-                                ? [Color(hex: 0x08463A), Color(hex: 0x042E27)]
-                                : [Color.white.opacity(0.10), Color.white.opacity(0.04)],
+                            stops: dark
+                                ? [.init(color: Color(hex: 0x2B5034), location: 0),
+                                   .init(color: Color(hex: 0x064A38), location: 0.35),
+                                   .init(color: Color(hex: 0x033B2E), location: 1)]
+                                : [.init(color: Color(hex: 0xFCF4E8), location: 0),
+                                   .init(color: Color(hex: 0xF9ECDD), location: 1)],
+                            startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .shadow(color: Color.black.opacity(dark ? 0.40 : 0.12), radius: 14, y: 8)
+                )
+                .overlay(shape.strokeBorder(Color(hex: dark ? 0xE0B75F : 0xC6A253).opacity(dark ? 0.35 : 0.50), lineWidth: 1)
+                    .allowsHitTesting(false))
+        } else if colorScheme == .dark {
+            content
+                .background(
+                    shape
+                        .fill(LinearGradient(
+                            colors: [Color.white.opacity(0.10), Color.white.opacity(0.04)],
                             startPoint: UnitPoint(x: 0.41, y: 0),
                             endPoint: UnitPoint(x: 0.59, y: 1)))
                         .shadow(color: Color.black.opacity(0.40), radius: 16, y: 10)

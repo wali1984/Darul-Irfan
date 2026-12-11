@@ -10,9 +10,9 @@ final class AppLookTests: XCTestCase {
         return defaults
     }
 
-    func testTheMarkazCardIsTheDefault() throws {
-        XCTAssertEqual(AppLookStore(defaults: try defaults()).look, .markazCard)
-        XCTAssertEqual(AppLook.allCases.first, .markazCard)
+    func testTheSimpleCardIsTheDefault() throws {
+        XCTAssertEqual(AppLookStore(defaults: try defaults()).look, .plainCard)
+        XCTAssertEqual(AppLook.allCases.first, .plainCard)
     }
 
     func testAKeptThemeIsReadAndAnUnknownOneIsTheDefault() throws {
@@ -20,11 +20,11 @@ final class AppLookTests: XCTestCase {
         kept.set("emerald", forKey: AppLookStore.key)
         XCTAssertEqual(AppLookStore(defaults: kept).look, .emerald)
         kept.set("gone", forKey: AppLookStore.key)
-        XCTAssertEqual(AppLookStore(defaults: kept).look, .markazCard)
+        XCTAssertEqual(AppLookStore(defaults: kept).look, .plainCard)
     }
 
     func testOnlyTheFullPictureKeepsItsEmeraldNight() {
         XCTAssertEqual(AppLook.allCases.filter { !$0.blackNight }, [.fullPicture])
-        XCTAssertEqual(AppLook.allCases.filter(\.hasCard), [.markazCard, .plainCard])
+        XCTAssertEqual(AppLook.allCases.filter(\.hasCard), [.plainCard, .markazCard])
     }
 }

@@ -901,7 +901,7 @@ struct TodayHeroPrayerChips<Footer: View>: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 if let time {
-                    TodayClockText(text: viewModel.timeText(time), size: 18, weight: .bold,
+                    TodayClockText(text: viewModel.timeText(time), size: 16, weight: .bold,
                                    color: isNext ? ink.goldHi : ink.ink)
                 }
             }

@@ -775,7 +775,11 @@ struct FormattedBookPage: View {
     /// pair's own letters, so a confirmed quotation looks no smaller than one
     /// that is not. Prose keeps 0.72: there the quotation runs inside the
     /// sentence.
-    private static let pairQuoteScale = 0.79
+    /// Measured: Noto Nastaliq's alif is 87 of 100 and took 0.79; Jameel
+    /// Noori's, as set here, is 75, so its Qur'an letters are as much smaller.
+    private static var pairQuoteScale: Double {
+        AppFonts.urduNastaliqName == AppFonts.jameelNooriName ? 0.68 : 0.79
+    }
 
     /// A pair's quotation whose words, `quote` in UTF-16, the mushaf
     /// confirms: they are in the Qur'an face, as tall as the pair's own

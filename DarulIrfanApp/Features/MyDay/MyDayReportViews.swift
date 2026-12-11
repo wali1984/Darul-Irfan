@@ -311,7 +311,7 @@ struct MyDayReportPicture: View {
     private func font(for words: String, _ size: CGFloat, _ weight: Font.Weight, serif: Bool = false) -> Font {
         if ScriptDirection.isRightToLeft(words, fallbackLanguage: text.rightToLeft ? "ur" : "en"),
            let name = AppFonts.urduNastaliqName {
-            return .custom(name, fixedSize: size).weight(weight)
+            return .custom(name, fixedSize: AppFonts.interfaceUrduSize(size, face: name)).weight(weight)
         }
         return .system(size: size, weight: weight, design: serif ? .serif : .default)
     }

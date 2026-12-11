@@ -13,12 +13,18 @@ import UIKit
 /// light and dark value.
 enum TodayPalette {
     /// Emerald text and icons: #0B7250, and #3FC596 at night.
-    static let emerald = dynamic(light: 0x0B7250, dark: 0x3FC596)
+    static var emerald: Color { .inTheme(emeraldThemed, else: emeraldPlain) }
+    private static let emeraldThemed = dynamic(light: 0x064B34, dark: 0x3FC596)
+    private static let emeraldPlain = dynamic(light: 0x0B7250, dark: 0x3FC596)
     /// The gold of ornaments and small marks: #B8913F, and #E0B75F at night.
-    static let accent = dynamic(light: 0xB8913F, dark: 0xE0B75F)
+    static var accent: Color { .inTheme(accentThemed, else: accentPlain) }
+    private static let accentThemed = dynamic(light: 0x946E22, dark: 0xE0B75F)
+    private static let accentPlain = dynamic(light: 0xB8913F, dark: 0xE0B75F)
     /// Small gold text that stays readable (4.5:1): #7A5A14 on cream,
     /// #E0B75F at night.
-    static let goldText = dynamic(light: 0x7A5A14, dark: 0xE0B75F)
+    static var goldText: Color { .inTheme(goldTextThemed, else: goldTextPlain) }
+    private static let goldTextThemed = dynamic(light: 0x5F4408, dark: 0xE0B75F)
+    private static let goldTextPlain = dynamic(light: 0x7A5A14, dark: 0xE0B75F)
     /// The Arabic of the daily cards: deep emerald by day, soft gold at night.
     static let arabicInk = dynamic(light: 0x0A5C40, dark: 0xF5D98A)
     /// Arabic set back a step, as the hadith's original.
@@ -26,12 +32,18 @@ enum TodayPalette {
     /// The glass under cards and lists.
     static var glassFill: Color { AppLookStore.shared.look.blackNight ? emeraldGlass : whiteGlass }
     private static let whiteGlass = dynamic(light: 0xFCFAF3, dark: 0xFFFFFF, lightAlpha: 0.72, darkAlpha: 0.07)
-    private static let emeraldGlass = dynamic(light: 0xFCFAF3, dark: 0x08463A, lightAlpha: 0.72, darkAlpha: 0.85)
+    private static let emeraldGlass = dynamic(light: 0xFCF4E8, dark: 0x08463A, lightAlpha: 0.94, darkAlpha: 0.85)
     /// The glass's bright edge.
-    static let glassEdge = dynamic(light: 0xFFFFFF, dark: 0xFFFFFF, lightAlpha: 0.85, darkAlpha: 0.14)
+    static var glassEdge: Color { .inTheme(glassEdgeThemed, else: glassEdgePlain) }
+    private static let glassEdgeThemed = dynamic(light: 0xC6A253, dark: 0xE0B75F, lightAlpha: 0.50, darkAlpha: 0.35)
+    private static let glassEdgePlain = dynamic(light: 0xFFFFFF, dark: 0xFFFFFF, lightAlpha: 0.85, darkAlpha: 0.14)
     /// The daily card's paper, top and bottom.
-    static let cardTop = dynamic(light: 0xFFFDF7, dark: 0x08463A, lightAlpha: 0.92, darkAlpha: 0.92)
-    static let cardBottom = dynamic(light: 0xFAF6EA, dark: 0x042E27, lightAlpha: 0.78, darkAlpha: 0.90)
+    static var cardTop: Color { .inTheme(cardTopThemed, else: cardTopPlain) }
+    private static let cardTopThemed = dynamic(light: 0xFCF4E8, dark: 0x08463A, lightAlpha: 0.98, darkAlpha: 0.96)
+    private static let cardTopPlain = dynamic(light: 0xFFFDF7, dark: 0x08463A, lightAlpha: 0.92, darkAlpha: 0.92)
+    static var cardBottom: Color { .inTheme(cardBottomThemed, else: cardBottomPlain) }
+    private static let cardBottomThemed = dynamic(light: 0xF9ECDD, dark: 0x033B2E, lightAlpha: 0.96, darkAlpha: 0.96)
+    private static let cardBottomPlain = dynamic(light: 0xFAF6EA, dark: 0x042E27, lightAlpha: 0.78, darkAlpha: 0.90)
     /// The gold glow breathing at the top of the daily card.
     static let cardGlow = dynamic(light: 0xFBCE54, dark: 0xFBCE54, lightAlpha: 0.32, darkAlpha: 0.22)
     /// The soft gold light at the top of the page.

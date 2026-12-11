@@ -11,16 +11,26 @@ import UIKit
 /// The boards' colours that the shared tokens do not carry, light and dark.
 enum ReadPalette {
     /// Emerald text and icons on glass: #0B7250, #3FC596 at night.
-    static let emeraldInk = adaptive(light: 0x0B7250, dark: 0x3FC596)
+    static var emeraldInk: Color { .inTheme(emeraldInkThemed, else: emeraldInkPlain) }
+    private static let emeraldInkThemed = adaptive(light: 0x064B34, dark: 0x3FC596)
+    private static let emeraldInkPlain = adaptive(light: 0x0B7250, dark: 0x3FC596)
     /// Small gold text, 4.5:1 on cream; the gold itself at night.
-    static let goldInk = adaptive(light: 0x7A5A14, dark: 0xE0B75F)
+    static var goldInk: Color { .inTheme(goldInkThemed, else: goldInkPlain) }
+    private static let goldInkThemed = adaptive(light: 0x5F4408, dark: 0xE0B75F)
+    private static let goldInkPlain = adaptive(light: 0x7A5A14, dark: 0xE0B75F)
     /// Gold icons and rules: #B8913F, #E0B75F at night.
-    static let goldLine = adaptive(light: 0xB8913F, dark: 0xE0B75F)
+    static var goldLine: Color { .inTheme(goldLineThemed, else: goldLinePlain) }
+    private static let goldLineThemed = adaptive(light: 0x946E22, dark: 0xE0B75F)
+    private static let goldLinePlain = adaptive(light: 0xB8913F, dark: 0xE0B75F)
     /// The Arabic names in the surah list.
     static let arabicInk = adaptive(light: 0x0A5C40, dark: 0xF5D98A)
     /// The revelation-place pills.
-    static let makkahInk = adaptive(light: 0x0B7250, dark: 0x3FC596)
-    static let madinahInk = adaptive(light: 0x7A5A14, dark: 0xE0B75F)
+    static var makkahInk: Color { .inTheme(makkahInkThemed, else: makkahInkPlain) }
+    private static let makkahInkThemed = adaptive(light: 0x064B34, dark: 0x3FC596)
+    private static let makkahInkPlain = adaptive(light: 0x0B7250, dark: 0x3FC596)
+    static var madinahInk: Color { .inTheme(madinahInkThemed, else: madinahInkPlain) }
+    private static let madinahInkThemed = adaptive(light: 0x5F4408, dark: 0xE0B75F)
+    private static let madinahInkPlain = adaptive(light: 0x7A5A14, dark: 0xE0B75F)
     /// The hairline between rows on a glass panel.
     static let rowEdge = adaptive(light: 0x0B7250, lightAlpha: 0.08, dark: 0xFFFFFF, darkAlpha: 0.06)
     /// The track under a small toggle, a find field or a chip.
@@ -28,13 +38,19 @@ enum ReadPalette {
     /// The chosen side of a small toggle.
     static let chipOn = adaptive(light: 0xFFF4DF, dark: 0xFFFFFF, darkAlpha: 0.16)
     /// The light edge of glass.
-    static let glassEdge = adaptive(light: 0xFFFFFF, lightAlpha: 0.85, dark: 0xFFFFFF, darkAlpha: 0.14)
+    static var glassEdge: Color { .inTheme(glassEdgeThemed, else: glassEdgePlain) }
+    private static let glassEdgeThemed = adaptive(light: 0xC6A253, lightAlpha: 0.50, dark: 0xE0B75F, darkAlpha: 0.35)
+    private static let glassEdgePlain = adaptive(light: 0xFFFFFF, lightAlpha: 0.85, dark: 0xFFFFFF, darkAlpha: 0.14)
     /// The soft shadow under glass: emerald by day, black at night.
     static let softShadow = adaptive(light: 0x064B34, lightAlpha: 0.13, dark: 0x000000, darkAlpha: 0.45)
     /// The reader's page: paper by day, a warm dark page at night.
-    static let paper = adaptive(light: 0xFFFDF7, dark: 0x1B1914)
+    static var paper: Color { .inTheme(paperThemed, else: paperPlain) }
+    private static let paperThemed = adaptive(light: 0xFFFAF0, dark: 0x031F19)
+    private static let paperPlain = adaptive(light: 0xFFFDF7, dark: 0x1B1914)
     /// Opaque backing keeps scrolling book text out of the page controls.
-    static let readerControlSurface = adaptive(light: 0xFCFAF3, dark: 0x181612)
+    static var readerControlSurface: Color { .inTheme(readerControlSurfaceThemed, else: readerControlSurfacePlain) }
+    private static let readerControlSurfaceThemed = adaptive(light: 0xFCF4E8, dark: 0x042E27)
+    private static let readerControlSurfacePlain = adaptive(light: 0xFCFAF3, dark: 0x181612)
     static let paperEdge = adaptive(light: 0xE0B75F, lightAlpha: 0.35, dark: 0xE0B75F, darkAlpha: 0.22)
     static let pageGlow = adaptive(light: 0xFBCE54, lightAlpha: 0.18, dark: 0xFBCE54, darkAlpha: 0.10)
 

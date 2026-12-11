@@ -35,7 +35,7 @@ struct ShareCardView: View {
     private func proseFont(_ text: String, size: CGFloat, weight: Font.Weight,
                            design: Font.Design = .default) -> Font {
         if isRTL(text), let name = AppFonts.urduNastaliqName {
-            return .custom(name, fixedSize: size).weight(weight)
+            return .custom(name, fixedSize: AppFonts.interfaceUrduSize(size, face: name)).weight(weight)
         }
         return .system(size: size, weight: weight, design: design)
     }

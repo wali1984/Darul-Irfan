@@ -43,26 +43,42 @@ enum DIColor {
     /// Seal emerald; brand mark, primary actions, selected states.
     static let primary = Color(light: 0x0B7250, dark: 0x1E9068)
     /// Emerald text and icons on paper surfaces; separate from filled controls.
-    static let actionForeground = Color(light: 0x0B7250, dark: 0x86DAB4)
+    /// Deeper by day in the themes, to read on their sandstone.
+    static var actionForeground: Color { .inTheme(themedAction, else: plainAction) }
+    private static let themedAction = Color(light: 0x064B34, dark: 0x86DAB4)
+    private static let plainAction = Color(light: 0x0B7250, dark: 0x86DAB4)
     /// Forest emerald; seal ring, pressed states, gradients, hero fills.
     static let primaryDeep = Color(light: 0x064B34, dark: 0x0B6E4F)
     /// The site's true gold; highlights, dividers, current-prayer marker, accents.
     static let accent = Color(light: 0xC6A253, dark: 0xE0B75F)
     /// Warm cream app background (matches the site cream).
-    /// Black at night in the themes, emerald in the full picture.
-    static var background: Color { AppLookStore.shared.look.blackNight ? blackNightBackground : emeraldNightBackground }
-    private static let blackNightBackground = Color(light: 0xF2EFE7, dark: 0x000000)
+    /// In the themes sandstone under the cards (cream in the open ones) and
+    /// black at night.
+    static var background: Color {
+        let look = AppLookStore.shared.look
+        return look.hasCard ? cardBackground : look.blackNight ? openBackground : emeraldNightBackground
+    }
+    private static let cardBackground = Color(light: 0xD8C3A0, dark: 0x000000)
+    private static let openBackground = Color(light: 0xF5EBD9, dark: 0x000000)
     private static let emeraldNightBackground = Color(light: 0xF2EFE7, dark: 0x05302A)
     /// Warm paper card surface.
-    static let surface = Color(light: 0xFCFAF3, dark: 0x08463A)
+    static var surface: Color { .inTheme(themedSurface, else: plainSurface) }
+    private static let themedSurface = Color(light: 0xFCF4E8, dark: 0x08463A)
+    private static let plainSurface = Color(light: 0xFCFAF3, dark: 0x08463A)
     /// Sandstone surface, for hero panels and elevated devotional cards.
-    static let sandstone = Color(light: 0xEFE7D8, dark: 0x0A4A3D)
+    static var sandstone: Color { .inTheme(themedSandstone, else: plainSandstone) }
+    private static let themedSandstone = Color(light: 0xF3E3C9, dark: 0x0A4A3D)
+    private static let plainSandstone = Color(light: 0xEFE7D8, dark: 0x0A4A3D)
     /// Charcoal ink — the signature (never pure black).
     static let textPrimary = Color(light: 0x1D1C1C, dark: 0xF3EEE2)
     /// Warm taupe muted text.
-    static let textMuted = Color(light: 0x6B6357, dark: 0xB3C8BE)
+    static var textMuted: Color { .inTheme(themedMuted, else: plainMuted) }
+    private static let themedMuted = Color(light: 0x524A3E, dark: 0xB3C8BE)
+    private static let plainMuted = Color(light: 0x6B6357, dark: 0xB3C8BE)
     /// Warm sand hairline borders and separators.
-    static let border = Color(light: 0xE4D9C6, dark: 0x1C433D)
+    static var border: Color { .inTheme(themedBorder, else: plainBorder) }
+    private static let themedBorder = Color(light: 0xD8C29A, dark: 0x4A5A38)
+    private static let plainBorder = Color(light: 0xE4D9C6, dark: 0x1C433D)
     /// Errors/destructive.
     static let danger = Color(light: 0xB3261E, dark: 0xE5695F)
     /// Al-Murshid TV sub-brand crimson (media/video section only).
@@ -124,12 +140,12 @@ enum DIFont {
         urduBody(scale: scale / 0.72)
     }
 
-    /// Urdu body text, scaled with Dynamic Type. The system face by default:
-    /// its letters always join. Apple's Nastaliq when the reader chose it in
-    /// Settings (see `AppFonts.urduNastaliqName`).
+    /// Urdu body text, scaled with Dynamic Type: Jameel Noori Nastaleeq, as
+    /// the rest of the app (owner, 11 December 2026), or the system face
+    /// when the reader turned Nastaliq off (see `AppFonts.urduNastaliqName`).
     static func urduBody(scale: Double = 1.0) -> Font {
         if let nastaliq = AppFonts.urduNastaliqName {
-            return .custom(nastaliq, size: 17 * scale, relativeTo: .body)
+            return .custom(nastaliq, size: AppFonts.interfaceUrduSize(17 * scale, face: nastaliq), relativeTo: .body)
         }
         return .system(size: UIFontMetrics(forTextStyle: .body).scaledValue(for: 19 * scale))
     }
@@ -139,7 +155,7 @@ enum DIFont {
         let metrics = UIFontMetrics(forTextStyle: .body)
         if let nastaliq = AppFonts.urduNastaliqName {
             let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
-            let size = metrics.scaledValue(for: 17 * scale, compatibleWith: traits)
+            let size = metrics.scaledValue(for: AppFonts.interfaceUrduSize(17 * scale, face: nastaliq), compatibleWith: traits)
             if let font = UIFont(name: nastaliq, size: size) { return font }
         }
         return .systemFont(ofSize: metrics.scaledValue(for: 19 * scale))

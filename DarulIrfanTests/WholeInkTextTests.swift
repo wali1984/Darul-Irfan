@@ -194,7 +194,7 @@ final class WholeInkTextTests: XCTestCase {
         let name = try XCTUnwrap(AppFonts.jameelNooriName, "JameelNooriNastaleeq.ttf is bundled and registered")
         XCTAssertEqual(AppFonts.interfaceUrduName, name)
         XCTAssertEqual(AppFonts.interfaceUrduSize(10), 14, accuracy: 0.001)
-        XCTAssertNotEqual(AppFonts.urduNastaliqName, name, "Book and reading text keep their own face")
+        XCTAssertEqual(AppFonts.urduNastaliqName, name, "Book and reading text are in the same face (owner, 11 December 2026)")
         let font = try XCTUnwrap(UIFont(name: name, size: 30))
         let line = CTLineCreateWithAttributedString(NSAttributedString(string: Self.tauheed, attributes: [.font: font]))
         let glyphs = CTLineGetGlyphCount(line)

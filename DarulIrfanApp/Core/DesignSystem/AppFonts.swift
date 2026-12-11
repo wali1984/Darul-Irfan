@@ -72,8 +72,9 @@ enum AppFonts {
     /// prayer names, dates, cards, settings): Jameel Noori Nastaleeq, or
     /// Apple's Noto Nastaliq if Jameel is not there. To go back to Noto
     /// Nastaliq, return `appleNastaliqName` here. Book and reading text
-    /// (`DIFont.urduBody`, `urduNastaliqName`), Qur'an Arabic and quoted
-    /// Arabic never use this token.
+    /// (`DIFont.urduBody`, `urduNastaliqName`) uses it too (owner, 11 December
+    /// 2026: "Jameel Noori Nastaleeq Regular app wide"); Qur'an Arabic and
+    /// quoted Arabic never do.
     static var interfaceUrduName: String? { jameelNooriName ?? appleNastaliqName }
 
     /// The point size to give `interfaceUrduName` for a design size.
@@ -90,7 +91,7 @@ enum AppFonts {
         // Default to traditional Urdu lettering; preserve an explicit reader choice.
         let enabled = UserDefaults.standard.object(forKey: nastaliqPreferenceKey) as? Bool ?? true
         guard enabled else { return nil }
-        return appleNastaliqName
+        return interfaceUrduName
     }
 
     // MARK: - Internals

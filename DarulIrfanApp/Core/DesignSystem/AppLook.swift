@@ -5,10 +5,10 @@ import SwiftUI
 /// top and the ground of every page; Light, Dark and Auto stay a choice of
 /// their own, under Appearance.
 enum AppLook: String, CaseIterable, Identifiable, Sendable {
-    /// The prayer on one card, with the painting of the Markaz. The default.
-    case markazCard
-    /// The same card without the painting.
+    /// The prayer on one card. The default (owner, 11 December 2026).
     case plainCard
+    /// The same card with the painting of the Markaz.
+    case markazCard
     /// The prayer open on the page, with the Silsila's verse above it.
     case emeraldVerse
     /// The prayer open on the page, without the verse.
@@ -17,7 +17,7 @@ enum AppLook: String, CaseIterable, Identifiable, Sendable {
     /// its sky.
     case fullPicture
 
-    static let standard: AppLook = .markazCard
+    static let standard: AppLook = .plainCard
 
     var id: String { rawValue }
 
@@ -57,6 +57,13 @@ final class AppLookStore: @unchecked Sendable {
 
 // MARK: - Grounds and surfaces
 
+extension Color {
+    /// The colour in the themes, or the one the full picture keeps.
+    static func inTheme(_ themed: Color, else plain: Color) -> Color {
+        AppLookStore.shared.look == .fullPicture ? plain : themed
+    }
+}
+
 /// The page's ground at night in the themes: emerald at the top, black under
 /// it.
 struct DIBlackGround: View {
@@ -81,6 +88,30 @@ struct TodayLookGround: View {
     var body: some View {
         let dark = colorScheme == .dark
         ZStack {
+            AppLookGround(look: look)
+            DIPatternTexture(tint: dark ? Color(hex: 0xE0B75F) : Color(hex: 0xFFF4DC), opacity: dark ? 0.07 : 0.30)
+            GeometryReader { proxy in
+                TodayTurningOctagram(size: 560, color: Color(hex: dark ? 0xFBCE54 : 0xA8854A), lineWidth: 2, period: 240)
+                    .opacity(dark ? 0.07 : 0.14)
+                    .position(x: proxy.size.width - 30, y: proxy.size.height * 0.85)
+            }
+            .clipped()
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+}
+
+/// A theme's ground, under every page of the app.
+struct AppLookGround: View {
+    let look: AppLook
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let dark = colorScheme == .dark
+        ZStack {
             if look.hasCard {
                 if dark {
                     DIBlackGround()
@@ -93,17 +124,7 @@ struct TodayLookGround: View {
                     colors: [Color(hex: dark ? 0x9A6A24 : 0xE0B75F).opacity(dark ? 0.75 : 0.45), .clear],
                     center: .topLeading, startRadius: 0, endRadius: 360)
             }
-            DIPatternTexture(tint: dark ? Color(hex: 0xE0B75F) : Color(hex: 0xFFF4DC), opacity: dark ? 0.07 : 0.30)
-            GeometryReader { proxy in
-                TodayTurningOctagram(size: 560, color: Color(hex: dark ? 0xFBCE54 : 0xA8854A), lineWidth: 2, period: 240)
-                    .opacity(dark ? 0.07 : 0.14)
-                    .position(x: proxy.size.width - 30, y: proxy.size.height * 0.85)
-            }
-            .clipped()
         }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     private static func openStops(_ dark: Bool) -> [Gradient.Stop] {
