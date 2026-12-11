@@ -814,6 +814,12 @@ struct FormattedBookPage: View {
             .lineSpacing(CGFloat(8 * scale))
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
+            // The same card as the Qur'an's: every Arabic quotation is set apart alike.
+            .padding(DISpacing.md)
+            .background(
+                RoundedRectangle(cornerRadius: DIRadius.md, style: .continuous)
+                    .fill(DIColor.primary.opacity(0.07))
+            )
             .padding(.vertical, DISpacing.xs)
             .environment(\.layoutDirection, .rightToLeft)
             .modifier(selection(text, rightToLeft: true))
