@@ -361,17 +361,12 @@ struct TodayHeroView: View {
                     .textCase(readsUrdu ? nil : .uppercase)
                     .foregroundStyle(ink.soft)
             }
-            nameRow(focus.prayer)
+            // The time left beside the name, small and gold; the prayer's
+            // time large in its place (owner, 11 December 2026).
+            nameRow(focus.prayer, countdownTo: end, now: now)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("today.prayer-focus.now")
-            timer(to: end, now: now)
-                .font(.system(size: countdownSize, weight: .light))
-                .tracking(-1)
-                .foregroundStyle(ink.ink)
-                .shadow(color: ink.dark ? Color(hex: 0xFBCE54).opacity(0.22) : Color.white.opacity(0.9), radius: ink.dark ? 12 : 9)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .accessibilityHidden(true)
+            bigTime(focus.prayer.time)
             progressLine(fraction: focus.windowProgress(at: now), halfMark: true)
             endsText(end, now: now)
                 .diInterfaceFont(.caption, weight: .medium, scaledSize: readsUrdu ? nil : 12.5)
@@ -425,9 +420,12 @@ struct TodayHeroView: View {
                 .textCase(readsUrdu ? nil : .uppercase)
                 .foregroundStyle(ink.soft)
                 .accessibilityIdentifier("today.prayer-focus.next")
-            nameRow(focus.prayer)
+            nameRow(focus.prayer, countdownTo: focus.prayer.time, now: now)
                 .accessibilityElement(children: .combine)
-            countdownLine(to: focus.prayer.time, now: now)
+            bigTime(focus.prayer.time)
+            if let ramadan = viewModel.ramadanCountdown {
+                ramadanLine(ramadan, now: now)
+            }
             progressLine(fraction: Self.fraction(of: focus, now: now, viewModel: viewModel), halfMark: false)
             if let last = focus.last {
                 lastPrayer(last)
@@ -439,14 +437,15 @@ struct TodayHeroView: View {
 
     /// The prayer's name, a gold hairline, and its time; stacked when they
     /// do not fit side by side.
-    private func nameRow(_ time: WidgetPrayerTime) -> some View {
+    /// With `countdownTo`, the time left to it stands where the time stood.
+    private func nameRow(_ time: WidgetPrayerTime, countdownTo: Date? = nil, now: Date = Date()) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {
                 prayerName(time)
                 Rectangle().fill(ink.gold.opacity(0.55)).frame(width: 1, height: 24).accessibilityHidden(true)
-                prayerTime(time.time)
+                besideName(time, countdownTo: countdownTo, now: now)
             }
-            VStack(spacing: 4) { prayerName(time); prayerTime(time.time) }
+            VStack(spacing: 4) { prayerName(time); besideName(time, countdownTo: countdownTo, now: now) }
         }
         .padding(.vertical, readsUrdu ? 2 : 0)
     }
@@ -456,6 +455,26 @@ struct TodayHeroView: View {
             .diInterfaceFont(.largeTitle, weight: .semibold, scaledSize: readsUrdu ? prayerNameSize * 0.8 : prayerNameSize)
             .tracking(readsUrdu ? 0 : -0.6)
             .foregroundStyle(ink.ink)
+    }
+
+    @ViewBuilder
+    private func besideName(_ time: WidgetPrayerTime, countdownTo: Date?, now: Date) -> some View {
+        if let countdownTo {
+            timer(to: countdownTo, now: now)
+                .font(.system(size: 19, weight: .medium))
+                .foregroundStyle(ink.gold)
+                .accessibilityLabel(Text(verbatim: viewModel.timeText(time.time)))
+        } else {
+            prayerTime(time.time)
+        }
+    }
+
+    /// The prayer's time, large and light where the countdown stood.
+    private func bigTime(_ time: Date) -> some View {
+        TodayClockText(text: viewModel.timeText(time), size: countdownSize, weight: .light, color: ink.ink)
+            .shadow(color: ink.dark ? Color(hex: 0xFBCE54).opacity(0.22) : Color.white.opacity(0.9), radius: ink.dark ? 12 : 9)
+            .minimumScaleFactor(0.6)
+            .accessibilityHidden(true)
     }
 
     /// A time as it reads in both languages: 6:29 PM, the AM or PM smaller.
