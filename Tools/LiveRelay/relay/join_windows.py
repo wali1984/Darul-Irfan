@@ -5,17 +5,16 @@ it closes, and a Zikr live on the platform still brings joins (a drop).
 
 The windows follow the prayers at Dar-ul-Irfan, Munara (Karachi method,
 Fajr and Isha at 18 degrees, as the apps' prayer tests):
-- Tahajjud: from 1 h 30 min before Fajr - 04:00 PKT at the latest, the
-  owner's 6 PM New York in winter;
-- Daily: from 1 h after Isha - 20:00 PKT at the latest;
-each until 3 h after the later of the two. The owner's own times were 10:15
-AM and 6 PM New York, then "1.5 hours before sunrise and after Isha". Before
-sunrise would open the Tahajjud window at 7:31 PM New York on 10 December,
-after every Tahajjud room of 9 Nov - 10 Dec had opened (6:23-7:04 PM). And
-the Daily room opened at 10:06 AM New York on 11 and 26 November, so Isha +
-1 h, not + 1.5 h (that was 10:02-10:07 then). The two "at the latest" hours
-keep a Zikr held at its winter clock time inside the window in summer, when
-Fajr and Isha move by two hours or more."""
+- Tahajjud: from 1 h 30 min before Fajr (6:03 PM New York on 10 December);
+- Daily: from 1 h after Isha (9:32 AM New York on 11 December);
+each for 2 hours (owner: "not more than 2 hours of check"). The owner's own
+times were 10:15 AM and 6 PM New York, then "1.5 hours before sunrise and
+after Isha". Before sunrise would open the Tahajjud window at 7:31 PM New
+York on 10 December, after every Tahajjud room of 9 Nov - 10 Dec had opened
+(6:23-7:04 PM); the Daily room opened at 10:06 AM New York on 11 and 26
+November, so Isha + 1 h, not + 1.5 h (10:02-10:07 then). Every room opening
+of 9 Nov - 10 Dec came 24-83 min into its window. The windows take the two
+Zikrs to move with Fajr and Isha through the year."""
 
 from __future__ import annotations
 
@@ -30,9 +29,7 @@ PKT = 5.0                    # Pakistan keeps UTC+5 all year
 FAJR_ANGLE = ISHA_ANGLE = 18.0
 TAHAJJUD_BEFORE_FAJR = 1.5   # hours
 DAILY_AFTER_ISHA = 1.0       # hours
-TAHAJJUD_BY = 4.0            # PKT hour: the Tahajjud window is open by then
-DAILY_BY = 20.0              # PKT hour: the Daily window is open by then
-LENGTH = 3.0                 # hours after the later start
+LENGTH = 2.0                 # hours: the owner's most
 
 
 def _sun(jd: float) -> tuple[float, float]:
@@ -77,10 +74,8 @@ def windows_on(day: date) -> list[tuple[str, float, float, str]]:
     tahajjud = p["fajr"] - TAHAJJUD_BEFORE_FAJR
     daily = p["isha"] + DAILY_AFTER_ISHA
     return [
-        ("Tahajjud", _at(day, min(tahajjud, TAHAJJUD_BY)), _at(day, max(tahajjud, TAHAJJUD_BY) + LENGTH),
-         f"Fajr {hm(p['fajr'])} PKT less 1 h 30, by {hm(TAHAJJUD_BY)} PKT"),
-        ("Daily", _at(day, min(daily, DAILY_BY)), _at(day, max(daily, DAILY_BY) + LENGTH),
-         f"Isha {hm(p['isha'])} PKT and 1 h, by {hm(DAILY_BY)} PKT"),
+        ("Tahajjud", _at(day, tahajjud), _at(day, tahajjud + LENGTH), f"Fajr {hm(p['fajr'])} PKT less 1 h 30, for 2 h"),
+        ("Daily", _at(day, daily), _at(day, daily + LENGTH), f"Isha {hm(p['isha'])} PKT and 1 h, for 2 h"),
     ]
 
 

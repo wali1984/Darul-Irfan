@@ -3633,7 +3633,7 @@ class Relay:
             f"(or CHAT_FAST), looked at while running - {chat_fast_mode(self.cfg)}")
         log(f"[switches] the follower in a process of its own: {FOLLOWER_FLAG} (or FOLLOWER_PROCESS=0) keeps it "
             f"inside the relay's, read at the start - {follower_switch(self.cfg) or 'on'}")
-        log(f"[switches] join tries only in the session windows (Tahajjud from Fajr less 1 h 30, Daily from Isha and"
+        log(f"[switches] join tries only in the session windows, 2 h each (Tahajjud from Fajr less 1 h 30, Daily from Isha and"
             f" 1 h; Pakistan time at Munara) or with a Zikr live: {HERE / 'join-windows-off.flag'} (or JOIN_WINDOWS=off)"
             f" turns them off, looked at while running - {join_windows.switch() or 'on'}")
         try:

@@ -71,29 +71,33 @@ check(min(margins["Daily"]) >= 25, f"Daily: the window open {min(margins['Daily'
 check(min(margins["Tahajjud"]) >= 20,
       f"Tahajjud: the window open {min(margins['Tahajjud']):.0f}-{max(margins['Tahajjud']):.0f} min before the room")
 
-# The owner's own times on 10-11 December: Tahajjud from 6 PM, Daily from about
-# 10 AM (Isha + 1 h: 9:32, as the room opened at 10:06 on 11 and 26 November).
-tahajjud = jw.window_at(ny("2026-12-10 18:00:30"))
+# 10-11 December: Tahajjud from 6:03 PM New York (Fajr 05:34 PKT less 1 h 30),
+# Daily from 9:32 AM (Isha 18:32 PKT and 1 h: the room opened at 10:06 on 11
+# and 26 November), each for 2 hours (owner: "not more than 2 hours of check").
+tahajjud = jw.window_at(ny("2026-12-10 18:04:30"))
 daily = jw.window_at(ny("2026-12-11 09:40:00"))
-check(tahajjud is not None and tahajjud[0] == "Tahajjud" and jw.window_at(ny("2026-12-10 17:59:00")) is None,
-      "10 Dec: the Tahajjud window opens at 6:00 PM New York")
+check(tahajjud is not None and tahajjud[0] == "Tahajjud" and jw.window_at(ny("2026-12-10 18:02:00")) is None,
+      "10 Dec: the Tahajjud window opens at 6:03 PM New York")
 check(daily is not None and daily[0] == "Daily" and jw.window_at(ny("2026-12-11 09:30:00")) is None,
-      "11 Dec: the Daily window opens at 9:32 AM New York (Isha 18:32 PKT and 1 h)")
-for text in ("2026-12-10 14:00:00", "2026-12-10 21:30:00", "2026-12-11 03:00:00", "2026-12-11 08:00:00",
-             "2026-12-11 13:30:00", "2026-12-11 16:00:00"):
+      "11 Dec: the Daily window opens at 9:32 AM New York")
+check(all(abs((end - start) - 2 * 3600) < 1 for d in (date(2026, 12, 11), date(2026, 6, 21), date(2027, 3, 20))
+          for _, start, end, _ in jw.windows_on(d)), "every window lasts 2 hours")
+for text in ("2026-12-10 14:00:00", "2026-12-10 20:10:00", "2026-12-10 21:30:00", "2026-12-11 03:00:00",
+             "2026-12-11 08:00:00", "2026-12-11 11:40:00", "2026-12-11 16:00:00"):
     check(jw.window_at(ny(text)) is None, f"{text} New York: no window (no join tries)")
 nxt = jw.next_window(ny("2026-12-10 21:30:00"))
 check(nxt[0] == "Daily" and datetime.fromtimestamp(nxt[1], NY).strftime("%m-%d %H:%M") == "12-11 09:32",
       "after the Tahajjud window: the next is the Daily at 9:32 AM")
 
-# Summer: Isha 21:02 PKT, Fajr 03:21 PKT (21 June). A Daily at its winter
-# clock time (21:15 PKT) and one an hour after Isha both lie inside; so do a
-# Tahajjud at 04:30 PKT and one 1 h 30 before Fajr.
+# Summer (21 June: Fajr 03:21, Isha 21:02 PKT): the windows move with the
+# prayers - Tahajjud 01:51-03:51 PKT, Daily 22:02-00:02 PKT. A Zikr kept at
+# its winter clock time (04:30, 20:30 PKT) would fall outside: the windows
+# take the Zikrs to move with Fajr and Isha.
 pk = ZoneInfo("Asia/Karachi")
-for text in ("2026-06-21 20:30", "2026-06-21 22:10", "2026-06-21 04:30", "2026-06-21 02:00"):
+for text, inside in (("2026-06-21 02:00", True), ("2026-06-21 22:30", True), ("2026-06-21 23:50", True),
+                     ("2026-06-21 04:30", False), ("2026-06-21 20:30", False), ("2026-06-21 12:00", False)):
     at = datetime.fromisoformat(text).replace(tzinfo=pk).timestamp()
-    check(jw.window_at(at) is not None, f"summer {text} PKT: inside a window")
-check(jw.window_at(datetime(2026, 6, 21, 12, 0, tzinfo=pk).timestamp()) is None, "summer noon PKT: no window")
+    check((jw.window_at(at) is not None) == inside, f"summer {text} PKT: {'inside' if inside else 'outside'} a window")
 
 # The switch.
 saved = os.environ.get("JOIN_WINDOWS")
