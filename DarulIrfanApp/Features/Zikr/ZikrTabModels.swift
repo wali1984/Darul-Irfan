@@ -163,6 +163,22 @@ enum OurSheikhCard {
         return Counting(which: chosen.which, session: chosen.session, window: chosen.window, other: other)
     }
 
+    /// What the card counts to while off air (owner, 11 December 2026:
+    /// "another card shows up during the zikr"): Daily Online Zikr alone,
+    /// with no line for the other session; the Tahajjud zikr only when the
+    /// schedule has no Daily Zikr.
+    static func offAir(daily: ZikrSession?, tahajjud: ZikrSession?, at now: Date, endedAt: Date? = nil) -> Counting? {
+        counting(daily: daily, tahajjud: nil, at: now, endedAt: endedAt)
+            ?? counting(daily: nil, tahajjud: tahajjud, at: now, endedAt: endedAt)
+    }
+
+    /// The countdown's three tiles: whole hours, minutes and seconds left
+    /// until `target` (all nought once it has come).
+    static func tiles(until target: Date, at now: Date) -> (hours: Int, minutes: Int, seconds: Int) {
+        let left = max(0, Int(target.timeIntervalSince(now).rounded(.up)))
+        return (left / 3600, (left % 3600) / 60, left % 60)
+    }
+
     /// The session the card's small heading and its Join name: the one that
     /// is live ("Tahajjud Zikr" before 07:00 in Pakistan, "Daily Online
     /// Zikr" otherwise), or else the one it counts to. Daily Zikr with

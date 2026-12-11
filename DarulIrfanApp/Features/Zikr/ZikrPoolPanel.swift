@@ -16,11 +16,18 @@ struct ZikrHeadPanel: View {
     /// Plays a video in the app's own player: its id, and a title.
     let playVideo: (String, String) -> Void
 
+    /// The seal is on the panel only while the day's items are found; with
+    /// the ayah shown it has left (the emblem is in the Our Sheikh card).
+    static func showsSeal(for shown: ZikrPoolPanelModel.Shown) -> Bool {
+        if case .finding = shown { return true }
+        return false
+    }
+
     var body: some View {
         switch shown {
         case .finding:
             // Only for the moment the day's items take to find.
-            ZikrPanelSurface {
+            ZikrPanelSurface(showsSeal: Self.showsSeal(for: shown)) {
                 Color.clear.frame(height: 96)
             }
             .accessibilityHidden(true)
@@ -47,7 +54,7 @@ struct ZikrPoolPanel: View {
     var body: some View {
         let kinds = faces.kinds
         let showing = faces.shown(asked: face)
-        return ZikrPanelSurface {
+        return ZikrPanelSurface(showsSeal: false) {
             if kinds.count > 1, let showing {
                 ZikrPoolFaceLabels(kinds: kinds, showing: showing) { kind in show(kind) }
             }

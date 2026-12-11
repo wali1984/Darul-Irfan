@@ -137,6 +137,12 @@ struct ZikrHomeView: View {
     private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DISpacing.md) {
+                // The page's own heading, where an empty bar stood (the
+                // Markaz look); Search moved into it from the bar.
+                ZikrTabHeading(dependencies: dependencies, appState: appState) {
+                    isSearchPresented = true
+                }
+
                 ZikrHeadPanel(
                     shown: poolModel.shown,
                     face: $poolFace,
@@ -232,16 +238,7 @@ struct ZikrHomeView: View {
             }
         }
         .diScreenBackground()
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    isSearchPresented = true
-                } label: {
-                    Image(systemName: "magnifyingglass")
-                }
-                .accessibilityLabel(Text("Search"))
-            }
-        }
+        .toolbar(.hidden, for: .navigationBar)
         .task { await viewModel.load() }
         // The full app was switched on or off: the recorded Zikr, which only
         // the full app lists, is read or let go, and the head panel has its

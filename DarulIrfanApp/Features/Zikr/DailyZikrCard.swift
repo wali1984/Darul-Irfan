@@ -17,7 +17,13 @@ import SwiftUI
 /// stream for daily zikr and our relay for tahajjud zikr"; never the YouTube
 /// stream, never Paltalk); one who leads Our Sheikh can start it from there.
 /// One Reminders menu holding the existing choices, and the recorded zikr
-/// folded under Join. The screen keeps the live state current
+/// folded under Join. The Markaz look (owner, 11 December 2026): the seal
+/// in the gold ring at the card's heart, "OUR SHEIKH | Live feed from
+/// Paltalk" (a title only: Join keeps the app's own stage and sound), the
+/// countdown in three tiles, the two clocks in pills; off air the card
+/// counts to Daily Online Zikr alone. The "Our Sheikh" button for members
+/// left the card; one who leads Our Sheikh still starts the Zikr from the
+/// card's Start, which opens Our Sheikh's Halqah. The screen keeps the live state current
 /// (`ZikrHomeViewModel.followLive`), so the card does not ask itself.
 struct DailyZikrCard: View {
     let broadcast: LiveBroadcast
@@ -96,19 +102,32 @@ struct DailyZikrCard: View {
         let counting = isLive ? nil : OurSheikhCard.counting(
             daily: dailySession, tahajjud: tahajjudSession, at: now, endedAt: sheikhEndedAt
         )
-        let named = OurSheikhCard.named(isLive: isLive, counting: counting, at: now)
-        return VStack(alignment: .leading, spacing: 14) {
-            header(named)
-            if openSheikh != nil {
-                Text("Our Sheikh").diInterfaceFont(.title2, weight: .heavy).foregroundStyle(DIColor.goldGlow)
-            } else { headline }
+        // Off air the card counts to Daily Online Zikr alone (owner, 11
+        // December 2026: "another card shows up during the zikr"); one who
+        // leads Our Sheikh still sees Start for the session counted to.
+        let offAir = isLive ? nil : OurSheikhCard.offAir(
+            daily: dailySession, tahajjud: tahajjudSession, at: now, endedAt: sheikhEndedAt
+        )
+        let named = OurSheikhCard.named(
+            isLive: isLive,
+            counting: joinState == .start ? counting : offAir,
+            at: now
+        )
+        return VStack(alignment: .center, spacing: 12) {
+            statusRow
+            OurSheikhEmblemRing(
+                progress: offAir.map { ZikrCountdown.ringProgress($0.window, at: now) } ?? 1,
+                live: isLive
+            )
+            titleRow
+            sessionName(named)
             if isLive {
                 onAirPanel
                 if let stage = sheikhLive?.stage(urdu: inUrdu) {
                     ZikrCueBanner(cue: LiveCue(text: stage, sender: nil, at: sheikhLive?.stageAt ?? Date()))
                 }
-            } else if let counting {
-                OurSheikhCountdown(counting: counting, now: now)
+            } else if let offAir {
+                OurSheikhCountdown(counting: offAir, now: now)
             }
             if broadcast.state == .scheduled, let start = broadcast.scheduledStart {
                 Label(start.formatted(date: .abbreviated, time: .shortened), systemImage: "calendar")
@@ -118,30 +137,17 @@ struct DailyZikrCard: View {
             if let note = DailyZikrPresentation.note(for: broadcast) {
                 Text(verbatim: note)
                     .diInterfaceFont(.subheadline)
-                    .foregroundStyle(.white.opacity(0.82))
+                    .foregroundStyle(.white.opacity(0.86))
+                    .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
             joinButton(named)
-            if joinState == .unavailable, let openSheikh {
-                // Our Sheikh's Halqah stays one tap away while nothing is live.
-                Button {
-                    DIHaptics.light()
-                    openSheikh()
-                } label: {
-                    Label("Our Sheikh", systemImage: "person.3.fill")
-                        .diInterfaceFont(.subheadline, weight: .semibold)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(DIPressableStyle())
-            }
             if !isLive {
                 // Says only what the server reports: nothing here claims the
                 // zikr is on before Our Sheikh's Zikr is live.
                 Text("The Zikr appears here, live, when it begins. Turn on a reminder below to be told when.")
                     .diInterfaceFont(.caption, weight: .medium)
-                    .foregroundStyle(.white.opacity(0.78))
+                    .foregroundStyle(.white.opacity(0.68))
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .fixedSize(horizontal: false, vertical: true)
@@ -163,46 +169,63 @@ struct DailyZikrCard: View {
 
     // MARK: Header
 
-    /// The small heading names the session: the one that is live, or the
-    /// one the card counts to.
-    private func header(_ named: SheikhLiveZikr.Session) -> some View {
-        HStack(spacing: DISpacing.sm) {
+    /// The state at the trailing top: "OFF AIR", or the red pulse and
+    /// "LIVE" while Our Sheikh's Zikr is on air.
+    private var statusRow: some View {
+        HStack(spacing: 6) {
+            Spacer(minLength: 0)
             if isLive {
                 DILivePulse(color: Color(hex: 0xFF5C5C), size: 9)
             }
-            Text(LocalizedStringKey(OurSheikhCard.nameKey(named)))
-                .diInterfaceFont(.caption, weight: .heavy)
-                .tracking(inUrdu ? 0 : 1.7)
-                .textCase(.uppercase)
-                .foregroundStyle(Color(hex: 0xFFE3A0))
-            Spacer(minLength: DISpacing.sm)
             Text(LocalizedStringKey(DailyZikrPresentation.statusKey(sheikhLive: isLive, broadcast: broadcast.state)))
                 .diInterfaceFont(.caption2, weight: .heavy)
-                .tracking(inUrdu ? 0 : 0.6)
-                .foregroundStyle(isLive ? Color(hex: 0x064B34) : Color.white.opacity(0.85))
+                .tracking(inUrdu ? 0 : 1.2)
+                .foregroundStyle(isLive ? Color(hex: 0x064B34) : Color.white.opacity(0.86))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
                 .background(isLive ? Color.white : Color.white.opacity(0.14), in: Capsule())
+                .overlay(Capsule().stroke(Color.white.opacity(isLive ? 0 : 0.22), lineWidth: 1))
         }
         .accessibilityElement(children: .combine)
     }
 
-    private var headline: some View {
-        let name = DailyZikrPresentation.headline(for: broadcast)
-        let subtitle = DailyZikrPresentation.subtitle(host: name.host, durationMinutes: dailySession?.durationMinutes)
-        return VStack(alignment: .leading, spacing: 3) {
-            Text(verbatim: name.title)
-                .diInterfaceFont(.title3, weight: .heavy)
-                .foregroundStyle(.white)
-                .fixedSize(horizontal: false, vertical: true)
-            if let subtitle {
-                Text(verbatim: subtitle)
-                    .diInterfaceFont(.footnote, weight: .medium)
-                    .foregroundStyle(.white.opacity(0.82))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+    /// "OUR SHEIKH | Live feed from Paltalk": the card's title only; Join
+    /// keeps its route (the app's own live stage and sound).
+    private var titleRow: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { sheikhTitle; titleDivider; feedTitle }
+            VStack(spacing: 4) { sheikhTitle; feedTitle }
         }
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private var sheikhTitle: some View {
+        Text("Our Sheikh")
+            .diInterfaceFont(.title3, weight: .heavy, scaledSize: inUrdu ? nil : 22)
+            .tracking(inUrdu ? 0 : 2)
+            .textCase(inUrdu ? nil : .uppercase)
+            .foregroundStyle(.white)
+    }
+
+    private var titleDivider: some View {
+        Rectangle().fill(Color(hex: 0xE9CE86).opacity(0.6)).frame(width: 1, height: 18).accessibilityHidden(true)
+    }
+
+    private var feedTitle: some View {
+        Text("Live feed from Paltalk")
+            .diInterfaceFont(.subheadline, weight: .medium, scaledSize: inUrdu ? nil : 14.5)
+            .foregroundStyle(Color(hex: 0xF3E2B0))
+    }
+
+    /// The session's name, small: the one that is live, or Daily Online
+    /// Zikr while off air (the session a leader starts, for one who leads).
+    private func sessionName(_ named: SheikhLiveZikr.Session) -> some View {
+        Text(LocalizedStringKey(OurSheikhCard.nameKey(named)))
+            .diInterfaceFont(.caption, weight: .heavy, scaledSize: inUrdu ? nil : 12)
+            .tracking(inUrdu ? 0 : 2)
+            .textCase(.uppercase)
+            .foregroundStyle(Color(hex: 0xE9CE86))
     }
 
     // MARK: Live
@@ -341,6 +364,10 @@ struct DailyZikrCard: View {
                 .offset(x: 80, y: -70)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                 .clipShape(shape)
+            ZikrTurningOctagram(size: 200)
+                .offset(x: -70, y: 70)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                .clipShape(shape)
             if isLive {
                 shape.stroke(Color(hex: 0xE0B75F).opacity(0.65), lineWidth: 1.5)
             }
@@ -351,11 +378,12 @@ struct DailyZikrCard: View {
 
 // MARK: - Countdown
 
-/// The time left before the session the card counts to, on a gold ring that
-/// fills through the day, then this phone's time and Pakistan's; under them
-/// the other session's next start, and the Tahajjud zikr's note when it is
-/// the one counted to. The digits count each second; the rest is re-read
-/// every thirty, with the card.
+/// The time left before Daily Online Zikr (owner, 11 December 2026: the
+/// off-air card counts to it alone) in three glass tiles, hours, minutes and
+/// seconds, ticking each second; then this phone's time and Pakistan's in
+/// two pills. While the session is in its scheduled time and not yet live:
+/// "Zikr in progress" and the time left in it. The rest is re-read every
+/// thirty seconds, with the card.
 private struct OurSheikhCountdown: View {
     let counting: OurSheikhCard.Counting
     let now: Date
@@ -364,63 +392,126 @@ private struct OurSheikhCountdown: View {
     var body: some View {
         let window = counting.window
         let active = window.isActive(at: now)
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: DISpacing.md) {
-                ZikrCountdownRing(progress: ZikrCountdown.ringProgress(window, at: now), active: active)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(active ? "Zikr in progress" : "Next Zikr begins in")
-                        .diInterfaceFont(.footnote, weight: .medium)
-                        .foregroundStyle(.white.opacity(0.82))
-                    Text(active ? window.end : window.start, style: .timer)
-                        .font(.system(.title, design: .rounded).weight(.bold).monospacedDigit())
-                        .foregroundStyle(DIColor.goldGlow)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .contentTransition(.numericText())
-                        .diGoldGlow(radius: 10, opacity: 0.7)
-                    Text(verbatim: ZikrTimeLine.text(for: window.start, session: counting.session, locale: locale))
-                        .diInterfaceFont(.caption, weight: .medium)
-                        .foregroundStyle(.white.opacity(0.85))
-                        .fixedSize(horizontal: false, vertical: true)
+        let target = active ? window.end : window.start
+        VStack(spacing: 12) {
+            VStack(spacing: 10) {
+                Text(active ? "Zikr in progress" : "Next Zikr begins in")
+                    .diInterfaceFont(.footnote, weight: .medium)
+                    .foregroundStyle(.white.opacity(0.86))
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    let parts = OurSheikhCard.tiles(until: target, at: context.date)
+                    HStack(spacing: 10) {
+                        OurSheikhTile(value: parts.hours, unit: "HOURS")
+                        OurSheikhTile(value: parts.minutes, unit: "MIN")
+                        OurSheikhTile(value: parts.seconds, unit: "SEC")
+                    }
+                    .environment(\.layoutDirection, .leftToRight)
                 }
-                Spacer(minLength: 0)
+                .accessibilityHidden(true)
             }
             .accessibilityElement(children: .combine)
-            if let other = counting.other {
-                // The other of the two sessions, in this phone's time.
-                Text(verbatim: OurSheikhCard.otherLine(other, locale: locale))
-                    .diInterfaceFont(.caption, weight: .semibold)
-                    .foregroundStyle(.white.opacity(0.85))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if counting.which == .tahajjud,
-               let note = counting.session.displayAvailabilityNote(urdu: DIBrand.readsUrdu(locale)) {
-                // The Tahajjud zikr's note, as its own panel showed it.
-                Text(verbatim: note)
-                    .diInterfaceFont(.caption)
-                    .italic()
-                    .foregroundStyle(.white.opacity(0.78))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            .accessibilityLabel(Text(active ? "Zikr in progress" : "Next Zikr begins in"))
+            .accessibilityValue(Text(target, style: .timer))
+            OurSheikhClockPills(
+                lines: ZikrTimeLine.text(for: window.start, session: counting.session, locale: locale)
+                    .split(separator: "\n").map(String.init)
+            )
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// One glass tile of the countdown: two digits over its unit.
+private struct OurSheikhTile: View {
+    let value: Int
+    let unit: LocalizedStringKey
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Text(verbatim: String(format: "%02d", value))
+                .font(.system(size: 32, weight: .semibold, design: .rounded).monospacedDigit())
+                .foregroundStyle(.white)
+                .contentTransition(.numericText())
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(unit)
+                .diInterfaceFont(.caption2, weight: .bold, scaledSize: DIBrand.readsUrdu(locale) ? nil : 9.5)
+                .tracking(DIBrand.readsUrdu(locale) ? 0 : 1.2)
+                .foregroundStyle(Color(hex: 0xE9CE86))
+                .lineLimit(1)
+        }
+        .frame(width: 70, height: 62)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(LinearGradient(colors: [Color.white.opacity(0.14), Color.white.opacity(0.05)],
+                                     startPoint: .top, endPoint: .bottom))
+        )
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.18), lineWidth: 1))
+    }
+}
+
+/// "Your time: …" and "In Pakistan: …" side by side in two pills, or one
+/// under the other when they do not fit.
+private struct OurSheikhClockPills: View {
+    let lines: [String]
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { pills }
+            VStack(spacing: 6) { pills }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var pills: some View {
+        ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+            Text(verbatim: line)
+                .diInterfaceFont(.caption, weight: .semibold)
+                .foregroundStyle(.white.opacity(0.86))
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Color.white.opacity(0.10), in: Capsule())
+                .overlay(Capsule().stroke(Color.white.opacity(0.18), lineWidth: 1))
         }
     }
 }
 
-/// A small gold ring that fills as the session comes near, with a glowing bead
-/// at its tip and the night's crescent inside. It fills clockwise in both
-/// reading directions, as a clock's hand turns.
-private struct ZikrCountdownRing: View {
+/// The emblem at the heart of the card: the living seal on a breathing gold
+/// halo, slow rays turning behind it, inside the gold ring whose arc is the
+/// time gone toward the next Daily Zikr, with a glowing bead at its tip. It
+/// fills clockwise in both reading directions, as a clock's hand turns.
+private struct OurSheikhEmblemRing: View {
     let progress: Double
-    let active: Bool
-    var diameter: CGFloat = 78
+    let live: Bool
+    var diameter: CGFloat = 176
 
     @State private var shown: Double = 0
+    @State private var turning = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
+            // The rays: a repeating gold sweep, softened to a circle.
+            AngularGradient(
+                gradient: Gradient(colors: Array(repeating: [DIColor.goldGlow.opacity(0.0), DIColor.goldGlow.opacity(0.22)], count: 12).flatMap { $0 }),
+                center: .center
+            )
+            .mask(Circle().fill(RadialGradient(colors: [.white, .white.opacity(0)], center: .center,
+                                               startRadius: diameter * 0.18, endRadius: diameter * 0.5)))
+            .frame(width: diameter - 10, height: diameter - 10)
+            .rotationEffect(.degrees(turning ? 360 : 0))
+            Circle()
+                .fill(RadialGradient(colors: [DIColor.goldGlow.opacity(0.30), DIColor.goldGlow.opacity(0)],
+                                     center: .center, startRadius: 0, endRadius: (diameter - 30) / 2))
+                .frame(width: diameter - 30, height: diameter - 30)
+                .diBreathingGlow(color: DIColor.goldGlow.opacity(0.5), maxRadius: 18)
             Circle()
                 .stroke(Color.white.opacity(0.14), lineWidth: 5)
+                .frame(width: diameter, height: diameter)
             Circle()
                 .trim(from: 0, to: shown)
                 .stroke(
@@ -433,6 +524,7 @@ private struct ZikrCountdownRing: View {
                     style: StrokeStyle(lineWidth: 5, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))
+                .frame(width: diameter, height: diameter)
                 .environment(\.layoutDirection, .leftToRight)
             Circle()
                 .fill(Color(hex: 0xFFF4CF))
@@ -441,13 +533,15 @@ private struct ZikrCountdownRing: View {
                 .offset(y: -diameter / 2)
                 .rotationEffect(.degrees(shown * 360))
                 .environment(\.layoutDirection, .leftToRight)
-            Image(systemName: active ? "dot.radiowaves.left.and.right" : "moon.fill")
-                .diInterfaceFont(.title3)
-                .foregroundStyle(DIColor.goldGlow)
+            DILivingSealMark(diameter: 84)
         }
         .frame(width: diameter, height: diameter)
         .accessibilityHidden(true)
-        .onAppear { update(progress) }
+        .onAppear {
+            update(progress)
+            guard !reduceMotion else { return }
+            withAnimation(.linear(duration: 80).repeatForever(autoreverses: false)) { turning = true }
+        }
         .onChange(of: progress) { _, value in update(value) }
     }
 

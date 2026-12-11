@@ -14,6 +14,11 @@ import SwiftUI
 /// the panel holds, with a soft gold glow from the top and the slow rays
 /// behind.
 struct ZikrPanelSurface<Content: View>: View {
+    /// The living seal over the content. The emblem lives in the Our Sheikh
+    /// card now (the Markaz look, owner, 11 December 2026): the seal stays
+    /// only while the day's items are being found, as the panel's one
+    /// content (`ZikrHeadPanel.showsSeal`).
+    var showsSeal = true
     @ViewBuilder var content: () -> Content
 
     @Environment(\.colorScheme) private var colorScheme
@@ -22,7 +27,9 @@ struct ZikrPanelSurface<Content: View>: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            DILivingSealMark(diameter: 56)
+            if showsSeal {
+                DILivingSealMark(diameter: 56)
+            }
             content()
         }
         .padding(.horizontal, DISpacing.md)
