@@ -177,13 +177,44 @@ extension View {
     /// The redesign's glass surface: material fill, a light edge and a soft
     /// shadow. Lists, tiles and cards sit on it.
     func diGlassPanel(cornerRadius: CGFloat = 26) -> some View {
-        self
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(Color.white.opacity(0.18), lineWidth: 1)
-            )
-            .shadow(color: Color.black.opacity(0.08), radius: 14, y: 8)
+        modifier(DINightGlass(cornerRadius: cornerRadius))
+    }
+}
+
+/// The glass of lists, tiles and cards. By day the system's thin material,
+/// as before; at night (D2) a white glass on the emerald ground: white 0.10
+/// to 0.04 at 170 degrees, a 0.14 edge, a 0.16 highlight along the top and a
+/// deeper shadow.
+struct DINightGlass: ViewModifier {
+    let cornerRadius: CGFloat
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        if colorScheme == .dark {
+            content
+                .background(
+                    shape
+                        .fill(LinearGradient(
+                            colors: [Color.white.opacity(0.10), Color.white.opacity(0.04)],
+                            startPoint: UnitPoint(x: 0.41, y: 0),
+                            endPoint: UnitPoint(x: 0.59, y: 1)))
+                        .shadow(color: Color.black.opacity(0.40), radius: 16, y: 10)
+                )
+                .overlay(shape.stroke(Color.white.opacity(0.14), lineWidth: 1))
+                .overlay(alignment: .top) {
+                    shape
+                        .stroke(LinearGradient(
+                            colors: [Color.white.opacity(0.16), .clear],
+                            startPoint: .top, endPoint: .center), lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
+        } else {
+            content
+                .background(.ultraThinMaterial, in: shape)
+                .overlay(shape.stroke(Color.white.opacity(0.18), lineWidth: 1))
+                .shadow(color: Color.black.opacity(0.08), radius: 14, y: 8)
+        }
     }
 }
 

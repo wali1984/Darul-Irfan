@@ -24,12 +24,12 @@ enum TodayPalette {
     /// Arabic set back a step, as the hadith's original.
     static let arabicSoft = dynamic(light: 0x4A4438, dark: 0xCFC6B2)
     /// The glass under cards and lists.
-    static let glassFill = dynamic(light: 0xFCFAF3, dark: 0x1F1D18, lightAlpha: 0.72, darkAlpha: 0.62)
+    static let glassFill = dynamic(light: 0xFCFAF3, dark: 0xFFFFFF, lightAlpha: 0.72, darkAlpha: 0.07)
     /// The glass's bright edge.
-    static let glassEdge = dynamic(light: 0xFFFFFF, dark: 0xFFFFFF, lightAlpha: 0.85, darkAlpha: 0.10)
+    static let glassEdge = dynamic(light: 0xFFFFFF, dark: 0xFFFFFF, lightAlpha: 0.85, darkAlpha: 0.14)
     /// The daily card's paper, top and bottom.
-    static let cardTop = dynamic(light: 0xFFFDF7, dark: 0x26231C, lightAlpha: 0.92, darkAlpha: 0.86)
-    static let cardBottom = dynamic(light: 0xFAF6EA, dark: 0x181612, lightAlpha: 0.78, darkAlpha: 0.80)
+    static let cardTop = dynamic(light: 0xFFFDF7, dark: 0x08463A, lightAlpha: 0.92, darkAlpha: 0.92)
+    static let cardBottom = dynamic(light: 0xFAF6EA, dark: 0x042E27, lightAlpha: 0.78, darkAlpha: 0.90)
     /// The gold glow breathing at the top of the daily card.
     static let cardGlow = dynamic(light: 0xFBCE54, dark: 0xFBCE54, lightAlpha: 0.32, darkAlpha: 0.22)
     /// The soft gold light at the top of the page.

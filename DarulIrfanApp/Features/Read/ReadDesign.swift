@@ -28,7 +28,7 @@ enum ReadPalette {
     /// The chosen side of a small toggle.
     static let chipOn = adaptive(light: 0xFFF4DF, dark: 0xFFFFFF, darkAlpha: 0.16)
     /// The light edge of glass.
-    static let glassEdge = adaptive(light: 0xFFFFFF, lightAlpha: 0.85, dark: 0xFFFFFF, darkAlpha: 0.10)
+    static let glassEdge = adaptive(light: 0xFFFFFF, lightAlpha: 0.85, dark: 0xFFFFFF, darkAlpha: 0.14)
     /// The soft shadow under glass: emerald by day, black at night.
     static let softShadow = adaptive(light: 0x064B34, lightAlpha: 0.13, dark: 0x000000, darkAlpha: 0.45)
     /// The reader's page: paper by day, a warm dark page at night.
@@ -69,15 +69,7 @@ extension View {
     /// panel's shape alone: one taken from every row would be redrawn on
     /// each frame of a scroll.
     func readGlassList(cornerRadius: CGFloat = 26) -> some View {
-        background(
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .shadow(color: Color.black.opacity(0.08), radius: 14, y: 8)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .stroke(Color.white.opacity(0.18), lineWidth: 1)
-        )
+        modifier(DINightGlass(cornerRadius: cornerRadius))
     }
 
     /// A slow band of light passing across a hero card, clipped to its shape.

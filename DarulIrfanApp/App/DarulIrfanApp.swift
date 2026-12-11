@@ -37,6 +37,7 @@ struct DarulIrfanApp: App {
         // Register the bundled Amiri Quran + Noto Nastaliq fonts before any
         // view (and thus any Font.custom) is evaluated.
         AppFonts.registerBundledFonts()
+        DINightTabBar.apply()
         #if DEBUG
         QuranAudioAuditCheckpoint.record(["checkpoint": "fonts-registered"])
         #endif

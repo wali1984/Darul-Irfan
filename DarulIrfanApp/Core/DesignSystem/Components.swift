@@ -181,11 +181,36 @@ struct DIScreenBackground: ViewModifier {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(
                 ZStack {
-                    DIColor.background
+                    DINightGround()
                     DIPatternTexture(tint: DIColor.accent, opacity: 0.04)
                 }
                 .ignoresSafeArea()
             )
+    }
+}
+
+/// The page's ground. By day the cream background; at night (D2) the
+/// emerald ground: #023A33 at the top, #05302A by about 600 pt, #072822 at
+/// the bottom, on the #05302A base.
+struct DINightGround: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        if colorScheme == .dark {
+            GeometryReader { proxy in
+                let mid = min(0.95, 600 / max(proxy.size.height, 1))
+                LinearGradient(
+                    stops: [
+                        .init(color: Color(hex: 0x023A33), location: 0),
+                        .init(color: Color(hex: 0x05302A), location: mid),
+                        .init(color: Color(hex: 0x072822), location: 1)
+                    ],
+                    startPoint: .top, endPoint: .bottom)
+            }
+            .background(Color(hex: 0x05302A))
+        } else {
+            DIColor.background
+        }
     }
 }
 

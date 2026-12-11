@@ -49,17 +49,17 @@ enum DIColor {
     /// The site's true gold; highlights, dividers, current-prayer marker, accents.
     static let accent = Color(light: 0xC6A253, dark: 0xE0B75F)
     /// Warm cream app background (matches the site cream).
-    static let background = Color(light: 0xF2EFE7, dark: 0x141310)
+    static let background = Color(light: 0xF2EFE7, dark: 0x05302A)
     /// Warm paper card surface.
-    static let surface = Color(light: 0xFCFAF3, dark: 0x1F1D18)
+    static let surface = Color(light: 0xFCFAF3, dark: 0x08463A)
     /// Sandstone surface, for hero panels and elevated devotional cards.
-    static let sandstone = Color(light: 0xEFE7D8, dark: 0x262319)
+    static let sandstone = Color(light: 0xEFE7D8, dark: 0x0A4A3D)
     /// Charcoal ink — the signature (never pure black).
     static let textPrimary = Color(light: 0x1D1C1C, dark: 0xF3EEE2)
     /// Warm taupe muted text.
-    static let textMuted = Color(light: 0x6B6357, dark: 0xA79E8C)
+    static let textMuted = Color(light: 0x6B6357, dark: 0xB3C8BE)
     /// Warm sand hairline borders and separators.
-    static let border = Color(light: 0xE4D9C6, dark: 0x33302A)
+    static let border = Color(light: 0xE4D9C6, dark: 0x1C433D)
     /// Errors/destructive.
     static let danger = Color(light: 0xB3261E, dark: 0xE5695F)
     /// Al-Murshid TV sub-brand crimson (media/video section only).
