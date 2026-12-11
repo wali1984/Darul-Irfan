@@ -1,5 +1,5 @@
 {
- "about": "Arabic changed in the books and articles, place by place. Content 70: by the owner's approval, item by item: 9 December 2026, ~15:15 New York, \"Go with recommendations\" to items 1-5 of the report of 13:00 (each place and its new wording were shown); that approval is for those places only, never for a like slip elsewhere. Content 71 (\"content\": 71): on the owner's word of 9 December 2026, ~19:05 New York (\"dont ask me for approval its your job to validate and correct\"): pause signs the books typed as letters inside quoted ayat, each replaced by the signs the app's Qur'an (quran_ayahs.json) has at that very place, or, where it has another sign there, by the small sign the book typed; the links whose words hold them; and 39:23 on Tareeq-e-Nisbat-e-Owaisiah p160 («عَلٰى» for the Qur'an's «اِلٰى», as on p153). Each place was found in the app's Qur'an by the words on both sides and checked: only the typed letter goes, only spacing and the signs the app's Qur'an has there come in. Each change names its file and place, the text there before (old), the text after (new) and how many times it stands (count); a link change marked whole names the link's words entire, and copies how many links to that ayah on the page have them. The changes of a page never overlap. Nothing else of the Arabic changes. Written by fix_owner_arabic.py; built by outputs/darul-urdu-recheck-2026-12-09/work/f30_build_owner_arabic.py (content 70) and work/f31/f31_build_71.py with f31_owner_fixes.py (content 71, checked by work/f31/validate_71.py). Content 73 (\"content\": 73), on that standing word and the owner's ask of 10 December 2026 (~10:55 New York, \"There are still so many formatting and styling issues in publications and books. Make sure we fix those\"): a space the books' text has inside a word of quoted Arabic (an ayah, a hadith, a saying), 114 places on 100 pages of 22 books, is taken out, or, where it stands a letter off, moved to the word's end; with the 3 links whose words hold such a place. Letters and signs stay as they are, in their order (each page less its spaces is the same before and after, and its parts are the same). Left as printed: words the app's Qur'an itself writes apart at that ayah («كَاَ لْفِ» 22:47, «ذٰ لِكَ» 47:4, «ضا لا» 93:7), «وَ» and «فَ» set apart, the interrogative and the vocative set apart, and «لَوْ لَا», «بَعْدَ مَا», «اَيْنَ مَا», «كُلَّ مَا» as printed. Built by outputs/darul-format-2026-12-10/work/arabic-spacing/build73.py and gen73.py.",
+ "about": "Arabic changed in the books and articles, place by place. Content 70: by the owner's approval, item by item: 9 December 2026, ~15:15 New York, \"Go with recommendations\" to items 1-5 of the report of 13:00 (each place and its new wording were shown); that approval is for those places only, never for a like slip elsewhere. Content 71 (\"content\": 71): on the owner's word of 9 December 2026, ~19:05 New York (\"dont ask me for approval its your job to validate and correct\"): pause signs the books typed as letters inside quoted ayat, each replaced by the signs the app's Qur'an (quran_ayahs.json) has at that very place, or, where it has another sign there, by the small sign the book typed; the links whose words hold them; and 39:23 on Tareeq-e-Nisbat-e-Owaisiah p160 («عَلٰى» for the Qur'an's «اِلٰى», as on p153). Each place was found in the app's Qur'an by the words on both sides and checked: only the typed letter goes, only spacing and the signs the app's Qur'an has there come in. Each change names its file and place, the text there before (old), the text after (new) and how many times it stands (count); a link change marked whole names the link's words entire, and copies how many links to that ayah on the page have them. The changes of a page never overlap. Nothing else of the Arabic changes. Written by fix_owner_arabic.py; built by outputs/darul-urdu-recheck-2026-12-09/work/f30_build_owner_arabic.py (content 70) and work/f31/f31_build_71.py with f31_owner_fixes.py (content 71, checked by work/f31/validate_71.py). Content 73 (\"content\": 73), on that standing word and the owner's ask of 10 December 2026 (~10:55 New York, \"There are still so many formatting and styling issues in publications and books. Make sure we fix those\"): a space the books' text has inside a word of quoted Arabic (an ayah, a hadith, a saying), 114 places on 100 pages of 22 books, is taken out, or, where it stands a letter off, moved to the word's end; with the 3 links whose words hold such a place. Letters and signs stay as they are, in their order (each page less its spaces is the same before and after, and its parts are the same). Left as printed: words the app's Qur'an itself writes apart at that ayah («كَاَ لْفِ» 22:47, «ذٰ لِكَ» 47:4, «ضا لا» 93:7), «وَ» and «فَ» set apart, the interrogative and the vocative set apart, and «لَوْ لَا», «بَعْدَ مَا», «اَيْنَ مَا», «كُلَّ مَا» as printed. Built by outputs/darul-format-2026-12-10/work/arabic-spacing/build73.py and gen73.py. Content 74 (\"content\": 74), on that standing word and the owner's ask of 10 December 2026 (~10:55 New York, \"There are still so many formatting and styling issues in publications and books. Make sure we fix those\"): two words of a quoted ayah the books' text runs together («مَاخَلَقَ», «هُوَالَّذِيْ», «لَارَيْبَ»), 130 places on 106 pages of 41 books, take the space the app's word-by-word Qur'an has between them (131 spaces); with the links whose words hold such a place. Letters and signs stay as they are, in their order (each page less its spaces is the same before and after, and its parts are the same). A place is changed only where its letters split into consecutive words of the word-by-word Qur'an in exactly one way; 40 that do not are left as printed, and so is «یداللّٰہ» on Tareeq-e-Saluk p166, inside content 71's change there. And on Mahafil-e-Sheikh p135 the small round sign closing 48:10, typed as a lone «ه», is written «○», the app's own sign for it. Built by outputs/darul-format-2026-12-10/work/joined74/ (build74.py, gen74.py).",
  "approved": "2026-12-09T15:15-05:00",
  "delegated": "2026-12-09T19:05-05:00",
  "changes": [
@@ -8246,6 +8246,2020 @@
    "new": "اِذْهَبْ",
    "count": 1,
    "why": "20:24: a space inside «اِذْهَبْ» taken out"
+  },
+  {
+   "content": 74,
+   "items": [
+    1
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-10-ur",
+   "page": 2,
+   "old": "ؕ مَاخَلَقَ",
+   "new": "ؕ مَا خَلَقَ",
+   "count": 1,
+   "why": "10:5: «مَاخَلَقَ» read «مَا خَلَقَ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    2
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-10-ur",
+   "page": 2,
+   "old": "وَمَاخَلَقَ",
+   "new": "وَمَا خَلَقَ",
+   "count": 1,
+   "why": "10:6: «وَمَاخَلَقَ» read «وَمَا خَلَقَ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    1
+   ],
+   "file": "book_links.json",
+   "book": "asrar-10-ur",
+   "page": 2,
+   "target": "q:10:5",
+   "whole": true,
+   "copies": 1,
+   "old": "هُوَ الَّذِىْ جَعَلَ الشَّمْسَ ضِيَآءً وَّالْقَمَرَ نُوْرًا وَّ قَدَّرَهٗ مَنَازِلَ لِتَعْلَمُوْا عَدَدَ السِّنِيْنَ وَالْحِسَابَ ؕ مَاخَلَقَ اللّٰهُ ذٰلِكَ اِلَّا بِالْحَقِّ ۚ يُفَصِّلُ الْاٰيٰتِ لِقَوْمٍ يَّعْلَمُوْنَ ۝٥",
+   "new": "هُوَ الَّذِىْ جَعَلَ الشَّمْسَ ضِيَآءً وَّالْقَمَرَ نُوْرًا وَّ قَدَّرَهٗ مَنَازِلَ لِتَعْلَمُوْا عَدَدَ السِّنِيْنَ وَالْحِسَابَ ؕ مَا خَلَقَ اللّٰهُ ذٰلِكَ اِلَّا بِالْحَقِّ ۚ يُفَصِّلُ الْاٰيٰتِ لِقَوْمٍ يَّعْلَمُوْنَ ۝٥",
+   "count": 1,
+   "why": "the link's words hold 10:5: «مَاخَلَقَ» read «مَا خَلَقَ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    2
+   ],
+   "file": "book_links.json",
+   "book": "asrar-10-ur",
+   "page": 2,
+   "target": "q:10:6",
+   "whole": true,
+   "copies": 1,
+   "old": "اِنَّ فِي اخْتِلَافِ الَّيْلِ وَالنَّهَارِ وَمَاخَلَقَ اللّٰهُ فِي السَّمٰوٰتِ وَالْاَرْضِ لَاٰيٰتٍ لِّقَوْمٍ يَّتَّقُوْنَ ۝٦",
+   "new": "اِنَّ فِي اخْتِلَافِ الَّيْلِ وَالنَّهَارِ وَمَا خَلَقَ اللّٰهُ فِي السَّمٰوٰتِ وَالْاَرْضِ لَاٰيٰتٍ لِّقَوْمٍ يَّتَّقُوْنَ ۝٦",
+   "count": 1,
+   "why": "the link's words hold 10:6: «وَمَاخَلَقَ» read «وَمَا خَلَقَ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    3
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-15-ur",
+   "page": 14,
+   "old": "هُوَالْعَذَابُ",
+   "new": "هُوَ الْعَذَابُ",
+   "count": 1,
+   "why": "15:50: «هُوَالْعَذَابُ» read «هُوَ الْعَذَابُ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    3
+   ],
+   "file": "book_links.json",
+   "book": "asrar-15-ur",
+   "page": 14,
+   "target": "q:15:50",
+   "whole": true,
+   "copies": 1,
+   "old": "وَاَنَّ عَذَابِیْ هُوَالْعَذَابُ الْاَلِیْمُ ﴿۵۰﴾",
+   "new": "وَاَنَّ عَذَابِیْ هُوَ الْعَذَابُ الْاَلِیْمُ ﴿۵۰﴾",
+   "count": 1,
+   "why": "the link's words hold 15:50: «هُوَالْعَذَابُ» read «هُوَ الْعَذَابُ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    4
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-18-ur",
+   "page": 10,
+   "old": "لَوِاطَّلَعْتَ",
+   "new": "لَوِ اطَّلَعْتَ",
+   "count": 1,
+   "why": "18:18: «لَوِاطَّلَعْتَ» read «لَوِ اطَّلَعْتَ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    4
+   ],
+   "file": "book_links.json",
+   "book": "asrar-18-ur",
+   "page": 10,
+   "target": "q:18:18",
+   "whole": true,
+   "copies": 1,
+   "old": "وَتَحْسَبُهُمْ اَيْقَاظًا وَّهُمْ رُقُوْدٌ ۖ وَّنُقَلِّبُهُمْ ذَاتَ الْيَمِيْنِ وَذَاتَ الشِّمَالِ ۖ وَكَلْبُهُمْ بَاسِطٌ ذِرَاعَيْهِ بِالْوَصِيْدِ ۚ لَوِاطَّلَعْتَ عَلَيْهِمْ لَوَلَّيْتَ مِنْهُمْ فِرَارًا وَّلَمُلِئْتَ مِنْهُمْ رُعْبًا ﴿١٨﴾",
+   "new": "وَتَحْسَبُهُمْ اَيْقَاظًا وَّهُمْ رُقُوْدٌ ۖ وَّنُقَلِّبُهُمْ ذَاتَ الْيَمِيْنِ وَذَاتَ الشِّمَالِ ۖ وَكَلْبُهُمْ بَاسِطٌ ذِرَاعَيْهِ بِالْوَصِيْدِ ۚ لَوِ اطَّلَعْتَ عَلَيْهِمْ لَوَلَّيْتَ مِنْهُمْ فِرَارًا وَّلَمُلِئْتَ مِنْهُمْ رُعْبًا ﴿١٨﴾",
+   "count": 1,
+   "why": "the link's words hold 18:18: «لَوِاطَّلَعْتَ» read «لَوِ اطَّلَعْتَ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    5,
+    6
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-18-ur",
+   "page": 23,
+   "old": "مَاشَاءَاللهُ",
+   "new": "مَا شَاءَ اللهُ",
+   "count": 1,
+   "why": "18:39: «مَاشَاءَاللهُ» read «مَا شَاءَ اللهُ», three words of the ayah run together; the spaces the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    7
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-18-ur",
+   "page": 23,
+   "old": "اِلَّابِاللهِ",
+   "new": "اِلَّا بِاللهِ",
+   "count": 1,
+   "why": "18:39: «اِلَّابِاللهِ» read «اِلَّا بِاللهِ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    8
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-19-ur",
+   "page": 20,
+   "old": "مَامِتُّ",
+   "new": "مَا مِتُّ",
+   "count": 1,
+   "why": "19:66: «مَامِتُّ» read «مَا مِتُّ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    8
+   ],
+   "file": "book_links.json",
+   "book": "asrar-19-ur",
+   "page": 20,
+   "target": "q:19:66",
+   "whole": true,
+   "copies": 1,
+   "old": "وَيَقُوْلُ الْاِنْسَانُ ءَاِذَا مَامِتُّ لَسَوْفَ اُخْرَجُ حَيًّا ﴿٦٦﴾",
+   "new": "وَيَقُوْلُ الْاِنْسَانُ ءَاِذَا مَا مِتُّ لَسَوْفَ اُخْرَجُ حَيًّا ﴿٦٦﴾",
+   "count": 1,
+   "why": "the link's words hold 19:66: «مَامِتُّ» read «مَا مِتُّ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    9
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-2-ur",
+   "page": 2,
+   "old": "لَارَيْبَ",
+   "new": "لَا رَيْبَ",
+   "count": 1,
+   "why": "2:2: «لَارَيْبَ» read «لَا رَيْبَ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    10
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-2-ur",
+   "page": 22,
+   "old": "ممانزلنا",
+   "new": "مما نزلنا",
+   "count": 1,
+   "why": "2:23: «ممانزلنا» read «مما نزلنا», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    11
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-2-ur",
+   "page": 27,
+   "old": "ھوالذی",
+   "new": "ھو الذی",
+   "count": 1,
+   "why": "2:29: «ھوالذی» read «ھو الذی», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    12
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-2-ur",
+   "page": 27,
+   "old": "وھوبکل",
+   "new": "وھو بکل",
+   "count": 1,
+   "why": "2:29: «وھوبکل» read «وھو بکل», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    13
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-2-ur",
+   "page": 37,
+   "old": "فلاخوف",
+   "new": "فلا خوف",
+   "count": 1,
+   "why": "2:38: «فلاخوف» read «فلا خوف», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    14
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-2-ur",
+   "page": 67,
+   "old": "یؤمنوالکم",
+   "new": "یؤمنوا لکم",
+   "count": 1,
+   "why": "2:75: «یؤمنوالکم» read «یؤمنوا لکم», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    15
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-2-ur",
+   "page": 88,
+   "old": "مایود",
+   "new": "ما یود",
+   "count": 1,
+   "why": "2:105: «مایود» read «ما یود», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    16
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-2-ur",
+   "page": 134,
+   "old": "فلاتکونن",
+   "new": "فلا تکونن",
+   "count": 1,
+   "why": "2:147: «فلاتکونن» read «فلا تکونن», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    17
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-2-ur",
+   "page": 144,
+   "old": "امنوااستعینوا",
+   "new": "امنوا استعینوا",
+   "count": 1,
+   "why": "2:153: «امنوااستعینوا» read «امنوا استعینوا», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    18
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-2-ur",
+   "page": 231,
+   "old": "لَاجُنَاحَ",
+   "new": "لَا جُنَاحَ",
+   "count": 1,
+   "why": "2:236: «لَاجُنَاحَ» read «لَا جُنَاحَ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    19
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-2-ur",
+   "page": 231,
+   "old": "مَالَمْ",
+   "new": "مَا لَمْ",
+   "count": 1,
+   "why": "2:236: «مَالَمْ» read «مَا لَمْ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    20
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-2-ur",
+   "page": 254,
+   "old": "لایھدی",
+   "new": "لا یھدی",
+   "count": 1,
+   "why": "2:258: «لایھدی» read «لا یھدی», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    21
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-2-ur",
+   "page": 256,
+   "old": "اوکالذی",
+   "new": "او کالذی",
+   "count": 1,
+   "why": "2:259: «اوکالذی» read «او کالذی», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    22
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-2-ur",
+   "page": 283,
+   "old": "مافی",
+   "new": "ما فی",
+   "count": 1,
+   "why": "2:116: «مافی» read «ما فی», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    23
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-2-ur",
+   "page": 286,
+   "old": "لاترفعوا",
+   "new": "لا ترفعوا",
+   "count": 1,
+   "why": "49:2: «لاترفعوا» read «لا ترفعوا», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    24
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-3-ur",
+   "page": 2,
+   "old": "لَارَيْبَ",
+   "new": "لَا رَيْبَ",
+   "count": 1,
+   "why": "3:9: «لَارَيْبَ» read «لَا رَيْبَ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    24
+   ],
+   "file": "book_links.json",
+   "book": "asrar-3-ur",
+   "page": 2,
+   "target": "q:3:9",
+   "whole": true,
+   "copies": 1,
+   "old": "لَارَيْبَ فِيْهِ اِنَّ اللهَ لَا يُخْلِفُ الْمِيْعَادَ ﴿٩﴾",
+   "new": "لَا رَيْبَ فِيْهِ اِنَّ اللهَ لَا يُخْلِفُ الْمِيْعَادَ ﴿٩﴾",
+   "count": 1,
+   "why": "the link's words hold 3:9: «لَارَيْبَ» read «لَا رَيْبَ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    25
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-3-ur",
+   "page": 4,
+   "old": "ھُوالذی",
+   "new": "ھُو الذی",
+   "count": 1,
+   "why": "3:7: «ھُوالذی» read «ھُو الذی», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    26
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-3-ur",
+   "page": 6,
+   "old": "لاتزغ",
+   "new": "لا تزغ",
+   "count": 1,
+   "why": "3:8: «لاتزغ» read «لا تزغ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    27
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-3-ur",
+   "page": 44,
+   "old": "عنداللہ",
+   "new": "عند اللہ",
+   "count": 1,
+   "why": "3:59: «عنداللہ» read «عند اللہ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    28
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-3-ur",
+   "page": 58,
+   "old": "واذاخذ",
+   "new": "واذ اخذ",
+   "count": 1,
+   "why": "3:81: «واذاخذ» read «واذ اخذ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    29
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-3-ur",
+   "page": 60,
+   "old": "ومالھم",
+   "new": "وما لھم",
+   "count": 1,
+   "why": "3:22: «ومالھم» read «وما لھم», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    30
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-3-ur",
+   "page": 64,
+   "old": "وماکان",
+   "new": "وما کان",
+   "count": 1,
+   "why": "2:135: «وماکان» read «وما کان», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    31
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-3-ur",
+   "page": 143,
+   "old": "لاتخلف",
+   "new": "لا تخلف",
+   "count": 1,
+   "why": "3:194: «لاتخلف» read «لا تخلف», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    32
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-3-ur",
+   "page": 146,
+   "old": "عندَاللہ",
+   "new": "عندَ اللہ",
+   "count": 1,
+   "why": "3:198: «عندَاللہ» read «عندَ اللہ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    33
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-31-ur",
+   "page": 9,
+   "old": "هُوَالْحَقُّ",
+   "new": "هُوَ الْحَقُّ",
+   "count": 1,
+   "why": "31:30: «هُوَالْحَقُّ» read «هُوَ الْحَقُّ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    34
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-31-ur",
+   "page": 9,
+   "old": "هُوَالْعَلِيُّ",
+   "new": "هُوَ الْعَلِيُّ",
+   "count": 1,
+   "why": "31:30: «هُوَالْعَلِيُّ» read «هُوَ الْعَلِيُّ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    33,
+    34
+   ],
+   "file": "book_links.json",
+   "book": "asrar-31-ur",
+   "page": 9,
+   "target": "q:31:30",
+   "whole": true,
+   "copies": 1,
+   "old": "ذٰلِكَ بِاَنَّ اللّٰهَ هُوَالْحَقُّ وَاَنَّ مَا يَدْعُوْنَ مِنْ دُوْنِهِ الْبَاطِلُ ۙ وَاَنَّ اللّٰهَ هُوَالْعَلِيُّ الْكَبِيْرُ ﴿۳۰﴾",
+   "new": "ذٰلِكَ بِاَنَّ اللّٰهَ هُوَ الْحَقُّ وَاَنَّ مَا يَدْعُوْنَ مِنْ دُوْنِهِ الْبَاطِلُ ۙ وَاَنَّ اللّٰهَ هُوَ الْعَلِيُّ الْكَبِيْرُ ﴿۳۰﴾",
+   "count": 1,
+   "why": "the link's words hold 31:30: «هُوَالْحَقُّ» read «هُوَ الْحَقُّ»; «هُوَالْعَلِيُّ» read «هُوَ الْعَلِيُّ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    35
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-34-ur",
+   "page": 20,
+   "old": "مَاسَاَلْتُكُمْ",
+   "new": "مَا سَاَلْتُكُمْ",
+   "count": 1,
+   "why": "34:47: «مَاسَاَلْتُكُمْ» read «مَا سَاَلْتُكُمْ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    35
+   ],
+   "file": "book_links.json",
+   "book": "asrar-34-ur",
+   "page": 20,
+   "target": "q:34:47",
+   "whole": true,
+   "copies": 1,
+   "old": "قُلْ مَاسَاَلْتُكُمْ مِّنْ اَجْرٍ فَهُوَ لَكُمْ ۚ اِنْ اَجْرِيَ اِلَّا عَلَى اللّٰهِ ۚ وَهُوَ عَلٰى كُلِّ شَيْءٍ شَهِيْدٌ ﴿۴۷﴾",
+   "new": "قُلْ مَا سَاَلْتُكُمْ مِّنْ اَجْرٍ فَهُوَ لَكُمْ ۚ اِنْ اَجْرِيَ اِلَّا عَلَى اللّٰهِ ۚ وَهُوَ عَلٰى كُلِّ شَيْءٍ شَهِيْدٌ ﴿۴۷﴾",
+   "count": 1,
+   "why": "the link's words hold 34:47: «مَاسَاَلْتُكُمْ» read «مَا سَاَلْتُكُمْ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    36,
+    37
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-39-ur",
+   "page": 10,
+   "old": "فَمَالَهٗ",
+   "new": "فَمَا لَهٗ",
+   "count": 2,
+   "why": "39:36: «فَمَالَهٗ» read «فَمَا لَهٗ», two words of the ayah run together; the space the Qur'an has between them put in (2 times on the page)"
+  },
+  {
+   "content": 74,
+   "items": [
+    36
+   ],
+   "file": "book_links.json",
+   "book": "asrar-39-ur",
+   "page": 10,
+   "target": "q:39:36",
+   "whole": true,
+   "copies": 1,
+   "old": "اَلَيْسَ اللّٰهُ بِكَافٍ عَبْدَهٗ ؕ وَيُخَوِّفُوْنَكَ بِالَّذِيْنَ مِنْ دُوْنِهٖ ؕ وَمَنْ يُّضْلِلِ اللّٰهُ فَمَالَهٗ مِنْ هَادٍ ۝٣٦",
+   "new": "اَلَيْسَ اللّٰهُ بِكَافٍ عَبْدَهٗ ؕ وَيُخَوِّفُوْنَكَ بِالَّذِيْنَ مِنْ دُوْنِهٖ ؕ وَمَنْ يُّضْلِلِ اللّٰهُ فَمَا لَهٗ مِنْ هَادٍ ۝٣٦",
+   "count": 1,
+   "why": "the link's words hold 39:36: «فَمَالَهٗ» read «فَمَا لَهٗ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    37
+   ],
+   "file": "book_links.json",
+   "book": "asrar-39-ur",
+   "page": 10,
+   "target": "q:39:37",
+   "whole": true,
+   "copies": 1,
+   "old": "وَمَنْ يَّهْدِ اللّٰهُ فَمَالَهٗ مِنْ مُّضِلٍّ ؕ اَلَيْسَ اللّٰهُ بِعَزِيْزٍ ذِي انْتِقَامٍ ۝٣٧",
+   "new": "وَمَنْ يَّهْدِ اللّٰهُ فَمَا لَهٗ مِنْ مُّضِلٍّ ؕ اَلَيْسَ اللّٰهُ بِعَزِيْزٍ ذِي انْتِقَامٍ ۝٣٧",
+   "count": 1,
+   "why": "the link's words hold 39:37: «فَمَالَهٗ» read «فَمَا لَهٗ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    38
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-4-ur",
+   "page": 56,
+   "old": "لاتقربوا",
+   "new": "لا تقربوا",
+   "count": 1,
+   "why": "4:43: «لاتقربوا» read «لا تقربوا», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    39
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-4-ur",
+   "page": 78,
+   "old": "وَمَالَكُمْ",
+   "new": "وَمَا لَكُمْ",
+   "count": 1,
+   "why": "4:75: «وَمَالَكُمْ» read «وَمَا لَكُمْ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    40
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-4-ur",
+   "page": 111,
+   "old": "مَالَمْ",
+   "new": "مَا لَمْ",
+   "count": 1,
+   "why": "4:113: «مَالَمْ» read «مَا لَمْ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    40
+   ],
+   "file": "book_links.json",
+   "book": "asrar-4-ur",
+   "page": 111,
+   "target": "q:4:113",
+   "whole": true,
+   "copies": 1,
+   "old": "وَلَوْلَا فَضْلُ اللّٰہِ عَلَیْکَ وَرَحْمَتُہٗ لَھَمَّتْ طَّآئِفَۃٌ مِّنْھُمْ اَنْ یُّضِلُّوْکَ وَمَا یُضِلُّوْنَ اِلَّآ اَنْفُسَھُمْ وَمَا یَضُرُّوْنَکَ مِنْ شَیْءٍ وَاَنْزَلَ اللّٰہُ عَلَیْکَ الْکِتٰبَ وَالْحِکْمَۃَ وَعَلَّمَکَ مَالَمْ تَکُنْ تَعْلَمُ وَکَانَ فَضْلُ اللّٰہِ عَلَیْکَ عَظِیْمًا ﴿۱۱۳﴾",
+   "new": "وَلَوْلَا فَضْلُ اللّٰہِ عَلَیْکَ وَرَحْمَتُہٗ لَھَمَّتْ طَّآئِفَۃٌ مِّنْھُمْ اَنْ یُّضِلُّوْکَ وَمَا یُضِلُّوْنَ اِلَّآ اَنْفُسَھُمْ وَمَا یَضُرُّوْنَکَ مِنْ شَیْءٍ وَاَنْزَلَ اللّٰہُ عَلَیْکَ الْکِتٰبَ وَالْحِکْمَۃَ وَعَلَّمَکَ مَا لَمْ تَکُنْ تَعْلَمُ وَکَانَ فَضْلُ اللّٰہِ عَلَیْکَ عَظِیْمًا ﴿۱۱۳﴾",
+   "count": 1,
+   "why": "the link's words hold 4:113: «مَالَمْ» read «مَا لَمْ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    41
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-40-ur",
+   "page": 12,
+   "old": "لَاجَرَمَ",
+   "new": "لَا جَرَمَ",
+   "count": 1,
+   "why": "40:43: «لَاجَرَمَ» read «لَا جَرَمَ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    41
+   ],
+   "file": "book_links.json",
+   "book": "asrar-40-ur",
+   "page": 12,
+   "target": "q:40:43",
+   "whole": true,
+   "copies": 1,
+   "old": "لَاجَرَمَ اَنَّمَا تَدْعُوْنَنِيْٓ اِلَيْهِ لَيْسَ لَهٗ دَعْوَةٌ فِي الدُّنْيَا وَلَا فِي الْاٰخِرَةِ وَ اَنَّ مَرَدَّنَآ اِلَى اللّٰهِ وَاَنَّ الْمُسْرِفِيْنَ هُمْ اَصْحٰبُ النَّارِ ﴿۴۳﴾",
+   "new": "لَا جَرَمَ اَنَّمَا تَدْعُوْنَنِيْٓ اِلَيْهِ لَيْسَ لَهٗ دَعْوَةٌ فِي الدُّنْيَا وَلَا فِي الْاٰخِرَةِ وَ اَنَّ مَرَدَّنَآ اِلَى اللّٰهِ وَاَنَّ الْمُسْرِفِيْنَ هُمْ اَصْحٰبُ النَّارِ ﴿۴۳﴾",
+   "count": 1,
+   "why": "the link's words hold 40:43: «لَاجَرَمَ» read «لَا جَرَمَ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    42
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-56-ur",
+   "page": 6,
+   "old": "لَوْنَشَآءُ",
+   "new": "لَوْ نَشَآءُ",
+   "count": 1,
+   "why": "56:70: «لَوْنَشَآءُ» read «لَوْ نَشَآءُ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    42
+   ],
+   "file": "book_links.json",
+   "book": "asrar-56-ur",
+   "page": 6,
+   "target": "q:56:70",
+   "whole": true,
+   "copies": 1,
+   "old": "لَوْنَشَآءُ جَعَلْنٰهُ اُجَاجًا فَلَوْلَا تَشْكُرُوْنَ ﴿۷۰﴾",
+   "new": "لَوْ نَشَآءُ جَعَلْنٰهُ اُجَاجًا فَلَوْلَا تَشْكُرُوْنَ ﴿۷۰﴾",
+   "count": 1,
+   "why": "the link's words hold 56:70: «لَوْنَشَآءُ» read «لَوْ نَشَآءُ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    43
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-67-ur",
+   "page": 4,
+   "old": "هُوَالَّذِیْ",
+   "new": "هُوَ الَّذِیْ",
+   "count": 1,
+   "why": "67:15: «هُوَالَّذِیْ» read «هُوَ الَّذِیْ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    43
+   ],
+   "file": "book_links.json",
+   "book": "asrar-67-ur",
+   "page": 4,
+   "target": "q:67:15",
+   "whole": true,
+   "copies": 1,
+   "old": "هُوَالَّذِیْ جَعَلَ لَكُمُ الْاَرْضَ ذَلُوْلًا فَامْشُوْا فِیْ مَنَاكِبِهَا وَكُلُوْا مِنْ رِّزْقِهٖ ؕ وَاِلَیْهِ النُّشُوْرُ ﴿۱۵﴾",
+   "new": "هُوَ الَّذِیْ جَعَلَ لَكُمُ الْاَرْضَ ذَلُوْلًا فَامْشُوْا فِیْ مَنَاكِبِهَا وَكُلُوْا مِنْ رِّزْقِهٖ ؕ وَاِلَیْهِ النُّشُوْرُ ﴿۱۵﴾",
+   "count": 1,
+   "why": "the link's words hold 67:15: «هُوَالَّذِیْ» read «هُوَ الَّذِیْ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    44
+   ],
+   "file": "book_pages.json",
+   "book": "asrar-7-ur",
+   "page": 6,
+   "old": "مَاوٗرِيَ",
+   "new": "مَا وٗرِيَ",
+   "count": 1,
+   "why": "7:20: «مَاوٗرِيَ» read «مَا وٗرِيَ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    44
+   ],
+   "file": "book_links.json",
+   "book": "asrar-7-ur",
+   "page": 6,
+   "target": "q:7:20",
+   "whole": true,
+   "copies": 1,
+   "old": "فَوَسْوَسَ لَهُمَا الشَّيْطٰنُ لِيُبْدِيَ لَهُمَا مَاوٗرِيَ عَنْهُمَا مِنْ سَوْاٰتِهِمَا وَقَالَ مَا نَهٰىكُمَا رَبُّكُمَا عَنْ هٰذِهِ الشَّجَرَةِ اِلَّاۤ اَنْ تَكُوْنَا مَلَكَيْنِ اَوْ تَكُوْنَا مِنَ الْخٰلِدِيْنَ ﴿۲۰﴾",
+   "new": "فَوَسْوَسَ لَهُمَا الشَّيْطٰنُ لِيُبْدِيَ لَهُمَا مَا وٗرِيَ عَنْهُمَا مِنْ سَوْاٰتِهِمَا وَقَالَ مَا نَهٰىكُمَا رَبُّكُمَا عَنْ هٰذِهِ الشَّجَرَةِ اِلَّاۤ اَنْ تَكُوْنَا مَلَكَيْنِ اَوْ تَكُوْنَا مِنَ الْخٰلِدِيْنَ ﴿۲۰﴾",
+   "count": 1,
+   "why": "the link's words hold 7:20: «مَاوٗرِيَ» read «مَا وٗرِيَ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    45
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 57,
+   "old": "اذیوحی",
+   "new": "اذ یوحی",
+   "count": 1,
+   "why": "8:12: «اذیوحی» read «اذ یوحی», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    46
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 60,
+   "old": "اِذْقَالَتِ",
+   "new": "اِذْ قَالَتِ",
+   "count": 1,
+   "why": "3:45: «اِذْقَالَتِ» read «اِذْ قَالَتِ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    47
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 63,
+   "old": "فماله",
+   "new": "فما له",
+   "count": 1,
+   "why": "24:40: «فماله» read «فما له», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    48
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 64,
+   "old": "فَمَالَه،",
+   "new": "فَمَا لَه،",
+   "count": 1,
+   "why": "24:40: «فَمَالَه» read «فَمَا لَه», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    49
+   ],
+   "file": "book_pages.json",
+   "book": "book-dalael-us-salook-urdu",
+   "page": 85,
+   "old": "بمالم",
+   "new": "بما لم",
+   "count": 1,
+   "why": "27:22: «بمالم» read «بما لم», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    50
+   ],
+   "file": "book_pages.json",
+   "book": "book-hayyat-e-tayyabah-i",
+   "page": 20,
+   "old": "وَاَعُوْذُبِكَ",
+   "new": "وَاَعُوْذُ بِكَ",
+   "count": 1,
+   "why": "23:98: «وَاَعُوْذُبِكَ» read «وَاَعُوْذُ بِكَ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    51,
+    52
+   ],
+   "file": "book_pages.json",
+   "book": "book-hayyat-e-tayyabah-i",
+   "page": 462,
+   "old": "هُوَالْاَوَّلُ",
+   "new": "هُوَ الْاَوَّلُ",
+   "count": 2,
+   "why": "57:3: «هُوَالْاَوَّلُ» read «هُوَ الْاَوَّلُ», two words of the ayah run together; the space the Qur'an has between them put in (2 times on the page)"
+  },
+  {
+   "content": 74,
+   "items": [
+    53,
+    54,
+    132
+   ],
+   "file": "book_pages.json",
+   "book": "book-hayyat-e-tayyabah-i",
+   "page": 463,
+   "old": "ذُوالْجَلٰلِ",
+   "new": "ذُو الْجَلٰلِ",
+   "count": 3,
+   "why": "55:27: «ذُوالْجَلٰلِ» read «ذُو الْجَلٰلِ», two words of the ayah run together; the space the Qur'an has between them put in (3 times on the page)"
+  },
+  {
+   "content": 74,
+   "items": [
+    55
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-deyar-e-habib-sall-allah-o-alaihi-wa-sallam-mai-chand-roz",
+   "page": 17,
+   "old": "مالم",
+   "new": "ما لم",
+   "count": 1,
+   "why": "96:5: «مالم» read «ما لم», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    56
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-deyar-e-habib-sall-allah-o-alaihi-wa-sallam-mai-chand-roz",
+   "page": 52,
+   "old": "اذأنتم",
+   "new": "اذ أنتم",
+   "count": 1,
+   "why": "8:42: «اذأنتم» read «اذ أنتم», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    57
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-deyar-e-habib-sall-allah-o-alaihi-wa-sallam-mai-chand-roz",
+   "page": 54,
+   "old": "بطراًوریاء",
+   "new": "بطراً وریاء",
+   "count": 1,
+   "why": "8:47: «بطراًوریاء» read «بطراً وریاء», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    58
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 20,
+   "old": "کَانُوْابِہ",
+   "new": "کَانُوْا بِہ",
+   "count": 1,
+   "why": "11:8: «کَانُوْابِہ» read «کَانُوْا بِہ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    59
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-sai-hafta-course",
+   "page": 174,
+   "old": "مَتَّعْنَابِهٖ",
+   "new": "مَتَّعْنَا بِهٖ",
+   "count": 1,
+   "why": "15:88: «مَتَّعْنَابِهٖ» read «مَتَّعْنَا بِهٖ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    60
+   ],
+   "file": "book_pages.json",
+   "book": "book-ocr-shajarah-e-silsilah-e-nisbaat-e-owaisiah",
+   "page": 19,
+   "old": "لَاتَحْزَنْ",
+   "new": "لَا تَحْزَنْ",
+   "count": 1,
+   "why": "9:40: «لَاتَحْزَنْ» read «لَا تَحْزَنْ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    61
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 58,
+   "old": "هُوَالَّذِيْ",
+   "new": "هُوَ الَّذِيْ",
+   "count": 1,
+   "why": "2:29: «هُوَالَّذِيْ» read «هُوَ الَّذِيْ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    62
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 58,
+   "old": "وَهُوَبِكُلِّ",
+   "new": "وَهُوَ بِكُلِّ",
+   "count": 1,
+   "why": "2:29: «وَهُوَبِكُلِّ» read «وَهُوَ بِكُلِّ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    61,
+    62
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-1",
+   "page": 58,
+   "target": "q:2:29",
+   "whole": true,
+   "copies": 1,
+   "old": "هُوَالَّذِيْ خَلَقَ لَكُمْ مَّا فِي الْاَرْضِ جَمِيْعًا ۚ ثُمَّ اسْتَوٰىٓ اِلَى السَّمَآءِ فَسَوّٰىهُنَّ سَبْعَ سَمٰوٰتٍ ؕ وَهُوَبِكُلِّ شَيْءٍ عَلِيْمٌ ﴿۲۹﴾",
+   "new": "هُوَ الَّذِيْ خَلَقَ لَكُمْ مَّا فِي الْاَرْضِ جَمِيْعًا ۚ ثُمَّ اسْتَوٰىٓ اِلَى السَّمَآءِ فَسَوّٰىهُنَّ سَبْعَ سَمٰوٰتٍ ؕ وَهُوَ بِكُلِّ شَيْءٍ عَلِيْمٌ ﴿۲۹﴾",
+   "count": 1,
+   "why": "the link's words hold 2:29: «هُوَالَّذِيْ» read «هُوَ الَّذِيْ»; «وَهُوَبِكُلِّ» read «وَهُوَ بِكُلِّ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    63
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 78,
+   "old": "وَھُوَبِکُلِّ",
+   "new": "وَھُوَ بِکُلِّ",
+   "count": 1,
+   "why": "2:29: «وَھُوَبِکُلِّ» read «وَھُوَ بِکُلِّ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    64
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 134,
+   "old": "هُوَالتَّوَّابُ",
+   "new": "هُوَ التَّوَّابُ",
+   "count": 1,
+   "why": "2:54: «هُوَالتَّوَّابُ» read «هُوَ التَّوَّابُ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    64
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-1",
+   "page": 134,
+   "target": "q:2:54",
+   "whole": true,
+   "copies": 1,
+   "old": "فَتَابَ عَلَيْكُمْ ۭ اِنَّهٗ هُوَالتَّوَّابُ الرَّحِيْمُ ﴿۵۴﴾",
+   "new": "فَتَابَ عَلَيْكُمْ ۭ اِنَّهٗ هُوَ التَّوَّابُ الرَّحِيْمُ ﴿۵۴﴾",
+   "count": 1,
+   "why": "the link's words hold 2:54: «هُوَالتَّوَّابُ» read «هُوَ التَّوَّابُ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    65
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-1",
+   "page": 138,
+   "old": "مَازَاغَ",
+   "new": "مَا زَاغَ",
+   "count": 1,
+   "why": "53:17: «مَازَاغَ» read «مَا زَاغَ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    66
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 38,
+   "old": "ھُوَاِلَّا",
+   "new": "ھُوَ اِلَّا",
+   "count": 1,
+   "why": "53:4: «ھُوَاِلَّا» read «ھُوَ اِلَّا», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    67
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-10",
+   "page": 70,
+   "old": "هُوَالَّذِیْٓ",
+   "new": "هُوَ الَّذِیْٓ",
+   "count": 1,
+   "why": "8:62: «هُوَالَّذِیْٓ» read «هُوَ الَّذِیْٓ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    67
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-10",
+   "page": 70,
+   "target": "q:8:62",
+   "whole": true,
+   "copies": 1,
+   "old": "هُوَالَّذِیْٓ اَیَّدَكَ بِنَصْرِهٖ وَبِالْمُؤْمِنِیْنَ ﴿٦٢﴾",
+   "new": "هُوَ الَّذِیْٓ اَیَّدَكَ بِنَصْرِهٖ وَبِالْمُؤْمِنِیْنَ ﴿٦٢﴾",
+   "count": 1,
+   "why": "the link's words hold 8:62: «هُوَالَّذِیْٓ» read «هُوَ الَّذِیْٓ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    68
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 38,
+   "old": "هُوَيَقْبَلُ",
+   "new": "هُوَ يَقْبَلُ",
+   "count": 1,
+   "why": "9:104: «هُوَيَقْبَلُ» read «هُوَ يَقْبَلُ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    69
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 38,
+   "old": "هُوَالتَّوَّابُ",
+   "new": "هُوَ التَّوَّابُ",
+   "count": 1,
+   "why": "9:104: «هُوَالتَّوَّابُ» read «هُوَ التَّوَّابُ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    70
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 53,
+   "old": "ھُوَالْفَوْزُ",
+   "new": "ھُوَ الْفَوْزُ",
+   "count": 1,
+   "why": "9:111: «ھُوَالْفَوْزُ» read «ھُوَ الْفَوْزُ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    70
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-11",
+   "page": 53,
+   "target": "q:9:111",
+   "whole": true,
+   "copies": 1,
+   "old": "اِنَّ اللّٰہَ اشْتَرٰی مِنَ الْمُؤْمِنِیْنَ اَنْفُسَھُمْ وَاَمْوَالَھُمْ بِاَنَّ لَھُمُ الْجَنَّۃَ ؕ یُقَاتِلُوْنَ فِیْ سَبِیْلِ اللّٰہِ فَیَقْتُلُوْنَ وَیُقْتَلُوْنَ ۟ وَعْدًا عَلَیْہِ حَقًّا فِی التَّوْرٰىۃِ وَالْاِنْجِیْلِ وَالْقُرْاٰنِ ؕ وَمَنْ اَوْفٰی بِعَھْدِہٖ مِنَ اللّٰہِ فَاسْتَبْشِرُوْا بِبَیْعِکُمُ الَّذِیْ بَایَعْتُمْ بِہٖ ؕ وَذٰلِکَ ھُوَالْفَوْزُ الْعَظِیْمُ ﴿۱۱۱﴾",
+   "new": "اِنَّ اللّٰہَ اشْتَرٰی مِنَ الْمُؤْمِنِیْنَ اَنْفُسَھُمْ وَاَمْوَالَھُمْ بِاَنَّ لَھُمُ الْجَنَّۃَ ؕ یُقَاتِلُوْنَ فِیْ سَبِیْلِ اللّٰہِ فَیَقْتُلُوْنَ وَیُقْتَلُوْنَ ۟ وَعْدًا عَلَیْہِ حَقًّا فِی التَّوْرٰىۃِ وَالْاِنْجِیْلِ وَالْقُرْاٰنِ ؕ وَمَنْ اَوْفٰی بِعَھْدِہٖ مِنَ اللّٰہِ فَاسْتَبْشِرُوْا بِبَیْعِکُمُ الَّذِیْ بَایَعْتُمْ بِہٖ ؕ وَذٰلِکَ ھُوَ الْفَوْزُ الْعَظِیْمُ ﴿۱۱۱﴾",
+   "count": 1,
+   "why": "the link's words hold 9:111: «ھُوَالْفَوْزُ» read «ھُوَ الْفَوْزُ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    71
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-11",
+   "page": 59,
+   "old": "هُوَالْفَوْزُ",
+   "new": "هُوَ الْفَوْزُ",
+   "count": 1,
+   "why": "9:111: «هُوَالْفَوْزُ» read «هُوَ الْفَوْزُ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    72
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 16,
+   "old": "وَهُوَالَّذِيْ",
+   "new": "وَهُوَ الَّذِيْ",
+   "count": 1,
+   "why": "11:7: «وَهُوَالَّذِيْ» read «وَهُوَ الَّذِيْ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    73
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-12",
+   "page": 78,
+   "old": "اَعُوْذُبِكَ",
+   "new": "اَعُوْذُ بِكَ",
+   "count": 1,
+   "why": "11:47: «اَعُوْذُبِكَ» read «اَعُوْذُ بِكَ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    74
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-15",
+   "page": 167,
+   "old": "لَوِاطَّلَعْتَ",
+   "new": "لَوِ اطَّلَعْتَ",
+   "count": 1,
+   "why": "18:18: «لَوِاطَّلَعْتَ» read «لَوِ اطَّلَعْتَ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    74
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-15",
+   "page": 167,
+   "target": "q:18:18",
+   "whole": true,
+   "copies": 1,
+   "old": "وَتَحْسَبُهُمْ اَيْقَاظًا وَّهُمْ رُقُوْدٌ ۖ وَّنُقَلِّبُهُمْ ذَاتَ الْيَمِيْنِ وَذَاتَ الشِّمَالِ ۖ وَكَلْبُهُمْ بَاسِطٌ ذِرَاعَيْهِ بِالْوَصِيْدِ ۭ لَوِاطَّلَعْتَ عَلَيْهِمْ لَوَلَّيْتَ مِنْهُمْ فِرَارًا وَّلَمُلِئْتَ مِنْهُمْ رُعْبًا ﴿۱۸﴾",
+   "new": "وَتَحْسَبُهُمْ اَيْقَاظًا وَّهُمْ رُقُوْدٌ ۖ وَّنُقَلِّبُهُمْ ذَاتَ الْيَمِيْنِ وَذَاتَ الشِّمَالِ ۖ وَكَلْبُهُمْ بَاسِطٌ ذِرَاعَيْهِ بِالْوَصِيْدِ ۭ لَوِ اطَّلَعْتَ عَلَيْهِمْ لَوَلَّيْتَ مِنْهُمْ فِرَارًا وَّلَمُلِئْتَ مِنْهُمْ رُعْبًا ﴿۱۸﴾",
+   "count": 1,
+   "why": "the link's words hold 18:18: «لَوِاطَّلَعْتَ» read «لَوِ اطَّلَعْتَ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    75
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-17",
+   "page": 272,
+   "old": "قَدْرِہٖ۔۔۔ان",
+   "new": "قَدْرِہٖ۔۔۔ ان",
+   "count": 1,
+   "why": "22:74: «قَدْرِہٖ۔۔۔ان» read «قَدْرِہٖ۔۔۔ ان», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    76
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-18",
+   "page": 105,
+   "old": "وَاَعُوْذُبِكَ",
+   "new": "وَاَعُوْذُ بِكَ",
+   "count": 1,
+   "why": "23:98: «وَاَعُوْذُبِكَ» read «وَاَعُوْذُ بِكَ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    76
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-18",
+   "page": 105,
+   "target": "q:23:98",
+   "whole": true,
+   "copies": 1,
+   "old": "وَاَعُوْذُبِكَ رَبِّ اَنْ يَّحْضُرُوْنِ ﴿۹۸﴾",
+   "new": "وَاَعُوْذُ بِكَ رَبِّ اَنْ يَّحْضُرُوْنِ ﴿۹۸﴾",
+   "count": 1,
+   "why": "the link's words hold 23:98: «وَاَعُوْذُبِكَ» read «وَاَعُوْذُ بِكَ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    77
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-24",
+   "page": 66,
+   "old": "هُوَالْفَوْزُ",
+   "new": "هُوَ الْفَوْزُ",
+   "count": 1,
+   "why": "40:9: «هُوَالْفَوْزُ» read «هُوَ الْفَوْزُ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    77
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-24",
+   "page": 66,
+   "target": "q:40:9",
+   "whole": true,
+   "copies": 1,
+   "old": "وَقِهِمُ السَّيِّاٰتِ ؕ وَمَنْ تَقِ السَّيِّاٰتِ يَوْمَئِذٍ فَقَدْ رَحِمْتَهٗ ؕ وَذٰلِكَ هُوَالْفَوْزُ الْعَظِيْمُ ﴿۹﴾",
+   "new": "وَقِهِمُ السَّيِّاٰتِ ؕ وَمَنْ تَقِ السَّيِّاٰتِ يَوْمَئِذٍ فَقَدْ رَحِمْتَهٗ ؕ وَذٰلِكَ هُوَ الْفَوْزُ الْعَظِيْمُ ﴿۹﴾",
+   "count": 1,
+   "why": "the link's words hold 40:9: «هُوَالْفَوْزُ» read «هُوَ الْفَوْزُ»"
+  },
+  {
+   "content": 74,
+   "items": [
+    78
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-30-part-2",
+   "page": 224,
+   "old": "هُوَاللّٰهُ",
+   "new": "هُوَ اللّٰهُ",
+   "count": 1,
+   "why": "112:1: «هُوَاللّٰهُ» read «هُوَ اللّٰهُ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    79
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 119,
+   "old": "اَوِانْفِرُوْا",
+   "new": "اَوِ انْفِرُوْا",
+   "count": 1,
+   "why": "4:71: «اَوِانْفِرُوْا» read «اَوِ انْفِرُوْا», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    79
+   ],
+   "file": "book_links.json",
+   "book": "tafaseer-parah-5",
+   "page": 119,
+   "target": "q:4:71",
+   "whole": true,
+   "copies": 1,
+   "old": "یٰٓاَیُّھَا الَّذِیْنَ اٰمَنُوْا خُذُوْا حِذْرَكُمْ فَانْفِرُوْا ثُبَاتٍ اَوِانْفِرُوْا جَمِیْعًا",
+   "new": "یٰٓاَیُّھَا الَّذِیْنَ اٰمَنُوْا خُذُوْا حِذْرَكُمْ فَانْفِرُوْا ثُبَاتٍ اَوِ انْفِرُوْا جَمِیْعًا",
+   "count": 1,
+   "why": "the link's words hold 4:71: «اَوِانْفِرُوْا» read «اَوِ انْفِرُوْا»"
+  },
+  {
+   "content": 74,
+   "items": [
+    80
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 242,
+   "old": "مَادُوْنَ",
+   "new": "مَا دُوْنَ",
+   "count": 1,
+   "why": "4:48: «مَادُوْنَ» read «مَا دُوْنَ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    81
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-5",
+   "page": 291,
+   "old": "الحمدللهِ",
+   "new": "الحمد للهِ",
+   "count": 1,
+   "why": "10:10: «الحمدللهِ» read «الحمد للهِ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    82
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 123,
+   "old": "ھُوَیُحْیٖ",
+   "new": "ھُوَ یُحْیٖ",
+   "count": 1,
+   "why": "7:158: «ھُوَیُحْیٖ» read «ھُوَ یُحْیٖ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    83,
+    133
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 213,
+   "old": "هُوَالَّذِيْ",
+   "new": "هُوَ الَّذِيْ",
+   "count": 2,
+   "why": "7:189: «هُوَالَّذِيْ» read «هُوَ الَّذِيْ», two words of the ayah run together; the space the Qur'an has between them put in (2 times on the page)"
+  },
+  {
+   "content": 74,
+   "items": [
+    84
+   ],
+   "file": "book_pages.json",
+   "book": "tafaseer-parah-9",
+   "page": 306,
+   "old": "هُوَالْحَقَّ",
+   "new": "هُوَ الْحَقَّ",
+   "count": 1,
+   "why": "8:32: «هُوَالْحَقَّ» read «هُوَ الْحَقَّ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    85
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-hayyat-e-tayyabah-2",
+   "page": 148,
+   "old": "ذِكْرِاللهِ",
+   "new": "ذِكْرِ اللهِ",
+   "count": 1,
+   "why": "24:37: «ذِكْرِاللهِ» read «ذِكْرِ اللهِ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    86
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-irshaad-us-salikeen-i",
+   "page": 78,
+   "old": "وَمَاعَلَیْنَا",
+   "new": "وَمَا عَلَیْنَا",
+   "count": 1,
+   "why": "36:17: «وَمَاعَلَیْنَا» read «وَمَا عَلَیْنَا», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    87
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-israr-ul-harmain",
+   "page": 19,
+   "old": "لَایُغنی",
+   "new": "لَا یُغنی",
+   "count": 1,
+   "why": "10:36: «لَایُغنی» read «لَا یُغنی», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    88
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-israr-ul-harmain",
+   "page": 19,
+   "old": "بمالم",
+   "new": "بما لم",
+   "count": 1,
+   "why": "10:39: «بمالم» read «بما لم», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    89
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-israr-ul-harmain",
+   "page": 19,
+   "old": "مالیس",
+   "new": "ما لیس",
+   "count": 1,
+   "why": "17:36: «مالیس» read «ما لیس», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    90
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-israr-ul-harmain",
+   "page": 20,
+   "old": "مایریٰ",
+   "new": "ما یریٰ",
+   "count": 1,
+   "why": "53:12: «مایریٰ» read «ما یریٰ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    91
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-israr-ul-harmain",
+   "page": 60,
+   "old": "لایسبقونه",
+   "new": "لا یسبقونه",
+   "count": 1,
+   "why": "21:27: «لایسبقونه» read «لا یسبقونه», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    92
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-kanooz-e-dil-urdu",
+   "page": 13,
+   "old": "فَاِذَاقُضِيَتِ",
+   "new": "فَاِذَا قُضِيَتِ",
+   "count": 1,
+   "why": "62:10: «فَاِذَاقُضِيَتِ» read «فَاِذَا قُضِيَتِ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    93
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-kanooz-e-dil-urdu",
+   "page": 13,
+   "old": "وَابْتَغُوْامِنْ",
+   "new": "وَابْتَغُوْا مِنْ",
+   "count": 1,
+   "why": "62:10: «وَابْتَغُوْامِنْ» read «وَابْتَغُوْا مِنْ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    94
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-kanooz-e-dil-urdu",
+   "page": 43,
+   "old": "عِنْدَاللّٰہِ",
+   "new": "عِنْدَ اللّٰہِ",
+   "count": 1,
+   "why": "3:59: «عِنْدَاللّٰہِ» read «عِنْدَ اللّٰہِ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    95
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-kanooz-e-dil-urdu",
+   "page": 82,
+   "old": "اِذْقَامُوْا",
+   "new": "اِذْ قَامُوْا",
+   "count": 1,
+   "why": "18:14: «اِذْقَامُوْا» read «اِذْ قَامُوْا», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    96
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-kanooz-e-dil-urdu",
+   "page": 115,
+   "old": "هُوَالْاَوَّلُ",
+   "new": "هُوَ الْاَوَّلُ",
+   "count": 1,
+   "why": "57:3: «هُوَالْاَوَّلُ» read «هُوَ الْاَوَّلُ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    97
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-kanooz-e-dil-urdu",
+   "page": 129,
+   "old": "ذُوالْجَلٰلِ",
+   "new": "ذُو الْجَلٰلِ",
+   "count": 1,
+   "why": "55:27: «ذُوالْجَلٰلِ» read «ذُو الْجَلٰلِ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    98
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-kanooz-e-dil-urdu",
+   "page": 157,
+   "old": "اِذْھُمَا",
+   "new": "اِذْ ھُمَا",
+   "count": 1,
+   "why": "9:40: «اِذْھُمَا» read «اِذْ ھُمَا», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    99
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-kanooz-e-dil-urdu",
+   "page": 161,
+   "old": "الحمدللہ",
+   "new": "الحمد للہ",
+   "count": 1,
+   "why": "10:10: «الحمدللہ» read «الحمد للہ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    100
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-mahafil-e-sheikh",
+   "page": 37,
+   "old": "لھا ماکسبت",
+   "new": "لھا ما کسبت",
+   "count": 1,
+   "why": "2:134: «ماکسبت» read «ما کسبت», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    101
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-mahafil-e-sheikh",
+   "page": 37,
+   "old": "ماکسبتم۔",
+   "new": "ما کسبتم۔",
+   "count": 1,
+   "why": "2:134: «ماکسبتم» read «ما کسبتم», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    131
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-mahafil-e-sheikh",
+   "page": 135,
+   "old": "اجر عظیماً ه",
+   "new": "اجر عظیماً ○",
+   "count": 1,
+   "why": "48:10: the small round sign closing the ayah, typed as a lone «ه» after «اجر عظیماً», written «○», the app's own sign for it (as printed: the round sign)"
+  },
+  {
+   "content": 74,
+   "items": [
+    102
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-mahafil-e-sheikh",
+   "page": 157,
+   "old": "لاترفعوا",
+   "new": "لا ترفعوا",
+   "count": 1,
+   "why": "49:2: «لاترفعوا» read «لا ترفعوا», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    103
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-maktobaat",
+   "page": 12,
+   "old": "لَنَااِلَّا",
+   "new": "لَنَا اِلَّا",
+   "count": 1,
+   "why": "2:32: «لَنَااِلَّا» read «لَنَا اِلَّا», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    104
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-maktobaat",
+   "page": 12,
+   "old": "مَاعَلَّمْتَنَا",
+   "new": "مَا عَلَّمْتَنَا",
+   "count": 1,
+   "why": "2:32: «مَاعَلَّمْتَنَا» read «مَا عَلَّمْتَنَا», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    105
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-maktobaat",
+   "page": 119,
+   "old": "مَالَیْسَ",
+   "new": "مَا لَیْسَ",
+   "count": 1,
+   "why": "17:36: «مَالَیْسَ» read «مَا لَیْسَ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    106
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-maktobaat",
+   "page": 119,
+   "old": "بِمَالَمْ",
+   "new": "بِمَا لَمْ",
+   "count": 1,
+   "why": "27:22: «بِمَالَمْ» read «بِمَا لَمْ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    107
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-rah-nawerd-e-shauk-2",
+   "page": 44,
+   "old": "الحمدلله",
+   "new": "الحمد لله",
+   "count": 1,
+   "why": "1:2: «الحمدلله» read «الحمد لله», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    108
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-ramooz-e-dil-urdu",
+   "page": 29,
+   "old": "”هُوَالْاَوَّلُ",
+   "new": "”هُوَ الْاَوَّلُ",
+   "count": 1,
+   "why": "57:3: «هُوَالْاَوَّلُ» read «هُوَ الْاَوَّلُ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    109
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 23,
+   "old": "احصروافی",
+   "new": "احصروا فی",
+   "count": 1,
+   "why": "2:273: «احصروافی» read «احصروا فی», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    110
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 23,
+   "old": "اذبعث",
+   "new": "اذ بعث",
+   "count": 1,
+   "why": "3:164: «اذبعث» read «اذ بعث», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    111
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 23,
+   "old": "رسولامن",
+   "new": "رسولا من",
+   "count": 1,
+   "why": "3:164: «رسولامن» read «رسولا من», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    112
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 31,
+   "old": "عنداللہ",
+   "new": "عند اللہ",
+   "count": 1,
+   "why": "49:13: «عنداللہ» read «عند اللہ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    113
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 126,
+   "old": "مازاغ",
+   "new": "ما زاغ",
+   "count": 1,
+   "why": "53:17: «مازاغ» read «ما زاغ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    114
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 126,
+   "old": "لقدرای",
+   "new": "لقد رای",
+   "count": 1,
+   "why": "53:18: «لقدرای» read «لقد رای», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    115
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 130,
+   "old": "امنوابی",
+   "new": "امنوا بی",
+   "count": 1,
+   "why": "5:111: «امنوابی» read «امنوا بی», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    116
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 139,
+   "old": "لایھدی",
+   "new": "لا یھدی",
+   "count": 1,
+   "why": "5:51: «لایھدی» read «لا یھدی», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    117
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 139,
+   "old": "اوکفورا",
+   "new": "او کفورا",
+   "count": 1,
+   "why": "76:24: «اوکفورا» read «او کفورا», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    118
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 144,
+   "old": "ماعنتم",
+   "new": "ما عنتم",
+   "count": 1,
+   "why": "9:128: «ماعنتم» read «ما عنتم», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    119
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 145,
+   "old": "الاالله",
+   "new": "الا الله",
+   "count": 1,
+   "why": "39:3: «الاالله» read «الا الله», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    121
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 185,
+   "old": "الابما",
+   "new": "الا بما",
+   "count": 1,
+   "why": "2:255: «الابما» read «الا بما», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    122
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 233,
+   "old": "ویغفرلکم",
+   "new": "ویغفر لکم",
+   "count": 1,
+   "why": "3:31: «ویغفرلکم» read «ویغفر لکم», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    123
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 255,
+   "old": "ان تبدلکم",
+   "new": "ان تبد لکم",
+   "count": 1,
+   "why": "5:101: «تبدلکم» read «تبد لکم», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    124
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 255,
+   "old": "تبدلکم.",
+   "new": "تبد لکم.",
+   "count": 1,
+   "why": "5:101: «تبدلکم» read «تبد لکم», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    125
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-e-saluk-fi-adab-e-shayuk",
+   "page": 271,
+   "old": "لاتشعرون۝",
+   "new": "لا تشعرون۝",
+   "count": 1,
+   "why": "49:2: «لاتشعرون۝» read «لا تشعرون۝», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    126
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-nisbat-owaisiah",
+   "page": 71,
+   "old": "لَاتَرْفَعُوْا",
+   "new": "لَا تَرْفَعُوْا",
+   "count": 1,
+   "why": "49:2: «لَاتَرْفَعُوْا» read «لَا تَرْفَعُوْا», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    127
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tareeq-nisbat-owaisiah",
+   "page": 162,
+   "old": "اَعَدَّاللّٰہُ",
+   "new": "اَعَدَّ اللّٰہُ",
+   "count": 1,
+   "why": "33:35: «اَعَدَّاللّٰہُ» read «اَعَدَّ اللّٰہُ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    128
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tasawwuf-aur-tameer-e-seraat",
+   "page": 83,
+   "old": "اَوْیُزَوِّجُھُمْ",
+   "new": "اَوْ یُزَوِّجُھُمْ",
+   "count": 1,
+   "why": "42:50: «اَوْیُزَوِّجُھُمْ» read «اَوْ یُزَوِّجُھُمْ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    129
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tasawwuf-aur-tameer-e-seraat",
+   "page": 83,
+   "old": "لَذُوْحَظٍّ",
+   "new": "لَذُوْ حَظٍّ",
+   "count": 1,
+   "why": "28:79: «لَذُوْحَظٍّ» read «لَذُوْ حَظٍّ», two words of the ayah run together; the space the Qur'an has between them put in"
+  },
+  {
+   "content": 74,
+   "items": [
+    130
+   ],
+   "file": "book_pages.json",
+   "book": "uploads-books-tasawwuf-aur-tameer-e-seraat",
+   "page": 89,
+   "old": "لَاتَحْزَنْ",
+   "new": "لَا تَحْزَنْ",
+   "count": 1,
+   "why": "9:40: «لَاتَحْزَنْ» read «لَا تَحْزَنْ», two words of the ayah run together; the space the Qur'an has between them put in"
   }
  ]
 }

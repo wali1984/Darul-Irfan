@@ -1,6 +1,6 @@
 """Arabic changed place by place in the books and articles: content 70 (the owner approved item by item) and
 content 71 (on the owner's word to validate and correct), 9 December 2026; content 73 (spaces inside words of
-quoted Arabic), 10 December 2026.
+quoted Arabic) and content 74 (words of a quoted ayah run together), 10 December 2026.
 
     python Tools/Content/urdu_proofread/fix_owner_arabic.py            report only
     python Tools/Content/urdu_proofread/fix_owner_arabic.py --write    write the seed files it names
@@ -34,6 +34,16 @@ Words the app's Qur'an itself writes apart at that ayah stay apart («كَاَ �
 93:7), and so do «وَ» and «فَ» set apart. Built and checked by `outputs/darul-format-2026-12-10/work/arabic-spacing/`
 (build73.py, gen73.py): applied in this order, every place reads as built, every earlier change still reads as
 written, and every link on those pages still finds its words at the same place.
+
+Content 74 (marked "content": 74), on the same word and ask: 130 places on 106 pages of 41 books where the text
+runs two (or three) words of a quoted ayah together («مَاخَلَقَ», «هُوَالَّذِيْ», «لَارَيْبَ»), each given the space
+the app's word-by-word Qur'an (quran_word_timings.json) has between them (131 spaces), with the 23 links whose
+words hold such a place. A place is changed only where its letters split into consecutive words of the
+word-by-word Qur'an in exactly one way; 40 that do not stay as printed, and so does «یداللّٰہ» on
+Tareeq-e-Saluk p166, which stands inside content 71's change there. No letter or sign changes, nor their order:
+each page less its spaces is the same before and after. And on Mahafil-e-Sheikh p135 the small round sign that
+closes 48:10, typed as a lone «ه», is written «○», the app's own sign for it. Built and checked by
+`outputs/darul-format-2026-12-10/work/joined74/` (build74.py, gen74.py), with the same checks as content 73.
 
 Each change names its file (book_pages.json, library_items.json or book_links.json), its place (a page; an
 article and its field; a page's link by the ayah it opens), the text there before ("old"), the text after

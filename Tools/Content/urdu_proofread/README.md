@@ -106,7 +106,12 @@ writes with `--write`, and each leaves the seed alone where it is not as the ste
    where a space stood inside a word of quoted Arabic (an ayah, a hadith, a saying), each taken out or moved
    to the word's end, with the 3 links whose words hold such a place; no letter or sign changes, and words
    the app's Qur'an itself writes apart stay apart (built by
-   `outputs/darul-format-2026-12-10/work/arabic-spacing/build73.py` and `gen73.py`). Each change
+   `outputs/darul-format-2026-12-10/work/arabic-spacing/build73.py` and `gen73.py`). Content 74, on the
+   same ask: 130 places on 106 pages of 41 books where two (or three) words of a quoted ayah ran together,
+   each given the space the app's word-by-word Qur'an has between them, only where the letters split into
+   its consecutive words in exactly one way, with the 23 links whose words hold such a place; and the round
+   sign closing 48:10 on Mahafil-e-Sheikh p135, typed as a lone «ه», written «○» (built by
+   `outputs/darul-format-2026-12-10/work/joined74/build74.py` and `gen74.py`). Each change
    names its place, its old and new text and how often the old stands there; nothing is written unless
    every place is as listed. Writes `book_pages.json`, `library_items.json` and `book_links.json`, and
    `verify_arabic.py` lets them change there only.
