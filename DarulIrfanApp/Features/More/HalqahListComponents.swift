@@ -38,28 +38,33 @@ enum HalqahInk {
 
 // MARK: - Brand header
 
-/// The tab's brand header: the living Silsila seal beside Darul Irfan, the
-/// site's tagline and the Silsila's name, on glass. The seal stays where it
-/// always was on this tab.
+/// The tab's brand card (the Markaz look, owner, 11 December 2026): the
+/// painting of the Markaz for the prayer of the moment along its top, fading
+/// at its top and bottom and drifting slowly, Search in its top corner; under
+/// it the living Silsila seal, Darul Irfan, the site's tagline and the
+/// Silsila's name. Without a painting (`period` nil) the card is as it was:
+/// the seal beside the words, on glass.
 struct HalqahBrandHeader: View {
+    /// The painting's prayer; nil draws the card without one.
+    var period: PrayerTheme.Period? = nil
+    /// Opens Search, from the card's corner.
+    var onSearch: (() -> Void)? = nil
+
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
+        if let period {
+            scene(period)
+        } else {
+            plain
+        }
+    }
+
+    private var plain: some View {
         HStack(spacing: DISpacing.md) {
             DILivingSealMark(diameter: 54)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                // Darul Irfan in the reader's language (دارالعرفان in Urdu), as Today shows it.
-                Text("Darul Irfan")
-                    .diInterfaceFont(.title3, weight: .heavy)
-                    .foregroundStyle(DIColor.textPrimary)
-                Text(LocalizedStringKey(DIBrand.tagline))
-                    .diInterfaceFont(.footnote, weight: .semibold)
-                    .foregroundStyle(HalqahInk.goldText)
-                Text("Silsila Naqshbandia Owaisiah")
-                    .diInterfaceFont(.caption, weight: .medium)
-                    .foregroundStyle(DIColor.textMuted)
-            }
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
+            words(alignment: .leading)
             Spacer(minLength: 0)
         }
         .padding(.vertical, 14)
@@ -67,6 +72,64 @@ struct HalqahBrandHeader: View {
         .padding(.trailing, 18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .diGlassPanel(cornerRadius: 26)
+    }
+
+    private func scene(_ period: PrayerTheme.Period) -> some View {
+        VStack(spacing: 10) {
+            TodayMarkazPainting(period: period)
+                .frame(maxWidth: .infinity)
+                .mask(
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0),
+                            .init(color: .black, location: 0.22),
+                            .init(color: .black, location: 0.78),
+                            .init(color: .clear, location: 1)
+                        ],
+                        startPoint: .top, endPoint: .bottom)
+                )
+                .id(period)
+                .transition(.opacity)
+            DILivingSealMark(diameter: 62)
+                .accessibilityHidden(true)
+                .padding(.top, -34)
+            words(alignment: .center)
+                .padding(.horizontal, 18)
+                .padding(.bottom, 18)
+        }
+        .frame(maxWidth: .infinity)
+        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .diGlassPanel(cornerRadius: 26)
+        .overlay(alignment: .topTrailing) {
+            if let onSearch {
+                Button(action: onSearch) {
+                    TodayGlassCircle(ink: TodaySceneInk(period.isNight ? .dark : .light)) {
+                        Image(systemName: "magnifyingglass")
+                    }
+                }
+                .buttonStyle(DIPressableStyle())
+                .accessibilityLabel(Text("Search"))
+                .padding(10)
+            }
+        }
+        .animation(.easeInOut(duration: 1.2), value: period)
+    }
+
+    private func words(alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 3) {
+            // Darul Irfan in the reader's language, as Today shows it.
+            Text("Darul Irfan")
+                .diInterfaceFont(.title3, weight: .heavy, scaledSize: period == nil ? nil : 23)
+                .foregroundStyle(DIColor.textPrimary)
+            Text(LocalizedStringKey(DIBrand.tagline))
+                .diInterfaceFont(.footnote, weight: .semibold)
+                .foregroundStyle(HalqahInk.goldText)
+            Text("Silsila Naqshbandia Owaisiah")
+                .diInterfaceFont(.caption, weight: .medium)
+                .foregroundStyle(DIColor.textMuted)
+        }
+        .multilineTextAlignment(alignment == .center ? .center : .leading)
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }

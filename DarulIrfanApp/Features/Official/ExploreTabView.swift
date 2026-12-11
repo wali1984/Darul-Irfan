@@ -90,6 +90,7 @@ final class DiscoverChoice {
 /// order of 2026-12-08).
 @MainActor
 struct ExploreTabView: View {
+    @Environment(\.colorScheme) private var colorScheme
     let dependencies: AppDependencies
     let appState: AppState
 
@@ -147,13 +148,27 @@ struct ExploreTabView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: DISpacing.md) {
-                    DISegmentedControl(
-                        items: DiscoverSection.allCases,
-                        title: { $0.titleKey },
-                        selection: sectionBinding,
-                        wrapsForLargeText: true
-                    )
-                    .diGlassPanel(cornerRadius: 24)
+                    // At the top, where an empty bar stood (the Markaz
+                    // look): the sections, with Search beside them.
+                    HStack(alignment: .center, spacing: 10) {
+                        DISegmentedControl(
+                            items: DiscoverSection.allCases,
+                            title: { $0.titleKey },
+                            selection: sectionBinding,
+                            wrapsForLargeText: true
+                        )
+                        .frame(minHeight: 46)
+                        .diGlassPanel(cornerRadius: 24)
+                        Button {
+                            showsSearch = true
+                        } label: {
+                            TodayGlassCircle(ink: TodaySceneInk(colorScheme), size: 44) {
+                                Image(systemName: "magnifyingglass")
+                            }
+                        }
+                        .buttonStyle(DIPressableStyle())
+                        .accessibilityLabel(Text("Search"))
+                    }
 
                     sectionContent
                 }
@@ -162,16 +177,7 @@ struct ExploreTabView: View {
             }
             .diScreenBackground()
             .navigationTitle("").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showsSearch = true
-                    } label: {
-                        Image(systemName: "magnifyingglass")
-                    }
-                    .accessibilityLabel(Text("Search"))
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showsSearch) {
                 GlobalSearchView(dependencies: dependencies, appState: appState)
             }

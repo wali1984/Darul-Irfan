@@ -4,7 +4,7 @@ import SwiftUI
 /// brand header (the living Silsila seal, Darul Irfan, the site's tagline
 /// and the Silsila's name); My Halqahs, so a Halqah is two taps from launch;
 /// every setting, About Darul Irfan App first; and the account while signed
-/// in. Search is in the toolbar. Owns its own NavigationStack per the app
+/// in. Search is on the brand card. Owns its own NavigationStack per the app
 /// navigation contract.
 ///
 /// In Phase 1 (`AppPhase`) the tab is named More and the Halqah section is
@@ -30,6 +30,7 @@ struct MoreTabView: View {
     private let appState: AppState
 
     @State private var isSearchPresented = false
+    @Environment(\.colorScheme) private var colorScheme
     @State private var isRefreshing = false
     /// The member's private groups, shown at the root.
     @State private var groups = GroupsModel()
@@ -43,8 +44,21 @@ struct MoreTabView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: DISpacing.lg) {
-                    HalqahBrandHeader()
-                        .diAppear()
+                    // The brand card carries the painting of the Markaz for
+                    // the prayer of the moment, and Search in its corner
+                    // (the Markaz look).
+                    TimelineView(.periodic(from: .now, by: 60)) { context in
+                        HalqahBrandHeader(
+                            period: PrayerTheme.scenePeriod(
+                                at: AppClock.shifted(context.date),
+                                place: appState.activePlace,
+                                preferences: appState.settings.calculation,
+                                dark: colorScheme == .dark
+                            ),
+                            onSearch: { isSearchPresented = true }
+                        )
+                    }
+                    .diAppear()
 
                     switch Self.top(AppPhase.shared) {
                     case .myHalqahs:
@@ -67,16 +81,8 @@ struct MoreTabView: View {
             }
             .diScreenBackground()
             .navigationTitle("").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        isSearchPresented = true
-                    } label: {
-                        Image(systemName: "magnifyingglass")
-                    }
-                    .accessibilityLabel("Search")
-                }
-            }
+            // Search is on the brand card; no empty bar above it.
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $isSearchPresented) {
                 GlobalSearchView(dependencies: dependencies, appState: appState)
             }
