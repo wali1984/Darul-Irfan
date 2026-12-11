@@ -43,8 +43,17 @@ struct PrayerTabView: View {
                         TodayOfficialSection(strip: strip)
                             .transition(.opacity)
                     }
-                    TodayHeroView(viewModel: viewModel, dependencies: dependencies, appState: appState)
-                        .diAppear()
+                    // The language menu and Search sit in its header, as round
+                    // glass buttons (the Markaz look): one tap from the first
+                    // screen, as before.
+                    TodayHeroView(
+                        viewModel: viewModel,
+                        dependencies: dependencies,
+                        appState: appState,
+                        language: languageBinding,
+                        onSearch: { isSearchPresented = true }
+                    )
+                    .diAppear()
                     TodayUpcomingCard(dependencies: dependencies, appState: appState, liveShown: liveModel.strip != nil)
                     TodayQuickTools(dependencies: dependencies, appState: appState)
                         .diAppear(delay: 0.05)
@@ -65,34 +74,21 @@ struct PrayerTabView: View {
                 .diResponsiveWidth()
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: liveModel.strip)
             }
-            .background { TodayPageGlow() }
+            // The Markaz look: the Day or Night ground with its aurora,
+            // pattern and turning octagram; the painting's own colours run
+            // behind Today's top (TodayHeroView).
+            .background {
+                ZStack {
+                    TodayMarkazGround()
+                    TodayPageGlow()
+                }
+            }
             .diScreenBackground()
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                // The app language is one tap from the first screen, not
-                // three screens into Settings.
-                ToolbarItem(placement: .topBarLeading) {
-                    Menu {
-                        Picker("Language", selection: languageBinding) {
-                            ForEach(AppLanguage.allCases) { language in
-                                language.menuLabel.tag(language)
-                            }
-                        }
-                    } label: {
-                        Image(systemName: "character.bubble")
-                    }
-                    .accessibilityLabel("Change app language")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        isSearchPresented = true
-                    } label: {
-                        Image(systemName: "magnifyingglass")
-                    }
-                    .accessibilityLabel(Text("Search"))
-                }
-            }
+            // No bar on Today's first page: its top is the scene's header.
+            // Pages it opens keep their own bars.
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $isSearchPresented) {
                 GlobalSearchView(dependencies: dependencies, appState: appState)
             }

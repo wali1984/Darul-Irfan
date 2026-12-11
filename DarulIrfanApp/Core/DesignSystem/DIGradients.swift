@@ -68,17 +68,4 @@ enum DIGradient {
         colors: [DIColor.surface, DIColor.surface.opacity(0.94)],
         startPoint: .top, endPoint: .bottom
     )
-
-    /// A gentle greeting line for the phase of day.
-    static func greeting(for date: Date = Date(), timeZone: TimeZone = .current) -> String {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = timeZone
-        switch DayPhase.current(date, calendar: calendar) {
-        case .dawn, .morning: return "Good morning"
-        case .midday: return calendar.component(.hour, from: date) < 12 ? "Good morning" : "Good afternoon"
-        case .afternoon: return "Good afternoon"
-        case .dusk: return "Good evening"
-        case .night: return "Peaceful night"
-        }
-    }
 }
