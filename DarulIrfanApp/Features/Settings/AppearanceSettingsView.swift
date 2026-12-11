@@ -39,7 +39,7 @@ struct AppearanceSettingsView: View {
         } header: {
             SettingsSectionHeader(titleKey: "Theme", systemImage: "circle.lefthalf.filled")
         } footer: {
-            Text("Auto uses sunrise and sunset at your selected location. Light or Dark stays on permanently. Without solar times, Auto follows your phone.")
+            Text("Auto follows the prayer times at your selected location: Dark from Fajr until sunrise and from Maghrib, Light from sunrise until Maghrib. Light or Dark stays on permanently. Without prayer times, Auto follows sunrise and sunset, or your phone.")
                 .diInterfaceFont(.footnote)
                 .foregroundStyle(DIColor.textMuted)
         }
