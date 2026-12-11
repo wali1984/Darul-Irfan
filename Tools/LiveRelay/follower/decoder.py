@@ -558,6 +558,12 @@ class Decoder:
         silent = relevel(out, DOWN)
         silent[:, I_BEFORE] = out[:, I_BEFORE]
         silent[:, I_SHAJRA] = out[:, I_SHAJRA]            # (the Shajra ends the Zikr: there is no call)
+        if I_L1 <= self.shown_index < I_SHAJRA:
+            # The Zikr was followed to here and its Shajra never shown: a path on which the Shajra
+            # has come and gone meanwhile is ruled out (it is recited aloud, half a minute and more).
+            # 11 December: Masjid-e-Nabawi lasted 4 min 30 s, the belief drifted to "after the
+            # Zikr", and the Shajra's own call, named 0.73-0.88, then showed nothing.
+            silent[2:, I_SHAJRA] = 0.0
         new[:, 1:, 0] += silent[:, :-1]
         if heard is not None:
             new[:, 1:, 0] += heard[:, :-1]

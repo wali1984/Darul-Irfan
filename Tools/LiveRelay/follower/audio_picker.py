@@ -94,6 +94,7 @@ LISTEN_SECONDS = 5.0
 LISTEN_STALE = 10.0   # a talk reading this old when its turn comes is skipped
 BAYAN_SPAN = 35.0     # a Bayan: talk for 35 s, in 85% of at least 7 readings
 BAYAN_READS = 7
+BAYAN_JUST = 3        # this many talk readings in the minute before an opening: a Bayan may be quoting it
 BAYAN_TALK = 0.85
 RECITED_RECENTLY = 60.0  # ...and no opening recitation heard in the last minute
 PHASE_GAP = 20.0      # a phase changes at most this often
@@ -288,6 +289,7 @@ class Picker:
         self.evidence = evidence_module.CallEvidence(self.params["evidence"], scorer=None, audio=self.audio)
         self.opening = opening_module.OpeningDetector(self.params["opening"], self._recite_scorer,
                                                       runner=self.opening_runner, log=self._opening_log)
+        self.opening.talk_before = self._talk_before
         self.decoder = None
         self._fresh()
 
@@ -349,6 +351,7 @@ class Picker:
         self.heard: deque = deque(maxlen=40)  # talk readings: (clip end, talk?)
         self.last_listen = -1e9
         self.shajra_pause: float | None = None
+        self.shajra_seen: float | None = None  # the platform's Shajra, followed at this moment
         self.zikr_from: float | None = None
         self.zikr_alone_said = False
         self.named_l1: float | None = None    # a burst whose words named the 1st Latifa (P(call) high), at
@@ -752,6 +755,8 @@ class Picker:
                 and self.clock - self.last_given_at < STALE_READ):
             return  # the platform's last stage, read late, moments after this picker gave its own
         self.on_stage(None, f"following the platform: {stage} (was {shown}) @{self.clock:.1f}")
+        if stage == "shajra":
+            self.shajra_seen = self.clock
         self.decoder.platform(self.clock, stage)
         if position(stage) >= position("latifa-1"):
             self._hold_opening(True)
@@ -812,6 +817,11 @@ class Picker:
                 phase = WAITING
             self._give_phase(phase, f"the {', '.join(shown)} shown was not the Zikr's opening "
                                     f"(nothing after it confirmed): {phase} again")
+
+    def _talk_before(self, t: float) -> bool:
+        """Whether the room was being spoken in (a Bayan) up to `t`: BAYAN_JUST talk readings in
+        the minute before it. Every real opening of 1 month (29) had at most one."""
+        return sum(1 for at, talk in list(self.heard) if talk and 0.0 <= t - at <= 60.0) >= BAYAN_JUST
 
     # MARK: - Calls
 
@@ -1000,7 +1010,9 @@ class Picker:
             return
         if shown != "shajra" or self.phase == BAYAN_AFTER or self._tahajjud:
             return
-        began = self.given.get("shajra", self.clock)
+        # Given by this picker, or taken from the platform (11 Dec: a Shajra set by hand, never
+        # "given" here, had begun "now" at every look, and the Bayan after it was never told).
+        began = self.given.get("shajra", self.shajra_seen if self.shajra_seen is not None else self.clock)
         since = self.clock - began
         if quiet >= AFTER_PAUSE and since > 0:
             self.shajra_pause = self.clock  # the latest pause: only talk after it counts

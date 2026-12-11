@@ -441,6 +441,8 @@ class OpeningDetector:
     Zikr is known to be under way), hold(False) lets it watch again; reset()
     is a new room session."""
 
+    talk_before = None  # (t) -> whether the room was being spoken in up to t (the picker sets it)
+
     def __init__(self, params: dict | None, scorer, inline: bool = False, runner=None, log=None) -> None:
         self.p = merged(params)
         self.scorer = scorer
@@ -704,6 +706,12 @@ class OpeningDetector:
                        onset: bool = True) -> list:
         """The opening found at state `first` (the Tasbih, or the Istighfar when the
         Tasbih was not heard), begun at `began`: follow it from here."""
+        if onset and self.talk_before is not None and self.talk_before(began):
+            # A Bayan's pause is a quiet too (11 December: a Bayan teaching the Tasbih, after 5 s of
+            # quiet, was shown as the opening and the 1st Latifa): the mic was speaking in the last
+            # minute, so it counts as found in running voice - shown once its words confirm it.
+            onset = False
+            why += "; a Bayan just before it"
         self.mode = "follow"
         self.generation += 1
         self.tasbih_t = began

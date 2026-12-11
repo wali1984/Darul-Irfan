@@ -162,6 +162,7 @@ SILENT_END = 600   # seconds more of silence after the Dua card before the sessi
 REOPEN_GATE = 3600.0
 QUIET_END = 3600.0
 UNDO_TALK = 60     # seconds of talk after an aameen Dua card that mean the Bayan goes on (13 Nov: the card 5 min early)
+UNDO_READS = 8     # ...of the picker's readings in that time (one every 5 s: 12 at most; 11 Dec: 30 were asked for, never there)
 UNDO_WINDOW = 240  # ...looked for only this long after the card: a real dua can go on for minutes and reads as talk too
 UNDO_AMEENS = 6    # ...and never once members have answered this many aameen since the card (they answer a real dua)
 # The Tahajjud's chant rule is armed only when the Shajra follows Masjid-e-
@@ -2274,7 +2275,7 @@ class Relay:
             recent = [talk for t, talk in list(picker.heard) if clock - t <= UNDO_TALK]
         except Exception:  # noqa: BLE001 - the picker's readings are its own; without them, no undo
             return None
-        if len(recent) >= UNDO_TALK // 2 and sum(recent) / len(recent) >= 0.6:
+        if len(recent) >= UNDO_READS and sum(recent) / len(recent) >= 0.6:
             return f"talk in {sum(recent)} of the picker's {len(recent)} readings"
         return None
 

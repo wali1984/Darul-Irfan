@@ -852,7 +852,7 @@ asyncio.run(tahajjud_dua())
 class _Picker:
     def __init__(self, talk):
         self.clock = 5000.0
-        self.heard = [(self.clock - i, talk) for i in range(40)]
+        self.heard = [(self.clock - 5 * i, talk) for i in range(40)]  # one every 5 s, as the follower reads
 
 
 async def dua_undo():
