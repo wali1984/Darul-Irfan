@@ -173,6 +173,14 @@ struct RootView: View {
         // Notifications, widgets and links go through DeepLinkRouter, which
         // keeps a request made during the splash or onboarding for this.
         .onAppear(perform: followRouter)
+        // Pictures on the simulators: "--uitesting-tab read" opens that place.
+        .onAppear {
+            let arguments = ProcessInfo.processInfo.arguments
+            if let index = arguments.firstIndex(of: "--uitesting-tab"), index + 1 < arguments.count,
+               let tab = AppTab(rawValue: arguments[index + 1]) {
+                selectedTab = tab
+            }
+        }
         .onChange(of: router.requestCount) { _, _ in followRouter() }
         // Screens that still ask for a place by notification (Today's
         // buttons) become requests like any other.
