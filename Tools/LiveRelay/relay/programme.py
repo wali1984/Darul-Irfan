@@ -25,6 +25,27 @@ from pathlib import Path
 from audio_io import FRAME, RATE, ElasticBuffer
 
 LOG_FILE = Path(__file__).with_name("programme.log")
+
+
+_INPUT_QUEUE: dict[str, bool] = {}
+
+
+def input_queue_ok(ffmpeg: str) -> bool:
+    """Whether this ffmpeg takes -thread_queue_size as an INPUT option, asked
+    of it once (an empty sound input read to its end). ffmpeg 7 and 8 do; 9.1
+    refuses it ("cannot be applied to input url") and then opens nothing at
+    all. Anything else that goes wrong here keeps the option, as before."""
+    if ffmpeg not in _INPUT_QUEUE:
+        try:
+            probe = subprocess.run(
+                [ffmpeg, "-hide_banner", "-loglevel", "error", "-thread_queue_size", "16",
+                 "-f", "s16le", "-ar", "48000", "-ac", "2", "-i", "pipe:0", "-f", "null", "-"],
+                stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=20,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            _INPUT_QUEUE[ffmpeg] = "cannot be applied to input" not in (probe.stderr or "")
+        except Exception:  # noqa: BLE001 - no answer: as before
+            _INPUT_QUEUE[ffmpeg] = True
+    return _INPUT_QUEUE[ffmpeg]
 PICTURE_FPS = 1
 OUTPUT_FPS = 10  # a still picture needs few frames; YouTube's preview needs a steady bitrate, not many
 WIDTH, HEIGHT = 1280, 720
@@ -120,6 +141,9 @@ class Programme:
 
     def _command(self, port: int) -> list[str]:
         ffmpeg = shutil.which("ffmpeg") or r"C:\ffmpeg\bin\ffmpeg.exe"
+        # An input's queue (-thread_queue_size before an -i) where this ffmpeg takes it: 9.1 refuses it
+        # for an input ("cannot be applied to input url") and never started (Ozonti box, 10 December).
+        queue = input_queue_ok(ffmpeg)
         if len(self.outputs) == 1 and "://" not in self.outputs[0]:
             sink = ["-f", "mpegts", self.outputs[0]]  # a file, for tests
         elif len(self.outputs) == 1:
@@ -135,11 +159,11 @@ class Programme:
             ffmpeg, "-hide_banner", "-loglevel", "warning", "-nostats", "-y",
             # The picture input is our own PNG: no need to read ahead to work
             # out what it is, so the stream starts on the first picture.
-            "-thread_queue_size", "16", "-f", "image2pipe", "-c:v", "png", "-probesize", "32", "-analyzeduration", "0",
+            *(["-thread_queue_size", "16"] if queue else []), "-f", "image2pipe", "-c:v", "png", "-probesize", "32", "-analyzeduration", "0",
             "-framerate", str(PICTURE_FPS), "-i", f"tcp://127.0.0.1:{port}?listen=1",
             # A deep queue on the sound: a moment's delay in the encoder never
             # pushes back on the relay's feed thread.
-            "-thread_queue_size", "1024", "-f", "s16le", "-ar", str(RATE), "-ac", "2", "-i", "pipe:0",
+            *(["-thread_queue_size", "1024"] if queue else []), "-f", "s16le", "-ar", str(RATE), "-ac", "2", "-i", "pipe:0",
             "-map", "0:v", "-map", "1:a",
             "-vf", f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=decrease,pad={WIDTH}:{HEIGHT}:(ow-iw)/2:(oh-ih)/2,fps={OUTPUT_FPS}",
             # Two encoder threads and the cheapest preset: libx264 otherwise

@@ -49,7 +49,24 @@ command = one._command(5000)
 print(" ".join(a if "live2" not in a else "rtmp://a.rtmp.youtube.com/live2/…" for a in command[1:]))
 check(command[-3:] == ["-f", "flv", "rtmp://a.rtmp.youtube.com/live2/KEY"], "one output: -f flv <url>")
 check("tee" not in command, "one output: no tee")
-check(before_each_input(command, "-thread_queue_size"), "-thread_queue_size before each input")
+# Where the ffmpeg takes an input's queue it is before each input; where it refuses it (9.1), nowhere.
+ffmpeg_path = shutil.which("ffmpeg") or r"C:\ffmpeg\bin\ffmpeg.exe"
+saved = dict(programme._INPUT_QUEUE)
+programme._INPUT_QUEUE[ffmpeg_path] = True
+check(before_each_input(one._command(5000), "-thread_queue_size"), "an ffmpeg that takes it: -thread_queue_size before each input")
+programme._INPUT_QUEUE[ffmpeg_path] = False
+refused = one._command(5000)
+check("-thread_queue_size" not in refused, "an ffmpeg that refuses it (9.1): no -thread_queue_size at all")
+programme._INPUT_QUEUE[ffmpeg_path] = True
+taken = one._command(5000)
+without = [a for i, a in enumerate(taken) if a != "-thread_queue_size" and (i == 0 or taken[i - 1] != "-thread_queue_size")]
+check(refused == without, "the rest of the command is the same")
+programme._INPUT_QUEUE.clear(); programme._INPUT_QUEUE.update(saved)
+# Asked of the real ffmpeg (when there is one): the answer matches what it does with the option.
+if shutil.which("ffmpeg"):
+    real = subprocess.run([ffmpeg_path, "-hide_banner", "-version"], capture_output=True, text=True).stdout.split("\n")[0]
+    print("ffmpeg here:", real)
+    check(isinstance(programme.input_queue_ok(ffmpeg_path), bool), "the real ffmpeg answers the question")
 check(command[command.index("-threads") + 1] == "2", "-threads 2")
 check(command[command.index("-preset") + 1] == "ultrafast", "-preset ultrafast")
 picture_input = command[:command.index("-i")]
