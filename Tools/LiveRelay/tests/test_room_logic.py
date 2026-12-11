@@ -2601,6 +2601,49 @@ relay.typed_cue_at = relay.joined_at - 5
 clock.now += ra.REJOIN_QUIET
 check("a typed stage before the join only: not a sign", not relay._deaf_join(clock.now))
 
+# 10 December 18:55: a room admin bounced the relay's account for 24 hours.
+# Paltalk's bounce notice over the room's panel read "in" until 19:40 - live
+# and silent on every screen. Now "bounced": out of the room, the live Zikr
+# ended a minute in, and the link only once in BOUNCED_RETRY (its tab first).
+BOUNCED = ("bounced", "Paltalk says the relay's account was bounced from the room (only a room admin can lift it)")
+relay, calls, clock = build([IN] * 3 + [BOUNCED] * 40, platform_live=True, stage="latifa-1")
+run(relay)
+check("bounced: out of the room, the live Zikr ended once as an hour without sound is, no join tries",
+      relay.joined is None and calls["dua"] == 1 and calls.get("dua_reasons") == ["ended"] and calls["join"] == 0
+      and calls.get("leave", 0) == 0 and relay.quiet_ended,
+      f"joined={relay.joined} dua={calls.get('dua_reasons')} joins={calls['join']} leaves={calls.get('leave', 0)}")
+relay, calls, clock = build([IN] * 3 + [BOUNCED] * 20, platform_live=True, stage="latifa-1")
+run(relay)
+check("bounced for less than BOUNCED_END: nothing ended yet", calls["dua"] == 0 and relay.joined is None,
+      f"dua={calls['dua']} joined={relay.joined}")
+relay, calls, clock = build([IN] * 3 + [BOUNCED] * 40, platform_live=True, stage="latifa-1")
+relay.mode = "app"
+run(relay)
+check("bounced while the app leads the Zikr: the app's session is not ended", calls["dua"] == 0, f"dua={calls['dua']}")
+relay, calls, clock = build([BOUNCED] * 600)
+began = clock.now
+run(relay)
+check("bounced and not live: no end sent; the link once in BOUNCED_RETRY, its notice's tab closed first",
+      calls["dua"] == 0 and calls["join"] == int((clock.now - began) // ra.BOUNCED_RETRY) >= 1
+      and calls.get("leave", 0) == calls["join"],
+      f"dua={calls['dua']} joins={calls['join']} leaves={calls.get('leave', 0)} over {clock.now - began:.0f} s")
+relay, calls, clock = build([BOUNCED] * 5 + [OUT] * 150, platform_live=True)
+run(relay)
+check("the notice's tab closed by hand: still no join tries inside BOUNCED_RETRY (not every 5 s), the live Zikr ended",
+      calls["join"] == 0 and relay._join_wait(clock.now) == ra.BOUNCED_RETRY and calls.get("dua_reasons") == ["ended"],
+      f"joins={calls['join']} dua={calls.get('dua_reasons')}")
+relay, calls, clock = build([BOUNCED] * 5 + [IN] * 3)
+run(relay)
+check("the bounce lifted: back in the room, and joins as before", relay.joined == "room open" and relay.bounced_at is None,
+      f"joined={relay.joined} bounced_at={relay.bounced_at}")
+relay, calls, clock = build([BOUNCED] * 5 + [CLOSED] * 3)
+run(relay)
+check("Paltalk's 'not open' in place of the notice: the bounce is over for the joins", relay.bounced_at is None
+      and relay._join_wait(clock.now) != ra.BOUNCED_RETRY, f"bounced_at={relay.bounced_at}")
+relay, calls, clock = build([BOUNCED] * 3)
+run(relay)
+check("bounced: the health line's problem says so", "bounced from the room" in (relay.problem or ""), relay.problem)
+
 ra.log = _real_log
 
 ra.DUA_FILE.unlink(missing_ok=True)

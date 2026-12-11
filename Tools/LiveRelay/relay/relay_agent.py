@@ -194,7 +194,13 @@ HEALTH_PROCESSES = ("paltalk.exe", "ffmpeg.exe", "msedge.exe", "audiodg.exe", "p
 JOIN_FAST = 5.0
 JOIN_MID = 20.0
 JOIN_SLOW = 120.0
-SESSION_WINDOWS = ((9 * 60 + 45, 13 * 60), (18 * 60 + 15, 20 * 60))
+# Bounced from the room by its admins (Paltalk: for 24 hours; 10 December
+# 18:55): the link once in BOUNCED_RETRY (its tab closed first) to see the
+# bounce lifted, and a live Zikr ended after BOUNCED_END s of the bounce -
+# the relay hears nothing of it.
+BOUNCED_RETRY = 900.0
+BOUNCED_END = 60.0
+SESSION_WINDOWS =((9 * 60 + 45, 13 * 60), (18 * 60 + 15, 20 * 60))
 # Pakistan time (UTC+5, no daylight time): today's sessions are 20:00-22:30
 # and 04:15-05:30 there; these margins cover a season's drift either way.
 PAKISTAN_MARGINS = ((19 * 60, 24 * 60), (0, 30), (1 * 60 + 30, 6 * 60 + 30))
@@ -628,7 +634,8 @@ class Relay:
         self.last_start_try = 0.0
         self.last_cue_from_room = 0.0
         self.left_room_at: float | None = None
-        # The room as last read: in / out / closed / unknown (paltalk_ui.room_status).
+        self.bounced_at: float | None = None  # Paltalk's bounce notice first read (until back in, or "not open" instead)
+        # The room as last read: in / out / closed / bounced / unknown (paltalk_ui.room_status).
         self.room_status = ""  # so the first read is logged, whatever it says
         self.room_status_at = 0.0  # when watch_room last read it (a look of a filling room took 100-136 s, 16 Nov)
         self.probing = False  # a speaker probe is running (at the link, or while joining): never two at once
@@ -1136,8 +1143,20 @@ class Relay:
                     self.first_closed_at = None
                     self._forget_close()
                     self._entered(detail, view)
+            elif status == "bounced":
+                self.unknown_since = None
+                if self.bounced_at is None:
+                    self.bounced_at = self.last_join_try = now  # the first look again BOUNCED_RETRY on
+                    log(f"[room] BOUNCED: {detail}; the room's link once in {BOUNCED_RETRY / 60:.0f} min from now on")
+                if self.joined:
+                    self._left("bounced from the room")
+                await self._bounced_end(now)
             elif status == "closed":
                 self.unknown_since = None
+                if self.bounced_at is not None:
+                    # Paltalk's "not open" now, not its bounce notice.
+                    log("[room] the bounce notice is gone (Paltalk says the room is not open): joins as before")
+                    self.bounced_at = None
                 if self.joined:
                     self._left("Paltalk says the room is not open")
                 await self._room_closed(now)
@@ -1150,6 +1169,8 @@ class Relay:
                     self._clear_dua()
             elif status == "out":
                 self.unknown_since = None
+                if self.bounced_at is not None:
+                    await self._bounced_end(now)  # the notice's tab closed by hand: still bounced
                 if self.joined:
                     self.out_since = self.out_since or now
                     if now - self.out_since >= LEAVE_AFTER:
@@ -1168,7 +1189,7 @@ class Relay:
                 # The room's tab open from a recent link, not "in" twice yet:
                 # its speaker switched on now, not after the two walks.
                 await self._speaker_while_joining(now, status)
-            if not self.joined and status in ("out", "closed") and not problem:
+            if not self.joined and status in ("out", "closed", "bounced") and not problem:
                 if view is not None and pt.signed_in_view(view):
                     self.not_ready_since = None
                     if now - self.prompt_checked_at > 30:  # its own walk: not every round
@@ -1182,6 +1203,11 @@ class Relay:
                     if self.has_lease and self.room and now - self.last_join_try > wait:
                         self.last_join_try = now
                         self.join_tries += 1
+                        if status == "bounced":
+                            # The notice's tab closed first: the link then opens
+                            # the room afresh, or the notice again.
+                            if await asyncio.to_thread(pt.leave_room, view, self.room):
+                                await asyncio.sleep(2)
                         await asyncio.to_thread(pt.try_join, self.room, self.cfg.get("PALTALK_ROOM_LINK") or None)
                         await self._speaker_at_join()
                 else:
@@ -1238,6 +1264,9 @@ class Relay:
             # cue sent from it would hold up the room, chat and speaker.
             await self._track_on_air()
             self._recording_watch()
+            if self.bounced_at is not None and not self.joined:
+                problem = problem or (f"the relay's account was bounced from the room at {_clock(self.bounced_at)}:"
+                                      " only a room admin can lift it")
             self.problem = problem or self.platform_problem
             self.round_seconds = time.monotonic() - round_began
             self.round_max = max(self.round_max, self.round_seconds)
@@ -1246,6 +1275,9 @@ class Relay:
 
     def _entered(self, detail: str, view) -> None:  # noqa: ANN001
         log(f"in the room: {detail}")
+        if self.bounced_at is not None:
+            log(f"[room] back in the room: the bounce read at {_clock(self.bounced_at)} is over")
+            self.bounced_at = None
         self.joined = detail
         self.joined_at = time.time()
         live = bool(self.platform_is_live or self.platform_live)
@@ -1336,7 +1368,10 @@ class Relay:
         """Seconds between tries of the room's link: JOIN_FAST inside a
         session window, while a Zikr is live, or within 10 minutes of leaving
         the room (a drop mid-Zikr, or a Daily that runs past its window);
-        JOIN_MID in the Pakistan-time margins; JOIN_SLOW otherwise."""
+        JOIN_MID in the Pakistan-time margins; JOIN_SLOW otherwise. Bounced
+        from the room: BOUNCED_RETRY, whatever else holds."""
+        if self.bounced_at is not None:
+            return BOUNCED_RETRY
         if (in_session_window(now) or self.platform_is_live or self.platform_live
                 or (self.left_room_at is not None and now - self.left_room_at < 600)):
             return JOIN_FAST
@@ -2100,6 +2135,23 @@ class Relay:
                 self.quiet_ended = True
             else:
                 self.silent_end_sent = False
+
+    async def _bounced_end(self, now: float) -> None:
+        """Bounced from the room while its Zikr is live: the relay hears none
+        of it, and every screen and YouTube would carry silence until
+        QUIET_END - which, out of the room, never comes (10 December: live
+        and silent from 18:55). Ended BOUNCED_END s into the bounce as an
+        hour without sound is ("The Zikr has ended"); a session the app
+        leads is not the room's to end, nor one a standby relay holds."""
+        if (self.bounced_at is None or now - self.bounced_at < BOUNCED_END or self.mode == "app"
+                or not (self.platform_is_live or self.platform_live)
+                or self.silent_end_sent or self.close_dua_sent or not self.platform_cues or not self.has_lease):
+            return
+        self.silent_end_sent = True
+        if await self._dua(f"bounced from the room at {_clock(self.bounced_at)}: the relay cannot hear the Zikr", "ended"):
+            self.quiet_ended = True
+        else:
+            self.silent_end_sent = False  # the network or the platform failed: the next round tries again
 
     async def _undo_dua(self, now: float) -> None:
         """A Dua card shown from members' aameen while the Bayan after the

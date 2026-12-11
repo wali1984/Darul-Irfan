@@ -754,7 +754,7 @@ _summary_at = 0.0
 # press_speaker, leave_room, close_popups_in, signed_in_view, messages_in,
 # and the agent's "Hide Video Area"): a container that has held any of these
 # is never left unread.
-READS = ("ReconnectWidget", "JoinRoomFailedMessageOverlayWidget", ".RoomItem_", "ui::vog::LayeredWidget",
+READS = ("ReconnectWidget", "JoinRoomFailedMessageOverlayWidget", "RoomBouncedOverlayWidget", ".RoomItem_", "ui::vog::LayeredWidget",
          "ui::chatlog::", "LeftPanelWidget", "ROOM_BROWSER_WIDGET", "ConfirmationMessageBox")
 READ_BUTTONS = ("Toggle Speaker", "Hide Video Area", "Toggle Chat Visibility")
 
@@ -1884,6 +1884,7 @@ def look_part(part: str, last: View | None = None) -> View:
 
 UNSURE = "part of Paltalk's window was not read"
 RECONNECTING = "Paltalk is reconnecting to its servers"   # the dialog itself read (a held reading says more after it)
+BOUNCED = "Paltalk says the relay's account was bounced from the room (only a room admin can lift it)"
 # What the room was last read to be, and when: "closed" from any view (Paltalk's
 # notice was read, and shown), "in" or "out" only from a complete one (whole
 # or old walk) - a view read in parts cannot show that the notice is gone.
@@ -1983,6 +1984,20 @@ def _room_status(view: View, markers: list[str], room: str, act: bool) -> tuple[
             showing = True
         if showing:
             return "unknown", RECONNECTING
+    # 10 December, 18:55 (New York): a room admin bounced the relay's account
+    # for 24 hours. Paltalk lays its RoomBouncedOverlayWidget ("You have been
+    # bounced from <room> ... [Close Room]") over the room's panel, which
+    # stays there with its topic: read "in" for half an hour, the Zikr live
+    # on every screen and silent. Not "out": that tries the link every few
+    # seconds. Nothing is pressed here.
+    bounced = view.first(suffix="RoomBouncedOverlayWidget")
+    if bounced is not None:
+        try:
+            showing = bounced.is_visible()
+        except Exception:  # noqa: BLE001 - there: taken as showing
+            showing = True
+        if showing:
+            return "bounced", BOUNCED
     overlay = view.first(suffix="JoinRoomFailedMessageOverlayWidget")
     if overlay is not None:
         try:
