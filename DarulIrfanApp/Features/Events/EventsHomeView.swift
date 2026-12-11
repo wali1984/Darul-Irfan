@@ -376,12 +376,14 @@ private struct DarulIrfanHeroCard: View {
             } label: {
                 VStack(alignment: .leading, spacing: 8) {
                     painting
-                    DILivingSealMark(diameter: 62)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, -34)
-                        .accessibilityHidden(true)
-                    header
-                        .padding(.horizontal, 18)
+                    HStack(alignment: .center, spacing: 12) {
+                        header
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        DILivingSealMark(diameter: 62)
+                            .accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.top, -6)
                 }
             }
             .buttonStyle(DIPressableStyle())

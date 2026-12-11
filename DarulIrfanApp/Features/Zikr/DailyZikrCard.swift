@@ -18,7 +18,7 @@ import SwiftUI
 /// stream, never Paltalk); one who leads Our Sheikh can start it from there.
 /// One Reminders menu holding the existing choices, and the recorded zikr
 /// folded under Join. The Markaz look (owner, 11 December 2026): the seal
-/// in the gold ring at the card's heart, "OUR SHEIKH | Live feed from
+/// in the gold ring at the card's heart, "OUR SHEIKH | Live from
 /// Paltalk" (a title only: Join keeps the app's own stage and sound), the
 /// countdown in three tiles, the two clocks in pills; off air the card
 /// counts to Daily Online Zikr alone. The "Our Sheikh" button for members
@@ -189,7 +189,7 @@ struct DailyZikrCard: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// "OUR SHEIKH | Live feed from Paltalk": the card's title only; Join
+    /// "OUR SHEIKH | Live from Paltalk": the card's title only; Join
     /// keeps its route (the app's own live stage and sound).
     private var titleRow: some View {
         ViewThatFits(in: .horizontal) {
@@ -213,7 +213,7 @@ struct DailyZikrCard: View {
     }
 
     private var feedTitle: some View {
-        Text("Live feed from Paltalk")
+        Text("Live from Paltalk")
             .diInterfaceFont(.subheadline, weight: .medium, scaledSize: inUrdu ? nil : 14.5)
             .foregroundStyle(Color(hex: 0xF3E2B0))
     }
