@@ -48,17 +48,21 @@ final class PrayerThemeTests: XCTestCase {
     }
 
     /// Owner, 11 December 2026: from sunrise to Dhuhr it is light, with the
-    /// daylight (Dhuhr) painting; Fajr itself, up to sunrise, stays dark.
-    func testSunriseToDhuhrIsLightWithTheDhuhrPainting() throws {
+    /// Morning painting; Fajr itself, up to sunrise, stays dark; Dhuhr has
+    /// its own painting again from its start.
+    func testSunriseToDhuhrIsLightWithTheMorningPainting() throws {
         let t = try times(on: 10)
         let sunrise = try XCTUnwrap(t[.sunrise])
         let dhuhr = try XCTUnwrap(t[.dhuhr])
         XCTAssertEqual(period(sunrise.addingTimeInterval(-60)), .fajr)
         XCTAssertEqual(auto(sunrise.addingTimeInterval(-60)), .dark)
         for date in [sunrise.addingTimeInterval(60), dhuhr.addingTimeInterval(-60)] {
-            XCTAssertEqual(period(date), .dhuhr)
+            XCTAssertEqual(period(date), .morning)
             XCTAssertEqual(auto(date), .light)
         }
+        XCTAssertFalse(PrayerTheme.Period.morning.isNight)
+        XCTAssertEqual(PrayerTheme.Period.morning.paintingName, "MarkazMorning")
+        XCTAssertEqual(period(dhuhr.addingTimeInterval(60)), .dhuhr)
     }
 
     /// After midnight, before Fajr, it is still yesterday's Isha.

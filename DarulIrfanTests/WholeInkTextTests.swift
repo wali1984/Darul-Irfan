@@ -150,18 +150,21 @@ final class WholeInkTextTests: XCTestCase {
     /// `diInterfaceFont`, which must draw it as `.diWholeInk()` does, the
     /// dots whole. Drawn at the phone's scale, so the dots are more than a
     /// few pixels, with a defaults store of its own in which Nastaliq is
-    /// chosen, whatever the simulator saved.
+    /// chosen, whatever the simulator saved. Since 11 December 2026 the
+    /// interface face is Jameel Noori Nastaleeq (`AppFonts.interfaceUrduName`,
+    /// set 1.4 times larger); where its letters reach past the frame, they
+    /// are drawn, not cut.
     @MainActor
     func testTheUrduInterfaceFontDrawsTheDotsOfTauheedWhole() throws {
         guard #available(iOS 18.0, *) else { throw XCTSkip("Text renderers start with iOS 18") }
-        let name = try Self.nastaliq()
+        let name = try XCTUnwrap(AppFonts.interfaceUrduName, "The interface has an Urdu face")
         let suite = "WholeInkTextTests.\(UUID().uuidString)"
         let store = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { store.removePersistentDomain(forName: suite) }
         store.set(true, forKey: AppFonts.nastaliqPreferenceKey)
         let scale: CGFloat = 3
         let title = Text(verbatim: Self.tauheed)
-        let font = Font.custom(name, fixedSize: 40).weight(.heavy)
+        let font = Font.custom(name, fixedSize: AppFonts.interfaceUrduSize(40)).weight(.heavy)
         let viaInterface = try Self.screenImage(
             of: Self.inUrdu(title.diInterfaceFont(.title2, weight: .heavy, scaledSize: 40).fixedSize(), store: store),
             scale: scale)
@@ -170,16 +173,39 @@ final class WholeInkTextTests: XCTestCase {
         let cut = try Self.screenImage(of: Self.inUrdu(title.font(font).fixedSize(), store: store), scale: scale)
         let reference = try Self.picture(of: Self.inUrdu(title.font(font).fixedSize(), store: store), scale: scale)
         let margin = Self.margin * Int(scale)
-        XCTAssertEqual(viaInterface.width, cut.width, "The title is set in the Nastaliq face, at its size")
-        XCTAssertEqual(viaInterface.height, cut.height, "The title is set in the Nastaliq face, at its size")
-        let tip = try XCTUnwrap(Self.lastInkColumn(in: reference), "The picture has ink")
-        XCTAssertGreaterThan(tip, reference.width - margin + 1,
-                             "The dots of the first letter reach past the title's frame")
+        XCTAssertEqual(viaInterface.width, cut.width, "The title is set in the interface face, at its size")
+        XCTAssertEqual(viaInterface.height, cut.height, "The title is set in the interface face, at its size")
         XCTAssertTrue(Self.pixels(of: viaInterface) == Self.pixels(of: byHand),
                       "Urdu interface text is drawn as .diWholeInk() draws it")
-        let right = (cut.width - margin)..<cut.width
-        XCTAssertGreaterThan(Self.inkPixels(in: viaInterface, columns: right), Self.inkPixels(in: cut, columns: right),
-                             "The dots past the frame are drawn, not cut")
+        let tip = try XCTUnwrap(Self.lastInkColumn(in: reference), "The picture has ink")
+        if tip > reference.width - margin + 1 {
+            let right = (cut.width - margin)..<cut.width
+            XCTAssertGreaterThan(Self.inkPixels(in: viaInterface, columns: right), Self.inkPixels(in: cut, columns: right),
+                                 "The dots past the frame are drawn, not cut")
+        }
+    }
+
+    /// Jameel Noori Nastaleeq is the Urdu interface face, registered from
+    /// the bundle, and its letters join and form its ligatures: "Tauheed",
+    /// five letters, shapes into fewer glyphs than letters (two, as the
+    /// font draws it).
+    @MainActor
+    func testJameelNooriIsTheInterfaceFaceAndItsLettersJoin() throws {
+        let name = try XCTUnwrap(AppFonts.jameelNooriName, "JameelNooriNastaleeq.ttf is bundled and registered")
+        XCTAssertEqual(AppFonts.interfaceUrduName, name)
+        XCTAssertEqual(AppFonts.interfaceUrduSize(10), 14, accuracy: 0.001)
+        XCTAssertNotEqual(AppFonts.urduNastaliqName, name, "Book and reading text keep their own face")
+        let font = try XCTUnwrap(UIFont(name: name, size: 30))
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: Self.tauheed, attributes: [.font: font]))
+        let glyphs = CTLineGetGlyphCount(line)
+        XCTAssertGreaterThan(glyphs, 0)
+        XCTAssertLessThan(glyphs, Self.tauheed.unicodeScalars.count, "The letters join into ligatures")
+        let runs = CTLineGetGlyphRuns(line) as? [CTRun] ?? []
+        for run in runs {
+            let attributes = CTRunGetAttributes(run) as NSDictionary
+            let runFont = attributes[kCTFontAttributeName as String] as! CTFont
+            XCTAssertEqual(CTFontCopyFamilyName(runFont) as String, "Jameel Noori Nastaleeq", "No fallback face")
+        }
     }
 
     /// A label of words that may shrink, marked as words

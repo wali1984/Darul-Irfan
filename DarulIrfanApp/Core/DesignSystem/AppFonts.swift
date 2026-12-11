@@ -14,7 +14,7 @@ enum AppFonts {
     /// already registered via UIAppFonts just reports an "already registered"
     /// error which we ignore.
     static func registerBundledFonts() {
-        for base in ["AlQuran-IndoPak-QuranWBW", "AmiriQuran-Regular"] {
+        for base in ["AlQuran-IndoPak-QuranWBW", "AmiriQuran-Regular", jameelFile] {
             guard let url = bundleURL(base) else {
                 AppLog.presentation("Font not found in bundle: \(base).ttf")
                 continue
@@ -26,6 +26,7 @@ enum AppFonts {
         // Force name resolution now that registration has run.
         _ = quranArabicName
         AppLog.presentation("Apple Nastaliq: \(appleNastaliqName ?? "not on this device")")
+        AppLog.presentation("Urdu interface face: \(jameelNooriName ?? "Jameel Noori missing")")
     }
 
     /// The usable font name for Quran Arabic — the IndoPak QuranWBW mushaf face.
@@ -50,6 +51,35 @@ enum AppFonts {
     static let appleNastaliqName: String? = UIFont.fontNames(forFamilyName: "Noto Nastaliq Urdu")
         .sorted()
         .first { !$0.localizedCaseInsensitiveContains("bold") }
+
+    // MARK: - The Urdu interface face (owner, 11 December 2026)
+
+    /// The bundled file of Jameel Noori Nastaleeq Regular, the Urdu
+    /// interface face. It is not in the public repository: each build host
+    /// lays it over its checkout, and the build stops without it.
+    static let jameelFile = "JameelNooriNastaleeq"
+
+    /// Jameel Noori Nastaleeq, once registered; nil if the file is missing.
+    static let jameelNooriName: String? = ["Jameel Noori Nastaleeq", "JameelNooriNastaleeq"]
+        .first { UIFont(name: $0, size: 16) != nil }
+
+    /// Jameel Noori draws about a third smaller than Noto Nastaliq at the
+    /// same point size; the interface sets it 1.4 times larger, as the
+    /// approved mock does (`size-adjust: 140%`).
+    static let jameelSizeScale: CGFloat = 1.40
+
+    /// The ONE token for Urdu interface text (labels, buttons, headings,
+    /// prayer names, dates, cards, settings): Jameel Noori Nastaleeq, or
+    /// Apple's Noto Nastaliq if Jameel is not there. To go back to Noto
+    /// Nastaliq, return `appleNastaliqName` here. Book and reading text
+    /// (`DIFont.urduBody`, `urduNastaliqName`), Qur'an Arabic and quoted
+    /// Arabic never use this token.
+    static var interfaceUrduName: String? { jameelNooriName ?? appleNastaliqName }
+
+    /// The point size to give `interfaceUrduName` for a design size.
+    static func interfaceUrduSize(_ size: CGFloat) -> CGFloat {
+        interfaceUrduName != nil && interfaceUrduName == jameelNooriName ? size * jameelSizeScale : size
+    }
 
     /// Settings key: true when the reader chose Nastaliq for Urdu text.
     static let nastaliqPreferenceKey = "reader.urduNastaliq"

@@ -35,6 +35,19 @@ targets:
       - path: DarulIrfanApp
         excludes:
           - "**/*.md"
+    preBuildScripts:
+      # The Urdu interface font is kept out of the public repository and laid
+      # over each build host's checkout. No build is made without it.
+      - name: Urdu interface font present
+        basedOnDependencyAnalysis: false
+        inputFiles:
+          - $(SRCROOT)/DarulIrfanApp/Resources/Fonts/JameelNooriNastaleeq.ttf
+        script: |
+          FONT="${SRCROOT}/DarulIrfanApp/Resources/Fonts/JameelNooriNastaleeq.ttf"
+          if [ ! -s "$FONT" ]; then
+            echo "error: DarulIrfanApp/Resources/Fonts/JameelNooriNastaleeq.ttf is missing: copy it from the private assets before building."
+            exit 1
+          fi
     dependencies:
       - package: RealtimeKit
       - package: Adhan

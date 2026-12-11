@@ -15,7 +15,7 @@ struct AppearanceSettingsView: View {
         List {
             themeSection
             readerScaleSection
-            if AppFonts.appleNastaliqName != nil {
+            if AppFonts.interfaceUrduName != nil {
                 urduLetteringSection
             }
         }
@@ -86,7 +86,7 @@ struct AppearanceSettingsView: View {
 
     // MARK: - Urdu lettering
 
-    /// Offered only where Apple's own Nastaliq is on the device.
+    /// Offered wherever a Nastaliq face is there for the interface.
     private var urduLetteringSection: some View {
         Section {
             Toggle(isOn: $urduNastaliq) {

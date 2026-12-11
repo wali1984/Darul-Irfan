@@ -18,7 +18,7 @@ private struct DIInterfaceTypography: ViewModifier {
 
     private var font: Font {
         guard urdu, nastaliq,
-              let name = AppFonts.appleNastaliqName else {
+              let name = AppFonts.interfaceUrduName else {
             let base = scaledSize.map { Font.system(size: $0, design: design) }
                 ?? Font.system(style, design: design)
             return weight.map { base.weight($0) } ?? base
@@ -40,8 +40,10 @@ private struct DIInterfaceTypography: ViewModifier {
         // Use the standard point size here; Font.custom applies Dynamic Type once.
         let size = UIFont.preferredFont(forTextStyle: uiStyle,
             compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)).pointSize
-        let result = scaledSize.map { Font.custom(name, fixedSize: $0) }
-            ?? Font.custom(name, size: size, relativeTo: style)
+        // The interface face's own size (Jameel Noori is set larger, see
+        // `AppFonts.interfaceUrduSize`).
+        let result = scaledSize.map { Font.custom(name, fixedSize: AppFonts.interfaceUrduSize($0)) }
+            ?? Font.custom(name, size: AppFonts.interfaceUrduSize(size), relativeTo: style)
         if let weight { return result.weight(weight) }
         return style == .headline ? result.weight(.semibold) : result
     }

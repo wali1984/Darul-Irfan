@@ -1,3 +1,8 @@
+# The Urdu interface font (Jameel Noori Nastaleeq): licensed for the apps,
+# not for this public repository. Laid over each build host's checkout from
+# its private assets; the build fails without it (project.yml).
+DarulIrfanApp/Resources/Fonts/JameelNooriNastaleeq.ttf
+
 # Xcode
 *.xcodeproj/
 !*.xcodeproj/project.pbxproj.keep
