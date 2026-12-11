@@ -196,7 +196,10 @@ struct DINightGround: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        if colorScheme == .dark {
+        if colorScheme == .dark, AppLookStore.shared.look.blackNight {
+            DIBlackGround()
+                .background(Color.black)
+        } else if colorScheme == .dark {
             GeometryReader { proxy in
                 let mid = min(0.95, 600 / max(proxy.size.height, 1))
                 LinearGradient(

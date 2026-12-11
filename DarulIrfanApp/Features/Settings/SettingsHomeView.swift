@@ -15,6 +15,8 @@ enum SettingsEntry: String, CaseIterable, Identifiable {
     case location
     case prayerCalculation
     case notifications
+    /// The app's themes (owner, 11 December 2026).
+    case themes
     case appearance
     case widgets
     case hijriCalendar
@@ -32,6 +34,7 @@ enum SettingsEntry: String, CaseIterable, Identifiable {
         case .location: return "Location"
         case .prayerCalculation: return "Prayer calculation"
         case .notifications: return "Notifications"
+        case .themes: return "Themes"
         case .appearance: return "Appearance"
         case .widgets: return "Widgets"
         case .hijriCalendar: return "Hijri Calendar"
@@ -49,6 +52,7 @@ enum SettingsEntry: String, CaseIterable, Identifiable {
         case .location: return "location.fill"
         case .prayerCalculation: return "clock.fill"
         case .notifications: return "bell.fill"
+        case .themes: return "paintpalette.fill"
         case .appearance: return "circle.lefthalf.filled"
         case .widgets: return "square.grid.2x2.fill"
         case .hijriCalendar: return "moon.stars.fill"
@@ -115,6 +119,10 @@ struct SettingsList: View {
         case .notifications:
             SettingsRowLink(entry: entry, value: Text("All in one place")) {
                 NotificationSettingsView(dependencies: dependencies, appState: appState, halqahNotices: halqahNotices)
+            }
+        case .themes:
+            SettingsRowLink(entry: entry, value: Text(LocalizedStringKey(AppLookStore.shared.look.title))) {
+                ThemesView()
             }
         case .appearance:
             SettingsRowLink(entry: entry, value: themeValue) {

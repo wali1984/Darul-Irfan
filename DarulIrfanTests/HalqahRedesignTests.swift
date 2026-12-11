@@ -38,6 +38,7 @@ final class HalqahRedesignTests: XCTestCase {
             "Location",
             "Prayer calculation",
             "Notifications",
+            "Themes",
             "Appearance",
             "Widgets",
             "Hijri Calendar",

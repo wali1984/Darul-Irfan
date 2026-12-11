@@ -24,7 +24,9 @@ enum TodayPalette {
     /// Arabic set back a step, as the hadith's original.
     static let arabicSoft = dynamic(light: 0x4A4438, dark: 0xCFC6B2)
     /// The glass under cards and lists.
-    static let glassFill = dynamic(light: 0xFCFAF3, dark: 0xFFFFFF, lightAlpha: 0.72, darkAlpha: 0.07)
+    static var glassFill: Color { AppLookStore.shared.look.blackNight ? emeraldGlass : whiteGlass }
+    private static let whiteGlass = dynamic(light: 0xFCFAF3, dark: 0xFFFFFF, lightAlpha: 0.72, darkAlpha: 0.07)
+    private static let emeraldGlass = dynamic(light: 0xFCFAF3, dark: 0x08463A, lightAlpha: 0.72, darkAlpha: 0.85)
     /// The glass's bright edge.
     static let glassEdge = dynamic(light: 0xFFFFFF, dark: 0xFFFFFF, lightAlpha: 0.85, darkAlpha: 0.14)
     /// The daily card's paper, top and bottom.

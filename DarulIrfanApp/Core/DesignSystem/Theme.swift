@@ -49,7 +49,10 @@ enum DIColor {
     /// The site's true gold; highlights, dividers, current-prayer marker, accents.
     static let accent = Color(light: 0xC6A253, dark: 0xE0B75F)
     /// Warm cream app background (matches the site cream).
-    static let background = Color(light: 0xF2EFE7, dark: 0x05302A)
+    /// Black at night in the themes, emerald in the full picture.
+    static var background: Color { AppLookStore.shared.look.blackNight ? blackNightBackground : emeraldNightBackground }
+    private static let blackNightBackground = Color(light: 0xF2EFE7, dark: 0x000000)
+    private static let emeraldNightBackground = Color(light: 0xF2EFE7, dark: 0x05302A)
     /// Warm paper card surface.
     static let surface = Color(light: 0xFCFAF3, dark: 0x08463A)
     /// Sandstone surface, for hero panels and elevated devotional cards.

@@ -48,6 +48,8 @@ struct TodayHeroView: View {
     @ScaledMetric(relativeTo: .title2) private var urduWordmarkSize: CGFloat = 24
     private var readsUrdu: Bool { DIBrand.readsUrdu(locale) }
     private var ink: TodaySceneInk { TodaySceneInk(colorScheme) }
+    /// The theme chosen under More > Themes.
+    private var look: AppLook { AppLookStore.shared.look }
 
     private var timeZone: TimeZone {
         appState.activePlace?.timeZone ?? .current
@@ -61,7 +63,8 @@ struct TodayHeroView: View {
     /// The painting runs 5 pt past each side of the screen (the page's
     /// margin is 16 pt).
     private static let space = "today.top"
-    private var paintingWidth: CGFloat { width + 2 * (DISpacing.md + 5) }
+    /// On a card it runs to the card's own edges.
+    private var paintingWidth: CGFloat { look.hasCard ? width : width + 2 * (DISpacing.md + 5) }
     private var paintingHeight: CGFloat { paintingWidth / TodayMarkazPainting.aspect }
 
     var body: some View {
@@ -75,9 +78,23 @@ struct TodayHeroView: View {
                 header(at: context.date)
                 dateLine
                     .padding(.top, 14)
-                sky(period: period)
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minY } action: { skyTop = $0 }
-                    .padding(.top, readsUrdu ? 8 : 12)
+                switch look {
+                case .fullPicture:
+                    sky(period: period)
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minY } action: { skyTop = $0 }
+                        .padding(.top, readsUrdu ? 8 : 12)
+                case .markazCard:
+                    cardPainting(period: period)
+                case .emeraldVerse:
+                    verseLine(night: ink.dark)
+                        .padding(.top, 4)
+                    TodayStarRule(color: ink.gold)
+                        .padding(.vertical, 12)
+                case .plainCard, .emerald:
+                    TodayStarRule(color: ink.gold)
+                        .padding(.top, look == .emerald ? 12 : 2)
+                        .padding(.bottom, look == .emerald ? 24 : 12)
+                }
                 if !viewModel.hasLoaded {
                     ProgressView()
                         .tint(ink.ink)
@@ -113,7 +130,8 @@ struct TodayHeroView: View {
                         schedule: schedule,
                         featured: focus?.prayer,
                         featuredIsNow: focus?.isNow ?? false,
-                        fraction: focus.map { Self.fraction(of: $0, now: now, viewModel: viewModel) } ?? 0
+                        fraction: focus.map { Self.fraction(of: $0, now: now, viewModel: viewModel) } ?? 0,
+                        onCard: look.hasCard
                     ) {
                         footer
                     }
@@ -131,11 +149,18 @@ struct TodayHeroView: View {
                         .padding(.top, 10)
                 }
             }
+            .padding(.horizontal, look.hasCard ? 12 : 0)
+            .padding(.top, look.hasCard ? 14 : 0)
+            .padding(.bottom, look.hasCard ? 4 : 0)
             .frame(maxWidth: .infinity)
             .background(alignment: .top) {
-                TodaySceneBand(period: period, paintingTop: skyTop, paintingHeight: paintingHeight)
-                    .frame(width: paintingWidth)
-                    .animation(reduceMotion ? nil : .easeInOut(duration: 1.2), value: period)
+                if look.hasCard {
+                    TodayLookCard()
+                } else if look == .fullPicture {
+                    TodaySceneBand(period: period, paintingTop: skyTop, paintingHeight: paintingHeight)
+                        .frame(width: paintingWidth)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 1.2), value: period)
+                }
             }
             .coordinateSpace(.named(Self.space))
             .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.55, dampingFraction: 0.86), value: focus.map(Self.identity(of:)))
@@ -253,7 +278,47 @@ struct TodayHeroView: View {
     /// margins, with the Silsila's verse in its sky (no reference, owner).
     /// The prayer starts at 0.82 of the painting's height.
     private func sky(period: PrayerTheme.Period) -> some View {
-        let verse = TodaySkyVerseStyle(night: period.isNight)
+        verseLine(night: period.isNight)
+            .padding(.top, 10)
+            .frame(minHeight: paintingHeight * 0.82, alignment: .top)
+            .background(alignment: .top) {
+                TodayMarkazPainting(period: period)
+                    .frame(width: paintingWidth, height: paintingHeight)
+                    .id(period)
+                    .transition(.opacity)
+            }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 1.2), value: period)
+    }
+
+    /// The painting on the card, to its edges, its top and foot fading into
+    /// the card; the prayer starts under the Markaz.
+    private func cardPainting(period: PrayerTheme.Period) -> some View {
+        Color.clear
+            .frame(height: paintingHeight * 0.9)
+            .frame(maxWidth: .infinity)
+            .background(alignment: .top) {
+                TodayMarkazPainting(period: period)
+                    .frame(width: paintingWidth, height: paintingHeight)
+                    .mask(
+                        LinearGradient(
+                            stops: [
+                                .init(color: .clear, location: 0),
+                                .init(color: .black, location: 0.28),
+                                .init(color: .black, location: 0.74),
+                                .init(color: .clear, location: 0.98)
+                            ],
+                            startPoint: .top, endPoint: .bottom)
+                    )
+                    .id(period)
+                    .transition(.opacity)
+            }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 1.2), value: period)
+            .accessibilityHidden(true)
+    }
+
+    /// The Silsila's verse, inked for a night or a day ground.
+    private func verseLine(night: Bool) -> some View {
+        let verse = TodaySkyVerseStyle(night: night)
         return Text(DIBrand.anchorVerseArabic)
             .font(DIFont.quranArabic())
             .lineSpacing(10)
@@ -264,15 +329,6 @@ struct TodayHeroView: View {
             .shadow(color: verse.shade.opacity(0.5), radius: 5, y: 1)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
-            .padding(.top, 10)
-            .frame(minHeight: paintingHeight * 0.82, alignment: .top)
-            .background(alignment: .top) {
-                TodayMarkazPainting(period: period)
-                    .frame(width: paintingWidth, height: paintingHeight)
-                    .id(period)
-                    .transition(.opacity)
-            }
-            .animation(reduceMotion ? nil : .easeInOut(duration: 1.2), value: period)
     }
 
     // MARK: - The prayer the page shows
@@ -298,6 +354,13 @@ struct TodayHeroView: View {
     private func nowRow(_ focus: PrayerFocus, now: Date) -> some View {
         let end = focus.windowEnd ?? focus.prayer.time
         return VStack(spacing: readsUrdu ? 4 : 6) {
+            if look != .fullPicture {
+                Text("Current prayer")
+                    .diInterfaceFont(.footnote, weight: .medium, scaledSize: readsUrdu ? nil : 13)
+                    .tracking(readsUrdu ? 0 : 2.6)
+                    .textCase(readsUrdu ? nil : .uppercase)
+                    .foregroundStyle(ink.soft)
+            }
             nameRow(focus.prayer)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("today.prayer-focus.now")
@@ -310,7 +373,7 @@ struct TodayHeroView: View {
                 .minimumScaleFactor(0.6)
                 .accessibilityHidden(true)
             progressLine(fraction: focus.windowProgress(at: now), halfMark: true)
-            Text("Ends \(viewModel.timeText(end))")
+            endsText(end, now: now)
                 .diInterfaceFont(.caption, weight: .medium, scaledSize: readsUrdu ? nil : 12.5)
                 .foregroundStyle(ink.soft)
                 .padding(.top, 4)
@@ -340,6 +403,16 @@ struct TodayHeroView: View {
             .padding(.top, readsUrdu ? 14 : 10)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 6)
+    }
+
+    /// When the window ends; a window that runs past midnight says tomorrow.
+    private func endsText(_ end: Date, now: Date) -> Text {
+        guard look != .fullPicture else { return Text("Ends \(viewModel.timeText(end))") }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar.isDate(end, inSameDayAs: now)
+            ? Text("Ends at \(viewModel.timeText(end))")
+            : Text("Ends tomorrow at \(viewModel.timeText(end))")
     }
 
     /// Next: the next prayer, its countdown and the line of the wait, and the
@@ -729,6 +802,8 @@ struct TodayHeroPrayerChips<Footer: View>: View {
     var featuredIsNow = false
     /// How far through its window (Now) or its wait (Next) the page's prayer is.
     var fraction: Double = 0
+    /// On the theme's card: no glass of its own, a hairline above instead.
+    var onCard = false
     @ViewBuilder var footer: () -> Footer
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
@@ -761,7 +836,7 @@ struct TodayHeroPrayerChips<Footer: View>: View {
         .padding(.top, 10)
         .padding(.horizontal, 8)
         .padding(.bottom, 6)
-        .modifier(TodayStripGlass(dark: ink.dark))
+        .modifier(TodayStripGlass(dark: ink.dark, bare: onCard))
     }
 
     /// The index (0 to 4) of the page's prayer among the five.
@@ -889,10 +964,23 @@ private struct TodayStripHalo: View {
 /// by day, with a highlight along its top.
 private struct TodayStripGlass: ViewModifier {
     let dark: Bool
+    var bare = false
 
+    @ViewBuilder
     func body(content: Content) -> some View {
+        if bare {
+            content
+                .overlay(alignment: .top) {
+                    Rectangle().fill(TodaySceneInk(dark ? .dark : .light).track).frame(height: 1).accessibilityHidden(true)
+                }
+        } else {
+            glass(content)
+        }
+    }
+
+    private func glass(_ content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
-        content
+        return content
             .background {
                 ZStack {
                     shape.fill(.ultraThinMaterial).opacity(dark ? 0.35 : 0.8)

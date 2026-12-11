@@ -398,6 +398,8 @@ private struct ReadyRootView: View {
             HalqahAuditFixture()
         } else if ProcessInfo.processInfo.arguments.contains("--uitesting-personal-history") {
             PersonalZikrHistoryAuditFixture()
+        } else if ProcessInfo.processInfo.arguments.contains("--uitesting-themes") {
+            NavigationStack { ThemesView() }
         } else {
             RootView(dependencies: dependencies, appState: appState)
         }

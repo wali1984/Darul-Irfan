@@ -292,11 +292,13 @@ struct TodayGlassCircle<Label: View>: View {
     @ViewBuilder var label: () -> Label
 
     var body: some View {
+        // Cream in the themes, by day and night; glass in the full picture.
+        let solid = AppLookStore.shared.look != .fullPicture
         label()
             .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(ink.ink)
+            .foregroundStyle(solid ? Color(hex: 0x0B3D2C) : ink.ink)
             .frame(width: size, height: size)
-            .background(Circle().fill(ink.glassFill))
+            .background(Circle().fill(solid ? Color(hex: 0xFBF6EC) : ink.glassFill))
             .background(Circle().fill(.ultraThinMaterial).opacity(ink.dark ? 0.35 : 0.6))
             .overlay(Circle().stroke(ink.glassEdge, lineWidth: 1))
             .shadow(color: Color.black.opacity(ink.dark ? 0.25 : 0.08), radius: 8, y: 4)

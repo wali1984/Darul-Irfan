@@ -78,9 +78,13 @@ struct PrayerTabView: View {
             // pattern and turning octagram; the painting's own colours run
             // behind Today's top (TodayHeroView).
             .background {
-                ZStack {
-                    TodayMarkazGround()
-                    TodayPageGlow()
+                if AppLookStore.shared.look == .fullPicture {
+                    ZStack {
+                        TodayMarkazGround()
+                        TodayPageGlow()
+                    }
+                } else {
+                    TodayLookGround(look: AppLookStore.shared.look)
                 }
             }
             .diScreenBackground()

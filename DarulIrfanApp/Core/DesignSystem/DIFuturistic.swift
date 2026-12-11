@@ -196,7 +196,10 @@ struct DINightGlass: ViewModifier {
                 .background(
                     shape
                         .fill(LinearGradient(
-                            colors: [Color.white.opacity(0.10), Color.white.opacity(0.04)],
+                            // Emerald on the themes' black pages, white glass on the emerald ones.
+                            colors: AppLookStore.shared.look.blackNight
+                                ? [Color(hex: 0x08463A), Color(hex: 0x042E27)]
+                                : [Color.white.opacity(0.10), Color.white.opacity(0.04)],
                             startPoint: UnitPoint(x: 0.41, y: 0),
                             endPoint: UnitPoint(x: 0.59, y: 1)))
                         .shadow(color: Color.black.opacity(0.40), radius: 16, y: 10)
