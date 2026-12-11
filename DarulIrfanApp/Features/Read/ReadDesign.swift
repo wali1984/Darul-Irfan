@@ -309,7 +309,8 @@ struct ReadChipToggle<Item: Hashable>: View {
             }
         }
         .padding(3)
-        .background(Capsule(style: .continuous).fill(ReadPalette.chipTrack))
+        // The glass of the Hadith and Books cards (owner, 11 December 2026).
+        .readGlassList(cornerRadius: 27)
     }
 
     private func segment(_ item: Item) -> some View {
@@ -376,6 +377,108 @@ struct ReadFindField: View {
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 44)
-        .background(Capsule(style: .continuous).fill(ReadPalette.chipTrack))
+        .readGlassList(cornerRadius: 22)
+    }
+}
+
+// MARK: - Makkah and Madinah
+
+/// Where a surah was revealed, as a small glass pill: the Kaaba for Makkah,
+/// the Green Dome with its minaret for Madinah (owner, 11 December 2026),
+/// drawn at the height of the words beside them.
+struct RevelationPlaceMark: View {
+    let place: QuranSurah.RevelationPlace
+    @ScaledMetric(relativeTo: .caption) private var iconSize: CGFloat = 13
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var tint: Color { place == .makkah ? ReadPalette.makkahInk : ReadPalette.madinahInk }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Group {
+                if place == .makkah { KaabaGlyph() } else { GreenDomeGlyph() }
+            }
+            .frame(width: iconSize, height: iconSize)
+            .accessibilityHidden(true)
+            Text(place == .makkah ? String(localized: "Makkah") : String(localized: "Madinah"))
+                .diInterfaceFont(.caption, weight: .semibold)
+                .foregroundStyle(tint)
+        }
+        .padding(.leading, 6)
+        .padding(.trailing, DISpacing.sm)
+        .padding(.vertical, DISpacing.xs)
+        .background(
+            Capsule(style: .continuous)
+                .fill(LinearGradient(colors: [tint.opacity(colorScheme == .dark ? 0.24 : 0.16), tint.opacity(0.08)],
+                                     startPoint: .top, endPoint: .bottom))
+        )
+        .overlay(
+            Capsule(style: .continuous)
+                .strokeBorder(LinearGradient(colors: [Color.white.opacity(colorScheme == .dark ? 0.28 : 0.85), tint.opacity(0.25)],
+                                             startPoint: .top, endPoint: .bottom), lineWidth: 0.8)
+        )
+    }
+}
+
+/// The Kaaba: the black cube, its gold band and its door.
+private struct KaabaGlyph: View {
+    var body: some View {
+        GeometryReader { proxy in
+            let w = proxy.size.width, h = proxy.size.height
+            let body = CGRect(x: w * 0.12, y: h * 0.14, width: w * 0.76, height: h * 0.78)
+            ZStack(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: w * 0.08)
+                    .fill(LinearGradient(colors: [Color(hex: 0x3A3A36), Color(hex: 0x0E0E0C)], startPoint: .top, endPoint: .bottom))
+                    .frame(width: body.width, height: body.height)
+                    .offset(x: body.minX, y: body.minY)
+                Rectangle()
+                    .fill(LinearGradient(colors: [Color(hex: 0xF3D88E), Color(hex: 0xC6A253)], startPoint: .leading, endPoint: .trailing))
+                    .frame(width: body.width, height: max(1, h * 0.12))
+                    .offset(x: body.minX, y: body.minY + body.height * 0.22)
+                RoundedRectangle(cornerRadius: w * 0.03)
+                    .fill(Color(hex: 0xE0B75F))
+                    .frame(width: body.width * 0.22, height: body.height * 0.34)
+                    .offset(x: body.minX + body.width * 0.62, y: body.maxY - body.height * 0.40)
+            }
+        }
+    }
+}
+
+/// The Prophet's Mosque: the Green Dome on its drum, and a minaret beside it.
+private struct GreenDomeGlyph: View {
+    var body: some View {
+        Canvas { context, size in
+            let w = size.width, h = size.height
+            let green = GraphicsContext.Shading.linearGradient(
+                Gradient(colors: [Color(hex: 0x4FC08D), Color(hex: 0x14794F)]),
+                startPoint: CGPoint(x: 0, y: h * 0.2), endPoint: CGPoint(x: 0, y: h))
+            let gold = GraphicsContext.Shading.color(Color(hex: 0xE0B75F))
+            // The minaret, at the left.
+            context.fill(Path(CGRect(x: w * 0.08, y: h * 0.18, width: w * 0.13, height: h * 0.80)), with: .color(Color(hex: 0xEDE3CF)))
+            context.fill(Path(ellipseIn: CGRect(x: w * 0.065, y: h * 0.06, width: w * 0.16, height: h * 0.16)), with: green)
+            // The drum and the dome.
+            context.fill(Path(CGRect(x: w * 0.30, y: h * 0.62, width: w * 0.62, height: h * 0.36)), with: .color(Color(hex: 0xEDE3CF)))
+            var dome = Path()
+            dome.move(to: CGPoint(x: w * 0.32, y: h * 0.64))
+            dome.addQuadCurve(to: CGPoint(x: w * 0.61, y: h * 0.20), control: CGPoint(x: w * 0.32, y: h * 0.24))
+            dome.addQuadCurve(to: CGPoint(x: w * 0.90, y: h * 0.64), control: CGPoint(x: w * 0.90, y: h * 0.24))
+            dome.closeSubpath()
+            context.fill(dome, with: green)
+            // The finial.
+            context.fill(Path(CGRect(x: w * 0.595, y: h * 0.02, width: w * 0.03, height: h * 0.2)), with: gold)
+        }
+    }
+}
+
+/// A card in the glass of the Hadith and Books lists (owner, 11 December
+/// 2026): the surah's title and its Basmala.
+struct ReadGlassCard<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        content()
+            .padding(DISpacing.md)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .readGlassList(cornerRadius: DIRadius.lg)
     }
 }

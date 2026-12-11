@@ -473,7 +473,7 @@ struct SurahReaderView: View {
     }
 
     private var surahHeader: some View {
-        DICard {
+        ReadGlassCard {
             VStack(spacing: DISpacing.sm) {
                 Text(viewModel.surah.nameArabic)
                     .font(DIFont.quranArabic(scale: 1.15))
@@ -484,11 +484,7 @@ struct SurahReaderView: View {
                     .foregroundStyle(DIColor.textPrimary)
                     .diWholeInk()
                 HStack(spacing: DISpacing.sm) {
-                    DIPillBadge(
-                        text: revelationPlaceName,
-                        color: viewModel.surah.revelationPlace == .makkah ? DIColor.primary : DIColor.accent,
-                        foreground: viewModel.surah.revelationPlace == .makkah ? DIColor.actionForeground : DIColor.textPrimary
-                    )
+                    RevelationPlaceMark(place: viewModel.surah.revelationPlace)
                     Text("\(viewModel.surah.ayahCount) ayahs")
                         .diInterfaceFont(.caption)
                         .foregroundStyle(DIColor.textMuted)
@@ -524,7 +520,7 @@ struct SurahReaderView: View {
     @ViewBuilder
     private var bismillahHeader: some View {
         if let text = viewModel.bismillahText {
-            DICard {
+            ReadGlassCard {
                 Text(verbatim: text)
                     .font(DIFont.quranArabic(scale: appState.settings.readerFontScale.rawValue))
                     .foregroundStyle(DIColor.scripture)
@@ -537,12 +533,6 @@ struct SurahReaderView: View {
         }
     }
 
-    private var revelationPlaceName: String {
-        switch viewModel.surah.revelationPlace {
-        case .makkah: return String(localized: "Makkah")
-        case .madinah: return String(localized: "Madinah")
-        }
-    }
 
     // MARK: - Listen
 
@@ -581,6 +571,10 @@ struct SurahReaderView: View {
     /// surah or juz (para) - from the top, or from any ayah's play button.
     /// A deep emerald player with a gold play control, so it stands out from
     /// the text cards around it.
+    /// The listen card's controls are drawn for the dark glass at night and
+    /// the cream glass by day.
+    private var listenOnDark: Bool { colorScheme == .dark }
+
     private var listenBar: some View {
         let isHere = player.isActive(inSurah: viewModel.surah.id)
         let isPlaying = player.isPlaying && isHere
@@ -610,10 +604,10 @@ struct SurahReaderView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Listen")
                         .diInterfaceFont(.headline)
-                        .foregroundStyle(DIColor.onPrimary)
+                        .foregroundStyle(DIColor.textPrimary)
                     Text(listenSubtitle)
                         .diInterfaceFont(.caption)
-                        .foregroundStyle(DIColor.onPrimary.opacity(0.75))
+                        .foregroundStyle(DIColor.textMuted)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -621,7 +615,7 @@ struct SurahReaderView: View {
                     if isPlaying {
                         Image(systemName: "waveform")
                             .diInterfaceFont(.title3)
-                            .foregroundStyle(DIColor.goldGlow)
+                            .foregroundStyle(ReadPalette.goldLine)
                             .symbolEffect(.variableColor.iterative, isActive: !reduceMotion)
                     }
                     Button {
@@ -629,9 +623,9 @@ struct SurahReaderView: View {
                     } label: {
                         Image(systemName: "stop.fill")
                             .diInterfaceFont(.footnote, weight: .bold)
-                            .foregroundStyle(DIColor.onPrimary)
+                            .foregroundStyle(DIColor.textPrimary)
                             .frame(width: 48, height: 48)
-                            .background(Circle().fill(DIColor.onPrimary.opacity(0.14)))
+                            .background(Circle().fill(DIColor.textPrimary.opacity(0.10)))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("Stop"))
@@ -655,13 +649,13 @@ struct SurahReaderView: View {
                         }
                     },
                     selection: Binding(get: { effectiveContent }, set: { listenContent = $0 }),
-                    onDark: true
+                    onDark: listenOnDark
                 )
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text("Play to the end of")
                     .diInterfaceFont(.caption, weight: .semibold)
-                    .foregroundStyle(DIColor.onPrimary.opacity(0.75))
+                    .foregroundStyle(DIColor.textMuted)
                 DISegmentedControl(
                     items: QuranListenScope.allCases,
                     title: { scope in
@@ -673,22 +667,14 @@ struct SurahReaderView: View {
                         }
                     },
                     selection: $listenScope,
-                    onDark: true
+                    onDark: listenOnDark
                 )
             }
         }
         .padding(DISpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: DIRadius.lg, style: .continuous)
-                .fill(DIGradient.emerald)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: DIRadius.lg, style: .continuous)
-                .stroke(DIGradient.goldSheen, lineWidth: 1)
-                .opacity(0.75)
-        )
-        .shadow(color: DIColor.primaryDeep.opacity(0.35), radius: 14, x: 0, y: 8)
+        // The glass of the Hadith and Books cards (owner, 11 December 2026).
+        .readGlassList(cornerRadius: DIRadius.lg)
         .onChange(of: listenContent) { if isHere { player.stop() } }
         .onChange(of: listenScope) { if isHere { player.stop() } }
         // Another tab, language or display shows another translation: a

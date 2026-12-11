@@ -401,10 +401,7 @@ private struct SurahRow: View {
                         .foregroundStyle(DIColor.textMuted)
                 }
                 HStack(spacing: 6) {
-                    DIPillBadge(
-                        text: revelationPlaceName,
-                        color: surah.revelationPlace == .makkah ? ReadPalette.makkahInk : ReadPalette.madinahInk
-                    )
+                    RevelationPlaceMark(place: surah.revelationPlace)
                     Text("\(surah.ayahCount) ayahs")
                         .diInterfaceFont(.caption)
                         .foregroundStyle(DIColor.textMuted)
@@ -435,12 +432,6 @@ private struct SurahRow: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var revelationPlaceName: String {
-        switch surah.revelationPlace {
-        case .makkah: return String(localized: "Makkah")
-        case .madinah: return String(localized: "Madinah")
-        }
-    }
 }
 
 // MARK: - Parahs
