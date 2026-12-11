@@ -124,29 +124,34 @@ enum DIHaptics {
 
 // MARK: - Steady turning
 
-/// Turns an ornament at an even pace, its angle read from the clock at every
-/// frame. An endless `withAnimation` rotation could be caught up in another
-/// animation of the page it stands on (the prayer card's spring, a theme or
-/// day-to-night change) and then spin wildly until the app was started again
-/// (owner, 11 December 2026); an angle that is only the time of day cannot.
-/// Still under Reduce Motion, and while `active` is false.
+/// Turns an ornament at an even pace. The turn is one endless animation of
+/// its own, started once; every other animation of the page (the prayer
+/// card's spring, a theme or day-to-night change) is kept off it, so it can
+/// never be caught up in one and spin wildly (owner, 11 December 2026: the
+/// squares behind the prayer times sometimes raced until the app was started
+/// again). The system animates it, as before: an angle redrawn from the clock
+/// at every frame doubled the work on the Zikr page (measured 11 December
+/// 2026 on the iPhone 17 simulator: 24% of a core against 13%) and warmed the
+/// phone. Still under Reduce Motion, and while `active` is false.
 private struct DISteadyTurn: ViewModifier {
     let period: Double
     let active: Bool
     /// Where it stands still, and where each turn starts.
     let start: Double
+    @State private var turning = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var on: Bool { turning && active && !reduceMotion }
+
     func body(content: Content) -> some View {
-        if active && !reduceMotion {
-            TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
-                content
-                    .rotationEffect(.degrees(start + DISteadyAngle.degrees(at: context.date, period: period)))
-                    .transaction { $0.animation = nil }
-            }
-        } else {
-            content.rotationEffect(.degrees(start))
-        }
+        content
+            .rotationEffect(.degrees(start + (on ? 360 : 0)))
+            .animation(on ? .linear(duration: max(period, 1)).repeatForever(autoreverses: false) : nil, value: on)
+            // Applied first, from the page down: whatever animation the page
+            // is running stops here, and only the turn's own reaches it.
+            .transaction { $0.animation = nil }
+            .onAppear { turning = true }
+            .onDisappear { turning = false }
     }
 }
 
