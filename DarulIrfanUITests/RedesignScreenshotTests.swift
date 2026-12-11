@@ -653,21 +653,27 @@ final class RedesignScreenshotTests: XCTestCase {
 
     /// The pages the books' layout pass changed (BookFormattingPassTests), each
     /// opened where "Keep reading" leaves it: a front page set centred, a
-    /// quotation over its translation, a row of stars as a section break with
+    /// quotation over its translation (numbered ones too, the confirmed in the
+    /// Qur'an face), a quotation cut where the book leaves words out, a row of stars as a section break with
     /// a poem's title over its verse, a long verse line in halves, and a
     /// translated speech's credit in Urdu and English. The app is opened anew
     /// for each, told (in the arguments' defaults) which work was read last and
     /// at which page.
     private func bookFormatTour() {
         let opening = app.launchArguments
-        let pages: [(item: String, page: Int?, name: String)] = [
-            ("uploads-books-naqoosh-e-haq", 3, "front-page"),
-            ("uploads-books-tareeq-e-saluk-fi-adab-e-shayuk", 162, "pairs"),
-            ("uploads-books-tareeq-e-saluk-fi-adab-e-shayuk", 16, "pairs-two"),
-            ("uploads-books-rah-nawerd-e-shauk-2", 168, "breaks-verse"),
-            ("book-ocr-dil-darwaza", 9, "verse-halves"),
-            ("what-is-tasawwuf-ur", nil, "credit-urdu"),
-            ("what-is-tasawwuf", nil, "credit-english"),
+        let pages: [(item: String, page: Int?, name: String, scrolls: Int)] = [
+            ("uploads-books-naqoosh-e-haq", 3, "front-page", 2),
+            ("uploads-books-tareeq-e-saluk-fi-adab-e-shayuk", 162, "pairs", 2),
+            ("uploads-books-tareeq-e-saluk-fi-adab-e-shayuk", 16, "pairs-two", 2),
+            // Numbered pairs: the mushaf confirms the first two quotations
+            // (in the Qur'an face, their "1-" in the pair's), not the third.
+            ("uploads-books-tareeq-e-saluk-fi-adab-e-shayuk", 62, "pairs-numbered", 2),
+            // A quotation cut where the book leaves words out, at the page's end.
+            ("asrar-2-ur", 61, "elided-dots", 4),
+            ("uploads-books-rah-nawerd-e-shauk-2", 168, "breaks-verse", 2),
+            ("book-ocr-dil-darwaza", 9, "verse-halves", 2),
+            ("what-is-tasawwuf-ur", nil, "credit-urdu", 2),
+            ("what-is-tasawwuf", nil, "credit-english", 2),
         ]
         for entry in pages {
             app.terminate()
@@ -705,7 +711,7 @@ final class RedesignScreenshotTests: XCTestCase {
                 pause(6)
             }
             shot(entry.name)
-            scrollShots(entry.name, count: 2)
+            scrollShots(entry.name, count: entry.scrolls)
         }
     }
 
