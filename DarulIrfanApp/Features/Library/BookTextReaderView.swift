@@ -769,10 +769,18 @@ struct FormattedBookPage: View {
             .wholeInkIfRightToLeft(rightToLeft)
     }
 
+    /// The Qur'an face's size in a pair's quotation, as a share of its own
+    /// (27). At one size that face draws its letters about a quarter shorter
+    /// than the pair's Nastaliq (17). At 21.3 they stand as tall as the
+    /// pair's own letters, so a confirmed quotation looks no smaller than one
+    /// that is not. Prose keeps 0.72: there the quotation runs inside the
+    /// sentence.
+    private static let pairQuoteScale = 0.79
+
     /// A pair's quotation whose words, `quote` in UTF-16, the mushaf
-    /// confirms: they are in the Qur'an face at the size a quotation in prose
-    /// has, a list's mark before them and a citation after them in the
-    /// pair's own face.
+    /// confirms: they are in the Qur'an face, as tall as the pair's own
+    /// letters (`pairQuoteScale`), a list's mark before them and a citation
+    /// after them in the pair's own face.
     private func quotedPairLine(_ text: String, quote: Range<Int>) -> some View {
         let rightToLeft = isRightToLeft(text)
         let lower = String.Index(utf16Offset: quote.lowerBound, in: text)
@@ -781,8 +789,8 @@ struct FormattedBookPage: View {
         let drawn = shown(pieces, rightToLeft: rightToLeft)
         let urduSize: Double? = rightToLeft ? 1 : nil
         let line = words(drawn[0], urduSize: urduSize)
-            + Text.mushaf(verbatim: drawn[1], scale: 0.72 * scale, showsSmallHighZero: place.showsSmallHighZero,
-                          stopsAtTheCarrier: place.stopsAtTheCarrier)
+            + Text.mushaf(verbatim: drawn[1], scale: Self.pairQuoteScale * scale,
+                          showsSmallHighZero: place.showsSmallHighZero, stopsAtTheCarrier: place.stopsAtTheCarrier)
             + words(drawn[2], urduSize: urduSize)
         return line
             .font(face(rightToLeft, size: 1))
