@@ -121,3 +121,47 @@ enum DIHaptics {
     static func soft() { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
     static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
 }
+
+// MARK: - Steady turning
+
+/// Turns an ornament at an even pace, its angle read from the clock at every
+/// frame. An endless `withAnimation` rotation could be caught up in another
+/// animation of the page it stands on (the prayer card's spring, a theme or
+/// day-to-night change) and then spin wildly until the app was started again
+/// (owner, 11 December 2026); an angle that is only the time of day cannot.
+/// Still under Reduce Motion, and while `active` is false.
+private struct DISteadyTurn: ViewModifier {
+    let period: Double
+    let active: Bool
+    /// Where it stands still, and where each turn starts.
+    let start: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        if active && !reduceMotion {
+            TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
+                content
+                    .rotationEffect(.degrees(start + DISteadyAngle.degrees(at: context.date, period: period)))
+                    .transaction { $0.animation = nil }
+            }
+        } else {
+            content.rotationEffect(.degrees(start))
+        }
+    }
+}
+
+enum DISteadyAngle {
+    /// 0 up to 360 over each `period` seconds of the clock.
+    static func degrees(at date: Date, period: Double) -> Double {
+        guard period > 0 else { return 0 }
+        let into = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period)
+        return (into < 0 ? into + period : into) / period * 360
+    }
+}
+
+extension View {
+    /// One turn every `period` seconds, for ever, and never faster.
+    func diSteadyTurn(period: Double, active: Bool = true, start: Double = 0) -> some View {
+        modifier(DISteadyTurn(period: period, active: active, start: start))
+    }
+}

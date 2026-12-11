@@ -92,7 +92,6 @@ struct DILivingSealMark: View {
     var diameter: CGFloat = 120
     var assetName: String = "BrandEmblem"
 
-    @State private var rotating = false
     @State private var breathing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -133,14 +132,11 @@ struct DILivingSealMark: View {
                     style: StrokeStyle(lineWidth: max(1.5, diameter * 0.018), lineCap: .round)
                 )
                 .frame(width: diameter * 1.10, height: diameter * 1.10)
-                .rotationEffect(.degrees(reduceMotion ? -35 : (rotating ? 325 : -35)))
+                .diSteadyTurn(period: 12, start: -35)
         }
         .frame(width: diameter * 1.22, height: diameter * 1.22)
         .onAppear {
             guard !reduceMotion else { return }
-            withAnimation(.linear(duration: 12).repeatForever(autoreverses: false)) {
-                rotating = true
-            }
             withAnimation(.easeInOut(duration: 2.8).repeatForever(autoreverses: true)) {
                 breathing = true
             }

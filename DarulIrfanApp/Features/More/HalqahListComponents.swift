@@ -312,21 +312,13 @@ struct HalqahTurningStar: View {
     var lineWidth: CGFloat = 1
     /// Seconds for one turn.
     var period: Double = 90
-    @State private var turning = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HalqahStarOutline()
             .stroke(color, lineWidth: lineWidth)
-            .rotationEffect(.degrees(turning ? 360 : 0))
+            .diSteadyTurn(period: period)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.linear(duration: period).repeatForever(autoreverses: false)) {
-                    turning = true
-                }
-            }
     }
 }
 

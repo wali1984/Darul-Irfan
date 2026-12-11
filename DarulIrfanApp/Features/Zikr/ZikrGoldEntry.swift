@@ -144,21 +144,13 @@ private struct ZikrGoldOrb<Glyph: View>: View {
 
 /// A small gold octagram turning slowly; still under Reduce Motion.
 private struct ZikrGoldTurningStar: View {
-    @State private var turning = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         DIOctagram(innerRatio: 0.5)
             .stroke(Color(hex: 0xE0B75F).opacity(0.7), lineWidth: 1)
-            .rotationEffect(.degrees(turning ? 360 : 0))
+            .diSteadyTurn(period: 40)
             // SwiftUI turns a rotation the other way in a right-to-left
             // layout; the star turns the same way in Urdu.
             .environment(\.layoutDirection, .leftToRight)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.linear(duration: 40).repeatForever(autoreverses: false)) {
-                    turning = true
-                }
-            }
     }
 }

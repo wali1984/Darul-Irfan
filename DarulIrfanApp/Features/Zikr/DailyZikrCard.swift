@@ -490,7 +490,6 @@ private struct OurSheikhEmblemRing: View {
     var diameter: CGFloat = 176
 
     @State private var shown: Double = 0
-    @State private var turning = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -503,7 +502,7 @@ private struct OurSheikhEmblemRing: View {
             .mask(Circle().fill(RadialGradient(colors: [.white, .white.opacity(0)], center: .center,
                                                startRadius: diameter * 0.18, endRadius: diameter * 0.5)))
             .frame(width: diameter - 10, height: diameter - 10)
-            .rotationEffect(.degrees(turning ? 360 : 0))
+            .diSteadyTurn(period: 80)
             Circle()
                 .fill(RadialGradient(colors: [DIColor.goldGlow.opacity(0.30), DIColor.goldGlow.opacity(0)],
                                      center: .center, startRadius: 0, endRadius: (diameter - 30) / 2))
@@ -539,8 +538,6 @@ private struct OurSheikhEmblemRing: View {
         .accessibilityHidden(true)
         .onAppear {
             update(progress)
-            guard !reduceMotion else { return }
-            withAnimation(.linear(duration: 80).repeatForever(autoreverses: false)) { turning = true }
         }
         .onChange(of: progress) { _, value in update(value) }
     }

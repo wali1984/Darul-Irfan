@@ -575,8 +575,6 @@ struct TodayZikrCard: View {
 struct TodayZikrRing: View {
     let arabic: String
     var turns = true
-    @State private var turning = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -591,7 +589,7 @@ struct TodayZikrRing: View {
                     ),
                     style: StrokeStyle(lineWidth: 4, lineCap: .round)
                 )
-                .rotationEffect(.degrees(turning ? 270 : -90))
+                .diSteadyTurn(period: 24, active: turns, start: -90)
                 .accessibilityHidden(true)
             Text(arabic)
                 .font(DIFont.quranArabic(scale: 1.6))
@@ -606,12 +604,6 @@ struct TodayZikrRing: View {
 
         }
         .frame(width: 200, height: 200)
-        .onAppear {
-            guard turns, !reduceMotion else { return }
-            withAnimation(.linear(duration: 24).repeatForever(autoreverses: false)) {
-                turning = true
-            }
-        }
     }
 }
 

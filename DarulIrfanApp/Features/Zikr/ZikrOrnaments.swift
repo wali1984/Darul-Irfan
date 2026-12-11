@@ -32,22 +32,14 @@ struct ZikrTurningOctagram: View {
     /// Seconds for one turn.
     var period: Double = 90
 
-    @State private var turning = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZikrOctagramOutline()
             .stroke(color, lineWidth: max(1, size * 0.008))
             .frame(width: size, height: size)
             .opacity(opacity)
-            .rotationEffect(.degrees(turning ? 360 : 0))
+            .diSteadyTurn(period: period)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.linear(duration: period).repeatForever(autoreverses: false)) {
-                    turning = true
-                }
-            }
     }
 }

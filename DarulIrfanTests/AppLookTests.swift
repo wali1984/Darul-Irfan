@@ -27,4 +27,13 @@ final class AppLookTests: XCTestCase {
         XCTAssertEqual(AppLook.allCases.filter { !$0.blackNight }, [.fullPicture])
         XCTAssertEqual(AppLook.allCases.filter(\.hasCard), [.plainCard, .markazCard])
     }
+
+    /// The ornaments' turn is the clock's alone: even, and back where it began after one turn.
+    func testOrnamentsTurnAtAnEvenPace() {
+        let start = Date(timeIntervalSinceReferenceDate: 1_200)
+        XCTAssertEqual(DISteadyAngle.degrees(at: start, period: 120), 0, accuracy: 0.001)
+        XCTAssertEqual(DISteadyAngle.degrees(at: start.addingTimeInterval(30), period: 120), 90, accuracy: 0.001)
+        XCTAssertEqual(DISteadyAngle.degrees(at: start.addingTimeInterval(120), period: 120), 0, accuracy: 0.001)
+        XCTAssertEqual(DISteadyAngle.degrees(at: start, period: 0), 0)
+    }
 }

@@ -258,8 +258,6 @@ struct TodayTurningOctagram: View {
     var period: Double = 90
     var turns = true
 
-    @State private var turning = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -272,15 +270,9 @@ struct TodayTurningOctagram: View {
                 .rotationEffect(.degrees(45))
         }
         .frame(width: size, height: size)
-        .rotationEffect(.degrees(turning ? 360 : 0))
+        .diSteadyTurn(period: period, active: turns)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        .onAppear {
-            guard turns, !reduceMotion else { return }
-            withAnimation(.linear(duration: period).repeatForever(autoreverses: false)) {
-                turning = true
-            }
-        }
     }
 }
 

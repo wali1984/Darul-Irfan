@@ -171,23 +171,15 @@ private struct ShajraPageDecor: View {
 
 /// The octagram watermark, turning very slowly; still under Reduce Motion.
 private struct ShajraTurningOctagram: View {
-    @State private var turning = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         DIOctagram(innerRatio: 0.5)
             .stroke(DIColor.accent, lineWidth: 1.6)
             .opacity(0.12)
-            .rotationEffect(.degrees(turning ? 360 : 0))
+            .diSteadyTurn(period: 240)
             // SwiftUI turns a rotation the other way in a right-to-left
             // layout; the star turns the same way in Urdu.
             .environment(\.layoutDirection, .leftToRight)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.linear(duration: 240).repeatForever(autoreverses: false)) {
-                    turning = true
-                }
-            }
     }
 }
 

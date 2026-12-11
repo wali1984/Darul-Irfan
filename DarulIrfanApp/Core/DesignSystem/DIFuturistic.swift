@@ -91,8 +91,6 @@ struct DILightRays: View {
     /// Where the rays start, within the frame: near the top for the Zikr
     /// ayah, the middle for My Day's ring.
     var center = UnitPoint(x: 0.5, y: 0.22)
-    @State private var turning = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { geo in
@@ -107,17 +105,11 @@ struct DILightRays: View {
                         endRadius: side * 0.45
                     )
                 )
-                .rotationEffect(.degrees(turning ? 360 : 0))
+                .diSteadyTurn(period: 80)
                 .position(x: geo.size.width * center.x, y: geo.size.height * center.y)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.linear(duration: 80).repeatForever(autoreverses: false)) {
-                turning = true
-            }
-        }
     }
 
     /// Twelve narrow rays: clear, a soft peak of light, clear again.
