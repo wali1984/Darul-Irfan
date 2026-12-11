@@ -201,6 +201,14 @@ JOIN_SLOW = 120.0
 # the relay hears nothing of it.
 BOUNCED_RETRY = 900.0
 BOUNCED_END = 60.0
+# A window's Zikr over (owner, 10 December: "why does Paltalk keep reopening"
+# - the room's link tried every 5-20 s until the window closed, an hour after
+# the Tahajjud had ended): a Zikr that ran ZIKR_DONE_AFTER s or more ended
+# in the window, and the room not back REOPEN_GRACE s on (8 December it was
+# opened again 4 min after its close) - no join tries until the next window.
+# A shorter one (a room opened and closed again) stops nothing.
+ZIKR_DONE_AFTER = 1200.0
+REOPEN_GRACE = 900.0
 SESSION_WINDOWS =((9 * 60 + 45, 13 * 60), (18 * 60 + 15, 20 * 60))
 # Pakistan time (UTC+5, no daylight time): today's sessions are 20:00-22:30
 # and 04:15-05:30 there; these margins cover a season's drift either way.
@@ -779,6 +787,8 @@ class Relay:
         self.platform_is_live = False
         self.ended_in_room_at = 0.0  # the platform ended its session while the room stayed open
         self.last_end_at = 0.0          # when this relay last saw a Zikr end (its dua taken, or the platform not live)
+        self.live_seen_at = 0.0         # when this relay saw the platform's Zikr go live (0: not since its start)
+        self.zikr_lasted = 0.0          # how long the last Zikr this relay saw from its start to its end ran
         self.platform_last_ended = 0.0  # ...and when the platform says it last ended one (lastEnded; kept over restarts)
         self.reopen_said = 0.0          # the join the reopening's hold was logged for
         self.quiet_ended = False        # the last session was ended for an hour without sound: a new one needs sound only
@@ -1373,16 +1383,38 @@ class Relay:
             reads = ", ".join(f"{n} {s}" for s, n in sorted(self.room_reads.items()))
             probes = ", ".join(f"{n} {what}" for what, n in sorted(self.unmute_seen.items()))
             wait = self._join_wait(now)
-            pace = "none now: outside the join windows" if wait == float("inf") else f"every {wait:.0f} s now"
+            pace = ("none now: outside the join windows, or this window's Zikr is over" if wait == float("inf")
+                    else f"every {wait:.0f} s now")
             log(f"[room] not in the room for the last {ROOM_COUNT_EVERY / 60:.0f} min: {reads}; {self.join_tries} join tries so far"
                 f" ({pace}){f'; the speaker at the join tries: {probes}' if probes else ''}")
             self.room_reads, self.room_reads_at = {}, now
             self.unmute_seen = {}
 
+    def _saw_live_change(self, live: bool, now: float) -> None:
+        """The platform's Zikr went live (its start, as this relay saw it) or
+        ended (how long it ran: only from a start this relay saw)."""
+        if live:
+            self.live_seen_at = now
+        elif self.live_seen_at:
+            self.zikr_lasted = now - self.live_seen_at
+            self.live_seen_at = 0.0
+
+    def _window_zikr_over(self, window, now: float) -> bool:  # noqa: ANN001
+        """This window's Zikr is over: one of ZIKR_DONE_AFTER s or more,
+        seen from its start, ended in the window REOPEN_GRACE s ago or more,
+        and the relay is not in the room nor a Zikr live. A relay restarted
+        since knows no length, and tries on until the window closes."""
+        return bool(window and window[0] != "any hour" and not self.joined
+                    and not (self.platform_is_live or self.platform_live)
+                    and self.last_end_at >= window[1] and self.zikr_lasted >= ZIKR_DONE_AFTER
+                    and now - self.last_end_at >= REOPEN_GRACE)
+
     def _say_window(self, now: float) -> None:
-        """Each opening and closing of a join window, once, in the log."""
+        """Each opening and closing of a join window, and the end of its
+        tries when its Zikr is over, once each, in the log."""
         window = join_window(now)
-        key = (window[0], window[1]) if window else "none"
+        over = self._window_zikr_over(window, now)
+        key = (window[0], window[1], over) if window else "none"
         if key == self.window_said:
             return
         self.window_said = key
@@ -1390,7 +1422,11 @@ class Relay:
         def at(t: float) -> str:
             return time.strftime("%a %H:%M", time.localtime(t))
 
-        if window:
+        if window and over:
+            name, start, _, why = join_windows.next_window(now)
+            log(f"[room] the {window[0]} Zikr is over (it ran {self.zikr_lasted / 60:.0f} min, ended {at(self.last_end_at)},"
+                f" the room not back since): no join tries until the {name} window at {at(start)} ({why})")
+        elif window:
             until = "" if window[2] == float("inf") else f" until {at(window[2])}"
             log(f"[room] join window: {window[0]}{until} ({window[3]})")
         else:
@@ -1406,7 +1442,8 @@ class Relay:
         from the room: BOUNCED_RETRY, whatever else holds. And none at all
         (infinity) outside the session windows (join_window) with no Zikr
         live: owner, 10 December - not at other times, even with the room open."""
-        if not (self.platform_is_live or self.platform_live) and join_window(now) is None:
+        window = join_window(now)
+        if not (self.platform_is_live or self.platform_live) and (window is None or self._window_zikr_over(window, now)):
             return float("inf")
         if self.bounced_at is not None:
             return BOUNCED_RETRY
@@ -3531,6 +3568,7 @@ class Relay:
                 self.platform_last_ended = ended_at(entry.get("lastEnded")) or self.platform_last_ended
                 if live != self.platform_is_live:
                     log(f"[platform] Zikr {'live' if live else 'not live'}")
+                    self._saw_live_change(live, time.time())
                     if not live and self.platform_is_live:
                         self.last_end_at = time.time()
                     if not live and self.platform_is_live and self.joined and not self.dua_given:

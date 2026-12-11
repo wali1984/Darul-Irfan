@@ -2691,6 +2691,38 @@ check("the window opens: join tries from then on only, and the log says so",
       tried_at and min(tried_at) >= opens and any("join window: Daily" in m for m in said_lines),
       f"tries at {[round(t - opens) for t in tried_at[:5]]} s from the opening")
 
+pt.try_join = counted_join
+
+# Owner, 10 December: "why does Paltalk keep reopening" - after the Tahajjud
+# the room's link was tried every 5-20 s until the window closed. A Zikr of
+# 20 min or more seen from its start, ended in the window, the room not back
+# for 15 min: no more tries in that window.
+relay, calls, clock = build([CLOSED] * 300)
+window_start = clock.now - 3600
+ra.join_window = lambda now=None: ("Tahajjud", window_start, window_start + 4 * 3600, "test")
+relay._saw_live_change(True, clock.now - 3000)
+relay._saw_live_change(False, clock.now - 600)
+relay.last_end_at = clock.now - 600
+said_lines.clear()
+run(relay)
+check("a 40-min Zikr over: join tries for 15 min after its end (a quick reopen), then none for the rest of the window",
+      relay.zikr_lasted == 2400 and calls["join"] >= 1 and relay._join_wait(clock.now) == float("inf")
+      and any("Tahajjud Zikr is over" in m for m in said_lines), f"joins={calls['join']} lasted={relay.zikr_lasted}")
+now = clock.now
+relay.zikr_lasted = 300
+check("a 5-min opening and close (a false start) stops nothing", relay._join_wait(now) != float("inf"))
+relay.zikr_lasted = 2400
+relay.last_end_at = window_start - 60
+check("a Zikr that ended before this window opened stops nothing", relay._join_wait(now) != float("inf"))
+relay.last_end_at, relay.zikr_lasted = now - 1200, 0.0
+check("a relay restarted since knows no length: tries on until the window closes", relay._join_wait(now) != float("inf"))
+relay.zikr_lasted, relay.platform_is_live = 2400, True
+check("a Zikr live again: joins", relay._join_wait(now) != float("inf"))
+relay.platform_is_live = False
+ra.join_window = _real_join_window
+check("the windows switched off ('any hour'): never over", not relay._window_zikr_over(("any hour", 0.0, float("inf"), "x"), now))
+
+
 ra.log = _real_log
 
 ra.DUA_FILE.unlink(missing_ok=True)
