@@ -188,10 +188,13 @@ struct TodayHeroView: View {
     private func nowRow(_ focus: PrayerFocus, now: Date) -> some View {
         let end = focus.windowEnd ?? focus.prayer.time
         return VStack(spacing: 8) {
-            Text("Now")
-                .diInterfaceFont(.footnote, weight: .semibold)
-                .foregroundStyle(Color(hex: 0xFFE3A0))
-                .accessibilityIdentifier("today.prayer-focus.now")
+            // Urdu shows no "Now" word above the prayer (owner, 2026-12-10).
+            if !readsUrdu {
+                Text("Now")
+                    .diInterfaceFont(.footnote, weight: .semibold)
+                    .foregroundStyle(Color(hex: 0xFFE3A0))
+                    .accessibilityIdentifier("today.prayer-focus.now")
+            }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 10) { prayerName(focus.prayer); prayerTime(focus.prayer.time) }
                 VStack(spacing: 4) { prayerName(focus.prayer); prayerTime(focus.prayer.time) }
