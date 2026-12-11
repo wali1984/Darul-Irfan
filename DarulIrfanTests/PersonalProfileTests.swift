@@ -145,7 +145,7 @@ final class PersonalProfileTests: XCTestCase {
     /// with a glyph of its own (the signed-in account's "Your name" row has
     /// person.fill); search finds its page in Settings.
     func testNameFollowsAboutAndIsFoundBySearch() {
-        XCTAssertEqual(Array(SettingsEntry.allCases.prefix(2)), [.about, .name])
+        XCTAssertEqual(Array(SettingsEntry.allCases.prefix(3)), [.aboutCentre, .about, .name])
         XCTAssertEqual(SettingsEntry.name.title, "Name")
         XCTAssertEqual(SettingsEntry.name.id, "name")
         XCTAssertNotEqual(SettingsEntry.name.systemImage, "person.fill")

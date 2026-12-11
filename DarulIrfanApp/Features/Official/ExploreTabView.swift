@@ -193,7 +193,7 @@ struct ExploreTabView: View {
         switch section {
         case .silsila:
             // The centre first, then the Silsila's pages, then the programmes.
-            DarulIrfanCentreCard(viewModel: events)
+            DarulIrfanCentreCard(viewModel: events, appState: appState)
             SilsilaSection(dependencies: dependencies, appState: appState, library: library)
                 .diAppear(delay: 0.05)
             EventsSection(viewModel: events, dependencies: dependencies, appState: appState, followsLinks: true)

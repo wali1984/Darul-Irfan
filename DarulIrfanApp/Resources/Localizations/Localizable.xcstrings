@@ -41903,6 +41903,23 @@
         }
       }
     },
+    "About Darul Irfan Center": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About Darul Irfan Center"
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مرکز دارالعرفان کا تعارف"
+          }
+        }
+      }
+    },
     "About Darul Irfan App": {
       "extractionState": "manual",
       "localizations": {

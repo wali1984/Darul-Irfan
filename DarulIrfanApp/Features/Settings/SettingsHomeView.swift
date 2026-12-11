@@ -9,6 +9,8 @@ import SwiftUI
 /// alert and reminder); then Appearance, Widgets (how to place them), the
 /// Hijri calendar, Content and storage, and Privacy.
 enum SettingsEntry: String, CaseIterable, Identifiable {
+    /// The Markaz: opens Discover › Silsila (owner, 11 December 2026).
+    case aboutCentre
     case about
     case name
     case language
@@ -28,6 +30,7 @@ enum SettingsEntry: String, CaseIterable, Identifiable {
     /// The row's name: an English key the string catalogue translates.
     var title: String {
         switch self {
+        case .aboutCentre: return "About Darul Irfan Center"
         case .about: return "About Darul Irfan App"
         case .name: return "Name"
         case .language: return "Language"
@@ -45,6 +48,7 @@ enum SettingsEntry: String, CaseIterable, Identifiable {
 
     var systemImage: String {
         switch self {
+        case .aboutCentre: return "building.columns.fill"
         case .about: return "info.circle.fill"
         // Not the account row's person.fill, so the two never look alike.
         case .name: return "person.crop.circle.fill"
@@ -96,6 +100,16 @@ struct SettingsList: View {
     @ViewBuilder
     private func row(for entry: SettingsEntry) -> some View {
         switch entry {
+        case .aboutCentre:
+            // Not a page of Settings: the Silsila section of Discover.
+            Button {
+                DIHaptics.soft()
+                DeepLinkRouter.shared.open(.events(eventID: nil))
+            } label: {
+                HalqahListRowLabel(titleKey: LocalizedStringKey(entry.title), systemImage: entry.systemImage)
+            }
+            .buttonStyle(DIPressableStyle())
+            .accessibilityIdentifier("settings-" + entry.id)
         case .about:
             // The app's own page; Admin sign-in is its last row.
             SettingsRowLink(entry: entry, value: nil) {

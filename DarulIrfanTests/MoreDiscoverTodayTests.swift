@@ -55,9 +55,9 @@ final class MoreDiscoverTodayTests: XCTestCase {
     /// About Darul Irfan App is the first row of Settings. Search finds it
     /// by its new name and by "About", and says it is in Settings.
     func testAboutDarulIrfanAppIsTheFirstRowOfSettings() {
-        XCTAssertEqual(SettingsEntry.allCases.first, .about)
+        XCTAssertEqual(SettingsEntry.allCases.first, .aboutCentre)
         XCTAssertEqual(SettingsEntry.about.title, "About Darul Irfan App")
-        XCTAssertEqual(SettingsEntry.allCases.filter { $0.title.hasPrefix("About") }, [.about])
+        XCTAssertEqual(SettingsEntry.allCases.filter { $0.title.hasPrefix("About") }, [.aboutCentre, .about])
         XCTAssertEqual(SearchAppDestination.about.nameKeys.first, "About Darul Irfan App")
         for fullApp in [false, true] {
             XCTAssertEqual(

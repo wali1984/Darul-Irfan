@@ -347,20 +347,24 @@ private struct EventRowCard: View {
 @MainActor
 struct DarulIrfanCentreCard: View {
     let viewModel: EventsHomeViewModel
+    let appState: AppState
 
     var body: some View {
         if let place = viewModel.place {
-            DarulIrfanHeroCard(place: place)
+            DarulIrfanHeroCard(place: place, appState: appState)
                 .diAppear()
         }
     }
 }
 
-/// The centre on the emerald hero: the Silsila's seal, its name and
-/// address, and Directions, Call and Email. The name opens the full card,
+/// The centre, on the same card as the top of More (owner, 11 December
+/// 2026): the painting of the Markaz for the prayer of the moment, the
+/// Silsila's seal at its foot, then the centre's name and address, and Directions, Call and Email. The name opens the full card,
 /// with the map and the number and address to copy.
 private struct DarulIrfanHeroCard: View {
     let place: DarulIrfanPlace
+    let appState: AppState
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.openURL) private var openURL
     @State private var linkFailed = false
@@ -370,7 +374,15 @@ private struct DarulIrfanHeroCard: View {
             NavigationLink {
                 DarulIrfanPlacePage(place: place)
             } label: {
-                header
+                VStack(alignment: .leading, spacing: 8) {
+                    painting
+                    DILivingSealMark(diameter: 62)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, -34)
+                        .accessibilityHidden(true)
+                    header
+                        .padding(.horizontal, 18)
+                }
             }
             .buttonStyle(DIPressableStyle())
             .accessibilityHint(Text("Map showing the location of Dar-ul-Irfan"))
@@ -390,14 +402,12 @@ private struct DarulIrfanHeroCard: View {
                 }
             }
             .buttonStyle(DIPressableStyle())
+            .padding(.horizontal, 18)
         }
-        .padding(18)
+        .padding(.bottom, 18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(DIHeroBackground(cornerRadius: 26))
-        .overlay(alignment: .topTrailing) {
-            DILivingSealMark(diameter: 48)
-                .padding(14)
-        }
+        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .diGlassPanel(cornerRadius: 26)
         .alert("Unable to open link", isPresented: $linkFailed) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -409,16 +419,43 @@ private struct DarulIrfanHeroCard: View {
         openURL(url) { accepted in linkFailed = !accepted }
     }
 
+    /// The painting of the Markaz, changing with the prayer, as on More.
+    private var painting: some View {
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            let period = PrayerTheme.scenePeriod(
+                at: AppClock.shifted(context.date),
+                place: appState.activePlace,
+                preferences: appState.settings.calculation,
+                dark: colorScheme == .dark
+            )
+            TodayMarkazPainting(period: period)
+                .frame(maxWidth: .infinity)
+                .mask(
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0),
+                            .init(color: .black, location: 0.22),
+                            .init(color: .black, location: 0.78),
+                            .init(color: .clear, location: 1)
+                        ],
+                        startPoint: .top, endPoint: .bottom)
+                )
+                .id(period)
+                .transition(.opacity)
+                .animation(.easeInOut(duration: 1.2), value: period)
+        }
+    }
+
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            DiscoverCaption(key: "The centre")
+            DiscoverCaption(key: "The centre", color: DiscoverStyle.goldInk)
             HStack(spacing: 6) {
                 Text(LocalizedStringKey(place.name))
                     .diInterfaceFont(.title2, weight: .heavy)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(DIColor.textPrimary)
                 Image(systemName: "chevron.forward")
                     .diInterfaceFont(.footnote, weight: .bold)
-                    .foregroundStyle(Color.white.opacity(0.7))
+                    .foregroundStyle(DIColor.textMuted)
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
@@ -428,9 +465,8 @@ private struct DarulIrfanHeroCard: View {
                 }
             }
             .diInterfaceFont(.subheadline, weight: .medium)
-            .foregroundStyle(Color.white.opacity(0.88))
+            .foregroundStyle(DIColor.textMuted)
         }
-        .padding(.trailing, 72)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
     }
@@ -442,13 +478,13 @@ private struct DarulIrfanHeroCard: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, DISpacing.sm)
             .padding(.vertical, DISpacing.sm)
-            .foregroundStyle(gold ? Color(hex: 0x064B34) : Color.white)
+            .foregroundStyle(gold ? Color(hex: 0x064B34) : DIColor.textPrimary)
             .frame(maxWidth: .infinity, minHeight: 48)
             .background(
-                Capsule().fill(gold ? AnyShapeStyle(DiscoverStyle.goldButton) : AnyShapeStyle(Color.white.opacity(0.14)))
+                Capsule().fill(gold ? AnyShapeStyle(DiscoverStyle.goldButton) : AnyShapeStyle(DIColor.primary.opacity(0.10)))
             )
             .overlay(
-                Capsule().stroke(Color.white.opacity(gold ? 0 : 0.3), lineWidth: 1)
+                Capsule().stroke(DiscoverStyle.goldInk.opacity(gold ? 0 : 0.45), lineWidth: 1)
             )
     }
 }
