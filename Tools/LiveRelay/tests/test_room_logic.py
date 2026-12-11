@@ -64,6 +64,8 @@ sys.modules["audio_picker"] = audio_picker
 
 import relay_agent as ra  # noqa: E402
 
+_real_join_window = ra.join_window  # build() puts a test window in its place
+
 pt = ra.pt
 REAL_FOLLOWER = pt.MessageFollower  # build() puts a fake in its place
 import atexit  # noqa: E402
@@ -119,6 +121,9 @@ def build(statuses, speaker=None, chat=None, platform_live=False, stage=None, ro
         clock.now += max(seconds, 0)
 
     ra.asyncio.sleep = fake_sleep
+    # Inside a join window, whatever the fake clock says (the windows' own
+    # scenarios set ra.join_window after build).
+    ra.join_window = lambda now=None: ("test", 0.0, float("inf"), "tests")
     ra.DUA_FILE = Path(__file__).with_name("_dua_test.txt")
     ra.DUA_FILE.unlink(missing_ok=True)
     ra.PENDING_FILE = Path(__file__).with_name("_pending_test.json")
@@ -1741,9 +1746,12 @@ try:
     ra.export_switches({"PALTALK_WALK": " old ", "PALTALK_UNMUTE": ""})
     exported = {name: _os.environ.get(name) for name in ra.SWITCHES}
     check("relay.env's PALTALK_WALK is put into the relay's environment at its start; an empty one changes nothing",
-          exported == {"PALTALK_WALK": "old", "PALTALK_UNMUTE": None}, f"{exported}")
+          exported == {"PALTALK_WALK": "old", "PALTALK_UNMUTE": None, "JOIN_WINDOWS": None}, f"{exported}")
     ra.export_switches({"PALTALK_UNMUTE": "off"})
     check("...and PALTALK_UNMUTE=off likewise", _os.environ.get("PALTALK_UNMUTE") == "off", "")
+    ra.export_switches({"JOIN_WINDOWS": "off"})
+    check("...and JOIN_WINDOWS=off turns the join windows off (a window at any hour)",
+          ra.join_windows.switch() == "JOIN_WINDOWS=off" and _real_join_window(0.0)[0] == "any hour", "")
 finally:
     for name, value in _saved_env.items():
         if value is None:
@@ -2643,6 +2651,45 @@ check("Paltalk's 'not open' in place of the notice: the bounce is over for the j
 relay, calls, clock = build([BOUNCED] * 3)
 run(relay)
 check("bounced: the health line's problem says so", "bounced from the room" in (relay.problem or ""), relay.problem)
+
+# Owner, 10 December: join tries only in the session windows (join_windows),
+# not at other times even with the room open; a Zikr live still brings them.
+ra.log = _capture
+said_lines.clear()
+relay, calls, clock = build([OUT] * 400)
+ra.join_window = lambda now=None: None
+run(relay)
+check("outside the join windows, no Zikr live: not one join try in 800 s, and the log says when the next window opens",
+      calls["join"] == 0 and any("no join window" in m for m in said_lines), f"joins={calls['join']}")
+check("the 10-minute count says no join tries now",
+      any("none now: outside the join windows" in m for m in said_lines), "")
+relay, calls, clock = build([OUT] * 60, platform_live=True)
+ra.join_window = lambda now=None: None
+run(relay)
+check("outside the windows with a Zikr live (a drop): joins as before", calls["join"] >= 5, f"joins={calls['join']}")
+relay, calls, clock = build([BOUNCED] * 600)
+ra.join_window = lambda now=None: None
+run(relay)
+check("bounced outside the windows: no retry of the link at all", calls["join"] == 0 and calls.get("leave", 0) == 0,
+      f"joins={calls['join']} leaves={calls.get('leave', 0)}")
+relay, calls, clock = build([OUT] * 200)
+opens = clock.now + 200
+ra.join_window = lambda now=None: ("Daily", opens, opens + 3 * 3600, "test") if (now or clock.now) >= opens else None
+tried_at = []
+counted_join = pt.try_join
+
+
+def timed_join(*args):
+    tried_at.append(clock.now)
+    return counted_join(*args)
+
+
+pt.try_join = timed_join
+said_lines.clear()
+run(relay)
+check("the window opens: join tries from then on only, and the log says so",
+      tried_at and min(tried_at) >= opens and any("join window: Daily" in m for m in said_lines),
+      f"tries at {[round(t - opens) for t in tried_at[:5]]} s from the opening")
 
 ra.log = _real_log
 

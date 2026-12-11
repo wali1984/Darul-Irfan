@@ -41,6 +41,7 @@ from audio_picker import BAYAN, BAYAN_AFTER, ORDER, RETURN, WAITING, ahead, plat
 PHASES = (WAITING, BAYAN, BAYAN_AFTER)  # the room outside the stages (11 November)
 from audio_io import BufferTrack, DeviceInput, DeviceOutput, ElasticBuffer, PcmBuffer, drain, elastic_switch  # noqa: E402
 from cues import PlatformCues, is_dua, stage_id  # noqa: E402
+import join_windows  # noqa: E402
 from leader import LEADER_KEYS, SOURCE_KEYS, Strips, accounts_from, leader_of, leader_switch, source_switch  # noqa: E402
 from live_client import ApiError, Worker, publish, pull  # noqa: E402
 from programme import Programme  # noqa: E402
@@ -450,6 +451,16 @@ def in_session_window(now: float | None = None) -> bool:
     return any(start <= minutes < end for start, end in SESSION_WINDOWS)
 
 
+def join_window(now: float | None = None) -> tuple[str, float, float, str] | None:
+    """The session window (join_windows) `now` is in - (name, start, end, why)
+    - else None: no join tries then unless a Zikr is live. Under
+    join-windows-off.flag or JOIN_WINDOWS=off, always a window (as before)."""
+    off = join_windows.switch()
+    if off:
+        return ("any hour", 0.0, float("inf"), off)
+    return join_windows.window_at(time.time() if now is None else now)
+
+
 def in_pakistan_margin(now: float | None = None) -> bool:
     utc = time.gmtime(time.time() if now is None else now)
     minutes = (utc.tm_hour * 60 + utc.tm_min + 5 * 60) % (24 * 60)
@@ -536,7 +547,7 @@ def settings() -> dict[str, str]:
     return values
 
 
-SWITCHES = ("PALTALK_WALK", "PALTALK_UNMUTE")  # read by paltalk_ui from the process's environment
+SWITCHES = ("PALTALK_WALK", "PALTALK_UNMUTE", "JOIN_WINDOWS")  # read from the process's environment (paltalk_ui, join_windows)
 
 
 def export_switches(cfg: dict[str, str]) -> None:
@@ -620,6 +631,7 @@ class Relay:
         self.unsure_serial, self.unsure_count = -1, 0  # the join whose probe presses did not confirm, and how many
         self.probe_hold_said = 0.0
         self.probe_off_said = ""     # the switch that stops the probe, as last logged ("" none)
+        self.window_said = None      # the join window last logged ((name, start) or "none"; None: nothing said yet)
         self.video_hidden = False    # "Hide Video Area" pressed in this join
         self.video_tries = 0
         # One picker session per join: join_serial counts the room's links
@@ -1104,6 +1116,7 @@ class Relay:
                     view = again
                 status, detail = second
             self._log_room(status, detail, now)
+            self._say_window(now)
             self.room_status = status
             self.room_status_at = time.time()
             if detail.startswith("Paltalk is reconnecting"):
@@ -1359,17 +1372,42 @@ class Relay:
         elif now - self.room_reads_at >= ROOM_COUNT_EVERY:
             reads = ", ".join(f"{n} {s}" for s, n in sorted(self.room_reads.items()))
             probes = ", ".join(f"{n} {what}" for what, n in sorted(self.unmute_seen.items()))
+            wait = self._join_wait(now)
+            pace = "none now: outside the join windows" if wait == float("inf") else f"every {wait:.0f} s now"
             log(f"[room] not in the room for the last {ROOM_COUNT_EVERY / 60:.0f} min: {reads}; {self.join_tries} join tries so far"
-                f" (every {self._join_wait(now):.0f} s now){f'; the speaker at the join tries: {probes}' if probes else ''}")
+                f" ({pace}){f'; the speaker at the join tries: {probes}' if probes else ''}")
             self.room_reads, self.room_reads_at = {}, now
             self.unmute_seen = {}
+
+    def _say_window(self, now: float) -> None:
+        """Each opening and closing of a join window, once, in the log."""
+        window = join_window(now)
+        key = (window[0], window[1]) if window else "none"
+        if key == self.window_said:
+            return
+        self.window_said = key
+
+        def at(t: float) -> str:
+            return time.strftime("%a %H:%M", time.localtime(t))
+
+        if window:
+            until = "" if window[2] == float("inf") else f" until {at(window[2])}"
+            log(f"[room] join window: {window[0]}{until} ({window[3]})")
+        else:
+            name, start, _, why = join_windows.next_window(now)
+            log(f"[room] no join window: no join tries until the {name} window at {at(start)} ({why});"
+                " a Zikr live still brings them")
 
     def _join_wait(self, now: float) -> float:
         """Seconds between tries of the room's link: JOIN_FAST inside a
         session window, while a Zikr is live, or within 10 minutes of leaving
         the room (a drop mid-Zikr, or a Daily that runs past its window);
         JOIN_MID in the Pakistan-time margins; JOIN_SLOW otherwise. Bounced
-        from the room: BOUNCED_RETRY, whatever else holds."""
+        from the room: BOUNCED_RETRY, whatever else holds. And none at all
+        (infinity) outside the session windows (join_window) with no Zikr
+        live: owner, 10 December - not at other times, even with the room open."""
+        if not (self.platform_is_live or self.platform_live) and join_window(now) is None:
+            return float("inf")
         if self.bounced_at is not None:
             return BOUNCED_RETRY
         if (in_session_window(now) or self.platform_is_live or self.platform_live
@@ -3557,6 +3595,9 @@ class Relay:
             f"(or CHAT_FAST), looked at while running - {chat_fast_mode(self.cfg)}")
         log(f"[switches] the follower in a process of its own: {FOLLOWER_FLAG} (or FOLLOWER_PROCESS=0) keeps it "
             f"inside the relay's, read at the start - {follower_switch(self.cfg) or 'on'}")
+        log(f"[switches] join tries only in the session windows (Tahajjud from Fajr less 1 h 30, Daily from Isha and"
+            f" 1 h; Pakistan time at Munara) or with a Zikr live: {HERE / 'join-windows-off.flag'} (or JOIN_WINDOWS=off)"
+            f" turns them off, looked at while running - {join_windows.switch() or 'on'}")
         try:
             log(self._leader_switch_line())
             log(self._source_switch_line())
