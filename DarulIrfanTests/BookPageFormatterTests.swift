@@ -5,6 +5,15 @@ import XCTest
 /// contents pages folded, and sentences carried across a page break.
 final class BookPageFormatterTests: XCTestCase {
 
+    func testTafsirVolumeMarksRukuLinesAndVerse() {
+        let text = "رکوع نمبر ۱ آیات ۱ تا ۷ الٓمٓ ۱/۱\n\nبِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ ○ اَلْحَمْدُ لِلّٰهِ رَبِّ الْعٰلَمِیْنَ ① الرَّحْمٰنِ الرَّحِیْمِ ②\n\nأَرَبًّا وَاحِدًا أَمْ أَلْفُ رَبٍّ\nأَدِيْنُ إِذَا تُقَسَّمَةُ الْأُمُور"
+        let blocks = BookPageFormatter.format(text, quranCheck: .letters).blocks
+        XCTAssertEqual(blocks.first, .heading("رکوع نمبر ۱ آیات ۱ تا ۷ الٓمٓ ۱/۱"))
+        XCTAssertFalse(blocks.contains { if case .paragraph(let runs) = $0 { return runs.contains { $0.text.contains("①") || $0.text == "\u{FD3F}۲\u{FD3E}" } }; return false })
+        XCTAssertTrue(text.contains("①") && BookPageFormatter.ayahMarks(text).contains("\u{FD3F}۱\u{FD3E}"))
+        if case .arabic(let verse)? = blocks.last { XCTAssertTrue(verse.contains("\n")) } else { XCTFail("verse lines are one Arabic block") }
+    }
+
     func testReviewedZikrAndTazkiyahReferencesRemainArticleSpecific() {
         let source = "(13: 28) - 7:198. - 15:42. - 62:2. - 9:100. - 39:23. - 73:8. - 3:191, - 18:24. - 39:23."
         XCTAssertEqual(BookPageFormatter.reviewedArticleReferences(itemID: "the-need-for-zikr", text: source).count, 9)

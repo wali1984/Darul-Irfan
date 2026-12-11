@@ -330,7 +330,7 @@ enum BookPageFormatter {
     ///   set as Qur'an. A book page is always compared by its letters; for a
     ///   tafsir entry see `SurahReaderViewModel.quranCheck(forTafsirEdition:)`.
     static func format(_ text: String, quranCheck: QuranQuotation.Check = .letters) -> Page {
-        let normalized = hidingUnreadable(text.replacingOccurrences(of: "\r\n", with: "\n"))
+        let normalized = hidingUnreadable(ayahMarks(text.replacingOccurrences(of: "\r\n", with: "\n")))
         if isContentsPage(normalized) {
             return Page(isContents: true, blocks: [.paragraph([Run(text: normalized, isQuranic: false)])])
         }
@@ -341,9 +341,60 @@ enum BookPageFormatter {
                 .map { $0.trimmingCharacters(in: .whitespaces) }
                 .filter { !$0.isEmpty && !isNoise($0) }
             guard !lines.isEmpty else { continue }
-            blocks.append(contentsOf: self.blocks(for: lines, check: quranCheck))
+            // A number or ○ printed apart ends the quotation before it.
+            if lines.count == 1, isLoneMark(lines[0]), let last = blocks.last {
+                switch last {
+                case .quran(let quoted): blocks[blocks.count - 1] = .quran(quoted + " " + lines[0]); continue
+                case .arabic(let quoted): blocks[blocks.count - 1] = .arabic(quoted + " " + lines[0]); continue
+                case .paragraph(var runs) where runs.last?.isQuranic == true:
+                    runs[runs.count - 1].text += " " + lines[0]
+                    blocks[blocks.count - 1] = .paragraph(runs); continue
+                default: break
+                }
+            }
+            let made = self.blocks(for: lines, check: quranCheck)
+            // The end of an ayah printed on a line of its own stays in the ayah's card.
+            if case .quran(let quoted)? = blocks.last, made.count == 1,
+               case .paragraph(let runs) = made[0], runs.count == 1, runs[0].isQuranic {
+                blocks[blocks.count - 1] = .quran(quoted + " " + runs[0].text)
+                continue
+            }
+            blocks.append(contentsOf: made)
         }
         return Page(isContents: false, blocks: blocks)
+    }
+
+    /// A circled number (①..⑳) the tafsir volumes print as an ayah's end,
+    /// as the mushaf's own mark: ﴿۲﴾.
+    static func ayahMarks(_ text: String) -> String {
+        var result = ""
+        result.unicodeScalars.reserveCapacity(text.unicodeScalars.count)
+        for scalar in text.unicodeScalars {
+            guard (0x2460...0x2473).contains(scalar.value) else { result.unicodeScalars.append(scalar); continue }
+            let digits = String(scalar.value - 0x245F).unicodeScalars.map { Character(Unicode.Scalar(0x06F0 + $0.value - 0x30)!) }
+            result += "\u{FD3F}" + String(digits) + "\u{FD3E}"
+        }
+        return result
+    }
+
+    /// A tafsir volume's section line: "رکوع نمبر ۱ آیات ۱ تا ۷ ...".
+    static func isRukuLine(_ line: String) -> Bool {
+        line.trimmingCharacters(in: .whitespaces).range(of: #"^رکوع\s*نمبر"#, options: .regularExpression) != nil
+    }
+
+    /// A line that is only an ayah's number or end mark.
+    static func isLoneMark(_ line: String) -> Bool {
+        line.range(of: #"^[\x{06D6}-\x{06ED}\x{200B}-\x{200F}\x{FD3E}\x{FD3F}\x{06DD}\x{25CB}\x{06F0}-\x{06F9}\x{0660}-\x{0669}0-9\s]+$"#, options: .regularExpression) != nil
+    }
+
+    /// A line of vowelled Arabic (verse, a du'a): most of its words carry two marks or more.
+    static func isVowelledArabic(_ line: String) -> Bool {
+        let all = line.split(whereSeparator: { $0.isWhitespace })
+        guard all.count >= 3 else { return false }
+        let vowelled = all.filter { word in
+            word.unicodeScalars.filter { (0x064B...0x0652).contains($0.value) || $0.value == 0x0670 }.count >= 2
+        }.count
+        return Double(vowelled) / Double(all.count) > 0.6
     }
 
     /// One page: from its own layout when it has one that fits its text,
@@ -791,11 +842,13 @@ enum BookPageFormatter {
     // MARK: - Blocks
 
     private static func blocks(for lines: [String], check: QuranQuotation.Check) -> [Block] {
+        if lines.count == 1, isRukuLine(lines[0]) { return [.heading(lines[0])] }
         if let interlinear = interlinearBlocks(lines, check: check) { return interlinear }
 
         // Short lines are a title page or verse: kept as printed.
         let average = Double(lines.reduce(0) { $0 + $1.count }) / Double(lines.count)
         if lines.count > 1 && average < 30 {
+            if lines.allSatisfy(isVowelledArabic) { return [.arabic(lines.joined(separator: "\n"))] }
             return [.paragraph([Run(text: lines.joined(separator: "\n"), isQuranic: false)])]
         }
 
@@ -867,8 +920,13 @@ enum BookPageFormatter {
         var marks = tokens.map(isQuranicWord)
         if tokens.count > 2 {
             for index in 1..<(tokens.count - 1) where !marks[index] && marks[index - 1] && marks[index + 1] {
-                if !hasUrduLetters(tokens[index]) && tokens[index].count <= 8 { marks[index] = true }
+                let word = tokens[index]
+                if (!hasUrduLetters(word) || hasVowel(word) || isBareNumber(word)) && word.count <= 8 { marks[index] = true }
             }
+        }
+        // An ayah's number printed bare after its last word.
+        if let final = tokens.indices.last, final > 0, !marks[final], marks[final - 1], isBareNumber(tokens[final]) {
+            marks[final] = true
         }
         var index = 0
         while index < tokens.count {
@@ -907,7 +965,23 @@ enum BookPageFormatter {
     }
 
     private static func isAyahMarker(_ word: String) -> Bool {
-        word.contains("﴿") || word.contains("﴾")
+        word.contains("﴿") || word.contains("﴾") || isPauseOnly(word)
+    }
+
+    /// A token that is only the mushaf's pause or end marks (ؕ ۚ ۝ ...), printed apart from its words.
+    private static func isPauseOnly(_ word: String) -> Bool {
+        let scalars = word.unicodeScalars
+        return scalars.contains { (0x06D6...0x06ED).contains($0.value) }
+            && scalars.allSatisfy { (0x06D6...0x06ED).contains($0.value) || (0x0615...0x061A).contains($0.value)
+                || (0x200B...0x200F).contains($0.value) || (0x06F0...0x06F9).contains($0.value) }
+    }
+
+    private static func hasVowel(_ word: String) -> Bool {
+        word.unicodeScalars.contains { harakat.contains($0.value) }
+    }
+
+    private static func isBareNumber(_ word: String) -> Bool {
+        !word.isEmpty && word.unicodeScalars.allSatisfy { CharacterSet.decimalDigits.contains($0) || $0.value == 0x25CB || $0.value == 0x06DD }
     }
 
     private static func hasUrduLetters(_ word: String) -> Bool {
