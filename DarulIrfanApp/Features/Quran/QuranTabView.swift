@@ -378,7 +378,7 @@ private struct SurahRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            ReadOctagramBadge(number: surah.id, gold: surah.revelationPlace == .madinah)
+            ReadOctagramBadge(number: surah.id, gold: surah.revelationPlace == .makkah)
 
             VStack(alignment: .leading, spacing: 2) {
                 if isUrdu {

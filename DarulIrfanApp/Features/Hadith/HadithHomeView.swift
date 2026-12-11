@@ -175,7 +175,7 @@ struct HadithHomeView: View {
             }
             Spacer(minLength: DISpacing.sm)
             if showsNote, let note = translationNote(for: book) {
-                DIPillBadge(text: note, color: ReadPalette.madinahInk)
+                DIPillBadge(text: note, color: ReadPalette.goldInk)
             }
             Image(systemName: "chevron.forward")
                 .diInterfaceFont(.caption, weight: .semibold)

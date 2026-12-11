@@ -25,12 +25,13 @@ enum ReadPalette {
     /// The Arabic names in the surah list.
     static let arabicInk = adaptive(light: 0x0A5C40, dark: 0xF5D98A)
     /// The revelation-place pills.
+    /// Makkah in gold, Madinah in green (owner, 11 December 2026).
     static var makkahInk: Color { .inTheme(makkahInkThemed, else: makkahInkPlain) }
-    private static let makkahInkThemed = adaptive(light: 0x064B34, dark: 0x3FC596)
-    private static let makkahInkPlain = adaptive(light: 0x0B7250, dark: 0x3FC596)
+    private static let makkahInkThemed = adaptive(light: 0x5F4408, dark: 0xE0B75F)
+    private static let makkahInkPlain = adaptive(light: 0x7A5A14, dark: 0xE0B75F)
     static var madinahInk: Color { .inTheme(madinahInkThemed, else: madinahInkPlain) }
-    private static let madinahInkThemed = adaptive(light: 0x5F4408, dark: 0xE0B75F)
-    private static let madinahInkPlain = adaptive(light: 0x7A5A14, dark: 0xE0B75F)
+    private static let madinahInkThemed = adaptive(light: 0x064B34, dark: 0x3FC596)
+    private static let madinahInkPlain = adaptive(light: 0x0B7250, dark: 0x3FC596)
     /// The hairline between rows on a glass panel.
     static let rowEdge = adaptive(light: 0x0B7250, lightAlpha: 0.08, dark: 0xFFFFFF, darkAlpha: 0.06)
     /// The track under a small toggle, a find field or a chip.
@@ -454,10 +455,10 @@ private struct GreenDomeGlyph: View {
                 startPoint: CGPoint(x: 0, y: h * 0.2), endPoint: CGPoint(x: 0, y: h))
             let gold = GraphicsContext.Shading.color(Color(hex: 0xE0B75F))
             // The minaret, at the left.
-            context.fill(Path(CGRect(x: w * 0.08, y: h * 0.18, width: w * 0.13, height: h * 0.80)), with: .color(Color(hex: 0xEDE3CF)))
+            context.fill(Path(CGRect(x: w * 0.08, y: h * 0.18, width: w * 0.13, height: h * 0.80)), with: .color(Color(hex: 0xC9B48A)))
             context.fill(Path(ellipseIn: CGRect(x: w * 0.065, y: h * 0.06, width: w * 0.16, height: h * 0.16)), with: green)
             // The drum and the dome.
-            context.fill(Path(CGRect(x: w * 0.30, y: h * 0.62, width: w * 0.62, height: h * 0.36)), with: .color(Color(hex: 0xEDE3CF)))
+            context.fill(Path(CGRect(x: w * 0.30, y: h * 0.62, width: w * 0.62, height: h * 0.36)), with: .color(Color(hex: 0xC9B48A)))
             var dome = Path()
             dome.move(to: CGPoint(x: w * 0.32, y: h * 0.64))
             dome.addQuadCurve(to: CGPoint(x: w * 0.61, y: h * 0.20), control: CGPoint(x: w * 0.32, y: h * 0.24))
