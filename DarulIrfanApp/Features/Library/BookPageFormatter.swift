@@ -921,12 +921,24 @@ enum BookPageFormatter {
         if tokens.count > 2 {
             for index in 1..<(tokens.count - 1) where !marks[index] && marks[index - 1] && marks[index + 1] {
                 let word = tokens[index]
-                if (!hasUrduLetters(word) || hasVowel(word) || isBareNumber(word)) && word.count <= 8 { marks[index] = true }
+                if (!hasUrduLetters(word) || hasVowel(word) || isPauseOnly(word) || isBareNumber(word)) && word.count <= 8 { marks[index] = true }
             }
         }
         // An ayah's number printed bare after its last word.
-        if let final = tokens.indices.last, final > 0, !marks[final], marks[final - 1], isBareNumber(tokens[final]) {
+        if let final = tokens.indices.last, final > 0, !marks[final], marks[final - 1],
+           isBareNumber(tokens[final]) || isPauseOnly(tokens[final]) {
             marks[final] = true
+        }
+        // A pause or section mark opening a line of the Qur'an.
+        if tokens.count > 1, !marks[0], marks[1], isPauseOnly(tokens[0]) { marks[0] = true }
+        // Pause marks printed apart, between words of the Qur'an or after its last.
+        var start = 1
+        while start < tokens.count {
+            guard !marks[start], marks[start - 1], isPauseOnly(tokens[start]) else { start += 1; continue }
+            var end = start
+            while end < tokens.count, !marks[end], isPauseOnly(tokens[end]) { end += 1 }
+            if end == tokens.count || marks[end] { for position in start..<end { marks[position] = true } }
+            start = end + 1
         }
         var index = 0
         while index < tokens.count {
@@ -965,15 +977,13 @@ enum BookPageFormatter {
     }
 
     private static func isAyahMarker(_ word: String) -> Bool {
-        word.contains("﴿") || word.contains("﴾") || isPauseOnly(word)
+        word.contains("﴿") || word.contains("﴾")
     }
 
     /// A token that is only the mushaf's pause or end marks (ؕ ۚ ۝ ...), printed apart from its words.
     private static func isPauseOnly(_ word: String) -> Bool {
-        let scalars = word.unicodeScalars
-        return scalars.contains { (0x06D6...0x06ED).contains($0.value) }
-            && scalars.allSatisfy { (0x06D6...0x06ED).contains($0.value) || (0x0615...0x061A).contains($0.value)
-                || (0x200B...0x200F).contains($0.value) || (0x06F0...0x06F9).contains($0.value) }
+        !word.isEmpty && word.unicodeScalars.allSatisfy { (0x06D6...0x06ED).contains($0.value) || (0x0610...0x061A).contains($0.value)
+            || (0x200B...0x200F).contains($0.value) || (0x06F0...0x06F9).contains($0.value) }
     }
 
     private static func hasVowel(_ word: String) -> Bool {
