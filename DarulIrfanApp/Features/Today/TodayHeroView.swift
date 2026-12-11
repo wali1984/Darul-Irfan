@@ -84,7 +84,7 @@ struct TodayHeroView: View {
                         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minY } action: { skyTop = $0 }
                         .padding(.top, readsUrdu ? 8 : 12)
                 case .markazCard:
-                    cardPainting(period: period)
+                    cardPainting(period: period.isNight == ink.dark ? period : (ink.dark ? .isha : .dhuhr))
                 case .emeraldVerse:
                     verseLine(night: ink.dark)
                         .padding(.top, 4)
