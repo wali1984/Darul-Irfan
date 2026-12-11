@@ -9,9 +9,38 @@ import urllib.error
 import urllib.request
 
 from aiortc import RTCConfiguration, RTCIceServer, RTCPeerConnection, RTCSessionDescription
+from aiortc import rtcdtlstransport as _dtls
+from OpenSSL import SSL
 
 # Cloudflare refuses Python's default "Python-urllib" signature (error 1010).
 USER_AGENT = "DarulIrfanRelay/1.0"
+
+# WebRTC speaks DTLS 1.2. OpenSSL 4.1 (inside cryptography 51, which an
+# unpinned install takes) makes aiortc's context also offer DTLS 1.3 with a
+# post-quantum key share: a 1,656-byte first flight in seven records, where
+# aiortc sends one 1,500-byte read of it (RTCDtlsTransport._write_ssl). The
+# hello never arrives whole, the handshake never ends, and the publish sat
+# "connecting" through the 10 Dec Tahajjud on the new relay box (two peers
+# on that box: stuck 25 s as installed, connected in 0.2 s capped). Capped
+# at 1.2 the first flight is 173 bytes, as with the older OpenSSL.
+DTLS_MAX = getattr(SSL, "DTLS1_2_VERSION", 0xFEFD)
+
+
+def _cap_dtls() -> None:
+    make = _dtls.RTCCertificate._create_ssl_context
+    if getattr(make, "dtls_capped", False):
+        return
+
+    def capped(self, srtp_profiles):
+        context = make(self, srtp_profiles)
+        context.set_max_proto_version(DTLS_MAX)
+        return context
+
+    capped.dtls_capped = True
+    _dtls.RTCCertificate._create_ssl_context = capped
+
+
+_cap_dtls()
 
 
 class ApiError(Exception):
