@@ -180,6 +180,10 @@ struct RootView: View {
                let tab = AppTab(rawValue: arguments[index + 1]) {
                 selectedTab = tab
             }
+            // "--uitesting-open quran/2" opens a place as a link would.
+            if let index = arguments.firstIndex(of: "--uitesting-open"), index + 1 < arguments.count {
+                _ = router.open(path: arguments[index + 1])
+            }
         }
         .onChange(of: router.requestCount) { _, _ in followRouter() }
         // Screens that still ask for a place by notification (Today's
