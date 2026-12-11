@@ -77,8 +77,8 @@ enum AppFonts {
     static var interfaceUrduName: String? { jameelNooriName ?? appleNastaliqName }
 
     /// The point size to give `interfaceUrduName` for a design size.
-    static func interfaceUrduSize(_ size: CGFloat) -> CGFloat {
-        interfaceUrduName != nil && interfaceUrduName == jameelNooriName ? size * jameelSizeScale : size
+    static func interfaceUrduSize(_ size: CGFloat, face: String? = interfaceUrduName) -> CGFloat {
+        face != nil && face == jameelNooriName ? size * jameelSizeScale : size
     }
 
     /// Settings key: true when the reader chose Nastaliq for Urdu text.

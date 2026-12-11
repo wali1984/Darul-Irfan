@@ -13,12 +13,15 @@ private struct DIInterfaceTypography: ViewModifier {
     let wholeInkEvenWhenShrinking: Bool
     @Environment(\.locale) private var locale
     @AppStorage(AppFonts.nastaliqPreferenceKey) private var nastaliq = true
+    /// A face set for one view tree (the tests measure Apple's Nastaliq
+    /// with it); nil is the app's token, `AppFonts.interfaceUrduName`.
+    @Environment(\.diInterfaceUrduFace) private var faceOverride
 
     private var urdu: Bool { locale.language.languageCode?.identifier == "ur" }
 
     private var font: Font {
         guard urdu, nastaliq,
-              let name = AppFonts.interfaceUrduName else {
+              let name = faceOverride ?? AppFonts.interfaceUrduName else {
             let base = scaledSize.map { Font.system(size: $0, design: design) }
                 ?? Font.system(style, design: design)
             return weight.map { base.weight($0) } ?? base
@@ -42,8 +45,8 @@ private struct DIInterfaceTypography: ViewModifier {
             compatibleWith: UITraitCollection(preferredContentSizeCategory: .large)).pointSize
         // The interface face's own size (Jameel Noori is set larger, see
         // `AppFonts.interfaceUrduSize`).
-        let result = scaledSize.map { Font.custom(name, fixedSize: AppFonts.interfaceUrduSize($0)) }
-            ?? Font.custom(name, size: AppFonts.interfaceUrduSize(size), relativeTo: style)
+        let result = scaledSize.map { Font.custom(name, fixedSize: AppFonts.interfaceUrduSize($0, face: name)) }
+            ?? Font.custom(name, size: AppFonts.interfaceUrduSize(size, face: name), relativeTo: style)
         if let weight { return result.weight(weight) }
         return style == .headline ? result.weight(.semibold) : result
     }
@@ -74,4 +77,9 @@ extension View {
         modifier(DIInterfaceTypography(style: style, weight: weight, design: design, scaledSize: scaledSize,
                                        wholeInkEvenWhenShrinking: wholeInkEvenWhenShrinking))
     }
+}
+
+extension EnvironmentValues {
+    /// The Urdu interface face for a view tree; nil is the app's own token.
+    @Entry var diInterfaceUrduFace: String? = nil
 }

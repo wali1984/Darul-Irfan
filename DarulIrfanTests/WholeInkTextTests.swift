@@ -218,7 +218,9 @@ final class WholeInkTextTests: XCTestCase {
     @MainActor
     func testAWordLabelThatMayShrinkIsDrawnWholeAndStillShrinks() throws {
         guard #available(iOS 18.0, *) else { throw XCTSkip("Text renderers start with iOS 18") }
-        _ = try Self.nastaliq()
+        // Measured in Apple's Nastaliq, whose first letter reaches past
+        // its frame: the mechanism, whatever face the interface uses.
+        let face = try Self.nastaliq()
         let suite = "WholeInkTextTests.\(UUID().uuidString)"
         let store = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { store.removePersistentDomain(forName: suite) }
@@ -226,7 +228,7 @@ final class WholeInkTextTests: XCTestCase {
         let word = Text(verbatim: Self.openLabel)
         let full = try Self.picture(of: Self.inUrdu(word
             .diInterfaceFont(.subheadline, weight: .bold, scaledSize: 40)
-            .fixedSize(), store: store))
+            .fixedSize().environment(\.diInterfaceUrduFace, face), store: store))
         let fullBox = try XCTUnwrap(Self.inkBox(in: full), "The word is drawn")
         let squeeze = (CGFloat(full.width - 2 * Self.margin) * 0.7).rounded()
         func label(markedAsWords: Bool) throws -> some View {
@@ -235,7 +237,8 @@ final class WholeInkTextTests: XCTestCase {
                                  wholeInkEvenWhenShrinking: markedAsWords)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-                .frame(width: squeeze), store: store)
+                .frame(width: squeeze)
+                .environment(\.diInterfaceUrduFace, face), store: store)
         }
         let shrunkPicture = try Self.picture(of: label(markedAsWords: false))
         let shrunk = try XCTUnwrap(Self.inkBox(in: shrunkPicture), "The shrunk word is drawn")
