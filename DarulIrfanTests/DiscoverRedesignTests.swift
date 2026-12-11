@@ -42,15 +42,36 @@ final class DiscoverRedesignTests: XCTestCase {
         XCTAssertEqual(DiscoverChoice().section, .bayans)
 
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        let tab = try String(
+        let file = try String(
             contentsOf: root.appendingPathComponent("DarulIrfanApp/Features/Official/ExploreTabView.swift"), encoding: .utf8
         )
+        // The tab itself: from its declaration to the shared pieces after it.
+        let start = try XCTUnwrap(file.range(of: "struct ExploreTabView: View {"))
+        let end = try XCTUnwrap(file.range(of: "// MARK: - Shared pieces", range: start.upperBound..<file.endIndex))
+        let tab = String(file[start.lowerBound..<end.lowerBound])
         for kept in ["@AppStorage", "@SceneStorage", "UserDefaults"] {
             XCTAssertFalse(tab.contains(kept), "Discover keeps no section across launches: \(kept)")
         }
+        // One choice for the whole run, never one of the tab's own: a tab
+        // made again (another tab and back, a language change) reads it.
+        XCTAssertTrue(tab.contains("private var choice: DiscoverChoice { .shared }"), "The tab reads the run's one choice")
+        XCTAssertFalse(tab.contains("DiscoverChoice()"), "The tab makes no choice of its own")
+        let stateLines = tab.split(separator: "\n").filter { $0.contains("@State") }
+        for name in ["DiscoverSection", "DiscoverChoice", "followedRequest"] {
+            XCTAssertFalse(stateLines.contains { $0.contains(name) }, "No state of the tab holds \(name)")
+        }
+        // A link chooses through follow alone, once per request, and only
+        // then takes the tab back to its first page.
+        let routeStart = try XCTUnwrap(tab.range(of: "private func followRoute() {"))
+        let routeEnd = try XCTUnwrap(tab.range(of: "\n    }\n", range: routeStart.upperBound..<tab.endIndex)
+            ?? tab.range(of: "\n    }\r\n", range: routeStart.upperBound..<tab.endIndex))
+        let followRoute = String(tab[routeStart.upperBound..<routeEnd.lowerBound])
+        XCTAssertFalse(followRoute.contains("choose("), "A link chooses only through follow, once per request")
+        let follows = try XCTUnwrap(followRoute.range(of: "if choice.follow(target, request: router.requestCount) {"))
+        let followed = try XCTUnwrap(followRoute.range(of: "}", range: follows.upperBound..<followRoute.endIndex))
         XCTAssertTrue(
-            tab.contains("choice.follow(target, request: router.requestCount)"),
-            "A link's section becomes the one chosen, once per request"
+            followRoute[follows.upperBound..<followed.lowerBound].contains("stackID = UUID()"),
+            "The tab goes back to its first page only when the link is followed"
         )
     }
 
