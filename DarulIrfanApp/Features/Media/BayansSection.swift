@@ -375,7 +375,6 @@ private struct BayanVideo: Identifiable {
 /// a glass play button, then the rest of its title and its day.
 private struct BayanVideoCard: View {
     let item: OfficialFeedItem
-    @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
         let title = BayanVideoTitle.split(item.title)
@@ -429,33 +428,22 @@ private struct BayanVideoCard: View {
                     .diInterfaceFont(.caption, weight: .medium)
                     .foregroundStyle(DIColor.textMuted)
             }
-            // The carousel cuts at its own edge, where the first card sits
-            // in Urdu: room for the head of a ک or گ that starts the line.
-            .padding(.horizontal, textInset)
+            .padding(.horizontal, 2)
         }
         .frame(width: 236, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 
-    /// The inset of the lines under the picture: DISpacing.sm in the Urdu
-    /// interface from iOS 18, which has the whole-ink renderer, where the
-    /// first card's lines start on the carousel's edge and are drawn past
-    /// their frame. Elsewhere the 2 pt it always had, so English and iOS 17
-    /// are as before.
-    private var textInset: CGFloat {
-        guard #available(iOS 18.0, *) else { return 2 }
-        return layoutDirection == .rightToLeft ? DISpacing.sm : 2
-    }
-
-    /// More room at the start of an Urdu detail line in the English
-    /// interface, from iOS 18: the last card's right edge is the carousel's,
-    /// which cuts, and the line starts there. The same on every card, so
-    /// those lines line up; the date line keeps its 2 pt.
+    /// More room at the start of an Urdu detail line, from iOS 18, which has
+    /// the whole-ink renderer: the line starts at its right edge, and a
+    /// card's right edge can be the carousel's, which cuts (the first card
+    /// in the Urdu interface, the last in the English one). Room for the head
+    /// of a ک or گ that starts the line, the same on every card so those
+    /// lines line up. A Latin title starts at its left and the date with its
+    /// digits: they keep the 2 pt they always had and their whole width.
     private func detailRoom(_ detail: String) -> CGFloat {
         guard #available(iOS 18.0, *) else { return 0 }
-        let urduInEnglish = layoutDirection == .leftToRight
-            && ScriptDirection.isRightToLeft(detail, fallbackLanguage: nil)
-        return urduInEnglish ? DISpacing.sm - 2 : 0
+        return ScriptDirection.isRightToLeft(detail, fallbackLanguage: nil) ? DISpacing.sm - 2 : 0
     }
 }
 
