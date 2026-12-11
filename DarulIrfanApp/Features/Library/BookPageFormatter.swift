@@ -129,6 +129,11 @@ enum BookPageFormatter {
             default: return false
             }
         }
+
+        var isTable: Bool {
+            if case .table = self { return true }
+            return false
+        }
     }
 
     /// Where the words that finish a page's last paragraph from the next
@@ -157,6 +162,12 @@ enum BookPageFormatter {
         /// One for each Qur'an or Arabic block, in their order: where it was
         /// cut from a longer quotation.
         var cutQuotations: [CutQuotation?] = []
+        /// One for each table, in their order. In a quotation printed beside
+        /// its translation (`isTranslationPairs`) the mushaf confirms, row by
+        /// row, where the quotation's words lie in the row's first cell, in
+        /// UTF-16 (nil for a row it does not confirm); empty for any other
+        /// table.
+        var pairQuotes: [[Range<Int>?]] = []
         /// Words the reading of the scan could not make out ("[؟]"), and all
         /// the page's words: a page with many shows a note pointing to the
         /// printed page (a handwritten letter, faint print).
@@ -182,6 +193,14 @@ enum BookPageFormatter {
             guard blocks.indices.contains(index), blocks[index].isQuotation else { return nil }
             let place = blocks[..<index].filter(\.isQuotation).count
             return place < cutQuotations.count ? cutQuotations[place] : nil
+        }
+
+        /// Where the quotations of the table at `index` lie in its rows'
+        /// first cells (`pairQuotes`); empty when it quotes none.
+        func quotes(ofTableAt index: Int) -> [Range<Int>?] {
+            guard blocks.indices.contains(index), blocks[index].isTable else { return [] }
+            let place = blocks[..<index].filter(\.isTable).count
+            return place < pairQuotes.count ? pairQuotes[place] : []
         }
 
         var isPartlyUnreadable: Bool {
@@ -503,6 +522,11 @@ enum BookPageFormatter {
         var page = Page(isContents: isContentsPage(text), blocks: joiningTables(blocks), footnotes: footnotes)
         // Joining tables never takes a quotation away, so their order holds.
         page.cutQuotations = cuts
+        // Pairs are told once the reading's pieces of a table are joined.
+        page.pairQuotes = page.blocks.compactMap { block -> [Range<Int>?]? in
+            guard case .table(let rows) = block else { return nil }
+            return pairQuotes(of: rows, check: check)
+        }
         return page
     }
 
@@ -544,28 +568,31 @@ enum BookPageFormatter {
 
     /// An Arabic quotation, set as the Qur'an where the mushaf confirms it.
     /// Confirmed whole, it is one Qur'an block, its citation included.
-    /// Otherwise it is cut after each printed ayah number, and each run of
-    /// whole ayat the mushaf confirms is set as the Qur'an, while the rest -
-    /// an ayah the page spells differently, a hadith, a du'a - stays the
-    /// book's own Arabic. A quotation with nothing confirmed stays one block.
+    /// Otherwise it is cut after each printed ayah number and where the book
+    /// leaves words out with a run of dots, and each run of whole pieces the
+    /// mushaf confirms is set as the Qur'an, while the rest - an ayah the
+    /// page spells differently, a hadith, a du'a, the dots among it - stays
+    /// the book's own Arabic. A quotation with nothing confirmed stays one
+    /// block.
     private static func arabicBlocks(_ text: String, check: QuranQuotation.Check) -> [(block: Block, cut: CutQuotation?)] {
         if isQuranQuotation(text, check: check) { return [(.quran(text), nil)] }
-        let ayat = ayahRanges(in: text)
+        let ayat = quotationPieces(in: text)
         guard ayat.count > 1 else { return [(.arabic(text), nil)] }
         func span(_ first: Int, _ last: Int) -> String {
-            string(text.unicodeScalars[ayat[first].lowerBound..<ayat[last].upperBound])
+            string(text.unicodeScalars[ayat[first].range.lowerBound..<ayat[last].range.upperBound])
         }
         func cut(_ first: Int) -> CutQuotation {
-            CutQuotation(whole: text, start: text.utf16.distance(from: text.startIndex, to: ayat[first].lowerBound))
+            CutQuotation(whole: text, start: text.utf16.distance(from: text.startIndex, to: ayat[first].range.lowerBound))
         }
         var result: [(block: Block, cut: CutQuotation?)] = []
         var confirmed = false
         var plainStart: Int?
         var start = 0
         while start < ayat.count {
-            // The longest run of whole ayat from here that the mushaf holds.
+            // The longest run of whole pieces from here that the mushaf
+            // holds; the dots of a cut are never in one.
             var end = start
-            while end < ayat.count, isQuran(ayat[start...end], in: text, check: check) { end += 1 }
+            while end < ayat.count, !ayat[end].isElision, isQuran(ayat[start...end], in: text, check: check) { end += 1 }
             if end > start {
                 if let first = plainStart { result.append((.arabic(span(first, start - 1)), cut(first))) }
                 plainStart = nil
@@ -581,22 +608,70 @@ enum BookPageFormatter {
         return confirmed ? result : [(.arabic(text), nil)]
     }
 
-    /// Where each ayah of a quotation lies, as printed: it ends with its
-    /// number (﴿۱۸﴾, ۝۱, ○). The text after the last number is a piece too.
-    /// Cut scalar by scalar, as `writtenWords(of:)` is.
-    private static func ayahRanges(in text: String) -> [Range<String.Index>] {
-        var ranges: [Range<String.Index>] = []
+    /// A piece of a quotation as printed: words, or the dots that stand for
+    /// words left out (`isElision`).
+    private struct QuotationPiece {
+        var range: Range<String.Index>
+        var isElision: Bool
+    }
+
+    /// Where each piece of a quotation lies, as printed: an ayah ends with
+    /// its number (﴿۱۸﴾, ۝۱, ○), and a run of dots ("......", "…", "۔۔۔")
+    /// that leaves words out is a piece of its own, cutting a word it
+    /// touches. The text after the last cut is a piece too. Cut scalar by
+    /// scalar, as `writtenWords(of:)` is.
+    private static func quotationPieces(in text: String) -> [QuotationPiece] {
+        let elisions = elisionRanges(in: text)
+        var pieces: [QuotationPiece] = []
         var start: String.Index?
         var end = text.startIndex
-        for word in text.unicodeScalars.split(whereSeparator: { $0.properties.isWhitespace }) {
-            if start == nil { start = word.startIndex }
-            end = word.endIndex
-            if endsAyah(word), let first = start {
-                ranges.append(first..<end)
-                start = nil
-            }
+        func close() {
+            if let first = start { pieces.append(QuotationPiece(range: first..<end, isElision: false)) }
+            start = nil
         }
-        if let first = start { ranges.append(first..<end) }
+        for word in text.unicodeScalars.split(whereSeparator: { $0.properties.isWhitespace }) {
+            var from = word.startIndex
+            // A run of dots lies inside one word: the words before and after
+            // it are pieces apart.
+            for dots in elisions where dots.upperBound > from && dots.lowerBound < word.endIndex {
+                if dots.lowerBound > from {
+                    if start == nil { start = from }
+                    end = dots.lowerBound
+                }
+                close()
+                pieces.append(QuotationPiece(range: dots, isElision: true))
+                from = dots.upperBound
+            }
+            guard from < word.endIndex else { continue }
+            if start == nil { start = from }
+            end = word.endIndex
+            if endsAyah(text.unicodeScalars[from..<word.endIndex]) { close() }
+        }
+        close()
+        return pieces
+    }
+
+    /// The runs of dots that leave words of a quotation out (`elisionRuns`):
+    /// each the longest run of one sign.
+    private static func elisionRanges(in text: String) -> [Range<String.Index>] {
+        let scalars = text.unicodeScalars
+        var ranges: [Range<String.Index>] = []
+        var index = scalars.startIndex
+        while index < scalars.endIndex {
+            let sign = scalars[index]
+            var end = scalars.index(after: index)
+            guard let fewest = elisionRuns[sign] else {
+                index = end
+                continue
+            }
+            var count = 1
+            while end < scalars.endIndex, scalars[end] == sign {
+                end = scalars.index(after: end)
+                count += 1
+            }
+            if count >= fewest { ranges.append(index..<end) }
+            index = end
+        }
         return ranges
     }
 
@@ -607,9 +682,9 @@ enum BookPageFormatter {
         return scalars.last == "\u{FD3E}" && scalars.contains { $0.properties.numericType == .decimal }
     }
 
-    private static func isQuran(_ ayat: ArraySlice<Range<String.Index>>, in text: String,
+    private static func isQuran(_ ayat: ArraySlice<QuotationPiece>, in text: String,
                                 check: QuranQuotation.Check) -> Bool {
-        let words = ayat.flatMap { writtenWords(of: string(text.unicodeScalars[$0])) }
+        let words = ayat.flatMap { writtenWords(of: string(text.unicodeScalars[$0.range])) }
         return QuranQuotation.isVerified(words, check: check)
     }
 
@@ -905,6 +980,45 @@ enum BookPageFormatter {
         }
     }
 
+    /// For a table of quotations beside their translations
+    /// (`isTranslationPairs`), row by row, the words of its quotation the
+    /// mushaf confirms (`pairQuote(in:check:)`); empty for any other table, a
+    /// contents page's or a lesson's, and for pairs it confirms none of.
+    private static func pairQuotes(of rows: [[String]], check: QuranQuotation.Check) -> [Range<Int>?] {
+        guard isTranslationPairs(rows) else { return [] }
+        let quotes = rows.map { pairQuote(in: $0[0], check: check) }
+        return quotes.contains { $0 != nil } ? quotes : []
+    }
+
+    /// Where the quotation of a pair lies in its cell, in UTF-16, when the
+    /// mushaf confirms it, or nil: from its first Arabic word to its last, or
+    /// to the sign closing its ayah, before a short citation in brackets at
+    /// the end. A list's mark before it ("1-", "i-") and the citation stay
+    /// the cell's own.
+    private static func pairQuote(in cell: String, check: QuranQuotation.Check) -> Range<Int>? {
+        let ranges = cell.unicodeScalars.split(whereSeparator: { $0.properties.isWhitespace }).map { $0.startIndex..<$0.endIndex }
+        let words = ranges.map { string(cell.unicodeScalars[$0]) }
+        guard let first = words.firstIndex(where: holdsArabicLetter) else { return nil }
+        var end = trailingCitationStart(words) ?? words.count
+        while end > first, !holdsArabicLetter(words[end - 1]), !endsAyah(cell.unicodeScalars[ranges[end - 1]]) { end -= 1 }
+        guard end > first, QuranQuotation.isVerified(words[first..<end], check: check) else { return nil }
+        let lower = cell.utf16.distance(from: cell.startIndex, to: ranges[first].lowerBound)
+        let upper = cell.utf16.distance(from: cell.startIndex, to: ranges[end - 1].upperBound)
+        return lower..<upper
+    }
+
+    /// Whether `word` holds a letter of the Arabic script: a number, a sign
+    /// or a Latin "i-" holds none.
+    private static func holdsArabicLetter(_ word: String) -> Bool {
+        word.unicodeScalars.contains { scalar in
+            guard isLetter(scalar) else { return false }
+            switch scalar.value {
+            case 0x0600...0x06FF, 0x0750...0x077F, 0x08A0...0x08FF, 0xFB50...0xFDFF, 0xFE70...0xFEFF: return true
+            default: return false
+            }
+        }
+    }
+
     /// A printed line of verse too long for the width, cut in two at the
     /// space nearest its middle (by letters, marks apart; the first such
     /// space where two are as near), so that no word stands alone on a
@@ -1086,6 +1200,9 @@ enum BookPageFormatter {
     private static let citationPunctuation = CharacterSet(charactersIn: ".,،۔:;؛")
     /// The longest citation, in words: "(سورۃ آل عمران: ۱۴۴)" is four.
     private static let maximumCitationWords = 5
+    /// The signs a run of which leaves words of a quotation out, and how many
+    /// make one: three dots or more, "…", or three Urdu full stops or more.
+    private static let elisionRuns: [Unicode.Scalar: Int] = [".": 3, "…": 1, "۔": 3]
     /// The signs a printed section break is made of (`isSectionBreak`)...
     private static let ornamentSigns: Set<Unicode.Scalar> = Set("*☆★✩✪✿❀❁۞○◦•·∙oO.-–—_=~ـ٭※⁂".unicodeScalars)
     /// ...the stars and rings one of which makes it a break...

@@ -680,7 +680,7 @@ struct FormattedBookPage: View {
             verse(text)
         case .table(let rows):
             if BookPageFormatter.isTranslationPairs(rows) {
-                translationPairs(rows)
+                translationPairs(rows, quotes: page.quotes(ofTableAt: index))
             } else {
                 table(rows)
             }
@@ -736,12 +736,18 @@ struct FormattedBookPage: View {
 
     /// A quotation printed beside its translation
     /// (`BookPageFormatter.isTranslationPairs`): each quotation centred, in
-    /// the scripture colour, over its translation.
-    private func translationPairs(_ rows: [[String]]) -> some View {
+    /// the scripture colour, over its translation. A quotation the mushaf
+    /// confirms (`quotes`, row by row) has its words in the Qur'an face, as a
+    /// quotation in prose has.
+    private func translationPairs(_ rows: [[String]], quotes: [Range<Int>?]) -> some View {
         VStack(spacing: DISpacing.md) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                 VStack(spacing: DISpacing.xs) {
-                    pairLine(row[0], size: 1, color: DIColor.scripture)
+                    if index < quotes.count, let quote = quotes[index] {
+                        quotedPairLine(row[0], quote: quote)
+                    } else {
+                        pairLine(row[0], size: 1, color: DIColor.scripture)
+                    }
                     pairLine(row[1], size: 0.9, color: DIColor.textPrimary)
                 }
             }
@@ -761,6 +767,31 @@ struct FormattedBookPage: View {
             .environment(\.layoutDirection, rightToLeft ? LayoutDirection.rightToLeft : .leftToRight)
             .modifier(selection(text, rightToLeft: rightToLeft))
             .wholeInkIfRightToLeft(rightToLeft)
+    }
+
+    /// A pair's quotation whose words, `quote` in UTF-16, the mushaf
+    /// confirms: they are in the Qur'an face at the size a quotation in prose
+    /// has, a list's mark before them and a citation after them in the
+    /// pair's own face.
+    private func quotedPairLine(_ text: String, quote: Range<Int>) -> some View {
+        let rightToLeft = isRightToLeft(text)
+        let lower = String.Index(utf16Offset: quote.lowerBound, in: text)
+        let upper = String.Index(utf16Offset: quote.upperBound, in: text)
+        let pieces = [String(text[..<lower]), String(text[lower..<upper]), String(text[upper...])]
+        let drawn = shown(pieces, rightToLeft: rightToLeft)
+        let urduSize: Double? = rightToLeft ? 1 : nil
+        let line = words(drawn[0], urduSize: urduSize)
+            + Text.mushaf(verbatim: drawn[1], scale: 0.72 * scale, showsSmallHighZero: place.showsSmallHighZero,
+                          stopsAtTheCarrier: place.stopsAtTheCarrier)
+            + words(drawn[2], urduSize: urduSize)
+        return line
+            .font(face(rightToLeft, size: 1))
+            .foregroundStyle(DIColor.scripture)
+            .lineSpacing(CGFloat((rightToLeft ? 8 : 4) * scale))
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .environment(\.layoutDirection, rightToLeft ? LayoutDirection.rightToLeft : .leftToRight)
+            .modifier(selection(text, rightToLeft: rightToLeft, drawnIn: pieces))
     }
 
     /// Arabic the mushaf does not confirm - a hadith, a du'a, a saying - set
