@@ -22,7 +22,7 @@ struct EventsHomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DISpacing.md) {
-                DarulIrfanCentreCard(viewModel: viewModel)
+                DarulIrfanCentreCard(viewModel: viewModel, appState: appState)
                 EventsSection(viewModel: viewModel, dependencies: dependencies, appState: appState, followsLinks: followsLinks)
             }
             .padding(DISpacing.md)
