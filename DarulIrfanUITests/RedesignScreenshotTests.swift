@@ -229,22 +229,30 @@ final class RedesignScreenshotTests: XCTestCase {
                     scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
             pause(0.5)
         }
-        // Every ayah's notes are in the tree; take the one just above 254's
-        // badge by its place (asking an off-screen copy if it can be tapped
-        // throws).
-        func noteAbove(_ name: String) -> XCUIElement? {
-            guard next.exists else { return nil }
+        // Every ayah's notes are in the tree: one snapshot gives their places
+        // at once (asking each element is about two seconds apiece), and the
+        // ones just above 254's badge are 253's.
+        func noteAbove(_ name: String) -> CGRect? {
+            guard next.exists, let tree = try? app.snapshot() else { return nil }
             let top = next.frame.minY
-            return app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).allElementsBoundByIndex
-                .filter { $0.frame.maxY <= top + 1 && $0.frame.minY > max(0, top - 500) }
-                .max { $0.frame.minY < $1.frame.minY }
+            var best: CGRect?
+            func walk(_ node: any XCUIElementSnapshot) {
+                let f = node.frame
+                if node.elementType == .button, node.label.contains(name), f.maxY <= top + 1, f.minY > max(0, top - 500),
+                   best == nil || f.minY > best!.minY {
+                    best = f
+                }
+                node.children.forEach(walk)
+            }
+            walk(tree)
+            return best
         }
-        guard next.exists, let akram = noteAbove("Akram Awan (RA)"), let mza = noteAbove("Abdul Qadeer Awan (MZA)"),
-              akram.frame.minY < mza.frame.minY else {
+        guard let akram = noteAbove("Akram Awan (RA)"), let mza = noteAbove("Abdul Qadeer Awan (MZA)"),
+              akram.minY < mza.minY else {
             shot("bayan-notes-missing"); XCTFail("The bayan notes under 2:253 did not show"); return
         }
         shot("bayan-notes-both-sheikhs")
-        mza.tap()
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: mza.midX, dy: mza.midY)).tap()
         let first = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "· 2:253")).firstMatch
         guard first.waitForExistence(timeout: 5) else {
             shot("bayan-notes-menu-missing"); XCTFail("The MZA bayan list did not open"); return
