@@ -1015,6 +1015,20 @@ enum BookPageFormatter {
         return pieces.map { $0.kind == "q" ? .quran($0.words.joined(separator: " ")) : .arabic($0.words.joined(separator: " ")) }
     }
 
+    /// A translation's words as runs: the words that carry the mushaf's own signs (the
+    /// letters that open a surah, "حٰمٓ", "الٓمّٓ") apart, to be set in the mushaf face.
+    /// Only those: a translation's Urdu keeps its own vowel marks ("لُوْط", "اِشارۃً").
+    static func mushafSignRuns(_ text: String) -> [(text: String, isArabic: Bool)] {
+        var runs: [(text: String, isArabic: Bool)] = []
+        for piece in text.split(separator: " ", omittingEmptySubsequences: false).map(String.init).enumerated() {
+            let word = piece.element
+            let arabic = word.unicodeScalars.contains { $0.value == 0x0653 || ((0x06D6...0x06ED).contains($0.value) && $0.value != 0x06D4) }
+            let text = (piece.offset == 0 ? "" : " ") + word
+            if let last = runs.last, last.isArabic == arabic { runs[runs.count - 1].text += text } else { runs.append((text, arabic)) }
+        }
+        return runs
+    }
+
     /// A heading's words as runs: its Arabic words apart (`isArabicWord`, or words
     /// the mushaf holds), to be set in the Arabic face.
     static func headingRuns(_ text: String) -> [(text: String, isArabic: Bool)] {

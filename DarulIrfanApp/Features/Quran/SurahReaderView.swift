@@ -87,6 +87,16 @@ struct SurahReaderView: View {
             .diScreenBackground()
             .navigationTitle(appState.settings.language.contentLanguageCode == "ur" ? viewModel.surah.nameArabic : viewModel.surah.nameTransliterated)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                // The surah's Arabic name in the mushaf's face, never the Urdu one.
+                if appState.settings.language.contentLanguageCode == "ur" {
+                    ToolbarItem(placement: .principal) {
+                        Text.mushaf(verbatim: viewModel.surah.nameArabic, scale: 0.85)
+                            .foregroundStyle(DIColor.textPrimary)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                }
+            }
             .toolbarBackground(DIColor.background, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(colorScheme, for: .navigationBar)
@@ -1565,7 +1575,10 @@ private struct AyahCardView: View {
     @ViewBuilder
     private func bodyText(_ text: String, languageCode: String?) -> some View {
         if languageCode == "ur" || languageCode == "ar" {
-            Text(verbatim: text)
+            // The letters that open a surah ("حٰمٓ") in the mushaf's face, never the Urdu one.
+            BookPageFormatter.mushafSignRuns(text).reduce(Text(verbatim: "")) { drawn, run in
+                drawn + (run.isArabic ? Text.mushaf(verbatim: run.text, scale: 0.8 * fontScale) : Text(verbatim: run.text))
+            }
                 .font(DIFont.urduBody(scale: fontScale))
                 .lineSpacing(CGFloat(8 * fontScale))
                 .foregroundStyle(DIColor.textPrimary)
