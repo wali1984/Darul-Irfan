@@ -67,6 +67,23 @@ final class BayanAttributionTests: XCTestCase {
         XCTAssertGreaterThan(surahs.count, 30)
     }
 
+    /// Beyond his weekly lessons, whose titles name their ayat, Hazrat Ameer
+    /// Akram Awan (RA)'s bayans are linked where he quotes or explains an
+    /// ayah: in the 2:189-190 lesson he goes on to 2:191, at its time.
+    func testHazratAkramAwansBayansAreLinkedWhereHeTakesAnAyahUp() throws {
+        try XCTSkipIf(SeedBundle.manifest() == nil, "SeedData resources are not visible to this test host")
+        var found = 0
+        for surah in 1...114 {
+            found += AyahBayanLinkProvider.shared.links(surah: surah)
+                .filter { $0.sheikhName == BayanSheikh.akramAwan.rawValue }.count
+        }
+        XCTAssertGreaterThan(found, 200)
+        let lesson = AyahBayanLinkProvider.shared.links(surah: 2, ayah: 191)
+            .first { $0.mediaID == "lecture-2491-2005-12-02-surah-al-baqarah-189-190" }
+        XCTAssertEqual(lesson?.sheikh, .akramAwan)
+        XCTAssertGreaterThan(lesson?.startSeconds ?? 0, 0)
+    }
+
     /// Ayat al-Kursi has the 2024 bayans on its virtues.
     func testAyatAlKursiOffersHazratAbdulQadeerAwansTafsir() throws {
         try XCTSkipIf(SeedBundle.manifest() == nil, "SeedData resources are not visible to this test host")
