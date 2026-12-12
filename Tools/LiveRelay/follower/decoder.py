@@ -185,7 +185,11 @@ DEFAULTS: dict = {
     "talk_calllike_quiet": 0.03,  # ... when the room's talk readings heard no talk (silence, the Zikr's chant)
     "room": {"p_talk": {}, "alpha": 0.3, "bound": 2.3},  # P(talk | before / Lataif) by session type (fit_room.py); {}: unused
     "heard_min_pcall": 0.4,       # a burst under this P(call) at both checks is never a call heard (level 3)
-    "early_min_pcall": 0.0,       # a burst's early check shows a stage only if its P(call) is at least this
+    # A burst's early check shows a stage only if its P(call) is at least this: never on a first reading
+    # that holds the burst more likely not a call. Its final check, 2 s later, decides then (12 December:
+    # 0.3 s of voice, P(call) 0.44 at 3 s and 0.17 at 5 s, showed the 6th Latifa 37 s before its call, and
+    # the call itself was then taken for the 7th's).
+    "early_min_pcall": 0.5,
     "final_min_pcall": 0.0,       # ... its final check
     "identity_floor": 0.1,        # share of an identity's softmax spread evenly (a call read wrong)
     "identity_cap": 5.0,          # an identity never multiplies a call's odds by more than this (many stages scored)

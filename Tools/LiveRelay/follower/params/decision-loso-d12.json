@@ -6,9 +6,10 @@
  "theta_join": 0.6,
  "theta_join1": 0.9,
  "theta_unanchored": 0.99,
- "early_min_pcall": 0.0,
+ "early_min_pcall": 0.5,
  "final_min_pcall": 0.0,
  "fit": {
+  "by_hand": "early_min_pcall 0.5 since 2026-12-12 (fit_decision.py never goes under it)",
   "made": "2026-11-15 07:37:28",
   "tag": "v3",
   "held_out": "d12",

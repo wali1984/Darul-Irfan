@@ -634,6 +634,41 @@ def test_evidence_after_the_open_window():
     assert run.dec.log and "open window" in run.dec.log[-1][1] or any("open window" in line for _, line in run.dec.log)
 
 
+def shipped() -> dict:
+    """The decoder's parameters as the picker lays them: the decision file over the durations (params/)."""
+    import json
+    folder = FOLLOWER / "params"
+    raw = json.loads((folder / "durations-all.json").read_text(encoding="utf-8"))
+    for extra in ("room", "decision"):
+        raw.update({k: v for k, v in json.loads((folder / f"{extra}-all.json").read_text(encoding="utf-8")).items()
+                    if k != "fit"})
+    return raw
+
+
+def test_a_weak_first_reading_shows_no_stage():
+    """12 December 11:35:42, with the shipped thresholds: joined in the 4th Latifa, a host's '5th' read at
+    the join; 0.3 s of voice read as the 6th Latifa, P(call) 0.44 at 3 s and 0.17 at 5 s, was shown as the
+    6th Latifa 37 s before its call (p=0.82 over a threshold of 0.8). The call itself shows it."""
+    def run_with(params: dict) -> Run:
+        run = Run(known="latifa-4", joined_late=True, params=D.merged(params))
+        run.typed(5.0, "latifa-5")
+        run.call(126.0, "latifa-6", p=0.17, early_p=0.44, strength=5.0)     # reads as the 6th; weakly a call
+        run.call(163.0, "latifa-6", p=0.9, early_p=0.98, strength=4.0)      # the call of the 6th
+        run.call(390.0, "latifa-7", p=0.94, early_p=0.98, strength=6.0)     # the call of the 7th
+        return run.run(420.0)
+
+    params = shipped()
+    assert params["early_min_pcall"] >= 0.5, params["early_min_pcall"]
+    assert D.DEFAULTS["early_min_pcall"] >= 0.5
+    run = run_with(params)
+    assert run.stages() == ["latifa-6", "latifa-7"], run.given
+    assert 163.0 < run.shown_at("latifa-6") <= 163.0 + FINAL_AT + 0.6, run.given
+    assert 390.0 < run.shown_at("latifa-7") <= 390.0 + FINAL_AT + 0.6, run.given
+    # ... and the fault it answers is the one seen: without the rule the same burst shows the 6th at its 3 s check
+    before = run_with({**params, "early_min_pcall": 0.0})
+    assert abs(before.shown_at("latifa-6") - (126.0 + EARLY_AT)) < 0.6, before.given
+
+
 TESTS = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
 
 

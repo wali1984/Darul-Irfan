@@ -59,7 +59,10 @@ GRID = {
     "theta_join": [0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95],
     "theta_join1": [0.9, 0.95, 0.97, 0.99, 1.01],
     "theta_unanchored": [0.8, 0.85, 0.9, 0.95, 0.97, 0.99, 1.01],
-    "early_min_pcall": [0.0, 0.3, 0.4, 0.5, 0.6],
+    # never under 0.5: a first reading that holds a burst more likely not a call shows no stage (the
+    # final reading decides, 2 s later). 0.0 was the fit's choice on 11 sessions with no such burst; the
+    # 12 December Daily had one (the 6th Latifa 37 s early). Its cost on those 11: one call 2 s later.
+    "early_min_pcall": [0.5, 0.6],
     "final_min_pcall": [0.0, 0.2, 0.3, 0.4, 0.5],
 }
 
