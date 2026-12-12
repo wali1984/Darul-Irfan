@@ -77,11 +77,30 @@ final class BayanAttributionTests: XCTestCase {
             found += AyahBayanLinkProvider.shared.links(surah: surah)
                 .filter { $0.sheikhName == BayanSheikh.akramAwan.rawValue }.count
         }
-        XCTAssertGreaterThan(found, 200)
+        XCTAssertGreaterThan(found, 180)
         let lesson = AyahBayanLinkProvider.shared.links(surah: 2, ayah: 191)
             .first { $0.mediaID == "lecture-2491-2005-12-02-surah-al-baqarah-189-190" }
         XCTAssertEqual(lesson?.sheikh, .akramAwan)
         XCTAssertGreaterThan(lesson?.startSeconds ?? 0, 0)
+    }
+
+    /// A bayan is linked only to the ayah it takes up. Words another ayah shares
+    /// do not link it there: the An-Nisa 53-59 lesson quotes 4:55, not 2:253; the
+    /// A'raf lessons quote 7:79, not 7:93; 2024's 1 April talk recites
+    /// 21:94, not 20:112; and "all in the heavens and the earth is Allah's" is in
+    /// many ayat, so it links none (owner, 12 December 2026).
+    func testWordsAnotherAyahSharesDoNotLinkABayanThere() throws {
+        try XCTSkipIf(SeedBundle.manifest() == nil, "SeedData resources are not visible to this test host")
+        func ids(_ surah: Int, _ ayah: Int) -> [String] {
+            AyahBayanLinkProvider.shared.links(surah: surah, ayah: ayah).map(\.mediaID)
+        }
+        XCTAssertFalse(ids(2, 253).contains("lecture-2676-2008-03-28-surah-an-nisa-53-to-59"))
+        XCTAssertTrue(ids(2, 253).contains("lecture-2583-2006-05-19-al-baqarah-253"))
+        XCTAssertFalse(ids(7, 93).contains { $0.hasPrefix("lecture-2817-") || $0.hasPrefix("lecture-2818-") })
+        XCTAssertFalse(ids(20, 112).contains { $0.hasPrefix("lecture-2399-") })
+        XCTAssertTrue(ids(21, 94).contains { $0.hasPrefix("lecture-2399-") })
+        let shared = ["2510", "2961", "3035", "3330", "4140"]
+        XCTAssertFalse(ids(4, 126).contains { id in shared.contains { id.hasPrefix("lecture-\($0)-") } })
     }
 
     /// A note opens its bayan where the Sheikh takes the ayah up: the 2:189-190
