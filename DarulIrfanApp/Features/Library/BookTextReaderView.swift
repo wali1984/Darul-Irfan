@@ -883,7 +883,11 @@ struct FormattedBookPage: View {
     }
 
     private func verseLine(_ line: String, rightToLeft: Bool, size: Double) -> some View {
-        keepingWaqfMarks(shown(line, rightToLeft: rightToLeft), urduSize: rightToLeft ? size : nil)
+        // An Arabic line of the stanza is in the mushaf's face, never the Urdu one.
+        (BookPageFormatter.isVowelledArabic(line)
+            ? Text(verbatim: "") + Text.mushaf(verbatim: shown(line, rightToLeft: rightToLeft), scale: 0.8 * size * scale, showsSmallHighZero: place.showsSmallHighZero,
+                          stopsAtTheCarrier: place.stopsAtTheCarrier)
+            : keepingWaqfMarks(shown(line, rightToLeft: rightToLeft), urduSize: rightToLeft ? size : nil))
             .font(face(rightToLeft, size: size))
             .foregroundStyle(DIColor.textPrimary)
             .multilineTextAlignment(.center)
