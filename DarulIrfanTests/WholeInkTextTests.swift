@@ -83,9 +83,9 @@ final class WholeInkTextTests: XCTestCase {
         let controlTip = try XCTUnwrap(Self.lastInkColumn(in: control), "The word is on screen under the renderer")
         XCTAssertGreaterThan(controlTip, plainTip + 3,
                              "The capture tells the two drawings apart: under the renderer the head of the first letter is not cut")
-        XCTAssertTrue(Self.pixels(of: aside) == Self.pixels(of: plain),
+        XCTAssertTrue(Self.drawnAlike(aside, plain),
                       "By default the modifier sees the factor and leaves the text to SwiftUI's drawing")
-        XCTAssertTrue(Self.pixels(of: marked) == Self.pixels(of: control),
+        XCTAssertTrue(Self.drawnAlike(marked, control),
                       "Marked as words, the text gets the renderer though it may shrink")
     }
 
@@ -175,10 +175,11 @@ final class WholeInkTextTests: XCTestCase {
         let margin = Self.margin * Int(scale)
         XCTAssertEqual(viaInterface.width, cut.width, "The title is set in the interface face, at its size")
         XCTAssertEqual(viaInterface.height, cut.height, "The title is set in the interface face, at its size")
-        XCTAssertTrue(Self.pixels(of: viaInterface) == Self.pixels(of: byHand),
+        XCTAssertTrue(Self.drawnAlike(viaInterface, byHand),
                       "Urdu interface text is drawn as .diWholeInk() draws it")
         let tip = try XCTUnwrap(Self.lastInkColumn(in: reference), "The picture has ink")
         if tip > reference.width - margin + 1 {
+            XCTAssertFalse(Self.drawnAlike(byHand, cut), "The comparison tells dots drawn whole from dots cut")
             let right = (cut.width - margin)..<cut.width
             XCTAssertGreaterThan(Self.inkPixels(in: viaInterface, columns: right), Self.inkPixels(in: cut, columns: right),
                                  "The dots past the frame are drawn, not cut")
@@ -467,6 +468,17 @@ final class WholeInkTextTests: XCTestCase {
             .environment(\.locale, urdu)
             .environment(\.layoutDirection, .rightToLeft)
             .defaultAppStorage(store)
+    }
+
+    /// Two screen captures show the same drawing: the same size, and no
+    /// colour value apart by more than `tolerance` of 255. Captured one
+    /// after another in the full suite, one drawing came out with 9 values
+    /// of its 645,516 a step apart (11 December 2026), compositing's rounding;
+    /// dots cut short differ in thousands of values, by up to 246.
+    static func drawnAlike(_ first: CGImage, _ second: CGImage, tolerance: Int = 2) -> Bool {
+        guard first.width == second.width, first.height == second.height else { return false }
+        let a = pixels(of: first), b = pixels(of: second)
+        return zip(a, b).allSatisfy { abs(Int($0) - Int($1)) <= tolerance }
     }
 
     private static func pixels(of image: CGImage) -> [UInt8] {
