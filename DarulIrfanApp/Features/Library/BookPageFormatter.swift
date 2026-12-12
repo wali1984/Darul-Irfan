@@ -884,25 +884,67 @@ enum BookPageFormatter {
             return [.heading(joined.trimmingCharacters(in: CharacterSet(charactersIn: ": ")))]
         }
 
+        // Each word is the Qur'an (the mushaf confirms it), other Arabic (vowelled, as
+        // `markQuranic` or `isArabicWord` finds it), or the book's own words. Arabic is
+        // never left in the Urdu face.
+        let looks = markQuranic(tokens)
+        let kinds: [Character] = tokens.indices.map { at in
+            quranic[at] ? "q" : (looks[at] || isArabicWord(tokens[at])) ? "a" : "p"
+        }
+        func kind(of run: Run) -> Character { run.isQuranic ? "q" : run.isArabic ? "a" : "p" }
         var result: [Block] = []
         var runs: [Run] = []
         var index = 0
         while index < tokens.count {
             var end = index
-            while end < tokens.count && quranic[end] == quranic[index] { end += 1 }
+            while end < tokens.count && kinds[end] == kinds[index] { end += 1 }
             let text = tokens[index..<end].joined(separator: " ")
-            if quranic[index] && end - index >= 6 {
+            let current = kinds[index]
+            if current != "p" && end - index >= 6 {
                 if !runs.isEmpty { result.append(.paragraph(runs)); runs = [] }
-                result.append(.quran(text))
-            } else if let last = runs.last, last.isQuranic == quranic[index] {
+                result.append(current == "q" ? .quran(text) : .arabic(text))
+            } else if let last = runs.last, kind(of: last) == current {
                 runs[runs.count - 1].text += " " + text
             } else {
-                runs.append(Run(text: text, isQuranic: quranic[index]))
+                runs.append(Run(text: text, isQuranic: current == "q", isArabic: current == "a"))
             }
             index = end
         }
         if !runs.isEmpty { result.append(.paragraph(runs)) }
         return result
+    }
+
+    /// One Arabic word inside Urdu: one the Urdu face cannot be trusted with. It carries
+    /// the mushaf's own signs (maddah over a letter, the small high marks), or three vowel
+    /// marks, or two with no letter only Urdu writes. "تعالیٰ" and "الٰہی" stay Urdu.
+    static func isArabicWord(_ word: String) -> Bool {
+        let scalars = word.unicodeScalars
+        if scalars.contains(where: { $0.value == 0x0653 || ((0x06D6...0x06ED).contains($0.value) && $0.value != 0x06D4) }) { return true }
+        if word.contains("\u{FD3F}") || word.contains("\u{FD3E}") { return true }
+        let vowels = scalars.filter { harakat.contains($0.value) }.count
+        return vowels >= 3 || (vowels >= 2 && !hasUrduLetters(word))
+    }
+
+    /// A heading's words as runs: its Arabic words apart, to be set in the Arabic face.
+    static func headingRuns(_ text: String) -> [(text: String, isArabic: Bool)] {
+        var runs: [(text: String, isArabic: Bool)] = []
+        var word = ""
+        func close() {
+            guard !word.isEmpty else { return }
+            let arabic = isArabicWord(word)
+            if let last = runs.last, last.isArabic == arabic { runs[runs.count - 1].text += word } else { runs.append((word, arabic)) }
+            word = ""
+        }
+        for character in text {
+            if character.isWhitespace {
+                close()
+                if runs.isEmpty { runs.append((String(character), false)) } else { runs[runs.count - 1].text.append(character) }
+            } else {
+                word.append(character)
+            }
+        }
+        close()
+        return runs
     }
 
     /// Two-column pages scanned straight across: most lines open with Arabic

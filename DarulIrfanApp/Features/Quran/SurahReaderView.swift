@@ -1219,6 +1219,14 @@ private struct AyahCardView: View {
         // Keep an ayah's text and actions together without merging or hiding controls.
         // A flat eager surah otherwise makes accessibility sort thousands of siblings.
         .accessibilityElement(children: .contain)
+        // Pictures only: `--uitesting-tafsir-ayah N` opens ayah N's tafsir sheet.
+        .onAppear {
+            let arguments = ProcessInfo.processInfo.arguments
+            if let at = arguments.firstIndex(of: "--uitesting-tafsir-ayah"), at + 1 < arguments.count,
+               Int(arguments[at + 1]) == ayah.ayahNumber {
+                showsTafsir = true
+            }
+        }
         .sheet(isPresented: $showsTafsir) {
             NavigationStack {
                 AyahTafsirSheet(ayah: ayah, viewModel: viewModel, dependencies: dependencies, fontScale: fontScale)

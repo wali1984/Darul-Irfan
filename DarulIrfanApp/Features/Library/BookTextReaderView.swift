@@ -694,7 +694,15 @@ struct FormattedBookPage: View {
     /// A heading; centred on a title page, or over the verse it names.
     private func heading(_ text: String, centred: Bool = false) -> some View {
         let rightToLeft = isRightToLeft(text)
-        return words(shown(text, rightToLeft: rightToLeft), urduSize: rightToLeft ? 1.1 : nil)
+        // An Arabic word in a heading ("الٓمٓ" in a ruku line) is set in the mushaf's face, never the Urdu one.
+        var drawn = Text(verbatim: "")
+        for run in BookPageFormatter.headingRuns(text) {
+            drawn = drawn + (run.isArabic
+                ? Text.mushaf(verbatim: shown(run.text, rightToLeft: rightToLeft), scale: 0.8 * scale, showsSmallHighZero: place.showsSmallHighZero,
+                              stopsAtTheCarrier: place.stopsAtTheCarrier)
+                : words(shown(run.text, rightToLeft: rightToLeft), urduSize: rightToLeft ? 1.1 : nil))
+        }
+        return drawn
             .font(face(rightToLeft, size: 1.1).weight(.semibold))
             .foregroundStyle(DIColor.actionForeground)
             .multilineTextAlignment(centred ? .center : .leading)
