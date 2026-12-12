@@ -84,6 +84,25 @@ final class BayanAttributionTests: XCTestCase {
         XCTAssertGreaterThan(lesson?.startSeconds ?? 0, 0)
     }
 
+    /// A note opens its bayan where the Sheikh takes the ayah up: the 2:189-190
+    /// lesson at its recitation after the khutba. A lesson on its own passage
+    /// whose ayat were found only near its end (a recap) opens at the beginning.
+    func testBayansOpenWhereTheSheikhTakesTheAyahUp() throws {
+        try XCTSkipIf(SeedBundle.manifest() == nil, "SeedData resources are not visible to this test host")
+        var timed = 0
+        for surah in 1...114 {
+            timed += AyahBayanLinkProvider.shared.links(surah: surah).filter { ($0.startSeconds ?? 0) > 0 }.count
+        }
+        XCTAssertGreaterThan(timed, 1300)
+        let lesson = AyahBayanLinkProvider.shared.links(surah: 2, ayah: 189)
+            .first { $0.mediaID == "lecture-2491-2005-12-02-surah-al-baqarah-189-190" }
+        XCTAssertEqual(lesson?.startSeconds ?? 0, 133.6, accuracy: 0.01)
+        let recap = AyahBayanLinkProvider.shared.links(surah: 2, ayah: 183)
+            .first { $0.mediaID == "lecture-2489-2005-11-11-surah-al-baqarah-183-185" }
+        XCTAssertNotNil(recap)
+        XCTAssertNil(recap?.startSeconds)
+    }
+
     /// Ayat al-Kursi has the 2024 bayans on its virtues.
     func testAyatAlKursiOffersHazratAbdulQadeerAwansTafsir() throws {
         try XCTSkipIf(SeedBundle.manifest() == nil, "SeedData resources are not visible to this test host")
