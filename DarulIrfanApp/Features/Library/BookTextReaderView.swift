@@ -958,7 +958,7 @@ struct FormattedBookPage: View {
                         ) {
                             ForEach(0..<columns, id: \.self) { column in
                                 let cell = column < row.count ? row[column] : ""
-                                words(shown(cell, rightToLeft: rightToLeft), urduSize: rightToLeft ? 0.85 : nil)
+                                wordsWithArabic(cell, rightToLeft: rightToLeft, size: 0.85)
                                     .font(face(rightToLeft, size: 0.85))
                                     .fontWeight(index == 0 && layout.hasHeaderRow ? .semibold : .regular)
                                     .foregroundStyle(index == 0 && layout.hasHeaderRow ? DIColor.textMuted : DIColor.textPrimary)
@@ -981,9 +981,21 @@ struct FormattedBookPage: View {
         .wholeInkIfRightToLeft(rightToLeft)
     }
 
+    /// A cell's or a caption's words, its Arabic ones (`BookPageFormatter.headingRuns`) in the mushaf's face, never the Urdu one.
+    private func wordsWithArabic(_ text: String, rightToLeft: Bool, size: Double) -> Text {
+        var drawn = Text(verbatim: "")
+        for run in BookPageFormatter.headingRuns(text) {
+            drawn = drawn + (run.isArabic
+                ? Text.mushaf(verbatim: shown(run.text, rightToLeft: rightToLeft), scale: 0.72 * size * scale, showsSmallHighZero: place.showsSmallHighZero,
+                              stopsAtTheCarrier: place.stopsAtTheCarrier)
+                : words(shown(run.text, rightToLeft: rightToLeft), urduSize: rightToLeft ? size : nil))
+        }
+        return drawn
+    }
+
     private func caption(_ text: String) -> some View {
         let rightToLeft = isRightToLeft(text)
-        return words(shown(text, rightToLeft: rightToLeft), urduSize: rightToLeft ? 0.8 : nil)
+        return wordsWithArabic(text, rightToLeft: rightToLeft, size: 0.8)
             .font(face(rightToLeft, size: 0.8))
             .foregroundStyle(DIColor.textMuted)
             .multilineTextAlignment(.center)

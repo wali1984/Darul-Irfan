@@ -32,7 +32,7 @@ enum BookPageFormatter {
         } else if words.count >= 3 && markQuranic(words).allSatisfy({ $0 }) {
             block = .arabic(text)
         } else {
-            block = .paragraph(proseRuns(text, check: .letters, includeArabicQuotations: true))
+            block = .paragraph(proseRuns(text, check: .letters))
         }
         let citations = reviewedArticleReferences(itemID: itemID, text: text).flatMap { reference -> [Block] in
             let verses = (reference.start...reference.end).compactMap { ayah in
@@ -573,10 +573,20 @@ enum BookPageFormatter {
                 if isContentsList(part.text) {
                     blocks.append(.table(tableRows(part.text)))
                 } else {
-                    blocks.append(.paragraph(proseRuns(part.text, check: check)))
+                    let tokens = writtenWords(of: part.text)
+                    if let cards = arabicCards(tokens, kinds: wordKinds(tokens, quranic: verifiedQuranic(tokens, check: check))) {
+                        for card in cards { blocks.append(card); cuts.append(nil) }
+                    } else {
+                        blocks.append(.paragraph(proseRuns(part.text, check: check)))
+                    }
                 }
             case .verse:
-                blocks.append(.verse(part.text))
+                if part.text.split(separator: "\n").filter({ !$0.trimmingCharacters(in: .whitespaces).isEmpty }).allSatisfy({ isVowelledArabic(String($0)) }) {
+                    blocks.append(.arabic(part.text))
+                    cuts.append(nil)
+                } else {
+                    blocks.append(.verse(part.text))
+                }
             case .arabic:
                 for piece in arabicBlocks(part.text, check: check) {
                     blocks.append(piece.block)
@@ -777,23 +787,23 @@ enum BookPageFormatter {
     /// mushaf confirms marked for the Qur'an face. The quotation stays in the
     /// sentence, where the page printed it, and the paragraph keeps its
     /// printed line breaks.
-    private static func proseRuns(_ text: String, check: QuranQuotation.Check, includeArabicQuotations: Bool = false) -> [Run] {
+    private static func proseRuns(_ text: String, check: QuranQuotation.Check) -> [Run] {
         var runs: [Run] = []
         for line in text.split(separator: "\n") {
             let tokens = writtenWords(of: String(line))
             guard !tokens.isEmpty else { continue }
             let quranic = verifiedQuranic(tokens, check: check)
-            let arabic = includeArabicQuotations ? markQuranic(tokens) : Array(repeating: false, count: tokens.count)
+            let kinds = wordKinds(tokens, quranic: quranic)
             var startsLine = !runs.isEmpty
             var index = 0
             while index < tokens.count {
                 var end = index
-                while end < tokens.count && quranic[end] == quranic[index] && arabic[end] == arabic[index] { end += 1 }
+                while end < tokens.count && kinds[end] == kinds[index] { end += 1 }
                 runs.append(Run(
                     text: tokens[index..<end].joined(separator: " "),
                     isQuranic: quranic[index],
                     startsLine: startsLine,
-                    isArabic: arabic[index] && !quranic[index]
+                    isArabic: kinds[index] == "a"
                 ))
                 startsLine = false
                 index = end
@@ -872,25 +882,23 @@ enum BookPageFormatter {
         let average = Double(lines.reduce(0) { $0 + $1.count }) / Double(lines.count)
         if lines.count > 1 && average < 30 {
             if lines.allSatisfy(isVowelledArabic) { return [.arabic(lines.joined(separator: "\n"))] }
-            return [.paragraph([Run(text: lines.joined(separator: "\n"), isQuranic: false)])]
+            return [.paragraph(proseRuns(lines.joined(separator: "\n"), check: check))]
         }
 
         let joined = lines.joined(separator: " ")
         let tokens = writtenWords(of: joined)
         let quranic = verifiedQuranic(tokens, check: check)
+        let kinds = wordKinds(tokens, quranic: quranic)
         if tokens.count <= 8, !quranic.contains(true), let last = joined.last,
            last == ":" || !(terminators.contains(last) || last == "،" || last == ",") {
-            if isVowelledArabic(joined) { return [.arabic(joined)] }
+            if isVowelledArabic(joined) || (tokens.count >= 3 && !kinds.contains("p")) { return [.arabic(joined)] }
             return [.heading(joined.trimmingCharacters(in: CharacterSet(charactersIn: ": ")))]
         }
+        if let cards = arabicCards(tokens, kinds: kinds) { return cards }
 
         // Each word is the Qur'an (the mushaf confirms it), other Arabic (vowelled, as
-        // `markQuranic` or `isArabicWord` finds it), or the book's own words. Arabic is
-        // never left in the Urdu face.
-        let looks = markQuranic(tokens)
-        let kinds: [Character] = tokens.indices.map { at in
-            quranic[at] ? "q" : (looks[at] || isArabicWord(tokens[at])) ? "a" : "p"
-        }
+        // `markQuranic` or `isArabicWord` finds it, or words the mushaf holds), or the
+        // book's own words. Arabic is never left in the Urdu face.
         func kind(of run: Run) -> Character { run.isQuranic ? "q" : run.isArabic ? "a" : "p" }
         var result: [Block] = []
         var runs: [Run] = []
@@ -916,22 +924,108 @@ enum BookPageFormatter {
 
     /// One Arabic word inside Urdu: one the Urdu face cannot be trusted with. It carries
     /// the mushaf's own signs (maddah over a letter, the small high marks), or three vowel
-    /// marks, or two with no letter only Urdu writes. "تعالیٰ" and "الٰہی" stay Urdu.
+    /// marks, or two with no letter only Urdu writes, a shadda and an izafat kasra not
+    /// counted. "تعالیٰ", "الٰہی", "سُنّت" and "ربِّ" stay Urdu.
     static func isArabicWord(_ word: String) -> Bool {
         let scalars = word.unicodeScalars
         if scalars.contains(where: { $0.value == 0x0653 || ((0x06D6...0x06ED).contains($0.value) && $0.value != 0x06D4) }) { return true }
         if word.contains("\u{FD3F}") || word.contains("\u{FD3E}") { return true }
-        let vowels = scalars.filter { harakat.contains($0.value) }.count
+        // A shadda is not counted: Urdu writes it too ("سُنّت", "اُمّت"). Nor is the kasra
+        // of the Urdu izafat ending a word ("عالَمِ", "ربِّ"), unless the word opens with
+        // the Arabic article ("النَّاسِ").
+        var vowels = scalars.filter { harakat.contains($0.value) && $0.value != 0x0651 }.count
+        func isMark(_ v: UInt32) -> Bool { (0x064B...0x0652).contains(v) }
+        var tail = Array(scalars)
+        while let last = tail.last, !(isMark(last.value) || last.value == 0x0670 || CharacterSet.letters.contains(last)) { tail.removeLast() }
+        let finalMarks = tail.reversed().prefix { isMark($0.value) }
+        var opening = Substring(word)
+        while let first = opening.first, "وفب".contains(first) { opening = opening.dropFirst() }
+        if !opening.hasPrefix("ال") && finalMarks.contains(where: { $0.value == 0x0650 }) { vowels -= 1 }
         return vowels >= 3 || (vowels >= 2 && !hasUrduLetters(word))
     }
 
-    /// A heading's words as runs: its Arabic words apart, to be set in the Arabic face.
+    /// Words the mushaf holds, four or more in a row, printed without its vowel
+    /// marks: the Qur'an quoted as an Urdu book often writes it ("ختم اللّٰہ علی
+    /// قلوبھم"). Words already `taken` are left alone. Not the kalima or the
+    /// Prophet's name said in a sentence ("لا الہ الا اللہ", "محمد رسول اللہ ﷺ"),
+    /// and no run with a word only Urdu writes (آپ، گا).
+    static func mushafRuns(_ tokens: [String], taken: [Bool]? = nil) -> [Bool] {
+        let taken = taken ?? Array(repeating: false, count: tokens.count)
+        var marks = Array(repeating: false, count: tokens.count)
+        func usable(_ at: Int) -> Bool {
+            let word = tokens[at]
+            return !taken[at] && !word.contains("\u{FDFA}")
+                && word.unicodeScalars.contains(where: { (0x0621...0x064A).contains($0.value) || (0x0671...0x06D3).contains($0.value) })
+                && !word.unicodeScalars.contains(where: { strictUrduLetters.contains($0.value) })
+        }
+        func found(_ from: Int, _ to: Int) -> Bool {
+            (from..<to).allSatisfy(usable) && QuranQuotation.Way.allCases.contains { QuranQuotation.isFound(Array(tokens[from..<to]), way: $0) }
+        }
+        var index = 0
+        while index + 4 <= tokens.count {
+            guard found(index, index + 4) else { index += 1; continue }
+            var end = index + 4
+            while end < tokens.count && found(end - 3, end + 1) { end += 1 }
+            if !(index..<end).allSatisfy({ commonWords.contains(lettersOf(tokens[$0])) }) {
+                for at in index..<end { marks[at] = true }
+            }
+            index = end
+        }
+        return marks
+    }
+
+    private static func lettersOf(_ word: String) -> String {
+        String(String.UnicodeScalarView(word.unicodeScalars.filter { (0x0621...0x064A).contains($0.value) || (0x0671...0x06D3).contains($0.value) }))
+    }
+
+    /// Words an Urdu sentence says in the kalima or the Prophet's name: never a quotation by themselves.
+    private static let commonWords: Set<String> = ["لا", "الہ", "اله", "الا", "اللہ", "الله", "محمد", "رسول", "رسُول", "ان", "و", "ھو", "هو"]
+
+    /// Letters only Urdu writes, even where an Urdu book prints the Qur'an (ی ک ہ ھ are not among them).
+    private static let strictUrduLetters = Set("ٹڈڑںےۓگپچژ".unicodeScalars.map(\.value))
+
+    /// Each word's kind: "q" the Qur'an the mushaf confirms (`quranic`), "a" other
+    /// Arabic (vowelled the Arabic way, or four or more words the mushaf holds written
+    /// plainly), "p" the book's own words.
+    private static func wordKinds(_ tokens: [String], quranic: [Bool]) -> [Character] {
+        let looks = markQuranic(tokens)
+        let held = mushafRuns(tokens, taken: quranic)
+        return tokens.indices.map { at in quranic[at] ? "q" : (looks[at] || held[at] || isArabicWord(tokens[at])) ? "a" : "p" }
+    }
+
+    /// A paragraph that is Arabic from end to end, three words or more: its cards,
+    /// one to each run of the Qur'an or of other Arabic; a run of fewer than three
+    /// words (an ayah's number, a pause mark) goes with the card before it. Nil when
+    /// any word is the book's own.
+    private static func arabicCards(_ tokens: [String], kinds: [Character]) -> [Block]? {
+        guard tokens.count >= 3, !kinds.contains("p") else { return nil }
+        var pieces: [(kind: Character, words: [String])] = []
+        var index = 0
+        while index < tokens.count {
+            var end = index
+            while end < tokens.count && kinds[end] == kinds[index] { end += 1 }
+            let words = Array(tokens[index..<end])
+            if let last = pieces.last, words.count < 3 || last.words.count < 3 {
+                pieces[pieces.count - 1].words += words
+            } else {
+                pieces.append((kinds[index], words))
+            }
+            index = end
+        }
+        return pieces.map { $0.kind == "q" ? .quran($0.words.joined(separator: " ")) : .arabic($0.words.joined(separator: " ")) }
+    }
+
+    /// A heading's words as runs: its Arabic words apart (`isArabicWord`, or words
+    /// the mushaf holds), to be set in the Arabic face.
     static func headingRuns(_ text: String) -> [(text: String, isArabic: Bool)] {
         var runs: [(text: String, isArabic: Bool)] = []
+        let quoted = mushafRuns(text.split(whereSeparator: \.isWhitespace).map(String.init))
+        var count = 0
         var word = ""
         func close() {
             guard !word.isEmpty else { return }
-            let arabic = isArabicWord(word)
+            let arabic = isArabicWord(word) || (count < quoted.count && quoted[count])
+            count += 1
             if let last = runs.last, last.isArabic == arabic { runs[runs.count - 1].text += word } else { runs.append((word, arabic)) }
             word = ""
         }
@@ -969,7 +1063,7 @@ enum BookPageFormatter {
         let arabicTokens = writtenWords(of: arabicText)
         var result: [Block] = QuranQuotation.isVerified(arabicTokens, check: check)
             ? [.quran(arabicText)]
-            : [.paragraph([Run(text: arabicText, isQuranic: false)])]
+            : [.arabic(arabicText)]
         if !urdu.isEmpty {
             result.append(.paragraph([Run(text: urdu.joined(separator: " "), isQuranic: false)]))
         }
