@@ -204,8 +204,10 @@ final class RedesignScreenshotTests: XCTestCase {
     private func bayanNotesTour() {
         selectTab(1)
         // Read reopens the last reader it had open (an earlier run leaves it
-        // in Al-Baqara): step back to the list first.
-        for _ in 0..<3 {
+        // in Al-Baqara): step back to the list first. On the list itself the
+        // bar's first button is Saved, so step back only while the Quran
+        // switch is not on screen.
+        for _ in 0..<3 where !(button("Quran").exists && button("Quran").isHittable) {
             let back = app.navigationBars.buttons.element(boundBy: 0)
             guard back.exists, back.isHittable else { break }
             back.tap(); pause(1)
