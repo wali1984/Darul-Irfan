@@ -203,6 +203,13 @@ final class RedesignScreenshotTests: XCTestCase {
     /// takes the ayah up (30:12 into that recording), not at its start.
     private func bayanNotesTour() {
         selectTab(1)
+        // Read reopens the last reader it had open (an earlier run leaves it
+        // in Al-Baqara): step back to the list first.
+        for _ in 0..<3 {
+            let back = app.navigationBars.buttons.element(boundBy: 0)
+            guard back.exists, back.isHittable else { break }
+            back.tap(); pause(1)
+        }
         guard tap(button("Quran")) else { XCTFail("Quran selector missing"); return }
         let parahWord = language == "ur" ? "پارہ" : "Parah"
         let ayahWord = language == "ur" ? "آیت" : "Ayah"
