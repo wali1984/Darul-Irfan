@@ -59,7 +59,7 @@ final class RedesignScreenshotTests: XCTestCase {
 
     override func setUpWithError() throws {
         try XCTSkipUnless(
-            ["1", "books", "shajra", "today", "audit", "silsila", "practice", "pages", "settings", "companion", "companion-fixes", "timezone", "resources", "guide-recovery", "parahs", "reader-controls", "reader-audit", "reader-performance", "reader-position", "halqah-resources", "personal-history", "appearance-controls", "notification-choices", "tasbih-preset", "teaching-resources", "reading-controls", "audio-follow", "audio-transport", "halqah-history", "halqah-duas", "dua-race", "sheikh-stage", "pdf-controls", "halqah-schedule", "picture-refresh", "directory-detail", "recording-library", "playback-choices", "phase1", "more-discover", "posts-notices", "myday", "leader", "prayer-focus", "book-format"].contains(ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] ?? ""),
+            ["1", "books", "shajra", "today", "audit", "silsila", "practice", "pages", "settings", "companion", "companion-fixes", "timezone", "resources", "guide-recovery", "parahs", "reader-controls", "reader-audit", "reader-performance", "reader-position", "halqah-resources", "personal-history", "appearance-controls", "notification-choices", "tasbih-preset", "teaching-resources", "reading-controls", "audio-follow", "audio-transport", "halqah-history", "halqah-duas", "dua-race", "sheikh-stage", "pdf-controls", "halqah-schedule", "picture-refresh", "directory-detail", "recording-library", "playback-choices", "phase1", "more-discover", "posts-notices", "myday", "leader", "prayer-focus", "book-format", "bayan-notes"].contains(ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] ?? ""),
             "Screenshots run only in the ios-screens workflow"
         )
         continueAfterFailure = true
@@ -195,6 +195,59 @@ final class RedesignScreenshotTests: XCTestCase {
                 shot("parah-\(number)-back-failure"); XCTFail("Back lost Parah \(number)"); return
             }
         }
+    }
+
+    /// The bayan notes under an ayah: Ayat 2:253 carries Hazrat Ameer Akram
+    /// Awan (RA)'s and Hazrat Ameer Abdul Qadeer Awan (MZA)'s, two each. Opens
+    /// the MZA list, plays the first and shows the player where the bayan
+    /// takes the ayah up (30:12 into that recording), not at its start.
+    private func bayanNotesTour() {
+        selectTab(1)
+        guard tap(button("Quran")) else { XCTFail("Quran selector missing"); return }
+        let parahWord = language == "ur" ? "پارہ" : "Parah"
+        let ayahWord = language == "ur" ? "آیت" : "Ayah"
+        guard tap(app.buttons[parahWord].firstMatch) else {
+            shot("bayan-notes-parahs-missing"); XCTFail("Parah selector missing"); return
+        }
+        let row = app.buttons.matching(NSPredicate(format: "label == %@",
+            "\(parahWord) 3, Al-Baqara, \(ayahWord) 253")).firstMatch
+        for _ in 0..<4 where !(row.exists && row.isHittable) { app.swipeUp(); pause(0.4) }
+        guard tap(row) else { shot("bayan-notes-row-missing"); XCTFail("Parah 3 row missing"); return }
+        let scroll = app.scrollViews.firstMatch
+        guard app.staticTexts["\(ayahWord) 253"].firstMatch.waitForExistence(timeout: 20),
+              scroll.waitForExistence(timeout: 20) else {
+            shot("bayan-notes-reader-missing"); XCTFail("Reader did not open at 2:253"); return
+        }
+        shot("bayan-notes-ayah-card")
+        let akram = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Akram Awan (RA)")).firstMatch
+        let mza = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Abdul Qadeer Awan (MZA)")).firstMatch
+        for _ in 0..<16 where !(mza.exists && mza.isHittable && akram.exists && akram.isHittable
+                                && mza.frame.maxY < app.frame.height * 0.75) {
+            scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
+                .press(forDuration: 0.05, thenDragTo:
+                    scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+            pause(0.5)
+        }
+        guard akram.isHittable, mza.isHittable else {
+            shot("bayan-notes-missing"); XCTFail("The bayan notes under 2:253 did not show"); return
+        }
+        shot("bayan-notes-both-sheikhs")
+        mza.tap()
+        let first = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "2:253")).firstMatch
+        guard first.waitForExistence(timeout: 5) else {
+            shot("bayan-notes-menu-missing"); XCTFail("The MZA bayan list did not open"); return
+        }
+        shot("bayan-notes-mza-list")
+        first.tap()
+        let nowPlaying = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Now playing")).firstMatch
+        guard nowPlaying.waitForExistence(timeout: 30) else {
+            shot("bayan-notes-not-playing"); XCTFail("The bayan did not start"); return
+        }
+        pause(6)
+        shot("bayan-notes-playing")
+        nowPlaying.tap()
+        pause(3)
+        shot("bayan-notes-player-position")
     }
 
     /// Deliberately separate from startup profiling: prove that a manual scroll
@@ -444,6 +497,10 @@ final class RedesignScreenshotTests: XCTestCase {
         }
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "reader-controls" {
             parahTour(checkControls: true)
+            return
+        }
+        if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "bayan-notes" {
+            bayanNotesTour()
             return
         }
         if ProcessInfo.processInfo.environment["DI_SCREENSHOTS"] == "parahs" {
