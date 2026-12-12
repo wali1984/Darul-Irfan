@@ -179,6 +179,7 @@ def restart() -> None:
     # Its dialog and its speaker went with it: neither is news of the new one.
     _reconnect_at = 0.0
     forget_speaker()
+    forget_blind()
     log("Paltalk closed for a restart")
 
 
@@ -248,6 +249,7 @@ def _close_failed_room(panel) -> bool:
         for button in overlay.descendants(control_type="Button"):
             try:
                 button.invoke()
+                forget_blind()
                 log("the room is not open: closed its tab")
             except Exception:  # noqa: BLE001 - the next round tries again
                 pass
@@ -2009,6 +2011,7 @@ def _room_status(view: View, markers: list[str], room: str, act: bool) -> tuple[
                 button = next(iter(overlay.descendants(control_type="Button")), None) if act else None
                 if button is not None:
                     button.invoke()
+                    forget_blind()
                     log("the room is not open: closed its tab")
             except Exception:  # noqa: BLE001 - the next round tries again
                 pass
@@ -2140,11 +2143,49 @@ def icon_on(icon) -> bool | None:  # noqa: ANN001
         return None
     green = sum(1 for r, g, b in pixels if g > r + 40 and g > b + 20)
     if green >= 8:
+        _lit(icon)
         return True
     # A drawn icon has edges; a flat area means nothing is drawn there.
     if max(sum(p) for p in pixels) - min(sum(p) for p in pixels) < 60:
         return None
     return False
+
+
+def screen_drawn() -> bool | None:
+    """Whether this desktop is being drawn. A Remote Desktop window that is
+    minimized (or a session with no display) draws nothing: no icon reads,
+    and nothing says so but a failed grab (12 December: "screen grab
+    failed" for as long as the owner's Remote Desktop window was minimized).
+    None when it cannot be told."""
+    try:
+        from PIL import ImageGrab
+        ImageGrab.grab(bbox=(0, 0, 4, 4))
+        return True
+    except OSError:
+        return False
+    except Exception:  # noqa: BLE001 - no Pillow, or a grab that failed some other way
+        return None
+
+
+_blind_tab: tuple = ()  # the room tab (its icon's or button's runtime id) whose speaker was pressed unseen (unmute_room)
+_lit_tab: tuple = ()    # the room tab whose speaker was last seen on (its icon green), by its icon's runtime id
+
+
+def _lit(icon) -> None:  # noqa: ANN001
+    """A tab whose speaker was seen on: remembered, so that it is not pressed
+    unseen later (the screen drawn at its join, not drawn at a later link to
+    the same tab - one press there would mute it)."""
+    global _lit_tab
+    tab = tuple(getattr(icon, "rid", ()) or ())
+    if tab:
+        _lit_tab = tab
+
+
+def forget_blind() -> None:
+    """The tab pressed unseen, or seen on, has gone (the room left, its tab
+    closed, Paltalk restarted): the next tab is a new one, muted again."""
+    global _blind_tab, _lit_tab
+    _blind_tab = _lit_tab = ()
 
 
 def closes_room(button) -> str | None:  # noqa: ANN001 - a Node or wrapper
@@ -2165,6 +2206,7 @@ def leave_room(view: View, room: str) -> bool:
         if closes is not None and (not room or closes == room):
             try:
                 button.invoke()
+                forget_blind()
                 return True
             except Exception:  # noqa: BLE001
                 return False
@@ -2469,6 +2511,7 @@ UNMUTE_APPEAR = 8.0    # nothing of the room this long after the link: given up 
 UNMUTE_SETTLE = 5.0    # the room's item there this long with nothing to press: not open ("not open")
 UNMUTE_CONFIRM = 10.0  # seconds for the icon to turn green (or the room to be heard) after the press
 UNMUTE_NO_CLOSE = 3.0  # the room's panel drawn this long with no close button for the room: given up ("no close button")
+BLIND_SETTLE = 2.0     # with the screen not drawn, the room's item there this long before the unseen press
 CLOSE_NAME = "Room close"  # the close button's name on Paltalk 2.21 (16 November dump)
 probe_saw: dict = {}   # what the last probe saw of the room's item: chatters (int or None), icon (True/False/None), button
 _no_close_said = False
@@ -2581,6 +2624,12 @@ def unmute_room(room: str, budget: float = 12.0, hold: int | None = None, press:
       "already"   the icon read on: nothing pressed;
       "unsure"    pressed, not confirmed in UNMUTE_CONFIRM s: pressed again, as it was;
       "failed"    the press itself failed (nothing changed, as far as is known);
+      "blind"     the screen is not being drawn (screen_drawn() False: a Remote
+                  Desktop window minimized), so no icon can read: pressed once
+                  and left - Paltalk joins every room muted, so one press on a
+                  new tab switches it on. Never a second press on the same tab
+                  ("already" then: the tab is known by its runtime id). "on" if
+                  the room was heard after the press;
       "unchanged" the icon off, and not pressed: press=False, or the room counts
                   exactly `hold` chatters (the count at a press that never
                   confirmed);
@@ -2593,6 +2642,7 @@ def unmute_room(room: str, budget: float = 12.0, hold: int | None = None, press:
     What it saw of the room's item is in probe_saw (probe_seen() for the log)."""
     global _speaker_last, probe_saw, _no_close_said
     started = time.time()
+    blind = None  # whether the screen is not being drawn: asked once, when an icon first fails to read
     probe_saw = {}
     # A new link opens a new tab, muted: what was read of the last one's
     # speaker is not this one's.
@@ -2632,6 +2682,7 @@ def unmute_room(room: str, budget: float = 12.0, hold: int | None = None, press:
             probe_saw = {"chatters": chatters, "icon": state, "button": bool(speaker)}
             if state is True:
                 _speaker_last = (True, time.time())
+                _lit(icon)
                 return "already", took()
             closed = False
             if speaker:
@@ -2648,6 +2699,22 @@ def unmute_room(room: str, budget: float = 12.0, hold: int | None = None, press:
                     # green at: the closed room's stale tab again.
                     return "unchanged", took()
                 return _press_on(speaker, icon, took, heard)
+            if state is None and speaker:
+                if blind is None:
+                    blind = screen_drawn() is False
+                if blind:
+                    # 12 December: two rejoins with the owner's Remote Desktop
+                    # window minimized left the room muted through 9 minutes
+                    # of a Bayan - nothing was pressed, since no icon read off.
+                    tab = tuple(getattr(icon, "rid", ()) or ()) or tuple(getattr(Node(speaker), "rid", ()) or ())
+                    probe_saw["blind"] = True
+                    if tab and tab in (_blind_tab, _lit_tab):
+                        # This very tab was pressed unseen before, or its speaker seen on: not again (that would mute it).
+                        return "already", took()
+                    if not press or (hold is not None and chatters == hold):
+                        return "unchanged", took()
+                    if time.time() - seen_at >= BLIND_SETTLE:  # a closed room's notice has had time to show
+                        return _press_blind(speaker, tab, took, heard)
             if time.time() - seen_at >= UNMUTE_SETTLE:
                 return "not open", took()
         else:
@@ -2670,6 +2737,31 @@ def unmute_room(room: str, budget: float = 12.0, hold: int | None = None, press:
     return ("not open" if seen_at is not None else "absent"), took()
 
 
+def _press_blind(speaker, tab: tuple, took, heard=None) -> tuple[str, float]:  # noqa: ANN001
+    """unmute_room's press with the screen not drawn: one press, left in
+    place (a new tab is muted, so it is on now), and the tab remembered so
+    that it is never pressed unseen again. "on" when the room is heard after
+    it in UNMUTE_CONFIRM s; "blind" when it stays silent (no microphone open
+    yet, as far as can be told)."""
+    global _speaker_last, _blind_tab
+    pressed = time.time()
+    try:
+        Node(speaker).invoke()
+    except Exception:  # noqa: BLE001
+        return "failed", took()
+    _blind_tab = tab
+    for _ in range(int(UNMUTE_CONFIRM / UNMUTE_EVERY)):
+        time.sleep(UNMUTE_EVERY)
+        try:
+            sound = bool(heard(pressed)) if heard is not None else False
+        except Exception:  # noqa: BLE001 - not heard, then
+            sound = False
+        if sound:
+            _speaker_last = (True, time.time())
+            return "on", took()
+    return "blind", took()
+
+
 def _press_on(speaker, icon, took, heard=None) -> tuple[str, float]:  # noqa: ANN001
     """unmute_room's press: kept only if the icon turns green, or the room is
     heard after it (heard(since)), in UNMUTE_CONFIRM s; else pressed again to
@@ -2690,6 +2782,7 @@ def _press_on(speaker, icon, took, heard=None) -> tuple[str, float]:  # noqa: AN
                 sound = False
         if sound or icon_on(icon) is True:
             _speaker_last = (True, time.time())
+            _lit(icon)
             return "on", took()
     try:
         Node(speaker).invoke()  # as it was

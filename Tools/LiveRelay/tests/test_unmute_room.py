@@ -224,6 +224,7 @@ def icon_on(icon):
 
 
 pt.icon_on = icon_on
+pt.screen_drawn = lambda: True  # never the real one (it would grab this PC's screen); the blind scenarios set it False
 pt.Node.invoke = lambda self: self.el.room.press()
 pt.Node.is_visible = lambda self: True
 
@@ -449,6 +450,107 @@ check(pt.closes_room(node(LEFT + ".rooms.RoomItem_Our Sheikh.RoomItem_Our Sheikh
       and pt.closes_room(node("x", "RoomItem_Other Room_CloseButton")) == "Other Room"
       and pt.closes_room(node("x.Toggle", "Toggle Speaker")) is None,
       "closes_room reads the room from the id ('Room close') or the old name")
+
+
+# 14. 12 December: the owner's Remote Desktop window was minimized, so the server's screen was not
+#     drawn and no icon read. Two rejoins in that state pressed nothing, and the room stayed muted
+#     through 9 minutes of a Bayan. With the screen not drawn the new tab (muted, as every join) is
+#     pressed once, unseen, and the press left; the same tab is never pressed unseen again.
+print("\n14. the screen not drawn (12 December)")
+pt.screen_drawn = lambda: False
+pt.forget_blind()
+room = Room()
+room.icon_readable = False
+what, took, _ = probe(room)
+check(what == "blind" and len(room.presses) == 1 and room.on,
+      f"screen not drawn, a new tab: one press, left in place - the room is on ({what}, {len(room.presses)} press, {took:.1f} s)")
+check(room.presses and room.presses[0] - (clock.now - took) >= pt.BLIND_SETTLE - 0.6,
+      "...pressed only once the room's item had been there BLIND_SETTLE s (a closed room's notice shows by then)")
+what, _, _ = probe(room)
+check(what == "already" and len(room.presses) == 1 and room.on,
+      f"the same tab at the next link: not pressed again (that would mute it) ({what}, {len(room.presses)} press)")
+pt.forget_blind()
+room = Room()
+room.icon_readable = False
+what, took, _ = probe(room, heard=lambda since: clock.now - since >= 1.5)
+check(what == "on" and len(room.presses) == 1 and took < pt.BLIND_SETTLE + 3.0,
+      f"...and the room heard after the unseen press: 'on' ({what}, {took:.1f} s)")
+old_room = room
+room = Room()
+room.icon_readable = False
+what, _, _ = probe(room)
+check(what == "blind" and len(room.presses) == 1 and room.on and old_room.presses == old_room.presses[:1],
+      f"a new tab after that one (the room joined again): pressed once ({what})")
+pt.forget_blind()
+room = Room(notice=True)
+room.icon_readable = False
+what, _, _ = probe(room)
+check(what == "not open" and room.presses == [], f"screen not drawn, Paltalk's 'not open' notice up: nothing pressed ({what})")
+room = Room(chatters="0 chatters")
+room.icon_readable = False
+what, _, _ = probe(room)
+check(what == "not open" and room.presses == [], f"screen not drawn, 0 chatters: nothing pressed ({what})")
+room = Room()
+room.icon_readable = False
+what, _, _ = probe(room, press=False)
+check(what == "unchanged" and room.presses == [], f"screen not drawn, press=False: only looked at ({what})")
+room = Room(chatters="187 chatters")
+room.icon_readable = False
+what, _, _ = probe(room, hold=187)
+check(what == "unchanged" and room.presses == [], f"screen not drawn, the held count: not pressed ({what})")
+room = Room(speaker_button=False)
+room.icon_readable = False
+what, _, _ = probe(room)
+check(what == "not open" and room.presses == [], f"screen not drawn, no Toggle Speaker button: nothing to press ({what})")
+room = Room(press_fails=True)
+room.icon_readable = False
+what, _, _ = probe(room)
+check(what == "failed" and room.presses == [] and pt._blind_tab == (), f"screen not drawn, the press fails: 'failed', no tab remembered ({what})")
+# A tab pressed unseen, then left: forgotten, so the next tab is pressed even if Paltalk gave it the same id.
+room = Room()
+room.icon_readable = False
+what, _, _ = probe(room)
+pt.forget_blind()
+what2, _, _ = probe(room)
+check(what == "blind" and what2 == "blind" and len(room.presses) == 2,
+      "forget_blind() (the room left, its tab closed, Paltalk restarted): the tab counts as new again")
+pt.forget_blind()
+# A tab whose speaker was seen on with the screen drawn (already on, or switched on by a press that turned
+# green), and the screen not drawn at a later link to the same tab: never pressed unseen (it would mute it).
+pt.screen_drawn = lambda: True
+room = Room(on=True)
+what, _, _ = probe(room)
+pt.screen_drawn = lambda: False
+room.icon_readable = False
+what2, _, _ = probe(room)
+check(what == "already" and what2 == "already" and room.presses == [] and room.on,
+      f"a tab seen on, then the screen not drawn at a later link to it: not pressed ({what}, {what2})")
+pt.forget_blind()
+pt.screen_drawn = lambda: True
+room = Room()
+what, _, _ = probe(room)
+pt.screen_drawn = lambda: False
+room.icon_readable = False
+what2, _, _ = probe(room)
+check(what == "on" and what2 == "already" and len(room.presses) == 1 and room.on,
+      f"a tab switched on by a seen press, then the screen not drawn: not pressed again ({what}, {what2}, {len(room.presses)} press)")
+newer = Room()
+newer.icon_readable = False
+what3, _, _ = probe(newer)
+check(what3 == "blind" and len(newer.presses) == 1 and newer.on, f"...and the next tab (a new join) is pressed once, unseen ({what3})")
+pt.forget_blind()
+# The screen drawn and the icon not drawn yet (the room still filling): as before, nothing pressed.
+pt.screen_drawn = lambda: True
+room = Room()
+room.icon_readable = False
+what, _, _ = probe(room)
+check(what == "not open" and room.presses == [], f"the screen drawn and the icon not readable: no press, as before ({what})")
+pt.screen_drawn = lambda: None
+room = Room()
+room.icon_readable = False
+what, _, _ = probe(room)
+check(what == "not open" and room.presses == [], f"whether the screen is drawn cannot be told: no press ({what})")
+pt.screen_drawn = lambda: True
 
 print(f"{failures} failure(s)")
 sys.exit(1 if failures else 0)

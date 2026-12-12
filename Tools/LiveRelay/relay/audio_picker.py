@@ -108,6 +108,19 @@ AFTER_LONG = 150.0    # with no pause: 4 of the last 5 readings talk, this long 
 # of a Zikr - so 0.95, and never once heard calls named a Zikr stage.
 PHASE_BEFORE_P = 0.95
 PHASE_NAMED = 0.2         # ...the share of the belief on Zikr stages named by heard calls that stops them
+# --- A stage read back from the platform at the start (a relay restarted) -----
+# 11 December: the relay was restarted while the platform showed a 1st Latifa from
+# a false opening. The room was in a Bayan; the stage read back was believed, and
+# stood until the real Zikr. An opening recitation or the 1st Latifa read back at
+# the start is now on trial: running talk with that stage still the one shown (no
+# call or cue moved it) is a Bayan, not the Zikr - the stage is taken back and the
+# Bayan shown, as the opening detector's own retraction (lost with the restart)
+# would have. The opening's recitations are over in under a minute and the 1st
+# Latifa is not spoken through, so a minute of talk is neither. Daily only.
+TRIAL_FOR = 240.0     # the trial lasts this long from the start
+TRIAL_SPAN = 60.0     # talk readings over this long...
+TRIAL_READS = 9       # ...at least this many (one every 5 s while there is sound)...
+TRIAL_TALK = 0.8      # ...and this share of them talk
 # --- The Zikr joined after its opening (v2's Tahajjud rule, as evidence) ------
 # The session began in silence (5 s with no sound after the room could be
 # heard) and the Zikr's own sound - steady, no talk - came within 2 minutes:
@@ -352,6 +365,8 @@ class Picker:
         self.last_listen = -1e9
         self.shajra_pause: float | None = None
         self.shajra_seen: float | None = None  # the platform's Shajra, followed at this moment
+        self.trial: str | None = None   # the stage read back from the platform at the start, on trial
+        self.trial_from = 0.0
         self.zikr_from: float | None = None
         self.zikr_alone_said = False
         self.named_l1: float | None = None    # a burst whose words named the 1st Latifa (P(call) high), at
@@ -597,6 +612,8 @@ class Picker:
                            share=None if known is not None else float(self.decoder.params["pool"]["unknown"]))
         if known is not None and position(known) >= position("latifa-1"):
             self._hold_opening(True)
+        self.trial = known if known is not None and position(known) <= position("latifa-1") else None
+        self.trial_from = self.clock
         self.on_stage(None, f"follower v3 listening from {self.clock:.1f} ({'Tahajjud' if self._tahajjud else 'Daily'}"
                             f"{f', the platform showing {known}' if known else ''}); params "
                             + ", ".join(f"{k} {v}" for k, v in self.params_used.items()))
@@ -959,7 +976,8 @@ class Picker:
         """Whether the talk readings run: before the Zikr (no stage shown) and
         after the Shajra in the Daily."""
         shown = self.decoder.shown()
-        return shown is None or (shown == "shajra" and self.phase != BAYAN_AFTER and not self._tahajjud)
+        return (shown is None or self.trial is not None
+                or (shown == "shajra" and self.phase != BAYAN_AFTER and not self._tahajjud))
 
     def _listen_due(self) -> None:
         """The talk reading, every LISTEN_EVERY while there is sound, before the
@@ -990,6 +1008,8 @@ class Picker:
         shown = self.decoder.shown()
         heard = list(self.heard)
         quiet = self.clock - self.last_sound
+        if self.trial is not None and self._on_trial(shown, heard):
+            return
         if shown is None:
             if self._before_p() < PHASE_BEFORE_P or self.decoder.named() >= PHASE_NAMED:
                 return  # maybe joined inside the Zikr (calls heard named its stages): no phase over it
@@ -1024,6 +1044,34 @@ class Picker:
             self._give_phase(BAYAN_AFTER, f"talk after a pause, {since:.0f} s after the Shajra was shown")
         elif since >= AFTER_LONG and len(talk) >= 5 and sum(talk[-5:]) >= 4:
             self._give_phase(BAYAN_AFTER, f"talk in {sum(talk[-5:])} of the last 5 readings after the Shajra")
+
+    def _on_trial(self, shown: str | None, heard: list) -> bool:
+        """The stage read back from the platform at the start (TRIAL_*): True while
+        it is on trial (no phase is given over it), and when it was just taken back."""
+        stage = self.trial
+        if (shown != stage or self._tahajjud or self.clock - self.trial_from > TRIAL_FOR
+                or self.opening_events or self.opening.mode == "follow"):
+            # Moved by a call or a cue, or stood its time, or the opening is being
+            # recited now: the trial is over, and the readings stop with it.
+            self.trial = None
+            return False
+        within = [(t, talk) for t, talk in heard if t > self.trial_from and self.clock - t <= TRIAL_SPAN + LISTEN_EVERY]
+        if not within or self.clock - within[0][0] < TRIAL_SPAN or len(within) < TRIAL_READS:
+            return True
+        talk = sum(1 for _, said in within if said)
+        if talk < TRIAL_TALK * len(within):
+            return True
+        self.trial = None
+        self.on_stage(None, f"the {stage} read back from the platform at the start is taken back: talk in {talk} of "
+                            f"{len(within)} readings over {TRIAL_SPAN:.0f} s and nothing heard that moved it "
+                            f"(a Bayan, not the Zikr) @{self.clock:.1f}")
+        self.given.pop(stage, None)
+        self.opening_events = []
+        self.decoder.start(self.clock, known_stage=None, joined_late=False)
+        self._hold_opening(False)
+        self._give_phase(BAYAN, f"talk in {talk} of {len(within)} readings over {TRIAL_SPAN:.0f} s before the Zikr "
+                                f"(the {stage} on the platform at the start was not the room's)")
+        return True
 
     # MARK: - announce()
 

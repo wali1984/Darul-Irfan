@@ -63,6 +63,19 @@ RECONNECT_SEEN = 45.0
 PALTALK_RESTART_EVERY = 900.0  # and not again this soon
 REJOIN_QUIET = 90.0  # ...but only this long when a live Zikr's room is silent and its speaker not on (T09: 7 silent minutes)
 JOIN_CHIME = 5.0     # seconds after a join or a speaker press whose sound may be Paltalk's own chime, not the room (9 Dec 12:18: one second of it)
+# 12 December: a Remote Desktop connection to the server at 10:36 (and the
+# session's move back to the console at 11:24) changed the audio devices under
+# Paltalk. The relay reopened its own cable, but Paltalk's sound to it had
+# stopped: digital zero until the room was joined again - 31 minutes of a live
+# session and nine of its Zikr. A switch of the speaker off and on did not
+# bring it back; leaving the room and joining it did, at once. So: the devices
+# changed in the room, and nothing but digital zero from then on for
+# DEVICES_QUIET s - joined again, once for that change, whatever the speaker
+# reads. A room with no microphone open is digital zero too: it is joined
+# again for nothing, which costs a silent room nothing.
+HEARD_SETTLED = 30.0   # a stage heard this long ago is on the platform, unless someone moved the platform back since
+DEVICES_QUIET = 12.0
+DEVICES_SETTLE = 3.0  # samples this soon after the change may be from before it
 # A speaker seen on during this join that reads off again is most likely the
 # room closing: Paltalk greys the icon some 26 s before its "not open" notice
 # (D10, D11, D13 closings, each pressed into). It is pressed only if still off
@@ -485,11 +498,14 @@ class RoomBuffer(ElasticBuffer):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.levels = RoomLevels()
+        self.last_nonzero = 0.0  # when Paltalk last sent anything but digital zero (_devices_deaf)
 
     def write(self, samples, *args, **kwargs) -> None:  # noqa: ANN001
         super().write(samples, *args, **kwargs)
         if getattr(samples, "size", 0):
             self.levels.add(samples)
+            if samples.any():
+                self.last_nonzero = time.time()
 
 
 PYWIN32_STARTS = 5  # fresh processes started for a pywin32 that will not load, before giving up
@@ -794,6 +810,8 @@ class Relay:
         self.reopen_said = 0.0          # the join the reopening's hold was logged for
         self.quiet_ended = False        # the last session was ended for an hour without sound: a new one needs sound only
         self.typed_cue_at = 0.0         # when a host's typed stage was last taken from the chat (_deaf_join)
+        self.devices_changed_at = 0.0   # when the audio devices last changed under the relay (open_devices)
+        self.devices_rejoined = 0.0     # the change the room was joined again for (_devices_deaf: once each)
         self.platform_stage: str | None = None
         self.stage_set_at = 0.0     # when this relay last set the stage itself
         self.heard_at: dict[str, float] = {}  # stage -> when the picker gave it
@@ -1275,7 +1293,9 @@ class Relay:
             if self.joined and self.speaker_tries >= SPEAKER_TRIES and self.speaker_state is not True:
                 problem = problem or "the room's speaker could not be switched on (Paltalk may not have drawn the room)"
             fresh = time.time()  # this round's `now` may be a minute old (the look, the speaker's press)
-            if self.speaker_tries and self._unproven(fresh):
+            if self._devices_deaf(fresh):
+                await self._rejoin_for_devices(fresh)
+            elif self.speaker_tries and self._unproven(fresh):
                 # Here only, after this round's look at the speaker: a press
                 # still being watched is never cut short by the leave.
                 await self._prove_room(fresh)
@@ -1485,6 +1505,38 @@ class Relay:
                 and self.typed_cue_at > self.joined_at
                 and self.room_audio.last_sound < heard_from
                 and now - self.joined_at >= REJOIN_QUIET)
+
+    def _devices_deaf(self, now: float) -> bool:
+        """The audio devices changed while the relay was in the room, and
+        Paltalk has sent nothing but digital zero since (DEVICES_QUIET):
+        its sound stopped with the change, and only a new join brings it
+        back (12 December). Once for each change. Not in the 20 minutes
+        after a Zikr ended in this room: nothing is broadcast then, and a
+        leave would turn the open room's "20 minutes and some sound"
+        (_track_on_air) into the "some sound" of a room come into again -
+        the goodbyes after the end would start a new Zikr. Still deaf when
+        the 20 minutes are over, it is joined again then."""
+        changed = self.devices_changed_at
+        if not (self.platform_is_live or self.platform_live):
+            ended = max(self.ended_in_room_at, self.dua_at if self.dua_given else 0.0)
+            if ended and now - ended < 1200:
+                return False
+        return (bool(self.joined) and changed > self.joined_at and changed != self.devices_rejoined
+                and now - changed >= DEVICES_QUIET
+                and getattr(self.room_audio, "last_nonzero", 0.0) < changed + DEVICES_SETTLE)
+
+    async def _rejoin_for_devices(self, now: float) -> None:
+        """Leaves the room to join it again (_devices_deaf). Not counted as
+        the speaker's rejoin (rejoined_at): that one is still owed if this
+        join's speaker cannot be switched on."""
+        changed = self.devices_rejoined = self.devices_changed_at
+        left = await asyncio.to_thread(lambda: pt.leave_room(pt.look(), self.room))
+        log(f"[audio] the audio devices changed at {_clock(changed)} and Paltalk has sent only digital zero in the "
+            f"{now - changed:.0f} s since: rejoining the room ({'left it' if left else 'could not find its close button'})"
+            " - a session moved to or from Remote Desktop stops its sound until the room is joined again")
+        if left:
+            self._left("rejoining: Paltalk's sound stopped when the audio devices changed")
+            self.last_join_try = now - 60  # join on the next round
 
     def _open_room(self, now: float) -> tuple[str, bool]:
         """Why the open room's Zikr may start now ("" for not yet), and
@@ -1714,6 +1766,14 @@ class Relay:
             log(f"[speaker] pressed {when}, but the icon did not turn green"
                 f"{f' ({saw})' if saw else ''}: pressed again to leave it as it was (the room may not be open)"
                 + (f"; not pressed again at {count} chatters for {UNMUTE_HOLD / 60:.0f} min" if count else ""))
+        elif what == "blind":
+            # The screen is not being drawn, so no icon reads: a newly joined
+            # room is muted (Paltalk joins every room muted), and the one
+            # press is left in place. The picker hears the room from here.
+            log(f"[speaker] pressed once {when} without seeing its icon: the screen is not being drawn (a Remote Desktop "
+                "window minimized?), and a newly joined room is muted - the press is left in place")
+            self._picker_join("the speaker was pressed at the room's link, unseen")
+            self._picker_speaker_on()
         elif what == "failed":
             log(f"[speaker] the speaker button could not be pressed ({when}); looked at again in the room")
 
@@ -3406,6 +3466,7 @@ class Relay:
                 sd._terminate()
                 sd._initialize()
                 warned = False
+                self.devices_changed_at = time.time()
                 log("audio devices changed; reopening the cables")
             if self.capture is None:
                 try:
@@ -3608,10 +3669,18 @@ class Relay:
                            and picked[0] in (order_stage, stage))
         # At once (10 November: the 15 s wait for the picker, on top of a
         # 10-19 s read of Paltalk's window, put every typed cue 30 s late).
-        if (self.platform_stage == stage or time.time() - self.heard_at.get(stage, 0) < 300 or self._being_sent(stage)
-                or just_picked):
+        # Heard lately - unless the platform has since been put back behind
+        # it by hand (12 December: a 7th Latifa given 39 s into the 6th was
+        # taken back in the console, and the host's typed "7th" three
+        # minutes later was dropped as "already heard", 223 s after it).
+        heard_ago = time.time() - self.heard_at.get(stage, 0)
+        taken_back = bool(heard_ago >= HEARD_SETTLED and self.platform_stage in ORDER and order_stage in ORDER
+                          and self.platform_stage != platform_id(order_stage) and ahead(order_stage, self.platform_stage))
+        if self.platform_stage == stage or (heard_ago < 300 and not taken_back) or self._being_sent(stage) or just_picked:
             log(f"typed cue {stage}: already heard")
             return
+        if heard_ago < 300:
+            log(f"typed cue {stage}: heard {heard_ago:.0f} s ago, but the platform was put back to {self.platform_stage} since: sent")
         if self.platform_stage and order_stage in ORDER and not ahead(order_stage, self.platform_stage):
             log(f"typed cue {stage}: behind the stage ({self.platform_stage})")
             return

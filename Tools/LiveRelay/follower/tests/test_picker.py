@@ -423,6 +423,82 @@ def test_the_platform_showing_the_decoders_own_stage_is_not_followed():
     assert not any("following the platform" in line for line in room.lines), room.lines[-3:]
 
 
+# The stage read back from the platform at the start, on trial (TRIAL_*): a relay restarted while the
+# platform showed a 1st Latifa that was not the room's (11 December) believed it until the real Zikr.
+TALK = "آج ہم بات کریں گے اس کے بارے میں"
+
+
+def restarted(stage: str, talk: str = TALK, tahajjud: bool = False) -> Room:
+    room = Room(talk=talk, tahajjud=tahajjud)
+    room.stage = stage  # what the platform shows as the follower starts
+    return room
+
+
+def test_a_first_latifa_read_back_at_the_start_is_taken_back_by_running_talk():
+    room = restarted("latifa-1")
+    room.p.feed(noise(50, 50))
+    assert room.given == [] and room.p.trial == "latifa-1" and room.p.decoder.shown() == "latifa-1", room.given
+    room.p.feed(noise(40, 50))            # a minute of talk and nothing that moved the stage: a Bayan
+    assert room.given == [ap.BAYAN], room.given
+    assert room.p.trial is None and room.p.decoder.shown() is None
+    assert sum("read back from the platform at the start is taken back" in line for line in room.lines) == 1, room.lines[-3:]
+    room.p.feed(noise(120, 50))           # ...once: the Bayan goes on, nothing more is given
+    assert room.given == [ap.BAYAN], room.given
+
+
+def test_an_opening_recitation_read_back_at_the_start_is_taken_back_too():
+    room = restarted("tasbih")
+    room.p.feed(noise(90, 50))
+    assert room.given == [ap.BAYAN] and room.p.decoder.shown() is None, room.given
+
+
+def test_a_first_latifa_read_back_in_the_zikr_stands():
+    for sound in (noise(300, 50), quiet(300)):
+        room = restarted("latifa-1", talk="")   # the Zikr's own sound, or its silence: no talk
+        room.p.feed(sound)
+        assert room.given == [] and room.p.decoder.shown() == "latifa-1", room.given
+        assert room.p.trial is None           # the trial is over after TRIAL_FOR, and the readings with it
+        heard = len(room.p.heard)
+        room.p.feed(noise(30, 50))
+        assert len(room.p.heard) == heard and not any("taken back" in line for line in room.lines)
+
+
+def test_talk_now_and_then_in_the_first_latifa_is_no_bayan():
+    """Under TRIAL_TALK of the readings talk (a word between the breaths): it stands."""
+    room = restarted("latifa-1")
+    said = {"n": 0}
+
+    def some(clip, padded=False, language="ur"):
+        said["n"] += 1
+        return TALK if said["n"] % 2 else ""
+
+    room.p.transcribe = some
+    room.p.feed(noise(300, 50))
+    assert room.given == [] and room.p.decoder.shown() == "latifa-1", room.given
+
+
+def test_a_later_stage_read_back_is_not_on_trial():
+    room = restarted("latifa-3")
+    room.p.feed(noise(120, 50))
+    assert room.p.trial is None and room.given == [] and room.p.decoder.shown() == "latifa-3", room.given
+    assert not room.p.heard                 # no talk readings in the Zikr, as before
+
+
+def test_no_trial_in_the_tahajjud():
+    room = restarted("latifa-1", tahajjud=True)
+    room.p.feed(noise(120, 50))
+    assert room.given == [] and room.p.decoder.shown() == "latifa-1", room.given
+
+
+def test_a_stage_moved_by_a_host_ends_the_trial():
+    room = restarted("latifa-1")
+    room.p.feed(noise(30, 50))
+    room.stage = "latifa-2"                 # a host's typed cue: the Zikr is where they say
+    room.p.feed(noise(120, 50))
+    assert room.p.trial is None and ap.BAYAN not in room.given and room.p.decoder.shown() == "latifa-2", room.given
+    assert not any("taken back" in line for line in room.lines)
+
+
 TESTS = [value for name, value in sorted(globals().items()) if name.startswith("test_") and callable(value)]
 
 

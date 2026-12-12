@@ -2723,6 +2723,160 @@ ra.join_window = _real_join_window
 check("the windows switched off ('any hour'): never over", not relay._window_zikr_over(("any hour", 0.0, float("inf"), "x"), now))
 
 
+# 12 December: a Remote Desktop connection at 10:36 (and the desktop's move back to the console at
+# 11:24) changed the audio devices under Paltalk; its sound to the cable stopped until the room was
+# joined again (31 minutes of a live session, 9 of its Zikr; the speaker off and on did not help).
+# The devices changed in the room and only digital zero since: joined again, once for that change.
+def devices_changed(after=40.0, nonzero=None, rounds=160, live=True, speaker=None, again=False):
+    relay, calls, clock = build([IN] * rounds, speaker=speaker or [True], platform_live=live, stage="latifa-3")
+    relay.room_audio = loud(clock)                 # the room is heard (the Zikr)...
+    relay.room_audio.last_nonzero = clock.now      # ...and Paltalk sends samples
+    left = []
+    room = {"open": True, "reads": 0}              # the room's tab: closed by the leave, open again at the next link
+
+    def status(_view, _markers, _room=""):
+        room["reads"] += 1
+        if room["reads"] > rounds:
+            raise Stop
+        return IN if room["open"] else OUT
+
+    def leave(_view, _room):
+        left.append(clock.now)
+        room["open"] = False
+        return True
+
+    def try_join(*a):
+        calls["join"] += 1
+        calls.setdefault("joined_at", []).append(clock.now)
+        room["open"] = True
+        return True
+
+    pt.room_status, pt.leave_room, pt.try_join = status, leave, try_join
+    changed = {"at": None, "times": 0}
+    real_sleep = ra.asyncio.sleep
+
+    async def sleep(seconds):
+        await real_sleep(seconds)
+        if changed["at"] is None and relay.joined_at and clock.now - relay.joined_at >= after:
+            changed["at"] = relay.devices_changed_at = clock.now   # open_devices saw dead streams and reopened them
+            changed["times"] += 1
+        elif again and changed["times"] == 1 and left and relay.joined and clock.now - left[0] >= 60:
+            changed["again"] = relay.devices_changed_at = clock.now
+            changed["times"] += 1
+        if changed["at"] is not None and nonzero is not None:
+            # Paltalk's samples after the change: `nonzero` s after it (None: never again)
+            if clock.now - changed["at"] >= nonzero:
+                relay.room_audio.last_nonzero = clock.now
+
+    ra.asyncio.sleep = sleep
+    run(relay)
+    return relay, calls, left, changed
+
+
+said_lines.clear()
+ra.log = _capture
+relay, calls, left, changed = devices_changed()
+check("12 Dec: the audio devices change in the room and Paltalk sends only digital zero after: the room is left and its link "
+      "opened again, once",
+      len(left) == 1 and said("the audio devices changed at") == 1 and calls["join"] == 1 and relay.joined == "room open",
+      f"leaves={len(left)} joins={calls['join']} joined={relay.joined}")
+check("...the link within 15 s of the leave (not the 2-minute wait between tries)",
+      calls.get("joined_at") and left and 0 <= calls["joined_at"][0] - left[0] <= 15,
+      f"{calls['joined_at'][0] - left[0] if calls.get('joined_at') and left else None}")
+check("...DEVICES_QUIET s after the change, not before, and not many seconds later",
+      left and ra.DEVICES_QUIET <= left[0] - changed["at"] <= ra.DEVICES_QUIET + 15, f"{left[0] - changed['at'] if left else None}")
+check("...and the live Zikr goes on (no dua, no end)", calls["dua"] == 0 and relay.platform_is_live, f"dua={calls['dua']}")
+relay, calls, left, changed = devices_changed(nonzero=5.0)
+check("the devices change and Paltalk's sound goes on (samples 5 s after): the room is never left", left == [], f"leaves={left}")
+relay, calls, left, changed = devices_changed(live=False)
+check("no Zikr live yet (the room open before it): joined again too - the Zikr's first words must be heard",
+      len(left) == 1 and calls["join"] == 1, f"leaves={left} joins={calls['join']}")
+relay, calls, left, changed = devices_changed(speaker=[None])
+check("the same with the speaker's icon unreadable (the screen not drawn): joined again all the same", len(left) == 1,
+      f"leaves={left}")
+relay, calls, left, changed = devices_changed(again=True)
+check("a second change later (Remote Desktop left again): joined again a second time, once each",
+      len(left) == 2 and calls["join"] == 2 and changed.get("again")
+      and ra.DEVICES_QUIET <= left[1] - changed["again"] <= ra.DEVICES_QUIET + 15,
+      f"leaves={[round(t - changed['at']) for t in left]} joins={calls['join']}")
+relay, calls, clock = build([IN] * 3, platform_live=True, stage="latifa-1")
+run(relay)
+relay.room_audio.last_nonzero = clock.now - 3600
+relay.devices_changed_at = relay.joined_at - 30
+clock.now += 100
+check("a change before this join is not this join's: not a sign", not relay._devices_deaf(clock.now))
+relay.devices_changed_at = clock.now - 5
+check("5 s after a change: not yet (DEVICES_QUIET)", not relay._devices_deaf(clock.now))
+relay.joined = None
+relay.devices_changed_at = clock.now - 60
+check("not in the room: nothing to join again", not relay._devices_deaf(clock.now))
+relay, calls, clock = build([IN] * 3, platform_live=False)
+run(relay)
+relay.platform_is_live = relay.platform_live = False
+relay.room_audio.last_nonzero = clock.now - 3600
+clock.now += 100
+relay.devices_changed_at = clock.now - 60
+relay.ended_in_room_at, relay.dua_given, relay.dua_at = 0.0, False, 0.0
+check("(deaf in a room with nothing live and no Zikr ended in it: joined again)", relay._devices_deaf(clock.now))
+relay.ended_in_room_at = clock.now - 90
+check("a Zikr ended in this room 90 s ago and the room stays open: not left (leaving would let the goodbyes start a new "
+      "Zikr on 10 s of sound, without the 20 minutes)", not relay._devices_deaf(clock.now))
+relay.ended_in_room_at = clock.now - 1300
+check("...still deaf 20 minutes after that end: joined again", relay._devices_deaf(clock.now))
+relay.ended_in_room_at, relay.dua_given, relay.dua_at = 0.0, True, clock.now - 90
+check("the same in the 20 minutes after a dua", not relay._devices_deaf(clock.now))
+relay.dua_at = clock.now - 1300
+check("...and joined again after them", relay._devices_deaf(clock.now))
+relay.dua_at, relay.platform_is_live = clock.now - 90, True
+check("a Zikr live again inside those 20 minutes (a host's cue): joined again at once", relay._devices_deaf(clock.now))
+
+# 12 December, the unseen press: the probe's "blind" (the screen not drawn; one press left in place).
+real_window, real_margin = ra.in_session_window, ra.in_pakistan_margin
+try:
+    ra.in_session_window = lambda now=None: True
+    ra.in_pakistan_margin = lambda now=None: False
+    said_lines.clear()
+    relay, calls, clock = build([OUT] * 2 + [IN] * 6, speaker=[None], unmute=("blind", 4.0))
+    picker = relay.picker = NewPicker(relay)
+    run(relay)
+    check("the probe's unseen press is said once, and the picker listens afresh and is told the room is heard from now",
+          said("pressed once 4.0 s after the room's link without seeing its icon") == 1
+          and picker.calls == ["reset", "speaker_on"] and relay.joined == "room open",
+          f"said={said('without seeing its icon')} picker={picker.calls} joined={relay.joined}")
+    check("...with no second press from the relay's own look in the room (the icon does not read)", calls["press"] == 0,
+          f"press={calls['press']}")
+finally:
+    ra.in_session_window, ra.in_pakistan_margin = real_window, real_margin
+
+
+# 12 December 11:36: the picker gave a 7th Latifa 39 s into the 6th; an admin put the 6th back by hand;
+# ameer_imam's typed "7th" at 11:40:05 was dropped as "already heard" (223 s after the false one).
+def typed_after(heard_ago, platform_stage, typed=("latifa-7", "7th"), heard="latifa-7"):
+    relay, calls, clock = build([IN] * 3, platform_live=True, stage="latifa-6")
+    run(relay)
+    relay.platform_is_live, relay.platform_stage = True, platform_stage
+    relay.stage_set_at = clock.now - heard_ago
+    relay.heard_at[heard] = clock.now - heard_ago
+    asyncio.run(relay._typed_cue(*typed))
+    return relay, calls
+
+
+said_lines.clear()
+relay, calls = typed_after(223, "latifa-6")
+check("12 Dec: a stage heard 223 s ago and put back by hand since: the host's typed cue for it is sent",
+      calls["cues"] == ["latifa-7"] and relay.platform_stage == "latifa-7" and said("but the platform was put back to latifa-6 since") == 1,
+      f"cues={calls['cues']} stage={relay.platform_stage}")
+relay, calls = typed_after(223, "latifa-7")
+check("heard 223 s ago and still on the platform: the typed cue is the same stage - not sent", calls["cues"] == [], f"cues={calls['cues']}")
+relay, calls = typed_after(10, "latifa-6")
+check("heard 10 s ago, the platform not yet showing it (its cue on its way): not sent twice", calls["cues"] == [], f"cues={calls['cues']}")
+relay, calls = typed_after(223, "ahadiyat")
+check("heard 223 s ago and the platform further on by now: the typed cue is not sent (never a stage back)", calls["cues"] == [],
+      f"cues={calls['cues']}")
+relay, calls = typed_after(400, "latifa-6")
+check("heard over 5 min ago: sent, as before", calls["cues"] == ["latifa-7"], f"cues={calls['cues']}")
+
+
 ra.log = _real_log
 
 ra.DUA_FILE.unlink(missing_ok=True)
