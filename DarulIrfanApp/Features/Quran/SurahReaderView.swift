@@ -1170,7 +1170,6 @@ private struct AyahCardView: View {
 
     @ScaledMetric(relativeTo: .body) private var bodyBaseSize: CGFloat = 17
     @State private var tafsirExpanded = true
-    @State private var isWritingNote = false
     @State private var showsTafsir = false
     /// The sheikh whose note was tapped where no bayan of his is linked yet.
     @State private var bayanNotYet: BayanSheikh?
@@ -1222,8 +1221,13 @@ private struct AyahCardView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                Divider()
-                shellsRow
+                // The row of tafsir narration and the sheikhs' bayans, when
+                // this ayah has either (the private Note button left the card,
+                // owner 11 December 2026).
+                if narratedTafsirPassage != nil || (displayMode.showsTranslation && !bayanGroups.isEmpty) {
+                    Divider()
+                    shellsRow
+                }
             }
         }
         // Keep an ayah's text and actions together without merging or hiding controls.
@@ -1410,12 +1414,12 @@ private struct AyahCardView: View {
         .tint(DIColor.actionForeground)
     }
 
-    // MARK: Listen and note
+    // MARK: Listen
 
     private var shellsRow: some View {
         VStack(alignment: .leading, spacing: DISpacing.xs) {
-            HStack(spacing: DISpacing.sm) {
-                if let passage = narratedTafsirPassage {
+            if let passage = narratedTafsirPassage {
+                HStack(spacing: DISpacing.sm) {
                     Button {
                         player.stop()
                         speaker.toggle(edition: passage.editionID, kind: "tafsir", surah: passage.surahNumber,
@@ -1433,17 +1437,8 @@ private struct AyahCardView: View {
                             : Text("Listen to the tafsir of Ayah \(ayah.ayahNumber)")
                     )
                 }
-                // A private note on this ayah, kept in My Day on this phone;
-                // at the far side of the row.
-                Spacer(minLength: 0)
-                Button {
-                    isWritingNote = true
-                } label: {
-                    shellChip(noteCount > 0 ? String(localized: "Notes (\(noteCount))") : String(localized: "Note"), "square.and.pencil", enabled: true)
-                }
-                .accessibilityLabel(Text("Write a note on Ayah \(ayah.ayahNumber)"))
+                .buttonStyle(AyahToolbarButtonStyle())
             }
-            .buttonStyle(AyahToolbarButtonStyle())
             // The sheikhs' bayans on this ayah, one note each. Not in
             // Arabic-only reading, which is the mushaf alone.
             if displayMode.showsTranslation {
@@ -1452,23 +1447,6 @@ private struct AyahCardView: View {
                 }
             }
         }
-        .sheet(isPresented: $isWritingNote) {
-            NavigationStack {
-                NoteEditorView(note: nil, reference: noteReference)
-            }
-        }
-    }
-
-    private var noteReference: NoteReference {
-        NoteReference(
-            kind: .ayah,
-            itemID: "\(ayah.surahNumber):\(ayah.ayahNumber)",
-            label: "\(viewModel.surah.nameTransliterated) \(ayah.surahNumber):\(ayah.ayahNumber)"
-        )
-    }
-
-    private var noteCount: Int {
-        MyDayStore.shared.notes(about: noteReference).count
     }
 
     /// The tafsir passage beginning at this ayah, when it has a narration.
