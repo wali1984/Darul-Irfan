@@ -19,16 +19,52 @@ final class BayanAttributionTests: XCTestCase {
     }
 
     /// A link whose id carries no date would be filed under a sheikh by
-    /// default, unnoticed; every bundled one has its date.
-    func testEveryBundledLinkCarriesItsRecordingDate() throws {
+    /// default, unnoticed: every bundled one has its date or names its
+    /// sheikh, and a named sheikh agrees with the date where there is one.
+    func testEveryBundledLinkCarriesItsRecordingDateOrItsSheikh() throws {
         try XCTSkipIf(SeedBundle.manifest() == nil, "SeedData resources are not visible to this test host")
-        var undated: [String] = []
+        var unplaced: [String] = []
+        var disagreeing: [String] = []
         for surah in 1...114 {
-            for link in AyahBayanLinkProvider.shared.links(surah: surah) where link.recordedYear == nil {
-                undated.append(link.mediaID)
+            for link in AyahBayanLinkProvider.shared.links(surah: surah) {
+                if link.recordedYear == nil && link.sheikhName == nil { unplaced.append(link.mediaID) }
+                if let year = link.recordedYear, link.sheikhName != nil,
+                   link.sheikh != (year >= 2018 ? .abdulQadeerAwan : .akramAwan) {
+                    disagreeing.append(link.mediaID)
+                }
             }
         }
-        XCTAssertTrue(undated.isEmpty, "Links with no recording date: \(undated.prefix(5))")
+        XCTAssertTrue(unplaced.isEmpty, "Links with neither a recording date nor a sheikh: \(unplaced.prefix(5))")
+        XCTAssertTrue(disagreeing.isEmpty, "Links whose sheikh contradicts their date: \(disagreeing.prefix(5))")
+    }
+
+    /// The later index names the sheikh, for lectures whose catalogue id has
+    /// no date, and says where in the recording the ayah is taken up.
+    func testANamedSheikhAndAStartAreRead() throws {
+        let json = #"{"surah":6,"ayahStart":155,"ayahEnd":155,"mediaID":"lecture-3725-dawat-o-tabligh-ke-usool","title":"","sheikh":"abdulQadeerAwan","startSeconds":1804}"#
+        let decoded = try JSONDecoder().decode(AyahBayanLink.self, from: Data(json.utf8))
+        XCTAssertNil(decoded.recordedYear)
+        XCTAssertEqual(decoded.sheikh, .abdulQadeerAwan)
+        XCTAssertEqual(decoded.startSeconds, 1804)
+        let plain = try JSONDecoder().decode(AyahBayanLink.self, from: Data(
+            #"{"surah":1,"ayahStart":1,"ayahEnd":7,"mediaID":"lecture-2437-2005-01-07-surah-al-fatihah-1-7","title":""}"#.utf8))
+        XCTAssertEqual(plain.sheikh, .akramAwan)
+        XCTAssertNil(plain.startSeconds)
+    }
+
+    /// Hazrat Ameer Abdul Qadeer Awan (MZA)'s bayans are linked across the
+    /// Qur'an from what they recite and translate (owner, 11 December 2026).
+    func testHazratAbdulQadeerAwansBayansAreLinkedAcrossTheQuran() throws {
+        try XCTSkipIf(SeedBundle.manifest() == nil, "SeedData resources are not visible to this test host")
+        var surahs = Set<Int>()
+        var links = 0
+        for surah in 1...114 {
+            for link in AyahBayanLinkProvider.shared.links(surah: surah) where link.sheikh == .abdulQadeerAwan {
+                surahs.insert(surah); links += 1
+            }
+        }
+        XCTAssertGreaterThan(links, 500)
+        XCTAssertGreaterThan(surahs.count, 30)
     }
 
     /// Ayat al-Kursi has the 2024 bayans on its virtues.

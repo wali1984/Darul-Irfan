@@ -13,6 +13,19 @@ struct AyahBayanLink: Codable, Sendable, Identifiable, Equatable {
     /// the catalogue stays the one place a media item is described.
     var mediaID: String
     var title: String
+    /// Whose bayan it is, where the index says so ("akramAwan" or
+    /// "abdulQadeerAwan"): the catalogue ids of many later lectures carry no
+    /// date. Absent: by the date, as below.
+    var sheikhName: String? = nil
+    /// Where in the recording the bayan takes up these ayat, in seconds.
+    /// Absent or 0: from the start.
+    var startSeconds: Double? = nil
+
+    private enum CodingKeys: String, CodingKey {
+        case surah, ayahStart, ayahEnd, mediaID, title
+        case sheikhName = "sheikh"
+        case startSeconds
+    }
 
     var id: String { "\(mediaID)#\(surah):\(ayahStart)-\(ayahEnd)" }
 
@@ -38,7 +51,8 @@ struct AyahBayanLink: Codable, Sendable, Identifiable, Equatable {
     }
 
     var sheikh: BayanSheikh {
-        (recordedYear ?? 0) >= 2018 ? .abdulQadeerAwan : .akramAwan
+        if let named = sheikhName.flatMap(BayanSheikh.init(rawValue:)) { return named }
+        return (recordedYear ?? 0) >= 2018 ? .abdulQadeerAwan : .akramAwan
     }
 }
 

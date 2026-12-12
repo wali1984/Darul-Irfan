@@ -792,6 +792,10 @@ struct SurahReaderView: View {
                 speaker.stop()
                 bayanError = nil
                 bayanPlayer.play(playable, queue: [])
+                // Where the bayan takes up the ayah; a bayan on it from the start opens there.
+                if let start = link.startSeconds, start > 0 {
+                    bayanPlayer.seek(to: start)
+                }
             } catch is CancellationError {
                 return
             } catch {
