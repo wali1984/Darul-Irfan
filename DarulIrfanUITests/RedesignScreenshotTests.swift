@@ -219,33 +219,36 @@ final class RedesignScreenshotTests: XCTestCase {
             shot("bayan-notes-reader-missing"); XCTFail("Reader did not open at 2:253"); return
         }
         shot("bayan-notes-ayah-card")
-        let akram = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Akram Awan (RA)")).firstMatch
-        let mza = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Abdul Qadeer Awan (MZA)")).firstMatch
-        for _ in 0..<16 where !(mza.exists && mza.isHittable && akram.exists && akram.isHittable
-                                && mza.frame.maxY < app.frame.height * 0.75) {
-            scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
+        // The notes close the card, just above the next ayah's badge: drag
+        // until that badge sits in the lower part of the screen.
+        let next = app.staticTexts["\(ayahWord) 254"].firstMatch
+        for _ in 0..<24 {
+            if next.exists && next.isHittable && next.frame.minY < app.frame.height * 0.78 { break }
+            scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
                 .press(forDuration: 0.05, thenDragTo:
-                    scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+                    scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
             pause(0.5)
         }
-        guard akram.isHittable, mza.isHittable else {
+        let akram = onScreen(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Akram Awan (RA)")))
+        let mza = onScreen(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Abdul Qadeer Awan (MZA)")))
+        guard next.isHittable, akram.isHittable, mza.isHittable, mza.frame.maxY < next.frame.minY else {
             shot("bayan-notes-missing"); XCTFail("The bayan notes under 2:253 did not show"); return
         }
         shot("bayan-notes-both-sheikhs")
         mza.tap()
-        let first = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "2:253")).firstMatch
-        guard first.waitForExistence(timeout: 5) else {
+        let first = onScreen(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "2:253")))
+        guard first.exists else {
             shot("bayan-notes-menu-missing"); XCTFail("The MZA bayan list did not open"); return
         }
         shot("bayan-notes-mza-list")
         first.tap()
-        let nowPlaying = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Now playing")).firstMatch
-        guard nowPlaying.waitForExistence(timeout: 30) else {
+        let playing = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Now playing"))
+        guard playing.firstMatch.waitForExistence(timeout: 30) else {
             shot("bayan-notes-not-playing"); XCTFail("The bayan did not start"); return
         }
         pause(6)
         shot("bayan-notes-playing")
-        nowPlaying.tap()
+        onScreen(playing).tap()
         pause(3)
         shot("bayan-notes-player-position")
     }
