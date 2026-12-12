@@ -149,12 +149,23 @@ struct MiniPlayerBar: View {
                     Text("Buffering…").diInterfaceFont(.caption).foregroundStyle(DIColor.textMuted)
                 } else if isLiveStream {
                     MediaLivePill()
-                } else if let subtitle = nowPlaying.subtitle {
-                    Text(subtitle)
-                        .diInterfaceFont(.caption2)
-                        .foregroundStyle(DIColor.textMuted)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
+                } else {
+                    // The time played and the whole length come first, so a
+                    // long name never pushes them off the bar.
+                    HStack(spacing: 4) {
+                        Text(verbatim: timeText)
+                            .font(.caption2.monospacedDigit().weight(.semibold))
+                            .foregroundStyle(DIColor.textPrimary.opacity(0.85))
+                            .fixedSize()
+                            .accessibilityIdentifier("mini-player-time")
+                        if let subtitle = nowPlaying.subtitle {
+                            Text(verbatim: "· \(subtitle)")
+                                .diInterfaceFont(.caption2)
+                                .foregroundStyle(DIColor.textMuted)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        }
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -162,6 +173,7 @@ struct MiniPlayerBar: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Now playing: \(nowPlaying.title)"))
+        .accessibilityValue(Text(verbatim: isLiveStream ? "" : timeText))
         .accessibilityHint(Text("Opens the full player"))
     }
 
@@ -194,6 +206,10 @@ struct MiniPlayerBar: View {
         }
         .frame(height: 2.5)
         .accessibilityHidden(true)
+    }
+
+    private var timeText: String {
+        MediaTimeFormat.elapsedOfTotal(audioPlayer.currentTime, audioPlayer.duration)
     }
 
     private var progressFraction: CGFloat {

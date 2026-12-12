@@ -78,6 +78,13 @@ enum MediaTimeFormat {
         return String(format: "%d:%02d", minutes, secs)
     }
 
+    /// The small player bar's time: "30:22 / 46:14" while the length is
+    /// known, the time played alone until it is (owner, 12 December 2026).
+    static func elapsedOfTotal(_ current: Double, _ total: Double) -> String {
+        guard total.isFinite, total > 0 else { return duration(current) }
+        return "\(duration(min(max(0, current.isFinite ? current : 0), total))) / \(duration(total))"
+    }
+
     /// Localized month name for a 1-based month number.
     static func monthName(_ month: Int) -> String {
         let formatter = DateFormatter()
