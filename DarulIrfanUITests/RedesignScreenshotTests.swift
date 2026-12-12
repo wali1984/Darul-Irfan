@@ -223,21 +223,30 @@ final class RedesignScreenshotTests: XCTestCase {
         // until that badge sits in the lower part of the screen.
         let next = app.staticTexts["\(ayahWord) 254"].firstMatch
         for _ in 0..<24 {
-            if next.exists && next.isHittable && next.frame.minY < app.frame.height * 0.78 { break }
+            if next.exists && next.frame.minY > 0 && next.frame.minY < app.frame.height * 0.78 { break }
             scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
                 .press(forDuration: 0.05, thenDragTo:
                     scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
             pause(0.5)
         }
-        let akram = onScreen(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Akram Awan (RA)")))
-        let mza = onScreen(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Abdul Qadeer Awan (MZA)")))
-        guard next.isHittable, akram.isHittable, mza.isHittable, mza.frame.maxY < next.frame.minY else {
+        // Every ayah's notes are in the tree; take the one just above 254's
+        // badge by its place (asking an off-screen copy if it can be tapped
+        // throws).
+        func noteAbove(_ name: String) -> XCUIElement? {
+            guard next.exists else { return nil }
+            let top = next.frame.minY
+            return app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).allElementsBoundByIndex
+                .filter { $0.frame.maxY <= top + 1 && $0.frame.minY > max(0, top - 500) }
+                .max { $0.frame.minY < $1.frame.minY }
+        }
+        guard next.exists, let akram = noteAbove("Akram Awan (RA)"), let mza = noteAbove("Abdul Qadeer Awan (MZA)"),
+              akram.frame.minY < mza.frame.minY else {
             shot("bayan-notes-missing"); XCTFail("The bayan notes under 2:253 did not show"); return
         }
         shot("bayan-notes-both-sheikhs")
         mza.tap()
-        let first = onScreen(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "2:253")))
-        guard first.exists else {
+        let first = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "· 2:253")).firstMatch
+        guard first.waitForExistence(timeout: 5) else {
             shot("bayan-notes-menu-missing"); XCTFail("The MZA bayan list did not open"); return
         }
         shot("bayan-notes-mza-list")
@@ -248,7 +257,7 @@ final class RedesignScreenshotTests: XCTestCase {
         }
         pause(6)
         shot("bayan-notes-playing")
-        onScreen(playing).tap()
+        playing.firstMatch.tap()
         pause(3)
         shot("bayan-notes-player-position")
     }
